@@ -120,6 +120,17 @@ void frame(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge side)
     }
 }
 
+void etched(QPainter& p, const QRect& r, const Palette& palette)
+{
+    const QRect dark = r.adjusted(0, 0, -2, -2);
+    p.setPen(palette.tone(3));
+    p.drawRect(dark.translated(1, 1));
+    p.drawPoint(r.bottomLeft());
+    p.drawPoint(r.topRight());
+    p.setPen(palette.tone(-4));
+    p.drawRect(dark);
+}
+
 void divider(QPainter& p, const QRect& r, const Palette& palette)
 {
     p.setPen(palette.tone(-4));

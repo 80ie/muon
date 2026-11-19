@@ -476,6 +476,11 @@ than that shelf's 32 pixels by default, since those were hard to hit (issue
 #10). The window model decodes the icon nearest 128 pixels, so a tile scales
 it down rather than up whenever the window offers one that large.
 
+A row is etched as Photon 6.2.1's task buttons are: a dark outline over a
+light one a pixel down and right, a pixel in from its neighbours. The focused
+row is outlined in ink on the lightest face. Both wells are etched the same
+way rather than sunken.
+
 The panel captures thumbnails itself through the Composite extension
 (`xcb_composite_name_window_pixmap`), scaled down and held in memory. This
 replaces `lib/Thumbnail` and the `images/thumbs/` directory for the panel's

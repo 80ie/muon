@@ -149,8 +149,10 @@ void Tasks::paintEvent(QPaintEvent*)
     QPainter p(this);
     p.fillRect(rect(), m_palette.tone(0));
     for (const QRect& well : { l.tiles, l.rows })
-        if (!well.isNull())
-            paint::sunken(p, well, m_palette, m_palette.tone(-1));
+        if (!well.isNull()) {
+            p.fillRect(well, m_palette.tone(-1));
+            paint::etched(p, well, m_palette);
+        }
     for (std::size_t i = 0; i < m_tasks.size(); ++i) {
         const bool tile = m_tasks[i].pinned;
         p.setClipRect(inside(tile ? l.tiles : l.rows));
@@ -306,14 +308,21 @@ void Tasks::paintTile(QPainter& p, const Layout& layout, std::size_t task, bool 
     }
 }
 
-// The focused task is outlined rather than given another face, so the mark survives whatever
-// face it has: minimized and focused is a real state while a window comes back up.
 void Tasks::paintRow(QPainter& p, const Layout& layout, std::size_t task, bool hovered) const
 {
     const Client& client = m_tasks[task];
     const QRect r = layout.rects[task];
-    p.fillRect(r, faceFor(client, hovered));
-    paint::divider(p, QRect(r.left(), r.bottom() - 1, r.width(), etch), m_palette);
+    const QRect groove = r.adjusted(1, 1, -1, -1);
+    p.fillRect(r, m_palette.tone(0));
+    paint::etched(p, groove, m_palette);
+    const QRect face = groove.adjusted(2, 2, -2, -2);
+    if (client.focused) {
+        p.setPen(m_palette.ink);
+        p.drawRect(groove.adjusted(1, 1, -2, -2));
+        p.fillRect(face, m_palette.tone(4));
+    } else {
+        p.fillRect(face, faceFor(client, hovered));
+    }
 
     const QRect icon(r.left() + iconLeft, r.top() + (rowHeight - rowIcon) / 2, rowIcon, rowIcon);
     if (!client.icon.isNull())
@@ -330,10 +339,6 @@ void Tasks::paintRow(QPainter& p, const Layout& layout, std::size_t task, bool h
         paint::trough(p, trough, m_palette);
         drawCropped(p, client.thumbnail,
             trough.adjusted(troughInset, troughInset, -troughInset, -troughInset));
-    }
-    if (client.focused) {
-        p.setPen(m_palette.tone(-6));
-        p.drawRect(r.adjusted(0, 0, -1, -etch));
     }
 }
 

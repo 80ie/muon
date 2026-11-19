@@ -23,6 +23,8 @@ void button(QPainter& p, const QRect& r, const Palette& palette, bool down);
 void thumb(QPainter& p, const QRect& r, const Palette& palette);
 // The inner edge of a panel docked to `side`: two nested bevels around a face channel.
 void frame(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge side);
+// A dark outline over a light one a pixel down and right, as Photon's task buttons.
+void etched(QPainter& p, const QRect& r, const Palette& palette);
 // Two rows tall.
 void divider(QPainter& p, const QRect& r, const Palette& palette);
 // One 2x2 mark of a scale.
