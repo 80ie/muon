@@ -74,6 +74,7 @@ qt_add_resources(jiancore exports PREFIX / FILES
     exports/kde/target.ini exports/kde/template
     exports/qt5ct/target.ini exports/qt5ct/template
     exports/qt6ct/target.ini exports/qt6ct/template)
+qt_add_resources(jiancore icons PREFIX / FILES icons/speaker.png)
 target_link_libraries(jiancore PUBLIC Qt6::Widgets Qt6::DBus Qt6::Network PkgConfig::XCB)
 
 add_executable(jian src/main.cpp)

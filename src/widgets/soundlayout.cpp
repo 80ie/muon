@@ -11,7 +11,7 @@ constexpr int gap = 3;
 constexpr int grooveDrop = 6;
 constexpr int grooveLeft = 28;
 constexpr int shortestGroove = 20;
-constexpr QRect speaker(2, 1, 16, 16);
+constexpr QRect speaker(2, 1, 17, 15);
 
 } // namespace
 

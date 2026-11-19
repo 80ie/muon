@@ -6,7 +6,7 @@
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
-#include <QPolygon>
+#include <QPixmap>
 
 #include <algorithm>
 #include <cmath>
@@ -19,24 +19,14 @@ constexpr double wheelStep = 0.05;
 // A drag finer than this is not worth a write.
 constexpr double volumeGrain = 0.005;
 
-// Drawn rather than taken from an icon theme, which a render cannot count on.
-void speaker(QPainter& p, const QRect& r)
-{
-    const int y = r.center().y();
-    p.drawPolygon(QPolygon({ QPoint(r.left() + 2, y - 3), QPoint(r.left() + 6, y - 3),
-        QPoint(r.left() + 11, r.top() + 2), QPoint(r.left() + 11, r.bottom() - 2),
-        QPoint(r.left() + 6, y + 3), QPoint(r.left() + 2, y + 3) }));
-}
-
 // The speaker, the groove with its scale, and the thumb at `volume`.
 void drawVolume(
     QPainter& p, const SoundLayout& l, const Palette& palette, double volume, bool muted)
 {
     p.save();
-    p.setRenderHint(QPainter::Antialiasing, false);
-    p.setPen(Qt::NoPen);
-    p.setBrush(muted ? palette.tone(-4) : palette.ink);
-    speaker(p, l.speaker);
+    if (muted)
+        p.setOpacity(0.35);
+    p.drawPixmap(l.speaker.topLeft(), QPixmap(u":/icons/speaker.png"_s));
     p.restore();
     paint::groove(p, l.groove, palette);
     // Five marks, ends included, spaced by the groove's width rather than a fixed pitch.
