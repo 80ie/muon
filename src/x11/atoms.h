@@ -22,6 +22,9 @@ struct Atoms {
     xcb_atom_t stateMaximizedHorz = XCB_ATOM_NONE;
     xcb_atom_t wmChangeState = XCB_ATOM_NONE;
     xcb_atom_t utf8String = XCB_ATOM_NONE;
+    xcb_atom_t wmProtocols = XCB_ATOM_NONE;
+    xcb_atom_t wmDeleteWindow = XCB_ATOM_NONE;
+    xcb_atom_t trayArguments = XCB_ATOM_NONE;
 };
 
 // Interns them all in one round trip.

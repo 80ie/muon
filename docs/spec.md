@@ -632,20 +632,29 @@ has a command-line form. Those it sets to stalonetray's defaults
 arguments, so `--config /dev/null` keeps such a file out. No rc file is
 generated.
 
-The panel restarts stalonetray when N changes and when the palette changes
+The tray outlives the panel, so that restarting the panel does not cost
+every program its icon. stalonetray is started detached, in a session of its
+own, and keeps running when the panel dies; its window comes out of the
+panel through the save set (section 3) and stays up as an ordinary window,
+for the user to close or leave. The panel marks the window it holds with
+`_JIAN_TRAY_ARGUMENTS`, its command line joined by newlines. A panel that
+holds no tray first looks for a listed stalonetray with that mark, which
+tells one an earlier panel launched from anyone else's, and takes it back.
+If its arguments are the ones the palette and width call for it is kept, as
+it is with its icons; if not it is replaced as below. Removing the widget
+stops it.
+
+The panel replaces stalonetray when N changes and when the palette changes
 its background, once the palette has held still (3.3), so that dragging
 the contrast slider in the editor does not dock every icon again at each
-step. It starts the new one once the old has exited and given up the
-selection.
-stalonetray asks for SIGKILL when the panel dies (`PR_SET_PDEATHSIG`): a
-signal or a broken X connection ends the panel without its destructors, and
-a stalonetray whose panel was killed otherwise lives on. SIGTERM is not
-enough: stalonetray catches it and, while idle, sleeps on. With SIGTERM, 6
-of 39 panels killed in `fvwm-rig` left their tray running under init; with
-SIGKILL, none of 50 did, and a Qt tray icon docked again in the next tray.
-One that exits on its own is reported and leaves the well empty. A
-stalonetray started while another runs takes the selection from it, and the
-other deactivates.
+step. It starts the new one once the old one's window is gone, so that the
+old has given up the selection. It stops a stalonetray as a window manager
+closes one, with `WM_DELETE_WINDOW`: stalonetray then hands its icons back
+before it exits. Verified in `fvwm-rig`: a GTK `StatusIcon` docked again in
+the new tray, where `KillClient` on the old one ended the icon's program
+with an X error. One that exits on its own is reported and leaves the well
+empty until the next change starts another. A stalonetray started while
+another runs takes the selection from it, and the other deactivates.
 
 The height follows the icons, as in the Python shelf. stalonetray's window
 holds one child per icon and two 1x1 windows of its own. The widget counts

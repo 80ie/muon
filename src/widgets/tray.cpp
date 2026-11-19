@@ -8,12 +8,11 @@
 #include "x11/windowmodel.h"
 
 #include <QPainter>
+#include <QProcess>
 
 #include <algorithm>
-#include <csignal>
+#include <utility>
 #include <vector>
-
-#include <sys/prctl.h>
 
 using namespace Qt::StringLiterals;
 
@@ -62,45 +61,34 @@ Tray::Tray(const Palette& palette, WindowModel* windows, QWidget* parent)
     m_slot = new ForeignSlot(*m_windows, this);
     m_measure.setSingleShot(true);
     connect(&m_measure, &QTimer::timeout, this, &Tray::measure);
-    connect(m_slot, &ForeignSlot::embedded, &m_measure, qOverload<>(&QTimer::start));
-    connect(m_slot, &ForeignSlot::configured, &m_measure, qOverload<>(&QTimer::start));
-    connect(m_slot, &ForeignSlot::lost, this, [this] { setIcons(0); });
-
-    m_process.setProgram(u"stalonetray"_s);
-    m_process.setProcessChannelMode(QProcess::ForwardedChannels);
-    // A signal or a broken X connection ends the panel without running ~Tray. Not SIGTERM:
-    // stalonetray catches it and, while idle, sleeps on.
-    m_process.setChildProcessModifier([] { prctl(PR_SET_PDEATHSIG, SIGKILL); });
-    connect(&m_process, &QProcess::finished, this, [this] {
-        if (!m_restarting) {
-            qWarning("tray: stalonetray exited");
-            return;
-        }
-        m_restarting = false;
-        start();
+    connect(m_slot, &ForeignSlot::embedded, this, [this] {
+        mark();
+        m_measure.start();
+        reconcile();
     });
-    connect(&m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
-        if (error == QProcess::FailedToStart)
-            qWarning("tray: %s", qUtf8Printable(m_process.errorString()));
+    connect(m_slot, &ForeignSlot::configured, &m_measure, qOverload<>(&QTimer::start));
+    connect(m_slot, &ForeignSlot::lost, this, [this] {
+        const bool stopped = std::exchange(m_stopping, false);
+        if (!stopped)
+            qWarning("tray: stalonetray exited");
+        m_arguments.clear();
+        setIcons(0);
+        if (stopped)
+            reconcile();
     });
 }
 
 Tray::~Tray()
 {
-    m_process.disconnect(this);
-    m_process.terminate();
-    m_process.waitForFinished(500);
+    if (m_slot && m_slot->window())
+        stop();
 }
 
 QString Tray::id() const { return u"tray"_s; }
 
 int Tray::heightForWidth(int width) const { return trayHeight(width, m_icons); }
 
-void Tray::paletteSettled()
-{
-    if (m_slot && m_palette.tone(-1) != m_background)
-        restart();
-}
+void Tray::paletteSettled() { reconcile(); }
 
 void Tray::paintEvent(QPaintEvent*)
 {
@@ -114,28 +102,84 @@ void Tray::resizeEvent(QResizeEvent*)
     if (!m_slot)
         return;
     m_slot->setGeometry(inside(rect()));
-    if (trayColumns(width()) != m_columns)
-        restart();
+    reconcile();
 }
 
-// The old tray has to let go of the selection before the new one starts.
-void Tray::restart()
+// Takes back a stalonetray an earlier panel launched, which its mark tells from anyone else's.
+void Tray::adopt()
 {
-    m_columns = trayColumns(width());
-    if (m_process.state() == QProcess::NotRunning) {
-        start();
+    xcb_connection_t* c = m_windows->connection().xcb();
+    const xcb_atom_t atom = m_windows->connection().atoms().trayArguments;
+    std::vector<std::pair<quint32, xcb_get_property_cookie_t>> cookies;
+    for (const Client& client : m_windows->clients())
+        if (client.instance == u"stalonetray")
+            cookies.emplace_back(client.window,
+                xcb_get_property(c, false, client.window, atom, XCB_ATOM_ANY, 0, 1024));
+    for (const auto& [window, cookie] : cookies) {
+        const auto reply = take(c, xcb_get_property_reply, cookie);
+        const QByteArrayView value = bytes(reply);
+        if (value.isEmpty() || !m_arguments.isEmpty())
+            continue;
+        m_arguments = QString::fromUtf8(value).split(u'\n');
+        m_slot->embed(window);
+    }
+}
+
+// Brings the tray to the arguments the palette and the width call for, by way of a new
+// stalonetray if need be. The old one has to let go of the selection before the new one starts.
+void Tray::reconcile()
+{
+    if (!m_slot)
+        return;
+    if (m_arguments.isEmpty())
+        adopt();
+    const QStringList wanted = trayArguments(m_palette, trayColumns(width()));
+    if (wanted == m_arguments)
+        return;
+    if (m_arguments.isEmpty())
+        start(wanted);
+    else if (m_slot->window() && !m_stopping)
+        stop();
+}
+
+// In a session of its own, so that it lives on when the panel dies.
+void Tray::start(const QStringList& arguments)
+{
+    if (!QProcess::startDetached(u"stalonetray"_s, arguments)) {
+        qWarning("tray: cannot start stalonetray");
         return;
     }
-    m_restarting = true;
-    m_process.terminate();
+    m_arguments = arguments;
+    m_slot->find(u"stalonetray"_s);
 }
 
-void Tray::start()
+// As a window manager closes it, which stalonetray answers by handing its icons back first.
+// Killed outright, it takes some programs' icons down with it.
+void Tray::stop()
 {
-    m_slot->find(u"stalonetray"_s);
-    m_background = m_palette.tone(-1);
-    m_process.setArguments(trayArguments(m_palette, m_columns));
-    m_process.start();
+    m_stopping = true;
+    const XConnection& x = m_windows->connection();
+    xcb_client_message_event_t message { };
+    message.response_type = XCB_CLIENT_MESSAGE;
+    message.format = 32;
+    message.window = m_slot->window();
+    message.type = x.atoms().wmProtocols;
+    message.data.data32[0] = x.atoms().wmDeleteWindow;
+    message.data.data32[1] = XCB_CURRENT_TIME;
+    discard(x.xcb(),
+        xcb_send_event_checked(x.xcb(), false, message.window, XCB_EVENT_MASK_NO_EVENT,
+            reinterpret_cast<const char*>(&message)));
+    xcb_flush(x.xcb());
+}
+
+void Tray::mark()
+{
+    const XConnection& x = m_windows->connection();
+    const QByteArray value = m_arguments.join(u'\n').toUtf8();
+    discard(x.xcb(),
+        xcb_change_property_checked(x.xcb(), XCB_PROP_MODE_REPLACE, m_slot->window(),
+            x.atoms().trayArguments, x.atoms().utf8String, 8, value.size(), value.constData()));
+    xcb_flush(x.xcb());
 }
 
 // stalonetray resizes its window when it gains or loses a row, which is when this runs.

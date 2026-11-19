@@ -31,6 +31,9 @@ constexpr Name names[] {
     { "_NET_WM_STATE_MAXIMIZED_HORZ", &Atoms::stateMaximizedHorz },
     { "WM_CHANGE_STATE", &Atoms::wmChangeState },
     { "UTF8_STRING", &Atoms::utf8String },
+    { "WM_PROTOCOLS", &Atoms::wmProtocols },
+    { "WM_DELETE_WINDOW", &Atoms::wmDeleteWindow },
+    { "_JIAN_TRAY_ARGUMENTS", &Atoms::trayArguments },
 };
 
 } // namespace

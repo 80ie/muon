@@ -2,8 +2,6 @@
 
 #include "widgets/shelfwidget.h"
 
-#include <QColor>
-#include <QProcess>
 #include <QRect>
 #include <QStringList>
 #include <QTimer>
@@ -25,8 +23,9 @@ int trayHeight(int width, int icons);
 // its own there.
 int countIcons(std::span<const QRect> geometries);
 
-// The system tray: stalonetray, launched and stopped by the panel and held in a foreign slot, as
-// tall as its icons need. Without a window model it is an empty well and launches nothing.
+// The system tray: stalonetray, launched by the panel and held in a foreign slot, as tall as its
+// icons need. It outlives the panel, and the next panel takes it back. Without a window model it
+// is an empty well and launches nothing.
 class Tray : public ShelfWidget {
     Q_OBJECT
 
@@ -44,19 +43,20 @@ protected:
     void resizeEvent(QResizeEvent* event) override;
 
 private:
-    void restart();
-    void start();
+    void adopt();
+    void reconcile();
+    void start(const QStringList& arguments);
+    void stop();
+    void mark();
     void measure();
     void setIcons(int icons);
 
     const Palette& m_palette;
     WindowModel* m_windows;
     ForeignSlot* m_slot = nullptr;
-    QProcess m_process;
-    bool m_restarting = false;
-    int m_columns = 0;
+    // What the stalonetray held or on its way was given, or empty if there is none.
+    QStringList m_arguments;
+    bool m_stopping = false;
     int m_icons = 0;
-    // The background the running stalonetray was given.
-    QColor m_background;
     QTimer m_measure;
 };

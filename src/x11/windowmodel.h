@@ -23,6 +23,8 @@ public:
     explicit WindowModel(XConnection& x);
 
     XConnection& connection() const { return m_x; }
+    // Every client the window manager lists.
+    const std::vector<Client>& clients() const { return m_clients; }
     // The clients a task list shows, in _NET_CLIENT_LIST order.
     const std::vector<Client>& shown() const { return m_shown; }
     void setThumbnail(quint32 window, const QImage& thumbnail);
