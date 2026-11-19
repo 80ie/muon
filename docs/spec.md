@@ -64,6 +64,15 @@ run. Qt reparents the window into the panel's top-level window at the
 slot's place. The slot selects `StructureNotify` on it and lets go on a
 `DestroyNotify` or on a reparent to a window that is not the panel's.
 
+The slot also puts the window in the panel's save set, through XFixes
+`ChangeSaveSet` with the root as target, so that when the panel dies, however
+it dies, the server moves the window to the root and maps it, and the window
+manager takes it as a window of its own. The core save set moves it to the
+nearest ancestor the panel did not create, which is the window manager's
+frame of the panel; in `fvwm-rig` fvwm destroyed that frame, and the tray's
+window with it. The pager comes out too, until the next panel's `KillModule`
+ends it.
+
 stalonetray places itself in root coordinates each time it resizes, as if it
 were still top-level; in `fvwm-rig` that took it out of the panel whenever an
 icon arrived. So the slot moves the window back to its place after every

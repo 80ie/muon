@@ -8,6 +8,7 @@
 #include <QWindow>
 
 #include <xcb/composite.h>
+#include <xcb/xfixes.h>
 
 ForeignSlot::ForeignSlot(WindowModel& windows, QWidget* parent)
     : QWidget(parent)
@@ -25,6 +26,13 @@ void ForeignSlot::embed(quint32 window)
     xcb_connection_t* c = m_windows.connection().xcb();
     const quint32 events = XCB_EVENT_MASK_STRUCTURE_NOTIFY;
     discard(c, xcb_change_window_attributes_checked(c, window, XCB_CW_EVENT_MASK, &events));
+    // So that the window outlives the panel. The core save set would move it into the window
+    // manager's frame of the panel, which goes with the panel.
+    if (const xcb_query_extension_reply_t* xfixes = xcb_get_extension_data(c, &xcb_xfixes_id);
+        xfixes && xfixes->present)
+        discard(c,
+            xcb_xfixes_change_save_set_checked(c, XCB_SET_MODE_INSERT,
+                XCB_XFIXES_SAVE_SET_TARGET_ROOT, XCB_XFIXES_SAVE_SET_MAPPING_MAP, window));
     // The storage of its own that redirection gives the window keeps what is under a menu or the
     // like, so that a picture taken as the menu goes is whole. A request for an extension the
     // server lacks would end the connection.
