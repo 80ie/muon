@@ -107,8 +107,9 @@ void drawTransport(QPainter& p, const std::array<QRect, 4>& buttons, const Palet
         p.setRenderHint(QPainter::Antialiasing, false);
         p.setPen(Qt::NoPen);
         p.setBrush(enabled[i] ? palette.ink : palette.tone(-4));
-        // Photon's whole press animation: the mark moves a pixel down and right.
-        glyph(p, buttons[i].center() + QPoint(pressed, pressed), which, playing);
+        // Photon's whole press animation: the mark moves a pixel down and away from the light.
+        const QPoint shift(light == Qt::LeftEdge ? 1 : -1, 1);
+        glyph(p, buttons[i].center() + (pressed ? shift : QPoint()), which, playing);
         p.restore();
     }
 }
