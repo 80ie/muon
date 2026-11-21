@@ -35,7 +35,7 @@ constexpr int slatShade = 3;
 
 int faceTone(const Client& client, bool hovered)
 {
-    return client.focused ? 4 : hovered ? 2 : client.minimized ? -1 : 0;
+    return client.focused || hovered ? 2 : client.minimized ? -1 : 0;
 }
 
 // Raised a little from the face, lit along the top and shaded along the bottom, the other way

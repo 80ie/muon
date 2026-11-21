@@ -529,9 +529,9 @@ A tile takes the same faces and is shaded the same way on all four sides,
 lit on the side the light comes from (section 5). A crack runs down its
 right and under its row of tiles, except the last row.
 
-The focused row or tile is pressed in: its face is tone +4, the lightest,
-and its shading is reversed, shaded along the top and lit along the bottom,
-with no outline.
+The focused row or tile is pressed in: its face is tone +2, as under the
+pointer, and its shading is reversed, shaded along the top and lit along the
+bottom, with no outline. At +4 it glared.
 
 The panel captures thumbnails itself through the Composite extension
 (`xcb_composite_name_window_pixmap`), scaled down and held in memory. This
