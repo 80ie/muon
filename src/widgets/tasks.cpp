@@ -176,6 +176,8 @@ void Tasks::paintEvent(QPaintEvent*)
     const std::optional<std::size_t> hovered = m_mouse ? taskAt(l, *m_mouse) : std::nullopt;
     QPainter p(this);
     p.fillRect(rect(), m_palette.tone(0));
+    for (const QRect& section : { l.tiles, l.rows })
+        p.fillRect(section, m_palette.tone(-1));
     if (!l.tiles.isNull() && !l.rows.isNull())
         paint::divider(p,
             QRect(0, l.tiles.bottom() + 1 + (sectionGap - paint::dividerHeight) / 2, width(),

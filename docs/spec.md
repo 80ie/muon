@@ -513,6 +513,8 @@ rather than up whenever the window offers one that large.
 
 The strip and the rows run to the widget's edges, with an etched rule
 between them and 2 pixels of face either side of it.
+Room they leave empty, after the last tile or under the last row, is tone
+-1, as a well's floor.
 
 Each row is a slat, raised a little from the face: lit along its top in its
 face's tone +3 and shaded along its bottom in the face's tone -3, held
