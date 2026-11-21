@@ -151,7 +151,7 @@ void Tasks::paintEvent(QPaintEvent*)
     for (const QRect& well : { l.tiles, l.rows })
         if (!well.isNull()) {
             p.fillRect(well, m_palette.tone(-1));
-            paint::etched(p, well, m_palette, Qt::LeftEdge);
+            paint::etched(p, well, m_palette, light());
         }
     for (std::size_t i = 0; i < m_tasks.size(); ++i) {
         const bool tile = m_tasks[i].pinned;
@@ -283,9 +283,10 @@ void Tasks::paintTile(QPainter& p, const Layout& layout, std::size_t task, bool 
     const int columns = tileColumns(width(), m_sizes.tile);
     const QRect face = r.adjusted(0, 0, -etch, -etch);
     p.fillRect(face, faceFor(client, hovered));
-    p.setPen(m_palette.tone(-4));
+    const bool fromLeft = light() == Qt::LeftEdge;
+    p.setPen(m_palette.tone(fromLeft ? -4 : 3));
     p.drawLine(face.right() + 1, r.top(), face.right() + 1, face.bottom());
-    p.setPen(m_palette.tone(3));
+    p.setPen(m_palette.tone(fromLeft ? 3 : -4));
     p.drawLine(face.right() + 2, r.top(), face.right() + 2, face.bottom());
     const bool lastRow = int(task) / columns == (m_counts.pinned - 1) / columns;
     if (int(task) % columns == 0 && !lastRow)
@@ -314,7 +315,7 @@ void Tasks::paintRow(QPainter& p, const Layout& layout, std::size_t task, bool h
     const QRect r = layout.rects[task];
     const QRect groove = r.adjusted(1, 1, -1, -1);
     p.fillRect(r, m_palette.tone(0));
-    paint::etched(p, groove, m_palette, Qt::LeftEdge);
+    paint::etched(p, groove, m_palette, light());
     const QRect face = groove.adjusted(2, 2, -2, -2);
     if (client.focused) {
         p.setPen(m_palette.ink);
@@ -336,7 +337,7 @@ void Tasks::paintRow(QPainter& p, const Layout& layout, std::size_t task, bool h
     if (const int thumbnail = layout.thumbnails[task]; thumbnail > 0) {
         const QRect trough(r.left() + troughMargin, r.top() + rowHeight + troughTop,
             r.width() - 2 * troughMargin, thumbnail + 2 * troughInset);
-        paint::trough(p, trough, m_palette, Qt::LeftEdge);
+        paint::trough(p, trough, m_palette, light());
         drawCropped(p, client.thumbnail,
             trough.adjusted(troughInset, troughInset, -troughInset, -troughInset));
     }

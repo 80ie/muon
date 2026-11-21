@@ -99,6 +99,8 @@ private:
 
     QRect frameRect() const;
     QRect slotArea() const;
+    // The light comes from the desktop, which the panel faces.
+    Qt::Edge light() const;
     void place(int width);
     void relayout();
     Slot make(const QString& id);

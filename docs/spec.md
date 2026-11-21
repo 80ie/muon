@@ -130,6 +130,7 @@ public:
     virtual void paletteChanged();                 // repaints
     virtual void paletteSettled();                 // passes colors on
     virtual QWidget* settingsPage();               // nullptr if none; caller owns it
+    void setLight(Qt::Edge light);                 // side lit from; the panel sets it
 signals:
     void heightChanged();
 };
@@ -232,6 +233,14 @@ beside it (issue #4). `tests/golden/panel.png` shows it.
 Tiles (each widget on a raised tile on a ground of tone -2) and grooves (no
 edge, the five-row `groove` between slots) were built beside it in
 milestone 6 to compare, and bays were chosen.
+
+Every bevel is lit from above and from the desktop, which the panel faces: a
+panel docked left is lit from the upper right, one docked right from the
+upper left. Horizontal edges look the same either way. On vertical ones the
+lit and the shaded edge change places, and an etched line's light half moves
+to the other side of its dark one; the frame was drawn so already. The panel
+tells its widgets, docked or popped out, and the edit overlay where the light
+comes from, and tells them again when it changes sides.
 
 Edit mode is entered from the panel's context menu or the settings window.
 While it is on:
@@ -486,9 +495,9 @@ than that shelf's 32 pixels by default, since those were hard to hit (issue
 it down rather than up whenever the window offers one that large.
 
 A row is etched as Photon 6.2.1's task buttons are: a dark outline over a
-light one a pixel down and right, a pixel in from its neighbours. The focused
-row is outlined in ink on the lightest face. Both wells are etched the same
-way rather than sunken.
+light one a pixel down and away from the light (section 5), a pixel in from
+its neighbours. The focused row is outlined in ink on the lightest face. Both
+wells are etched the same way rather than sunken.
 
 The panel captures thumbnails itself through the Composite extension
 (`xcb_composite_name_window_pixmap`), scaled down and held in memory. This

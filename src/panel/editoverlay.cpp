@@ -33,13 +33,12 @@ int baseline(const QRect& r, const QFontMetrics& metrics)
 }
 
 // Two columns of the scale's marks.
-void grip(QPainter& p, const QRect& r, const Palette& palette)
+void grip(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge light)
 {
     const int top = r.center().y() - 5;
     for (int row = 0; row < 4; ++row)
         for (int column = 0; column < 2; ++column)
-            paint::tick(
-                p, { r.left() + gripLeft + 3 * column, top + 3 * row }, palette, Qt::LeftEdge);
+            paint::tick(p, { r.left() + gripLeft + 3 * column, top + 3 * row }, palette, light);
 }
 
 void popOutGlyph(QPainter& p, QPoint centre)
@@ -82,6 +81,12 @@ void EditOverlay::setDocked(std::vector<EditSlot> docked, const QRect& room)
 void EditOverlay::setUnplaced(const QStringList& ids)
 {
     m_unplaced = ids;
+    update();
+}
+
+void EditOverlay::setLight(Qt::Edge light)
+{
+    m_light = light;
     update();
 }
 
@@ -220,12 +225,12 @@ qsizetype EditOverlay::dropGap() const
 void EditOverlay::paintBar(QPainter& p, const QRect& bar, const QString& id, bool clipped) const
 {
     p.fillRect(bar, clipped ? m_palette.selection : m_palette.tone(0));
-    paint::raised(p, bar, m_palette, Qt::LeftEdge);
-    grip(p, bar, m_palette);
+    paint::raised(p, bar, m_palette, m_light);
+    grip(p, bar, m_palette, m_light);
     const bool pressed = m_press && m_press->id == id && m_press->button;
     for (Button button : { Button::PopOut, Button::Remove }) {
         const QRect r = buttonOf(bar, button);
-        paint::button(p, r, m_palette, pressed && *m_press->button == button, Qt::LeftEdge);
+        paint::button(p, r, m_palette, pressed && *m_press->button == button, m_light);
         p.setPen(m_palette.ink);
         if (button == Button::PopOut)
             popOutGlyph(p, r.center());
@@ -263,11 +268,11 @@ void EditOverlay::paintStrip(QPainter& p) const
 {
     if (m_unplaced.isEmpty())
         return;
-    paint::sunken(p, strip(), m_palette, m_palette.tone(-1), Qt::LeftEdge);
+    paint::sunken(p, strip(), m_palette, m_palette.tone(-1), m_light);
     for (int i = 0; i < m_unplaced.size(); ++i) {
         const QRect entry = entryOf(i);
-        paint::button(p, entry, m_palette, false, Qt::LeftEdge);
-        grip(p, entry, m_palette);
+        paint::button(p, entry, m_palette, false, m_light);
+        grip(p, entry, m_palette, m_light);
         p.setPen(m_palette.ink);
         p.drawText(entry.left() + nameLeft, baseline(entry, fontMetrics()),
             fontMetrics().elidedText(

@@ -30,12 +30,12 @@ constexpr int bayBevel = 1;
 // An edited palette changes many times a second, and another program takes each color slowly.
 constexpr int settleMs = 300;
 
-// `raised` turned half round: shaded at the top and left, lit at the bottom and right.
-void bay(QPainter& p, const QRect& r, const Palette& palette)
+// `raised` turned half round: shaded at the top and on the side the light comes from.
+void bay(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge light)
 {
     p.save();
     p.setTransform(QTransform(-1, 0, 0, -1, r.left() + r.right(), r.top() + r.bottom()), true);
-    paint::raised(p, r, palette, Qt::LeftEdge);
+    paint::raised(p, r, palette, light);
     p.restore();
 }
 
@@ -97,6 +97,11 @@ void Panel::setWindowPositions(const std::map<QString, QPoint>& positions)
 void Panel::setSide(Qt::Edge side)
 {
     m_side = side;
+    for (const Slot& slot : m_slots)
+        if (slot.widget)
+            slot.widget->setLight(light());
+    if (m_overlay)
+        m_overlay->setLight(light());
     place(width());
     m_grip.setGeometry(frameRect());
     relayout();
@@ -154,6 +159,7 @@ void Panel::setEditing(bool editing)
         return;
     if (editing) {
         m_overlay = new EditOverlay(m_palette, this);
+        m_overlay->setLight(light());
         connect(m_overlay, &EditOverlay::placeRequested, this, &Panel::put);
         connect(m_overlay, &EditOverlay::popOutRequested, this, &Panel::popOut);
         connect(m_overlay, &EditOverlay::removeRequested, this, &Panel::remove);
@@ -177,7 +183,7 @@ void Panel::paintEvent(QPaintEvent*)
     paint::frame(p, frameRect(), m_palette, m_side);
     for (const Slot& slot : m_slots)
         if (slot.docked() && !slot.widget->sunken())
-            bay(p, slot.rect, m_palette);
+            bay(p, slot.rect, m_palette, light());
 }
 
 void Panel::resizeEvent(QResizeEvent*)
@@ -232,6 +238,8 @@ QRect Panel::slotArea() const
     return rect().adjusted(m_side == Qt::RightEdge ? paint::frameWidth : 0, 0,
         m_side == Qt::LeftEdge ? -paint::frameWidth : 0, 0);
 }
+
+Qt::Edge Panel::light() const { return m_side == Qt::LeftEdge ? Qt::RightEdge : Qt::LeftEdge; }
 
 QRect Panel::frameRect() const
 {
@@ -294,6 +302,7 @@ Panel::Slot Panel::make(const QString& id)
     slot.id = id;
     slot.widget = m_create(id, this);
     if (slot.widget) {
+        slot.widget->setLight(light());
         connect(slot.widget, &ShelfWidget::heightChanged, this, &Panel::relayout);
         freeze(*slot.widget, editing());
         slot.widget->show();

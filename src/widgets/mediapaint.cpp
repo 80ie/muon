@@ -57,9 +57,10 @@ void glyph(QPainter& p, QPoint centre, Transport which, bool playing)
 
 } // namespace
 
-void drawArt(QPainter& p, const QRect& well, const Palette& palette, const QImage& art)
+void drawArt(
+    QPainter& p, const QRect& well, const Palette& palette, Qt::Edge light, const QImage& art)
 {
-    paint::trough(p, well, palette, Qt::LeftEdge);
+    paint::trough(p, well, palette, light);
     const QRect box = well.adjusted(artInset, artInset, -artInset, -artInset);
     const QImage scaled = art.scaled(box.size(), Qt::KeepAspectRatio, Qt::SmoothTransformation);
     p.drawImage(box.left() + (box.width() - scaled.width()) / 2,
@@ -68,10 +69,10 @@ void drawArt(QPainter& p, const QRect& well, const Palette& palette, const QImag
 
 int titleRoom(const QRect& field) { return fieldInside(field).width() - 2 * textLeft; }
 
-void drawTitle(QPainter& p, const QRect& field, const Palette& palette, const QString& title,
-    bool enabled, int scroll, int span)
+void drawTitle(QPainter& p, const QRect& field, const Palette& palette, Qt::Edge light,
+    const QString& title, bool enabled, int scroll, int span)
 {
-    paint::sunken(p, field, palette, palette.tone(5), Qt::LeftEdge);
+    paint::sunken(p, field, palette, palette.tone(5), light);
     const QRect inside = fieldInside(field);
     const int y = baseline(inside, p.fontMetrics());
     const int x = inside.left() + textLeft - scroll;
@@ -87,21 +88,21 @@ void drawTitle(QPainter& p, const QRect& field, const Palette& palette, const QS
     p.restore();
 }
 
-void drawTrack(QPainter& p, const QRect& track, const Palette& palette, int fill)
+void drawTrack(QPainter& p, const QRect& track, const Palette& palette, Qt::Edge light, int fill)
 {
-    paint::trough(p, track, palette, Qt::LeftEdge);
+    paint::trough(p, track, palette, light);
     QRect filled = trackInside(track);
     filled.setWidth(fill);
-    paint::bar(p, filled, palette.fill, Qt::LeftEdge);
+    paint::bar(p, filled, palette.fill, light);
 }
 
 void drawTransport(QPainter& p, const std::array<QRect, 4>& buttons, const Palette& palette,
-    const std::array<bool, 4>& enabled, std::optional<Transport> down, bool playing)
+    Qt::Edge light, const std::array<bool, 4>& enabled, std::optional<Transport> down, bool playing)
 {
     for (int i = 0; i < 4; ++i) {
         const auto which = Transport(i);
         const bool pressed = down == which;
-        paint::button(p, buttons[i], palette, pressed, Qt::LeftEdge);
+        paint::button(p, buttons[i], palette, pressed, light);
         p.save();
         p.setRenderHint(QPainter::Antialiasing, false);
         p.setPen(Qt::NoPen);

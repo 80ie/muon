@@ -20,8 +20,8 @@ constexpr double wheelStep = 0.05;
 constexpr double volumeGrain = 0.005;
 
 // The speaker, the groove with its scale, and the thumb at `volume`.
-void drawVolume(
-    QPainter& p, const SoundLayout& l, const Palette& palette, double volume, bool muted)
+void drawVolume(QPainter& p, const SoundLayout& l, const Palette& palette, Qt::Edge light,
+    double volume, bool muted)
 {
     p.save();
     if (muted)
@@ -35,7 +35,7 @@ void drawVolume(
         paint::tick(p,
             { l.groove.left() + thumbSize.width() / 2 + qRound(travel * i / 4.0),
                 l.thumbTop + thumbSize.height() - 1 },
-            palette, Qt::LeftEdge);
+            palette, light);
     paint::thumb(p, QRect(QPoint(thumbLeft(l.groove, volume), l.thumbTop), thumbSize), palette);
 }
 
@@ -67,8 +67,8 @@ void Sound::paintEvent(QPaintEvent*)
     QPainter p(this);
     p.fillRect(rect(), m_palette.tone(0));
     const Output* output = m_sinks.current();
-    drawVolume(p, l, m_palette, std::min(1.0, m_volume.value_or(output ? output->volume : 0)),
-        !output || output->muted);
+    drawVolume(p, l, m_palette, light(),
+        std::min(1.0, m_volume.value_or(output ? output->volume : 0)), !output || output->muted);
     paint::dropDown(p, l.output, m_palette, output ? output->description : u"No output device"_s,
         !m_sinks.outputs.empty());
 }

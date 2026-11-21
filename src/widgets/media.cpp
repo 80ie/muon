@@ -88,17 +88,17 @@ void Media::paintEvent(QPaintEvent* event)
     if (!l.art.isNull()) {
         // The marquee repaints its field many times a second, and scaling the art is not free.
         if (event->rect().intersects(l.art))
-            drawArt(p, l.art, m_palette, m_art);
+            drawArt(p, l.art, m_palette, light(), m_art);
         paint::divider(p, l.artRule, m_palette);
     }
-    drawTitle(
-        p, l.title, m_palette, m_title, current && !current->title.isEmpty(), m_scroll, m_span);
+    drawTitle(p, l.title, m_palette, light(), m_title, current && !current->title.isEmpty(),
+        m_scroll, m_span);
     if (!l.track.isNull())
-        drawTrack(p, l.track, m_palette,
+        drawTrack(p, l.track, m_palette, light(),
             trackFill(l.track, m_seek.value_or(positionAt(*current, steady_clock::now())),
                 *current->length));
     const bool live = current && current->canControl;
-    drawTransport(p, l.buttons, m_palette,
+    drawTransport(p, l.buttons, m_palette, light(),
         { live && current->canGoPrevious, live, live, live && current->canGoNext }, m_pressed,
         current && current->playback == Playback::Playing);
 }
