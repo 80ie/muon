@@ -79,7 +79,9 @@ target_link_libraries(jiancore PUBLIC Qt6::Widgets Qt6::DBus Qt6::Network PkgCon
 
 add_executable(jian src/main.cpp)
 target_link_libraries(jian PRIVATE jiancore)
+include(GNUInstallDirs)
 install(TARGETS jian)
+install(FILES jian.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 
 enable_testing()
 add_subdirectory(tests)

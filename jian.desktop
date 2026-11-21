@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Jian
+GenericName=Panel
+Comment=Panel settings
+Exec=jian --settings
+Icon=preferences-desktop
+Terminal=false
+Categories=Settings;DesktopSettings;
+StartupWMClass=jian-settings

@@ -973,6 +973,9 @@ window open, so the window always has a live panel to show changes on. The
 window's `WM_CLASS` is `jian-settings`, `Jian`, like a popped-out
 widget's.
 
+`jian.desktop`, installed to `share/applications`, runs `jian --settings`, so
+a launcher opens the window whether or not the panel is running.
+
 ## 11. Build and test
 
 - CMake, C++20, warnings as errors. Dependencies: Qt 6 (Widgets, DBus,
