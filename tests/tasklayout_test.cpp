@@ -22,7 +22,7 @@ Client captured(quint32 window, quint64 minimizedOrder)
 }
 
 // 170 wide holds three 48-pixel tiles across. Two pinned, three rows, two minimized with
-// captures: 11 of wells, 46 of tiles, 125 of rows.
+// captures: 46 of tiles, 6 between them and the rows, 125 of rows.
 constexpr int width = 170;
 const TaskCounts counts { .pinned = 2, .rows = 3, .thumbnails = 2 };
 const TaskSizes sizes { .tile = 48, .thumbnailFloor = 64 };
@@ -56,17 +56,18 @@ private slots:
     {
         QCOMPARE(tileColumns(width, 48), 3);
         QCOMPARE(tileColumns(width, 32), 5);
-        QCOMPARE(tileColumns(4 + 4 * 38 - 1, 38), 3);
+        QCOMPARE(tileColumns(4 * 38 - 1, 38), 3);
         QCOMPARE(tileColumns(20, 32), 1);
     }
 
     void naturalAndMinimum()
     {
-        QCOMPARE(naturalHeight(width, counts, sizes), 11 + 46 + 125 + 2 * (18 + 136));
-        QCOMPARE(minimumHeight(width, counts, sizes), 11 + 46 + 25);
-        QCOMPARE(naturalHeight(width, { }, sizes), 4);
-        QCOMPARE(naturalHeight(width, { .pinned = 3 }, sizes), 4 + 46);
-        QCOMPARE(naturalHeight(width, { .pinned = 4 }, sizes), 4 + 94);
+        QCOMPARE(naturalHeight(width, counts, sizes), 46 + 6 + 125 + 2 * (18 + 136));
+        QCOMPARE(minimumHeight(width, counts, sizes), 46 + 6 + 25);
+        QCOMPARE(naturalHeight(width, { }, sizes), 0);
+        QCOMPARE(naturalHeight(width, { .pinned = 3 }, sizes), 46);
+        QCOMPARE(naturalHeight(width, { .pinned = 4 }, sizes), 94);
+        QCOMPARE(naturalHeight(width, { .rows = 1 }, sizes), 25);
     }
 
     void fit_data()
@@ -74,15 +75,15 @@ private slots:
         QTest::addColumn<int>("height");
         QTest::addColumn<TaskFit>("fit");
         QTest::newRow("room to spare") << 600 << TaskFit { 136, 2, 125 + 2 * 154, false };
-        QTest::newRow("natural") << 490 << TaskFit { 136, 2, 125 + 2 * 154, false };
+        QTest::newRow("natural") << 485 << TaskFit { 136, 2, 125 + 2 * 154, false };
         QTest::newRow("thumbnails shrink together")
-            << 400 << TaskFit { 91, 2, 125 + 2 * 109, false };
+            << 395 << TaskFit { 91, 2, 125 + 2 * 109, false };
         QTest::newRow("one collapses below the floor")
-            << 345 << TaskFit { 136, 1, 125 + 154, false };
-        QTest::newRow("the last at the floor") << 264 << TaskFit { 64, 1, 125 + 82, false };
-        QTest::newRow("all collapsed") << 263 << TaskFit { 0, 0, 125, false };
-        QTest::newRow("rows and tiles just fit") << 182 << TaskFit { 0, 0, 125, false };
-        QTest::newRow("rows scroll") << 181 << TaskFit { 0, 0, 125, true };
+            << 340 << TaskFit { 136, 1, 125 + 154, false };
+        QTest::newRow("the last at the floor") << 259 << TaskFit { 64, 1, 125 + 82, false };
+        QTest::newRow("all collapsed") << 258 << TaskFit { 0, 0, 125, false };
+        QTest::newRow("rows and tiles just fit") << 177 << TaskFit { 0, 0, 125, false };
+        QTest::newRow("rows scroll") << 176 << TaskFit { 0, 0, 125, true };
     }
 
     void fit()

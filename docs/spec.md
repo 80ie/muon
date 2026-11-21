@@ -487,19 +487,20 @@ Without it the window gets the styles that match its class, `FvwmPager`.
 
 ### 7.3 Tasks
 
-Pinned (sticky) windows are a strip of square tiles in a well of their own
-above the rows, as many across as fit, wrapping to more rows; the title is a
-tooltip. A tile is its window's icon and nothing else (issue #5), drawn the
-Python shelf's way: an etched rule along its right and under its row, the
-icon three quarters of the tile and centred, as 24 in 32. Tiles are bigger
+Pinned (sticky) windows are a strip of square tiles above the rows, as many
+across as fit, wrapping to more rows; the title is a tooltip. A tile is its
+window's icon and nothing else (issue #5), drawn the Python shelf's way: an
+etched rule along its right and under its row, the icon three quarters of
+the tile and centred, as 24 in 32. Tiles are bigger
 than that shelf's 32 pixels by default, since those were hard to hit (issue
 #10). The window model decodes the icon nearest 128 pixels, so a tile scales
 it down rather than up whenever the window offers one that large.
 
 A row is etched as Photon 6.2.1's task buttons are: a dark outline over a
 light one a pixel down and away from the light (section 5), a pixel in from
-its neighbours. The focused row is outlined in ink on the lightest face. Both
-wells are etched the same way rather than sunken.
+its neighbours. The focused row is outlined in ink on the lightest face. The
+strip and the rows run to the widget's edges, with an etched rule between
+them and 2 pixels of face either side of it.
 
 The panel captures thumbnails itself through the Composite extension
 (`xcb_composite_name_window_pixmap`), scaled down and held in memory. This

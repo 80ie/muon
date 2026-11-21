@@ -12,9 +12,9 @@ constexpr int rowHeight = 25;
 constexpr int smallestTile = 32;
 constexpr int largestThumbnail = 136;
 constexpr int thumbnailPadding = 18;
-constexpr int wellPadding = 2;
-constexpr int wellGap = 3;
 constexpr int etch = 2;
+// Between the tiles and the rows: face, an etched rule, face.
+constexpr int sectionGap = 6;
 
 struct TaskSizes {
     int tile = 48;

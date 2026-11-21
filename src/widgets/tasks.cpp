@@ -30,11 +30,6 @@ constexpr int troughMargin = 6;
 constexpr int troughTop = 4;
 constexpr int troughInset = 4;
 
-QRect inside(const QRect& well)
-{
-    return well.adjusted(wellPadding, wellPadding, -wellPadding, -wellPadding);
-}
-
 QString titleOf(const Client& client)
 {
     return client.title.isEmpty() ? u"(untitled)"_s : client.title;
@@ -148,14 +143,14 @@ void Tasks::paintEvent(QPaintEvent*)
     const std::optional<std::size_t> hovered = m_mouse ? taskAt(l, *m_mouse) : std::nullopt;
     QPainter p(this);
     p.fillRect(rect(), m_palette.tone(0));
-    for (const QRect& well : { l.tiles, l.rows })
-        if (!well.isNull()) {
-            p.fillRect(well, m_palette.tone(-1));
-            paint::etched(p, well, m_palette, light());
-        }
+    if (!l.tiles.isNull() && !l.rows.isNull())
+        paint::divider(p,
+            QRect(0, l.tiles.bottom() + 1 + (sectionGap - paint::dividerHeight) / 2, width(),
+                paint::dividerHeight),
+            m_palette);
     for (std::size_t i = 0; i < m_tasks.size(); ++i) {
         const bool tile = m_tasks[i].pinned;
-        p.setClipRect(inside(tile ? l.tiles : l.rows));
+        p.setClipRect(tile ? l.tiles : l.rows);
         if (tile)
             paintTile(p, l, i, i == hovered);
         else
@@ -239,27 +234,24 @@ Tasks::Layout Tasks::layout() const
     const int columns = tileColumns(width(), tile);
     if (m_counts.pinned > 0) {
         const int gridRows = (m_counts.pinned + columns - 1) / columns;
-        l.tiles = QRect(0, 0, width(), 2 * wellPadding + gridRows * tile - etch);
-        top = l.tiles.bottom() + 1 + wellGap;
+        l.tiles = QRect(0, 0, width(), gridRows * tile - etch);
+        top = l.tiles.bottom() + 1 + sectionGap;
     }
-    if (m_counts.rows + m_counts.thumbnails > 0 || m_counts.pinned == 0)
+    if (m_counts.rows + m_counts.thumbnails > 0)
         l.rows = QRect(0, top, width(), height() - top);
-    const QRect tiles = inside(l.tiles);
-    const QRect rows = inside(l.rows);
-    l.scrollRange = std::max(0, fit.listHeight - rows.height());
+    l.scrollRange = std::max(0, fit.listHeight - l.rows.height());
     const std::vector<quint32> kept = keptThumbnails(m_tasks, fit.thumbnails);
-    int y = rows.top() - std::clamp(m_scroll, 0, l.scrollRange);
+    int y = l.rows.top() - std::clamp(m_scroll, 0, l.scrollRange);
     for (std::size_t i = 0; i < m_tasks.size(); ++i) {
         if (m_tasks[i].pinned) {
-            l.rects.emplace_back(tiles.left() + int(i) % columns * tile,
-                tiles.top() + int(i) / columns * tile, tile, tile);
+            l.rects.emplace_back(int(i) % columns * tile, int(i) / columns * tile, tile, tile);
             l.thumbnails.push_back(0);
             continue;
         }
         const bool shows = std::ranges::find(kept, m_tasks[i].window) != kept.end();
         const int thumbnail = shows ? fit.thumbnailHeight : 0;
         const int height = rowHeight + (shows ? thumbnailPadding + thumbnail : 0);
-        l.rects.emplace_back(rows.left(), y, rows.width(), height);
+        l.rects.emplace_back(0, y, width(), height);
         l.thumbnails.push_back(thumbnail);
         y += height;
     }
@@ -270,7 +262,7 @@ std::optional<std::size_t> Tasks::taskAt(const Layout& layout, QPoint pos) const
 {
     for (std::size_t i = 0; i < m_tasks.size(); ++i)
         if (layout.rects[i].contains(pos)
-            && inside(m_tasks[i].pinned ? layout.tiles : layout.rows).contains(pos))
+            && (m_tasks[i].pinned ? layout.tiles : layout.rows).contains(pos))
             return i;
     return std::nullopt;
 }
@@ -279,7 +271,6 @@ void Tasks::paintTile(QPainter& p, const Layout& layout, std::size_t task, bool 
 {
     const Client& client = m_tasks[task];
     const QRect r = layout.rects[task];
-    const QRect tiles = inside(layout.tiles);
     const int columns = tileColumns(width(), m_sizes.tile);
     const QRect face = r.adjusted(0, 0, -etch, -etch);
     p.fillRect(face, faceFor(client, hovered));
@@ -290,7 +281,7 @@ void Tasks::paintTile(QPainter& p, const Layout& layout, std::size_t task, bool 
     p.drawLine(face.right() + 2, r.top(), face.right() + 2, face.bottom());
     const bool lastRow = int(task) / columns == (m_counts.pinned - 1) / columns;
     if (int(task) % columns == 0 && !lastRow)
-        paint::divider(p, QRect(tiles.left(), r.bottom() - 1, tiles.width(), etch), m_palette);
+        paint::divider(p, QRect(0, r.bottom() - 1, width(), etch), m_palette);
 
     if (!client.icon.isNull()) {
         p.setOpacity(client.minimized ? 0.6 : 1);

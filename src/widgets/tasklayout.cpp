@@ -10,20 +10,16 @@ bool captured(const Client& client)
     return client.minimized && !client.pinned && !client.thumbnail.isNull();
 }
 
-// The well closes the last row of tiles, so it has no rule of its own.
+// The last row of tiles has no rule under it.
 int gridHeight(int pinned, int width, int tile)
 {
     const int columns = tileColumns(width, tile);
     return pinned ? (pinned + columns - 1) / columns * tile - etch : 0;
 }
 
-// The wells' edges, and the panel face between the two when there are both.
-int chrome(const TaskCounts& counts)
+int gap(const TaskCounts& counts)
 {
-    const bool tiles = counts.pinned > 0;
-    const bool rows = counts.rows + counts.thumbnails > 0;
-    return (tiles ? 2 * wellPadding : 0) + (tiles && rows ? wellGap : 0)
-        + (rows || !tiles ? 2 * wellPadding : 0);
+    return counts.pinned > 0 && counts.rows + counts.thumbnails > 0 ? sectionGap : 0;
 }
 
 int listHeight(const TaskCounts& counts, int thumbnails, int thumbnailHeight)
@@ -50,11 +46,11 @@ TaskCounts countTasks(const std::vector<Client>& tasks)
     return counts;
 }
 
-int tileColumns(int width, int tile) { return std::max(1, (width - 2 * wellPadding) / tile); }
+int tileColumns(int width, int tile) { return std::max(1, width / tile); }
 
 TaskFit fitTasks(QSize size, const TaskCounts& counts, const TaskSizes& sizes)
 {
-    const int room = size.height() - chrome(counts)
+    const int room = size.height() - gap(counts)
         - gridHeight(counts.pinned, size.width(), sizes.tile) - listHeight(counts, 0, 0);
     for (int kept = counts.thumbnails; kept > 0; --kept) {
         const int each = std::min(largestThumbnail, room / kept - thumbnailPadding);
@@ -66,13 +62,13 @@ TaskFit fitTasks(QSize size, const TaskCounts& counts, const TaskSizes& sizes)
 
 int naturalHeight(int width, const TaskCounts& counts, const TaskSizes& sizes)
 {
-    return chrome(counts) + gridHeight(counts.pinned, width, sizes.tile)
+    return gap(counts) + gridHeight(counts.pinned, width, sizes.tile)
         + listHeight(counts, counts.thumbnails, largestThumbnail);
 }
 
 int minimumHeight(int width, const TaskCounts& counts, const TaskSizes& sizes)
 {
-    return chrome(counts) + gridHeight(counts.pinned, width, sizes.tile)
+    return gap(counts) + gridHeight(counts.pinned, width, sizes.tile)
         + std::min(counts.rows + counts.thumbnails, 1) * rowHeight;
 }
 
