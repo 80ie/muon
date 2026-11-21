@@ -25,7 +25,6 @@ namespace {
 // Between the panel and a widget's window the first time it pops out.
 constexpr int windowGap = 8;
 constexpr int slotMargin = 2;
-constexpr int slotGap = 5;
 // An edited palette changes many times a second, and another program takes each color slowly.
 constexpr int settleMs = 300;
 
@@ -100,6 +99,13 @@ void Panel::setSide(Qt::Edge side)
 
 void Panel::setWidth(int width) { place(width); }
 
+void Panel::setSeparator(paint::SeparatorStyle style, int height)
+{
+    m_separator = style;
+    m_separatorHeight = height;
+    relayout();
+}
+
 void Panel::paletteChanged()
 {
     update();
@@ -171,13 +177,20 @@ void Panel::paintEvent(QPaintEvent*)
     QPainter p(this);
     p.fillRect(rect(), m_palette.tone(0));
     paint::frame(p, frameRect(), m_palette, m_side);
-    for (const Slot& slot : m_slots)
-        if (slot.docked()) {
-            const QRect top(slot.rect.topLeft(), QSize(slot.rect.width(), paint::dividerHeight));
-            paint::divider(p, top, m_palette);
-            paint::divider(
-                p, top.translated(0, slot.rect.height() - paint::dividerHeight), m_palette);
-        }
+    const Slot* above = nullptr;
+    for (const Slot& slot : m_slots) {
+        if (!slot.docked())
+            continue;
+        if (above)
+            paint::separator(p,
+                QRect(QPoint(slot.rect.left(), above->rect.bottom() + 1),
+                    QPoint(slot.rect.right(), slot.rect.top() - 1)),
+                m_palette, m_separator);
+        const QRect top(slot.rect.topLeft(), QSize(slot.rect.width(), paint::dividerHeight));
+        paint::divider(p, top, m_palette);
+        paint::divider(p, top.translated(0, slot.rect.height() - paint::dividerHeight), m_palette);
+        above = &slot;
+    }
 }
 
 void Panel::resizeEvent(QResizeEvent*)
@@ -270,7 +283,7 @@ void Panel::relayout()
         heights.push_back({ slot.widget->heightForWidth(area.width()) + edges,
             slot.widget->minimumHeightForWidth(area.width()) + edges, slot.widget->wantsSpare() });
     }
-    const std::vector<QRect> rects = layoutSlots(area, slotGap, heights);
+    const std::vector<QRect> rects = layoutSlots(area, m_separatorHeight, heights);
     for (std::size_t i = 0; i < rects.size(); ++i) {
         docked[i]->rect = rects[i];
         docked[i]->widget->setGeometry(

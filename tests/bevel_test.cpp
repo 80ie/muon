@@ -6,6 +6,7 @@
 
 #include <functional>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -73,6 +74,30 @@ private slots:
                 const QImage left = drawn(size, Qt::LeftEdge, paint);
                 QVERIFY2(drawn(size, Qt::RightEdge, paint) == left.flipped(Qt::Horizontal), name);
             }
+    }
+
+    void separatorTones_data()
+    {
+        using paint::SeparatorStyle;
+        QTest::addColumn<SeparatorStyle>("style");
+        QTest::addColumn<int>("height");
+        QTest::addColumn<std::vector<int>>("tones");
+        QTest::newRow("channel 0") << SeparatorStyle::Channel << 0 << std::vector<int> { };
+        QTest::newRow("channel 1") << SeparatorStyle::Channel << 1 << std::vector { -3 };
+        QTest::newRow("channel 2") << SeparatorStyle::Channel << 2 << std::vector { -3, 2 };
+        QTest::newRow("channel 3") << SeparatorStyle::Channel << 3 << std::vector { -3, -1, 2 };
+        QTest::newRow("channel 5")
+            << SeparatorStyle::Channel << 5 << std::vector { -3, -2, -1, 0, 2 };
+        QTest::newRow("ridge 5") << SeparatorStyle::Ridge << 5 << std::vector { 2, 0, -1, -2, -3 };
+        QTest::newRow("flat 3") << SeparatorStyle::Flat << 3 << std::vector { 0, 0, 0 };
+    }
+
+    void separatorTones()
+    {
+        QFETCH(paint::SeparatorStyle, style);
+        QFETCH(int, height);
+        QFETCH(std::vector<int>, tones);
+        QCOMPARE(paint::separatorTones(style, height), tones);
     }
 };
 

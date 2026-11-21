@@ -1,5 +1,7 @@
 #pragma once
 
+#include "paint/bevel.h"
+
 #include <QPoint>
 #include <QString>
 #include <QStringList>
@@ -7,9 +9,13 @@
 #include <map>
 #include <optional>
 
+constexpr int tallestSeparator = 16;
+
 struct Config {
     Qt::Edge side = Qt::RightEdge;
     int width = 160;
+    paint::SeparatorStyle separator = paint::SeparatorStyle::Channel;
+    int separatorHeight = 5;
     QStringList widgets { QStringLiteral("clock"), QStringLiteral("worldview"),
         QStringLiteral("tasks"), QStringLiteral("media"), QStringLiteral("sound"),
         QStringLiteral("tray") };

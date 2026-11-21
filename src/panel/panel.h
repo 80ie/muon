@@ -42,6 +42,7 @@ public:
     void setSide(Qt::Edge side);
     // Clamped between narrowestPanel and widestPanel.
     void setWidth(int width);
+    void setSeparator(paint::SeparatorStyle style, int height);
     void paletteChanged();
 
     Qt::Edge side() const { return m_side; }
@@ -112,6 +113,8 @@ private:
     QStringList m_offered;
     Create m_create;
     Qt::Edge m_side = Qt::RightEdge;
+    paint::SeparatorStyle m_separator = paint::SeparatorStyle::Channel;
+    int m_separatorHeight = 5;
     std::vector<Slot> m_slots;
     std::map<QString, QPoint> m_windowPositions;
     EditOverlay* m_overlay = nullptr;

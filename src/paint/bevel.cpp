@@ -5,6 +5,7 @@
 #include <QPainter>
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 namespace {
@@ -149,6 +150,32 @@ void divider(QPainter& p, const QRect& r, const Palette& palette)
     p.drawLine(r.left(), r.top(), r.right(), r.top());
     p.setPen(palette.tone(3));
     p.drawLine(r.left(), r.top() + 1, r.right(), r.top() + 1);
+}
+
+std::vector<int> separatorTones(SeparatorStyle style, int height)
+{
+    std::vector<int> tones(height, 0);
+    if (style == SeparatorStyle::Flat || height == 0)
+        return tones;
+    const int between = height - 2;
+    for (int k = 1; k <= between; ++k)
+        tones[k] = between == 1 ? -1 : int(std::lround(-2 + 2.0 * (k - 1) / (between - 1)));
+    tones.front() = -3;
+    if (height > 1)
+        tones.back() = 2;
+    if (style == SeparatorStyle::Ridge)
+        std::ranges::reverse(tones);
+    return tones;
+}
+
+void separator(QPainter& p, const QRect& r, const Palette& palette, SeparatorStyle style)
+{
+    int y = r.top();
+    for (int tone : separatorTones(style, r.height())) {
+        p.setPen(palette.tone(tone));
+        p.drawLine(r.left(), y, r.right(), y);
+        ++y;
+    }
 }
 
 void tick(QPainter& p, QPoint at, const Palette& palette, Qt::Edge light)

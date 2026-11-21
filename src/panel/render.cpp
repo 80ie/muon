@@ -120,6 +120,7 @@ QImage renderPanel(const Palette& palette, const Config& config)
     });
     panel.setSide(config.side);
     panel.setWidth(config.width);
+    panel.setSeparator(config.separator, config.separatorHeight);
     panel.arrange(config.widgets, { });
     panel.resize(panel.width(), height);
     return panel.grab().toImage();

@@ -33,6 +33,8 @@ private slots:
         Config changed;
         changed.side = Qt::LeftEdge;
         changed.width = 233;
+        changed.separator = paint::SeparatorStyle::Ridge;
+        changed.separatorHeight = 0;
         changed.widgets = QStringList { "tasks", "clock", "media" };
         changed.poppedOut = QStringList { "media" };
         changed.windowPositions = { { "media", QPoint(1220, 300) }, { "clock", QPoint(-4, 0) } };
@@ -61,11 +63,23 @@ private slots:
         QVERIFY(*loaded == config);
     }
 
+    void missingKeysKeepDefaults_data()
+    {
+        QTest::addColumn<QByteArray>("text");
+        QTest::addColumn<Config>("expected");
+        Config left;
+        left.side = Qt::LeftEdge;
+        QTest::newRow("side") << QByteArray("[panel]\nside=left\n") << left;
+        Config flat;
+        flat.separator = paint::SeparatorStyle::Flat;
+        QTest::newRow("separator") << QByteArray("[panel]\nseparator=flat\n") << flat;
+    }
+
     void missingKeysKeepDefaults()
     {
-        Config expected;
-        expected.side = Qt::LeftEdge;
-        const std::optional<Config> loaded = loadText("[panel]\nside=left\n");
+        QFETCH(QByteArray, text);
+        QFETCH(Config, expected);
+        const std::optional<Config> loaded = loadText(text);
         QVERIFY(loaded);
         QVERIFY(*loaded == expected);
     }
@@ -75,6 +89,9 @@ private slots:
         QTest::addColumn<QByteArray>("text");
         QTest::newRow("side") << QByteArray("[panel]\nside=top\n");
         QTest::newRow("width") << QByteArray("[panel]\nwidth=wide\n");
+        QTest::newRow("separator") << QByteArray("[panel]\nseparator=groove\n");
+        QTest::newRow("separator height") << QByteArray("[panel]\nseparatorHeight=-1\n");
+        QTest::newRow("tall separator") << QByteArray("[panel]\nseparatorHeight=17\n");
         QTest::newRow("tile") << QByteArray("[tasks]\ntile=big\n");
         QTest::newRow("pop-out position") << QByteArray("[popout]\nmedia=12\n");
         QTest::newRow("floor") << QByteArray("[tasks]\nfloor=0\n");

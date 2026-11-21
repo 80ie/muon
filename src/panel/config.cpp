@@ -3,12 +3,18 @@
 #include <QFileInfo>
 #include <QSettings>
 
+#include <algorithm>
+#include <iterator>
+
 using namespace Qt::StringLiterals;
 
 namespace {
 
 // Written with every save. A file without it had volume and output inside media.
 constexpr int format = 1;
+
+// In the order of paint::SeparatorStyle.
+constexpr QLatin1StringView separatorNames[] { "flat"_L1, "channel"_L1, "ridge"_L1 };
 
 // QSettings would write an empty list as @Invalid().
 QVariant listValue(const QStringList& list)
@@ -40,6 +46,16 @@ std::optional<Config> loadConfig(const QString& path)
     config.width = ini.value("panel/width", config.width).toInt(&ok);
     if (!ok)
         return bad("panel/width");
+    if (const QString separator = ini.value("panel/separator").toString(); !separator.isEmpty()) {
+        const auto named
+            = std::find(std::begin(separatorNames), std::end(separatorNames), separator);
+        if (named == std::end(separatorNames))
+            return bad("panel/separator");
+        config.separator = paint::SeparatorStyle(named - std::begin(separatorNames));
+    }
+    config.separatorHeight = ini.value("panel/separatorHeight", config.separatorHeight).toInt(&ok);
+    if (!ok || config.separatorHeight < 0 || config.separatorHeight > tallestSeparator)
+        return bad("panel/separatorHeight");
     config.widgets = ini.value("panel/widgets", config.widgets).toStringList();
     config.widgets.removeAll(QString());
     const int fileFormat = ini.value("panel/format", 0).toInt(&ok);
@@ -86,6 +102,8 @@ bool saveConfig(const Config& config, const QString& path)
     ini.setValue("panel/format", format);
     ini.setValue("panel/side", config.side == Qt::LeftEdge ? u"left"_s : u"right"_s);
     ini.setValue("panel/width", config.width);
+    ini.setValue("panel/separator", QString(separatorNames[int(config.separator)]));
+    ini.setValue("panel/separatorHeight", config.separatorHeight);
     ini.setValue("panel/widgets", listValue(config.widgets));
     ini.setValue("panel/popped", listValue(config.poppedOut));
     ini.remove("popout");

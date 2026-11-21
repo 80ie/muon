@@ -160,7 +160,7 @@ definition and keeps all fvwm traffic inside its own file.
 `~/.config/jian/`:
 
 ```
-config.ini          side, width, widget order, pop-outs, per-widget settings
+config.ini          side, width, separator, widget order, pop-outs, per-widget settings
 palette.ini         the live palette (section 8)
 palettes/           named presets, same format
 history/            timestamped copies of palette.ini, written on each save
@@ -222,11 +222,26 @@ Headers go. Each slot is drawn as its own unit, so that a widget reads as an
 object sitting in the panel and not as a region of it. Every docked widget
 runs the full width of the panel, from the screen edge to the frame, and the
 panel draws an etched rule, `divider`, along the top and the bottom of its
-slot, so that a widget boundary is two rules with face between them. The
-slots are 5 pixels apart and 2 from the panel's top and bottom. There are no
+slot, so that a widget boundary is two rules with the separator between
+them. The slots are 2 pixels from the panel's top and bottom. There are no
 edges at the sides: there they would stand against the frame's lines or on
 the screen edge. World View and the tray are a flat floor of tone -1 between
 their rules, with no edge of their own. `tests/golden/panel.png` shows it.
+
+The separator fills the gap between two docked slots, from the screen edge
+to the frame; there is none above the first slot or below the last. Its
+style and its height, 0 to 16 pixels, are settings, kept in `[panel]` as
+`separator` (`flat`, `channel` or `ridge`) and `separatorHeight`; by default
+it is a channel 5 pixels tall. A channel is a cut that the widgets sit on
+either side of: its top row is tone -3 and its bottom row +2, and the rows
+between step from -2 to 0, the kth of them at round(-2 + 2(k - 1)/(h - 3))
+for a separator h rows tall, or -1 when there is only one. At 5 rows that is
+-3 -2 -1 0 +2, at 2 it is -3 +2, and at 1 the top row alone. A ridge is the
+channel's rows in reverse order, a rail between the widgets, and flat is
+plain face. The light comes from above either way, so the separator does not
+change with the panel's side. The gap was 5 pixels of face; the owner wanted
+the space between widgets to read as three-dimensional, and chose to make it
+a setting rather than fix one look.
 
 Tiles (each widget on a raised tile on a ground of tone -2) and grooves (no
 edge, the five-row `groove` between slots) were built beside bays in
@@ -939,8 +954,8 @@ write is left alone, so it is not copied either.
 ## 10. Settings window
 
 One window, opened from the panel's context menu ("Settings…") or `jian
---settings`. Pages: Layout (side, width, widget order, edit mode toggle),
-Palette (8.2), From image (8.3), Presets and History (8.4), Exports (9),
+--settings`. Pages: Layout (side, width, separator, widget order, edit mode
+toggle), Palette (8.2), From image (8.3), Presets and History (8.4), Exports (9),
 then one page per widget that returns a `settingsPage()`: Clock (its two
 formats, each with its size beside it and a preview of the time in it, and a
 sheet of the format tokens, each beside what it gives at the moment), Tasks (the tile

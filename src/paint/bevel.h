@@ -4,6 +4,8 @@
 #include <QPoint>
 #include <QRect>
 
+#include <vector>
+
 class QPainter;
 struct Palette;
 
@@ -11,6 +13,8 @@ namespace paint {
 
 constexpr int frameWidth = 7;
 constexpr int dividerHeight = 2;
+
+enum class SeparatorStyle { Flat, Channel, Ridge };
 
 // Each painter takes the rect it occupies, its bevel included. One whose sides differ takes
 // `light`, the side the light comes from: Qt::LeftEdge or Qt::RightEdge.
@@ -30,6 +34,10 @@ void frame(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge side);
 void etched(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge light);
 // `dividerHeight` rows tall.
 void divider(QPainter& p, const QRect& r, const Palette& palette);
+// The tone of each row of a separator `height` rows tall, top first.
+std::vector<int> separatorTones(SeparatorStyle style, int height);
+// As tall as `r`, one row of `separatorTones` to each of its rows.
+void separator(QPainter& p, const QRect& r, const Palette& palette, SeparatorStyle style);
 // One 2x2 mark of a scale.
 void tick(QPainter& p, QPoint at, const Palette& palette, Qt::Edge light);
 
