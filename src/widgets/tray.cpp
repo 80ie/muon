@@ -1,8 +1,6 @@
 #include "widgets/tray.h"
-#include "paint/bevel.h"
 #include "palette/palette.h"
 #include "widgets/foreignslot.h"
-#include "widgets/tasklayout.h"
 #include "x11/connection.h"
 #include "x11/reply.h"
 #include "x11/windowmodel.h"
@@ -21,11 +19,6 @@ namespace {
 constexpr int iconSize = 22;
 constexpr int slotSize = 26;
 
-QRect inside(const QRect& well)
-{
-    return well.adjusted(wellPadding, wellPadding, -wellPadding, -wellPadding);
-}
-
 } // namespace
 
 QStringList trayArguments(const Palette& palette, int columns)
@@ -36,12 +29,12 @@ QStringList trayArguments(const Palette& palette, int columns)
         u"--kludges"_s, u"force_icons_size"_s, u"--skip-taskbar"_s };
 }
 
-int trayColumns(int width) { return std::max(1, (width - 2 * wellPadding) / slotSize); }
+int trayColumns(int width) { return std::max(1, width / slotSize); }
 
 int trayHeight(int width, int icons)
 {
     const int columns = trayColumns(width);
-    return std::max(1, (icons + columns - 1) / columns) * slotSize + 2 * wellPadding;
+    return std::max(1, (icons + columns - 1) / columns) * slotSize;
 }
 
 int countIcons(std::span<const QRect> geometries)
@@ -90,18 +83,13 @@ int Tray::heightForWidth(int width) const { return trayHeight(width, m_icons); }
 
 void Tray::paletteSettled() { reconcile(); }
 
-void Tray::paintEvent(QPaintEvent*)
-{
-    QPainter p(this);
-    p.fillRect(rect(), m_palette.tone(0));
-    paint::sunken(p, rect(), m_palette, m_palette.tone(-1), light());
-}
+void Tray::paintEvent(QPaintEvent*) { QPainter(this).fillRect(rect(), m_palette.tone(-1)); }
 
 void Tray::resizeEvent(QResizeEvent*)
 {
     if (!m_slot)
         return;
-    m_slot->setGeometry(inside(rect()));
+    m_slot->setGeometry(rect());
     reconcile();
 }
 

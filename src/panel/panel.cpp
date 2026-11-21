@@ -24,20 +24,10 @@ namespace {
 
 // Between the panel and a widget's window the first time it pops out.
 constexpr int windowGap = 8;
-constexpr int bayMargin = 2;
-constexpr int bayGap = 5;
-constexpr int bayBevel = 1;
+constexpr int slotMargin = 2;
+constexpr int slotGap = 5;
 // An edited palette changes many times a second, and another program takes each color slowly.
 constexpr int settleMs = 300;
-
-// `raised` turned half round: shaded at the top and on the side the light comes from.
-void bay(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge light)
-{
-    p.save();
-    p.setTransform(QTransform(-1, 0, 0, -1, r.left() + r.right(), r.top() + r.bottom()), true);
-    paint::raised(p, r, palette, light);
-    p.restore();
-}
 
 // The windows of other programs that `widget` holds stop taking input while it is edited.
 void freeze(ShelfWidget& widget, bool frozen)
@@ -182,8 +172,12 @@ void Panel::paintEvent(QPaintEvent*)
     p.fillRect(rect(), m_palette.tone(0));
     paint::frame(p, frameRect(), m_palette, m_side);
     for (const Slot& slot : m_slots)
-        if (slot.docked() && !slot.widget->sunken())
-            bay(p, slot.rect, m_palette, light());
+        if (slot.docked()) {
+            const QRect top(slot.rect.topLeft(), QSize(slot.rect.width(), paint::dividerHeight));
+            paint::divider(p, top, m_palette);
+            paint::divider(
+                p, top.translated(0, slot.rect.height() - paint::dividerHeight), m_palette);
+        }
 }
 
 void Panel::resizeEvent(QResizeEvent*)
@@ -260,7 +254,7 @@ void Panel::place(int width)
 
 void Panel::relayout()
 {
-    QRect area = slotArea().adjusted(bayMargin, bayMargin, -bayMargin, -bayMargin);
+    QRect area = slotArea().adjusted(0, slotMargin, 0, -slotMargin);
     QStringList unplaced;
     if (m_overlay) {
         unplaced = ::unplaced(m_offered, order());
@@ -272,16 +266,15 @@ void Panel::relayout()
         if (!slot.docked())
             continue;
         docked.push_back(&slot);
-        const int bevel = slot.widget->sunken() ? 0 : bayBevel;
-        const int width = area.width() - 2 * bevel;
-        heights.push_back({ slot.widget->heightForWidth(width) + 2 * bevel,
-            slot.widget->minimumHeightForWidth(width) + 2 * bevel, slot.widget->wantsSpare() });
+        const int edges = 2 * paint::dividerHeight;
+        heights.push_back({ slot.widget->heightForWidth(area.width()) + edges,
+            slot.widget->minimumHeightForWidth(area.width()) + edges, slot.widget->wantsSpare() });
     }
-    const std::vector<QRect> rects = layoutSlots(area, bayGap, heights);
+    const std::vector<QRect> rects = layoutSlots(area, slotGap, heights);
     for (std::size_t i = 0; i < rects.size(); ++i) {
-        const int bevel = docked[i]->widget->sunken() ? 0 : bayBevel;
         docked[i]->rect = rects[i];
-        docked[i]->widget->setGeometry(rects[i].adjusted(bevel, bevel, -bevel, -bevel));
+        docked[i]->widget->setGeometry(
+            rects[i].adjusted(0, paint::dividerHeight, 0, -paint::dividerHeight));
     }
     if (m_overlay) {
         const QPoint origin = slotArea().topLeft();

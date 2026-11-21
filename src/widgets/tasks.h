@@ -20,7 +20,6 @@ public:
     int heightForWidth(int width) const override;
     int minimumHeightForWidth(int width) const override;
     bool wantsSpare() const override { return true; }
-    bool sunken() const override { return true; }
     QWidget* settingsPage() override;
     void setClients(const std::vector<Client>& clients);
     void setSizes(const TaskSizes& sizes);

@@ -29,8 +29,8 @@ private slots:
         QTest::addColumn<int>("width");
         QTest::addColumn<int>("columns");
         QTest::newRow("panel default") << 153 << 5;
-        QTest::newRow("exactly three") << 82 << 3;
-        QTest::newRow("a pixel short of three") << 81 << 2;
+        QTest::newRow("exactly three") << 78 << 3;
+        QTest::newRow("a pixel short of three") << 77 << 2;
         QTest::newRow("narrower than an icon") << 20 << 1;
     }
 
@@ -46,10 +46,10 @@ private slots:
         QTest::addColumn<int>("width");
         QTest::addColumn<int>("icons");
         QTest::addColumn<int>("height");
-        QTest::newRow("empty") << 153 << 0 << 30;
-        QTest::newRow("one full row") << 153 << 5 << 30;
-        QTest::newRow("one over") << 153 << 6 << 56;
-        QTest::newRow("one column") << 20 << 3 << 82;
+        QTest::newRow("empty") << 153 << 0 << 26;
+        QTest::newRow("one full row") << 153 << 5 << 26;
+        QTest::newRow("one over") << 153 << 6 << 52;
+        QTest::newRow("one column") << 20 << 3 << 78;
     }
 
     void height()

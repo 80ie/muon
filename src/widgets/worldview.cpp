@@ -1,8 +1,6 @@
 #include "widgets/worldview.h"
-#include "paint/bevel.h"
 #include "palette/palette.h"
 #include "widgets/foreignslot.h"
-#include "widgets/tasklayout.h"
 
 #include <QFontInfo>
 #include <QFontMetrics>
@@ -32,11 +30,6 @@ constexpr int settleMs = 50;
 constexpr int deadlineMs = 5000;
 constexpr int retryMs = 500;
 constexpr int retries = 20;
-
-QRect inside(const QRect& well)
-{
-    return well.adjusted(wellPadding, wellPadding, -wellPadding, -wellPadding);
-}
 
 // The font at the whole pixel size xftName() asks fvwm for, so that both measure alike.
 QFont atPixelSize(const QFont& font)
@@ -156,7 +149,7 @@ QString WorldView::id() const { return u"worldview"_s; }
 int WorldView::heightForWidth(int width) const
 {
     const int label = QFontMetrics(atPixelSize(font())).height() + labelPadding;
-    return pagerSize(width - 2 * wellPadding, m_screen, label).height() + 2 * wellPadding;
+    return pagerSize(width, m_screen, label).height();
 }
 
 void WorldView::setScreen(QSize size)
@@ -171,18 +164,13 @@ void WorldView::paletteSettled()
         send(pagerColorsets(m_palette));
 }
 
-void WorldView::paintEvent(QPaintEvent*)
-{
-    QPainter p(this);
-    p.fillRect(rect(), m_palette.tone(0));
-    paint::sunken(p, rect(), m_palette, m_palette.tone(-1), light());
-}
+void WorldView::paintEvent(QPaintEvent*) { QPainter(this).fillRect(rect(), m_palette.tone(-1)); }
 
 void WorldView::resizeEvent(QResizeEvent*)
 {
     if (!m_slot)
         return;
-    m_slot->setGeometry(inside(rect()));
+    m_slot->setGeometry(rect());
     m_settle.start();
 }
 

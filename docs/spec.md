@@ -219,20 +219,22 @@ verified in `fvwm-rig`, it takes only with the stacking hints ignored.
 ## 5. Widget separation and edit mode
 
 Headers go. Each slot is drawn as its own unit, so that a widget reads as an
-object sitting in the panel and not as a region of it. Most widgets meet
-their edge with a well (World View, tasks, tray) or a full-width field
-(media, sound), so a closed edge drawn just around such a widget would frame
-it twice. So each widget sits in a bay: sunk into the face behind a
-one-pixel soft bevel, `raised` turned half round, flush with the widget, the
-bays 5 pixels apart and 2 from the panel's edges. A widget whose edges are a well
-of its own (World View, tasks, the tray) is its own bay, and the panel draws
-no bevel around it: merged with the well, the bevel doubled its outline into
-a softer, thicker edge than the Python shelf's, which the owner rejected
-beside it (issue #4). `tests/golden/panel.png` shows it.
+object sitting in the panel and not as a region of it. Every docked widget
+runs the full width of the panel, from the screen edge to the frame, and the
+panel draws an etched rule, `divider`, along the top and the bottom of its
+slot, so that a widget boundary is two rules with face between them. The
+slots are 5 pixels apart and 2 from the panel's top and bottom. There are no
+edges at the sides: there they would stand against the frame's lines or on
+the screen edge. World View and the tray are a flat floor of tone -1 between
+their rules, with no edge of their own. `tests/golden/panel.png` shows it.
 
 Tiles (each widget on a raised tile on a ground of tone -2) and grooves (no
-edge, the five-row `groove` between slots) were built beside it in
-milestone 6 to compare, and bays were chosen.
+edge, the five-row `groove` between slots) were built beside bays in
+milestone 6 to compare, and bays were chosen: each widget sunk into the face
+behind a one-pixel soft bevel, 2 pixels from the panel's edges. Bays gave
+way to full-width widgets with etched edges because, with the wells inside
+them, the edges inverted the hierarchy: a task row was framed more strongly
+than a widget.
 
 Every bevel is lit from above and from the desktop, which the panel faces: a
 panel docked left is lit from the upper right, one docked right from the
@@ -463,7 +465,7 @@ size (`xft:Family:pixelsize=N:weight=W`), so that the widget knows their
 height: FvwmPager's label bar is the font's height plus 2. In `fvwm-rig` a
 169x228 pager drew 19-pixel labels over 95-pixel desks for a 17-pixel font,
 as computed. The natural height is two labels and two pages in the
-proportions of the screen's virtual geometry, inside the well.
+proportions of the screen's virtual geometry, and the pager fills the widget.
 
 Verified in `fvwm-rig` (fvwm3 1.1.5): module configuration sent at runtime
 behaves as configuration read from `config` does. A pager started after
@@ -630,7 +632,7 @@ palette and the width, so `stalonetrayrc` and its template go away:
         --geometry Nx1 --max-geometry Nx0 --icon-size 22 --slot-size 26 \
         --kludges force_icons_size --skip-taskbar
 
-N is how many 26-pixel slots fit across the well. Verified against
+N is how many 26-pixel slots fit across the widget. Verified against
 stalonetray 1.5.0's `--help` and man page: every option `stalonetrayrc` sets
 has a command-line form. Those it sets to stalonetray's defaults
 (`decorations`, `dockapp_mode`, `fuzzy_edges`, `grow_gravity`,
@@ -1032,5 +1034,5 @@ the last one.
 
 Decided: own repository, `~/projects/jian`, and the program is `jian`; launcher rows dropped; thumbnails
 captured by the panel through Composite; extraction in-process, no wallust;
-palette is a tonal ramp plus named colors, not a role list; widgets sit in
-bays (5).
+palette is a tonal ramp plus named colors, not a role list; widgets run
+full width between etched rules (5).
