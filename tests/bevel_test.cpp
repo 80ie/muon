@@ -88,7 +88,9 @@ private slots:
         QTest::newRow("channel 3") << SeparatorStyle::Channel << 3 << std::vector { -3, -1, 2 };
         QTest::newRow("channel 5")
             << SeparatorStyle::Channel << 5 << std::vector { -3, -2, -1, 0, 2 };
-        QTest::newRow("ridge 5") << SeparatorStyle::Ridge << 5 << std::vector { 2, 0, -1, -2, -3 };
+        QTest::newRow("ridge 1") << SeparatorStyle::Ridge << 1 << std::vector { 2 };
+        QTest::newRow("ridge 3") << SeparatorStyle::Ridge << 3 << std::vector { 2, 0, -3 };
+        QTest::newRow("ridge 5") << SeparatorStyle::Ridge << 5 << std::vector { 2, 1, 0, -1, -3 };
         QTest::newRow("flat 3") << SeparatorStyle::Flat << 3 << std::vector { 0, 0, 0 };
     }
 

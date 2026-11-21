@@ -236,9 +236,10 @@ it is a channel 5 pixels tall. A channel is a cut that the widgets sit on
 either side of: its top row is tone -3 and its bottom row +2, and the rows
 between step from -2 to 0, the kth of them at round(-2 + 2(k - 1)/(h - 3))
 for a separator h rows tall, or -1 when there is only one. At 5 rows that is
--3 -2 -1 0 +2, at 2 it is -3 +2, and at 1 the top row alone. A ridge is the
-channel's rows in reverse order, a rail between the widgets, and flat is
-plain face. The light comes from above either way, so the separator does not
+-3 -2 -1 0 +2, at 2 it is -3 +2, and at 1 the top row alone. A ridge is a
+rail between the widgets, lit along its top: its top row is +2 and its
+bottom row -3, and the rows between step from +1 to -1, or 0 when there is
+only one, so at 5 rows it is +2 +1 0 -1 -3. Flat is plain face. The light comes from above either way, so the separator does not
 change with the panel's side. The gap was 5 pixels of face; the owner wanted
 the space between widgets to read as three-dimensional, and chose to make it
 a setting rather than fix one look.

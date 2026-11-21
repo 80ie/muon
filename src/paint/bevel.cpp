@@ -157,14 +157,17 @@ std::vector<int> separatorTones(SeparatorStyle style, int height)
     std::vector<int> tones(height, 0);
     if (style == SeparatorStyle::Flat || height == 0)
         return tones;
+    const bool ridge = style == SeparatorStyle::Ridge;
+    const int from = ridge ? 1 : -2;
+    const int to = ridge ? -1 : 0;
     const int between = height - 2;
     for (int k = 1; k <= between; ++k)
-        tones[k] = between == 1 ? -1 : int(std::lround(-2 + 2.0 * (k - 1) / (between - 1)));
-    tones.front() = -3;
+        tones[k] = between == 1
+            ? (from + to) / 2
+            : int(std::lround(from + double(to - from) * (k - 1) / (between - 1)));
+    tones.front() = ridge ? 2 : -3;
     if (height > 1)
-        tones.back() = 2;
-    if (style == SeparatorStyle::Ridge)
-        std::ranges::reverse(tones);
+        tones.back() = ridge ? -3 : 2;
     return tones;
 }
 
