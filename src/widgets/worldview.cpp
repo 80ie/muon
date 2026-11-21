@@ -175,7 +175,7 @@ void WorldView::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
     p.fillRect(rect(), m_palette.tone(0));
-    paint::sunken(p, rect(), m_palette, m_palette.tone(-1));
+    paint::sunken(p, rect(), m_palette, m_palette.tone(-1), Qt::LeftEdge);
 }
 
 void WorldView::resizeEvent(QResizeEvent*)

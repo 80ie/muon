@@ -59,7 +59,7 @@ void glyph(QPainter& p, QPoint centre, Transport which, bool playing)
 
 void drawArt(QPainter& p, const QRect& well, const Palette& palette, const QImage& art)
 {
-    paint::trough(p, well, palette);
+    paint::trough(p, well, palette, Qt::LeftEdge);
     const QRect box = well.adjusted(artInset, artInset, -artInset, -artInset);
     const QImage scaled = art.scaled(box.size(), Qt::KeepAspectRatio, Qt::SmoothTransformation);
     p.drawImage(box.left() + (box.width() - scaled.width()) / 2,
@@ -71,7 +71,7 @@ int titleRoom(const QRect& field) { return fieldInside(field).width() - 2 * text
 void drawTitle(QPainter& p, const QRect& field, const Palette& palette, const QString& title,
     bool enabled, int scroll, int span)
 {
-    paint::sunken(p, field, palette, palette.tone(5));
+    paint::sunken(p, field, palette, palette.tone(5), Qt::LeftEdge);
     const QRect inside = fieldInside(field);
     const int y = baseline(inside, p.fontMetrics());
     const int x = inside.left() + textLeft - scroll;
@@ -89,10 +89,10 @@ void drawTitle(QPainter& p, const QRect& field, const Palette& palette, const QS
 
 void drawTrack(QPainter& p, const QRect& track, const Palette& palette, int fill)
 {
-    paint::trough(p, track, palette);
+    paint::trough(p, track, palette, Qt::LeftEdge);
     QRect filled = trackInside(track);
     filled.setWidth(fill);
-    paint::bar(p, filled, palette.fill);
+    paint::bar(p, filled, palette.fill, Qt::LeftEdge);
 }
 
 void drawTransport(QPainter& p, const std::array<QRect, 4>& buttons, const Palette& palette,
@@ -101,7 +101,7 @@ void drawTransport(QPainter& p, const std::array<QRect, 4>& buttons, const Palet
     for (int i = 0; i < 4; ++i) {
         const auto which = Transport(i);
         const bool pressed = down == which;
-        paint::button(p, buttons[i], palette, pressed);
+        paint::button(p, buttons[i], palette, pressed, Qt::LeftEdge);
         p.save();
         p.setRenderHint(QPainter::Antialiasing, false);
         p.setPen(Qt::NoPen);

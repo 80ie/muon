@@ -38,7 +38,8 @@ void grip(QPainter& p, const QRect& r, const Palette& palette)
     const int top = r.center().y() - 5;
     for (int row = 0; row < 4; ++row)
         for (int column = 0; column < 2; ++column)
-            paint::tick(p, { r.left() + gripLeft + 3 * column, top + 3 * row }, palette);
+            paint::tick(
+                p, { r.left() + gripLeft + 3 * column, top + 3 * row }, palette, Qt::LeftEdge);
 }
 
 void popOutGlyph(QPainter& p, QPoint centre)
@@ -219,12 +220,12 @@ qsizetype EditOverlay::dropGap() const
 void EditOverlay::paintBar(QPainter& p, const QRect& bar, const QString& id, bool clipped) const
 {
     p.fillRect(bar, clipped ? m_palette.selection : m_palette.tone(0));
-    paint::raised(p, bar, m_palette);
+    paint::raised(p, bar, m_palette, Qt::LeftEdge);
     grip(p, bar, m_palette);
     const bool pressed = m_press && m_press->id == id && m_press->button;
     for (Button button : { Button::PopOut, Button::Remove }) {
         const QRect r = buttonOf(bar, button);
-        paint::button(p, r, m_palette, pressed && *m_press->button == button);
+        paint::button(p, r, m_palette, pressed && *m_press->button == button, Qt::LeftEdge);
         p.setPen(m_palette.ink);
         if (button == Button::PopOut)
             popOutGlyph(p, r.center());
@@ -262,10 +263,10 @@ void EditOverlay::paintStrip(QPainter& p) const
 {
     if (m_unplaced.isEmpty())
         return;
-    paint::sunken(p, strip(), m_palette, m_palette.tone(-1));
+    paint::sunken(p, strip(), m_palette, m_palette.tone(-1), Qt::LeftEdge);
     for (int i = 0; i < m_unplaced.size(); ++i) {
         const QRect entry = entryOf(i);
-        paint::button(p, entry, m_palette, false);
+        paint::button(p, entry, m_palette, false, Qt::LeftEdge);
         grip(p, entry, m_palette);
         p.setPen(m_palette.ink);
         p.drawText(entry.left() + nameLeft, baseline(entry, fontMetrics()),

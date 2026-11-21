@@ -35,7 +35,7 @@ void bay(QPainter& p, const QRect& r, const Palette& palette)
 {
     p.save();
     p.setTransform(QTransform(-1, 0, 0, -1, r.left() + r.right(), r.top() + r.bottom()), true);
-    paint::raised(p, r, palette);
+    paint::raised(p, r, palette, Qt::LeftEdge);
     p.restore();
 }
 

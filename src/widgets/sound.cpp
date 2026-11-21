@@ -35,7 +35,7 @@ void drawVolume(
         paint::tick(p,
             { l.groove.left() + thumbSize.width() / 2 + qRound(travel * i / 4.0),
                 l.thumbTop + thumbSize.height() - 1 },
-            palette);
+            palette, Qt::LeftEdge);
     paint::thumb(p, QRect(QPoint(thumbLeft(l.groove, volume), l.thumbTop), thumbSize), palette);
 }
 

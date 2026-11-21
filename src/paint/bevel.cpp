@@ -16,56 +16,72 @@ QColor shifted(const QColor& color, int delta)
     return QColor(channel(color.red()), channel(color.green()), channel(color.blue()));
 }
 
+// The top row of `r` and its column on the side the light comes from.
+void nearEdges(QPainter& p, const QRect& r, Qt::Edge light)
+{
+    const int x = light == Qt::LeftEdge ? r.left() : r.right();
+    p.drawLine(r.left(), r.top(), r.right(), r.top());
+    p.drawLine(x, r.top(), x, r.bottom());
+}
+
+// The bottom row of `r` and its column on the side away from the light.
+void farEdges(QPainter& p, const QRect& r, Qt::Edge light)
+{
+    const int x = light == Qt::LeftEdge ? r.right() : r.left();
+    p.drawLine(r.left(), r.bottom(), r.right(), r.bottom());
+    p.drawLine(x, r.top(), x, r.bottom());
+}
+
+void bevel(QPainter& p, const QRect& r, const QColor& lit, const QColor& shaded, Qt::Edge light)
+{
+    p.setPen(lit);
+    nearEdges(p, r, light);
+    p.setPen(shaded);
+    farEdges(p, r, light);
+}
+
 } // namespace
 
 namespace paint {
 
-void raised(QPainter& p, const QRect& r, const Palette& palette)
+void raised(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge light)
 {
-    p.setPen(palette.tone(3));
-    p.drawLine(r.topLeft(), r.topRight());
-    p.drawLine(r.topLeft(), r.bottomLeft());
-    p.setPen(palette.tone(-4));
-    p.drawLine(r.bottomLeft(), r.bottomRight());
-    p.drawLine(r.topRight(), r.bottomRight());
+    bevel(p, r, palette.tone(3), palette.tone(-4), light);
 }
 
-void sunken(QPainter& p, const QRect& r, const Palette& palette, const QColor& floor)
+void sunken(
+    QPainter& p, const QRect& r, const Palette& palette, const QColor& floor, Qt::Edge light)
 {
-    const QRect outline = r.adjusted(0, 0, -2, -2);
-    p.fillRect(outline.adjusted(1, 1, 0, 0), floor);
+    const bool fromLeft = light == Qt::LeftEdge;
+    const QRect outline = fromLeft ? r.adjusted(0, 0, -2, -2) : r.adjusted(1, 0, -1, -2);
+    const QRect inside = outline.adjusted(1, 1, 0, 0);
+    p.fillRect(inside, floor);
     p.setPen(palette.tone(-4));
     p.drawRect(outline);
     p.setPen(palette.tone(-2));
-    p.drawLine(r.left() + 1, r.top() + 1, r.right() - 2, r.top() + 1);
-    p.drawLine(r.left() + 1, r.top() + 1, r.left() + 1, r.bottom() - 2);
+    nearEdges(p, inside, light);
     p.setPen(palette.tone(1));
-    p.drawLine(r.left() + 1, r.bottom(), r.right(), r.bottom());
-    p.drawLine(r.right(), r.top() + 1, r.right(), r.bottom());
+    farEdges(p, fromLeft ? r.adjusted(1, 1, 0, 0) : r.adjusted(0, 1, -1, 0), light);
 }
 
-void trough(QPainter& p, const QRect& r, const Palette& palette)
+void trough(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge light)
 {
     const QRect outline = r.adjusted(0, 0, -1, -1);
     p.fillRect(outline.adjusted(1, 1, 0, 0), palette.tone(-2));
     p.setPen(palette.tone(-6));
     p.drawRect(outline);
     p.setPen(palette.tone(-4));
-    p.drawLine(outline.left() + 1, outline.top() + 1, outline.right() - 1, outline.top() + 1);
-    p.drawLine(outline.left() + 1, outline.top() + 1, outline.left() + 1, outline.bottom() - 1);
+    nearEdges(p,
+        light == Qt::LeftEdge ? outline.adjusted(1, 1, -1, -1) : outline.adjusted(2, 1, 0, -1),
+        light);
 }
 
-void bar(QPainter& p, const QRect& r, const QColor& color)
+void bar(QPainter& p, const QRect& r, const QColor& color, Qt::Edge light)
 {
     if (r.isEmpty())
         return;
     p.fillRect(r, color);
-    p.setPen(shifted(color, 40));
-    p.drawLine(r.topLeft(), r.topRight());
-    p.drawLine(r.topLeft(), r.bottomLeft());
-    p.setPen(shifted(color, -40));
-    p.drawLine(r.bottomLeft(), r.bottomRight());
-    p.drawLine(r.topRight(), r.bottomRight());
+    bevel(p, r, shifted(color, 40), shifted(color, -40), light);
 }
 
 void groove(QPainter& p, const QRect& r, const Palette& palette)
@@ -78,7 +94,7 @@ void groove(QPainter& p, const QRect& r, const Palette& palette)
     }
 }
 
-void button(QPainter& p, const QRect& r, const Palette& palette, bool down)
+void button(QPainter& p, const QRect& r, const Palette& palette, bool down, Qt::Edge light)
 {
     QColor lit = palette.tone(3);
     QColor shaded = palette.tone(-3);
@@ -91,12 +107,7 @@ void button(QPainter& p, const QRect& r, const Palette& palette, bool down)
     p.fillRect(inner, gradient);
     p.setPen(palette.tone(-6));
     p.drawRect(r.adjusted(0, 0, -1, -1));
-    p.setPen(lit);
-    p.drawLine(inner.topLeft(), inner.topRight());
-    p.drawLine(inner.topLeft(), inner.bottomLeft());
-    p.setPen(shaded);
-    p.drawLine(inner.bottomLeft(), inner.bottomRight());
-    p.drawLine(inner.topRight(), inner.bottomRight());
+    bevel(p, inner, lit, shaded, light);
 }
 
 void thumb(QPainter& p, const QRect& r, const Palette& palette)
@@ -120,13 +131,14 @@ void frame(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge side)
     }
 }
 
-void etched(QPainter& p, const QRect& r, const Palette& palette)
+void etched(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge light)
 {
-    const QRect dark = r.adjusted(0, 0, -2, -2);
+    const bool fromLeft = light == Qt::LeftEdge;
+    const QRect dark = fromLeft ? r.adjusted(0, 0, -2, -2) : r.adjusted(1, 0, -1, -2);
     p.setPen(palette.tone(3));
-    p.drawRect(dark.translated(1, 1));
-    p.drawPoint(r.bottomLeft());
-    p.drawPoint(r.topRight());
+    p.drawRect(dark.translated(fromLeft ? 1 : -1, 1));
+    p.drawPoint(fromLeft ? r.bottomLeft() : r.bottomRight());
+    p.drawPoint(fromLeft ? r.topRight() : r.topLeft());
     p.setPen(palette.tone(-4));
     p.drawRect(dark);
 }
@@ -139,10 +151,11 @@ void divider(QPainter& p, const QRect& r, const Palette& palette)
     p.drawLine(r.left(), r.top() + 1, r.right(), r.top() + 1);
 }
 
-void tick(QPainter& p, QPoint at, const Palette& palette)
+void tick(QPainter& p, QPoint at, const Palette& palette, Qt::Edge light)
 {
-    p.fillRect(at.x(), at.y(), 1, 2, palette.tone(-3));
-    p.fillRect(at.x() + 1, at.y(), 1, 2, palette.tone(-5));
+    const bool fromLeft = light == Qt::LeftEdge;
+    p.fillRect(at.x(), at.y(), 1, 2, palette.tone(fromLeft ? -3 : -5));
+    p.fillRect(at.x() + 1, at.y(), 1, 2, palette.tone(fromLeft ? -5 : -3));
 }
 
 } // namespace paint

@@ -31,34 +31,35 @@ int rowHeight(const Sample& sample) { return std::max(sample.size.height(), line
 
 void well(QPainter& p, const QRect& r, const Palette& palette)
 {
-    paint::sunken(p, r, palette, palette.tone(-1));
+    paint::sunken(p, r, palette, palette.tone(-1), Qt::LeftEdge);
 }
 
 void meter(QPainter& p, const QRect& r, const Palette& palette)
 {
-    paint::trough(p, r, palette);
-    paint::bar(
-        p, QRect(r.left() + 1, r.top() + 1, (r.width() - 2) * 3 / 5, r.height() - 3), palette.fill);
+    paint::trough(p, r, palette, Qt::LeftEdge);
+    paint::bar(p, QRect(r.left() + 1, r.top() + 1, (r.width() - 2) * 3 / 5, r.height() - 3),
+        palette.fill, Qt::LeftEdge);
 }
 
 void buttons(QPainter& p, const QRect& r, const Palette& palette)
 {
     const int width = (r.width() - 2) / 2;
-    paint::button(p, QRect(r.left(), r.top(), width, r.height()), palette, false);
-    paint::button(p, QRect(r.right() + 1 - width, r.top(), width, r.height()), palette, true);
+    paint::button(p, QRect(r.left(), r.top(), width, r.height()), palette, false, Qt::LeftEdge);
+    paint::button(
+        p, QRect(r.right() + 1 - width, r.top(), width, r.height()), palette, true, Qt::LeftEdge);
 }
 
 void scale(QPainter& p, const QRect& r, const Palette& palette)
 {
     for (int i = 0; i < 5; ++i)
-        paint::tick(p, { r.left() + i * (r.width() - 2) / 4, r.top() }, palette);
+        paint::tick(p, { r.left() + i * (r.width() - 2) / 4, r.top() }, palette, Qt::LeftEdge);
 }
 
 void ramp(QPainter& p, int y, const Palette& palette)
 {
     const QRect swatches(
         labelX + 2, y + 2, swatchWidth * (lightestTone - darkestTone + 1), swatchHeight);
-    paint::sunken(p, swatches.adjusted(-2, -2, 2, 2), palette, palette.tone(0));
+    paint::sunken(p, swatches.adjusted(-2, -2, 2, 2), palette, palette.tone(0), Qt::LeftEdge);
     p.setPen(palette.ink);
     for (int tone = darkestTone; tone <= lightestTone; ++tone) {
         const int x = swatches.left() + (tone - darkestTone) * swatchWidth;
@@ -73,9 +74,15 @@ void ramp(QPainter& p, int y, const Palette& palette)
 QImage paint::sheet(const Palette& palette)
 {
     const Sample samples[] {
-        { u"raised"_s, { sampleWidth, 20 }, raised },
+        { u"raised"_s, { sampleWidth, 20 },
+            [](QPainter& p, const QRect& r, const Palette& palette) {
+                raised(p, r, palette, Qt::LeftEdge);
+            } },
         { u"sunken"_s, { sampleWidth, 20 }, well },
-        { u"trough"_s, { sampleWidth, 16 }, trough },
+        { u"trough"_s, { sampleWidth, 16 },
+            [](QPainter& p, const QRect& r, const Palette& palette) {
+                trough(p, r, palette, Qt::LeftEdge);
+            } },
         { u"bar"_s, { sampleWidth, 16 }, meter },
         { u"groove"_s, { sampleWidth, 5 }, groove },
         { u"button"_s, { sampleWidth, 22 }, buttons },
