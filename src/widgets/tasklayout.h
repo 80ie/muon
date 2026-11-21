@@ -7,12 +7,12 @@
 #include <vector>
 
 // Every height the tasks widget is built from, in pixels. A row and a tile each include the
-// etched rule under them; a thumbnail's padding is what its trough adds to its row.
+// crack under them; a thumbnail's padding is what its trough adds to its row.
 constexpr int rowHeight = 25;
 constexpr int smallestTile = 32;
 constexpr int largestThumbnail = 136;
 constexpr int thumbnailPadding = 18;
-constexpr int etch = 2;
+constexpr int crack = 1;
 // Between the tiles and the rows: face, an etched rule, face.
 constexpr int sectionGap = 6;
 

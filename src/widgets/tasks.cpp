@@ -15,6 +15,7 @@
 #include <QToolTip>
 
 #include <algorithm>
+#include <utility>
 
 using namespace Qt::StringLiterals;
 
@@ -29,6 +30,38 @@ constexpr int titleRight = 4;
 constexpr int troughMargin = 6;
 constexpr int troughTop = 4;
 constexpr int troughInset = 4;
+// How many tones a slat's lit and shaded edges lie from its face.
+constexpr int slatShade = 3;
+
+int faceTone(const Client& client, bool hovered)
+{
+    return client.focused ? 4 : hovered ? 2 : client.minimized ? -1 : 0;
+}
+
+// Raised a little from the face, lit along the top and shaded along the bottom, the other way
+// round when pressed in. Given the side the light comes from, its sides are shaded too.
+void slat(QPainter& p, const QRect& r, const Palette& palette, int face, bool pressed,
+    std::optional<Qt::Edge> light)
+{
+    const auto shifted = [&](int delta) {
+        return palette.tone(std::clamp(face + delta, darkestTone, lightestTone));
+    };
+    QColor lit = shifted(slatShade);
+    QColor shaded = shifted(-slatShade);
+    if (pressed)
+        std::swap(lit, shaded);
+    const int near = light == Qt::LeftEdge ? r.left() : r.right();
+    const int far = light == Qt::LeftEdge ? r.right() : r.left();
+    p.fillRect(r, palette.tone(face));
+    p.setPen(lit);
+    p.drawLine(r.topLeft(), r.topRight());
+    if (light)
+        p.drawLine(near, r.top(), near, r.bottom());
+    p.setPen(shaded);
+    p.drawLine(r.bottomLeft(), r.bottomRight());
+    if (light)
+        p.drawLine(far, r.top(), far, r.bottom());
+}
 
 QString titleOf(const Client& client)
 {
@@ -234,7 +267,7 @@ Tasks::Layout Tasks::layout() const
     const int columns = tileColumns(width(), tile);
     if (m_counts.pinned > 0) {
         const int gridRows = (m_counts.pinned + columns - 1) / columns;
-        l.tiles = QRect(0, 0, width(), gridRows * tile - etch);
+        l.tiles = QRect(0, 0, width(), gridRows * tile - crack);
         top = l.tiles.bottom() + 1 + sectionGap;
     }
     if (m_counts.rows + m_counts.thumbnails > 0)
@@ -272,16 +305,13 @@ void Tasks::paintTile(QPainter& p, const Layout& layout, std::size_t task, bool 
     const Client& client = m_tasks[task];
     const QRect r = layout.rects[task];
     const int columns = tileColumns(width(), m_sizes.tile);
-    const QRect face = r.adjusted(0, 0, -etch, -etch);
-    p.fillRect(face, faceFor(client, hovered));
-    const bool fromLeft = light() == Qt::LeftEdge;
-    p.setPen(m_palette.tone(fromLeft ? -4 : 3));
-    p.drawLine(face.right() + 1, r.top(), face.right() + 1, face.bottom());
-    p.setPen(m_palette.tone(fromLeft ? 3 : -4));
-    p.drawLine(face.right() + 2, r.top(), face.right() + 2, face.bottom());
+    const QRect face = r.adjusted(0, 0, -crack, -crack);
+    slat(p, face, m_palette, faceTone(client, hovered), client.focused, light());
+    p.setPen(m_palette.tone(-4));
+    p.drawLine(r.right(), r.top(), r.right(), face.bottom());
     const bool lastRow = int(task) / columns == (m_counts.pinned - 1) / columns;
     if (int(task) % columns == 0 && !lastRow)
-        paint::divider(p, QRect(0, r.bottom() - 1, width(), etch), m_palette);
+        p.drawLine(0, r.bottom(), width() - 1, r.bottom());
 
     if (!client.icon.isNull()) {
         p.setOpacity(client.minimized ? 0.6 : 1);
@@ -294,35 +324,28 @@ void Tasks::paintTile(QPainter& p, const Layout& layout, std::size_t task, bool 
         p.setPen(m_palette.ink);
         p.drawText(face, Qt::AlignCenter, client.title.isEmpty() ? u"?"_s : client.title.left(1));
     }
-    if (client.focused) {
-        p.setPen(m_palette.tone(-6));
-        p.drawRect(face.adjusted(0, 0, -1, -1));
-    }
 }
 
 void Tasks::paintRow(QPainter& p, const Layout& layout, std::size_t task, bool hovered) const
 {
     const Client& client = m_tasks[task];
     const QRect r = layout.rects[task];
-    const QRect groove = r.adjusted(1, 1, -1, -1);
-    p.fillRect(r, m_palette.tone(0));
-    paint::etched(p, groove, m_palette, light());
-    const QRect face = groove.adjusted(2, 2, -2, -2);
-    if (client.focused) {
-        p.setPen(m_palette.ink);
-        p.drawRect(groove.adjusted(1, 1, -2, -2));
-        p.fillRect(face, m_palette.tone(4));
-    } else {
-        p.fillRect(face, faceFor(client, hovered));
+    const bool last = task + 1 == m_tasks.size();
+    slat(p, last ? r : r.adjusted(0, 0, 0, -crack), m_palette, faceTone(client, hovered),
+        client.focused, std::nullopt);
+    if (!last) {
+        p.setPen(m_palette.tone(-4));
+        p.drawLine(r.bottomLeft(), r.bottomRight());
     }
 
-    const QRect icon(r.left() + iconLeft, r.top() + (rowHeight - rowIcon) / 2, rowIcon, rowIcon);
+    const int line = rowHeight - crack;
+    const QRect icon(r.left() + iconLeft, r.top() + (line - rowIcon) / 2, rowIcon, rowIcon);
     if (!client.icon.isNull())
         drawIcon(p, client.icon, icon);
     const QFontMetrics metrics = fontMetrics();
     const int x = icon.right() + 1 + titleLeft;
     p.setPen(client.minimized ? m_palette.tone(-4) : m_palette.ink);
-    p.drawText(x, r.top() + (rowHeight + metrics.capHeight()) / 2,
+    p.drawText(x, r.top() + (line + metrics.capHeight()) / 2,
         metrics.elidedText(titleOf(client), Qt::ElideRight, r.right() - x - titleRight));
 
     if (const int thumbnail = layout.thumbnails[task]; thumbnail > 0) {
@@ -332,9 +355,4 @@ void Tasks::paintRow(QPainter& p, const Layout& layout, std::size_t task, bool h
         drawCropped(p, client.thumbnail,
             trough.adjusted(troughInset, troughInset, -troughInset, -troughInset));
     }
-}
-
-QColor Tasks::faceFor(const Client& client, bool hovered) const
-{
-    return m_palette.tone(hovered ? 2 : client.minimized ? -1 : 0);
 }

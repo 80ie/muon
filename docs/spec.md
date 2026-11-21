@@ -489,18 +489,31 @@ Without it the window gets the styles that match its class, `FvwmPager`.
 
 Pinned (sticky) windows are a strip of square tiles above the rows, as many
 across as fit, wrapping to more rows; the title is a tooltip. A tile is its
-window's icon and nothing else (issue #5), drawn the Python shelf's way: an
-etched rule along its right and under its row, the icon three quarters of
-the tile and centred, as 24 in 32. Tiles are bigger
-than that shelf's 32 pixels by default, since those were hard to hit (issue
-#10). The window model decodes the icon nearest 128 pixels, so a tile scales
-it down rather than up whenever the window offers one that large.
+window's icon and nothing else (issue #5), the icon three quarters of the
+tile and centred, as the Python shelf's 24 in 32. Tiles are bigger than that
+shelf's 32 pixels by default, since those were hard to hit (issue #10). The
+window model decodes the icon nearest 128 pixels, so a tile scales it down
+rather than up whenever the window offers one that large.
 
-A row is etched as Photon 6.2.1's task buttons are: a dark outline over a
-light one a pixel down and away from the light (section 5), a pixel in from
-its neighbours. The focused row is outlined in ink on the lightest face. The
-strip and the rows run to the widget's edges, with an etched rule between
-them and 2 pixels of face either side of it.
+The strip and the rows run to the widget's edges, with an etched rule
+between them and 2 pixels of face either side of it.
+
+Each row is a slat, raised a little from the face: lit along its top in its
+face's tone +3 and shaded along its bottom in the face's tone -3, held
+within the ramp. The face is tone 0, -1 for a minimized window and +2 under
+the pointer. A crack of tone -4, one pixel, divides a row from the next; the
+last row has none. The icon and the title are centred in the row's height
+less the crack. Rows are divided only from each other, horizontally, with
+no edges at their sides: etched all round, as Photon 6.2.1's task buttons
+are, they made the widget's edges busy.
+
+A tile takes the same faces and is shaded the same way on all four sides,
+lit on the side the light comes from (section 5). A crack runs down its
+right and under its row of tiles, except the last row.
+
+The focused row or tile is pressed in: its face is tone +4, the lightest,
+and its shading is reversed, shaded along the top and lit along the bottom,
+with no outline.
 
 The panel captures thumbnails itself through the Composite extension
 (`xcb_composite_name_window_pixmap`), scaled down and held in memory. This

@@ -50,7 +50,6 @@ private:
     std::optional<std::size_t> taskAt(const Layout& layout, QPoint pos) const;
     void paintTile(QPainter& p, const Layout& layout, std::size_t task, bool hovered) const;
     void paintRow(QPainter& p, const Layout& layout, std::size_t task, bool hovered) const;
-    QColor faceFor(const Client& client, bool hovered) const;
 
     const Palette& m_palette;
     TaskSizes m_sizes;
