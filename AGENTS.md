@@ -26,6 +26,11 @@ option per need.
 `dev` builds with ASan and UBSan and treats warnings as errors. A commit must
 build clean and pass under it.
 
+The live panel runs from `~/.local/bin`. After every nontrivial change,
+build a release and install it there:
+
+    cmake --preset release && cmake --build --preset release && cmake --install build/release --prefix ~/.local
+
 ## Scope
 
 - Build what the spec says, nothing more. No options, hooks or parameters
