@@ -76,9 +76,10 @@ TaskFit fitTasks(QSize size, const TaskCounts& counts, const TaskSettings& setti
 {
     const int room = size.height() - gap(counts)
         - gridHeight(counts.pinned, size.width(), settings.tile) - listHeight(counts, 0, 0);
+    const int floor = std::min(settings.thumbnailFloor, settings.thumbnailHeight);
     for (int kept = counts.thumbnails; kept > 0; --kept) {
-        const int each = std::min(largestThumbnail, room / kept - thumbnailPadding);
-        if (each >= settings.thumbnailFloor)
+        const int each = std::min(settings.thumbnailHeight, room / kept - thumbnailPadding);
+        if (each >= floor)
             return { each, kept, listHeight(counts, kept, each), false };
     }
     return { 0, 0, listHeight(counts, 0, 0), room < 0 };
@@ -87,7 +88,7 @@ TaskFit fitTasks(QSize size, const TaskCounts& counts, const TaskSettings& setti
 int naturalHeight(int width, const TaskCounts& counts, const TaskSettings& settings)
 {
     return gap(counts) + gridHeight(counts.pinned, width, settings.tile)
-        + listHeight(counts, counts.thumbnails, largestThumbnail);
+        + listHeight(counts, counts.thumbnails, settings.thumbnailHeight);
 }
 
 int minimumHeight(int width, const TaskCounts& counts, const TaskSettings& settings)

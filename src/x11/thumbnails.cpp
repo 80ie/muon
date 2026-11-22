@@ -12,7 +12,7 @@
 
 namespace {
 
-const QSize largest(400, 400);
+const QSize largest(largestCapture, largestCapture);
 
 } // namespace
 

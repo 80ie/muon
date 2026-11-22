@@ -28,6 +28,7 @@ struct Config {
     int clockTimeSize = 100;
     int clockDateSize = 100;
     int tasksTile = 48;
+    int tasksThumbnailHeight = 136;
     int tasksThumbnailFloor = 64;
     bool tasksPinnedAtBottom = false;
     bool tasksMinimizedAtBottom = false;

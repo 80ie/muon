@@ -72,8 +72,8 @@ ShelfWidget* createWidget(QStringView id, const Palette& palette, const Config& 
         return new Sound(palette, windows, parent);
     if (id == u"tasks")
         return new Tasks(palette,
-            { config.tasksTile, config.tasksThumbnailFloor, config.tasksPinnedAtBottom,
-                config.tasksMinimizedAtBottom },
+            { config.tasksTile, config.tasksThumbnailHeight, config.tasksThumbnailFloor,
+                config.tasksPinnedAtBottom, config.tasksMinimizedAtBottom },
             windows, parent);
     if (id == u"tray")
         return new Tray(palette, windows, parent);

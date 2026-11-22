@@ -83,6 +83,10 @@ std::optional<Config> loadConfig(const QString& path)
     config.tasksTile = ini.value("tasks/tile", config.tasksTile).toInt(&ok);
     if (!ok || config.tasksTile < 1)
         return bad("tasks/tile");
+    config.tasksThumbnailHeight
+        = ini.value("tasks/thumbnail", config.tasksThumbnailHeight).toInt(&ok);
+    if (!ok || config.tasksThumbnailHeight < 1)
+        return bad("tasks/thumbnail");
     config.tasksThumbnailFloor = ini.value("tasks/floor", config.tasksThumbnailFloor).toInt(&ok);
     if (!ok || config.tasksThumbnailFloor < 1)
         return bad("tasks/floor");
@@ -119,6 +123,7 @@ bool saveConfig(const Config& config, const QString& path)
     ini.setValue("clock/timeSize", config.clockTimeSize);
     ini.setValue("clock/dateSize", config.clockDateSize);
     ini.setValue("tasks/tile", config.tasksTile);
+    ini.setValue("tasks/thumbnail", config.tasksThumbnailHeight);
     ini.setValue("tasks/floor", config.tasksThumbnailFloor);
     ini.setValue("tasks/pinnedAtBottom", config.tasksPinnedAtBottom);
     ini.setValue("tasks/minimizedAtBottom", config.tasksMinimizedAtBottom);

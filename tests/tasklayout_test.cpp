@@ -25,7 +25,7 @@ Client captured(quint32 window, quint64 minimizedOrder)
 // captures: 48 of tiles, 4 between them and the rows, 125 of rows.
 constexpr int width = 170;
 const TaskCounts counts { .pinned = 2, .rows = 3, .thumbnails = 2 };
-const TaskSettings settings { .tile = 48, .thumbnailFloor = 64 };
+const TaskSettings settings { .tile = 48, .thumbnailHeight = 136, .thumbnailFloor = 64 };
 
 } // namespace
 
@@ -139,6 +139,18 @@ private slots:
         QFETCH(int, height);
         QFETCH(TaskFit, fit);
         QCOMPARE(fitTasks(QSize(width, height), counts, settings), fit);
+    }
+
+    void fitAtALowerHeight()
+    {
+        const TaskSettings lower { .tile = 48, .thumbnailHeight = 100, .thumbnailFloor = 64 };
+        QCOMPARE(naturalHeight(width, counts, lower), 48 + 4 + 125 + 2 * (18 + 100));
+        QCOMPARE(
+            fitTasks(QSize(width, 600), counts, lower), (TaskFit { 100, 2, 125 + 2 * 118, false }));
+        // A floor above the height acts as the height.
+        const TaskSettings low { .tile = 48, .thumbnailHeight = 50, .thumbnailFloor = 64 };
+        QCOMPARE(
+            fitTasks(QSize(width, 600), counts, low), (TaskFit { 50, 2, 125 + 2 * 68, false }));
     }
 
     void keptAreTheMostRecentlyMinimized()

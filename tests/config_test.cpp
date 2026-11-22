@@ -42,6 +42,7 @@ private slots:
         changed.clockTimeSize = 150;
         changed.clockDateSize = 80;
         changed.tasksTile = 60;
+        changed.tasksThumbnailHeight = 100;
         changed.tasksThumbnailFloor = 40;
         changed.tasksPinnedAtBottom = true;
         changed.tasksMinimizedAtBottom = true;
@@ -94,6 +95,7 @@ private slots:
         QTest::newRow("negative spacing") << QByteArray("[panel]\nspacing=-1\n");
         QTest::newRow("large spacing") << QByteArray("[panel]\nspacing=21\n");
         QTest::newRow("tile") << QByteArray("[tasks]\ntile=big\n");
+        QTest::newRow("thumbnail") << QByteArray("[tasks]\nthumbnail=0\n");
         QTest::newRow("pop-out position") << QByteArray("[popout]\nmedia=12\n");
         QTest::newRow("floor") << QByteArray("[tasks]\nfloor=0\n");
         QTest::newRow("pinned at bottom") << QByteArray("[tasks]\npinnedAtBottom=yes\n");

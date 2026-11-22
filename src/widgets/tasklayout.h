@@ -10,7 +10,7 @@
 // Every height the tasks widget is built from, in pixels.
 constexpr int rowHeight = 25;
 constexpr int smallestTile = 32;
-constexpr int largestThumbnail = 136;
+constexpr int largestTile = 136;
 // A trough in its row: its margin from the sides and from the slat's bottom, the gap under the
 // title, and the thumbnail's inset in it.
 constexpr int troughMargin = 6;
@@ -23,6 +23,7 @@ constexpr int sectionGap = 4;
 
 struct TaskSettings {
     int tile = 48;
+    int thumbnailHeight = 136;
     int thumbnailFloor = 64;
     bool pinnedAtBottom = false;
     bool minimizedAtBottom = false;

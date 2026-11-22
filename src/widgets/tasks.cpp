@@ -3,6 +3,7 @@
 #include "paint/font.h"
 #include "palette/palette.h"
 #include "x11/requests.h"
+#include "x11/thumbnails.h"
 #include "x11/trace.h"
 #include "x11/windowmodel.h"
 
@@ -91,12 +92,12 @@ void drawIcon(QPainter& p, const QImage& icon, const QRect& box)
         box.topLeft(), icon.scaled(box.size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
 }
 
-// Filling `box`'s width at a fixed scale, top first, so that a shrinking box crops the capture
-// rather than rescaling it.
-void drawCropped(QPainter& p, const QImage& image, const QRect& box)
+// Scaled to cover `box`'s width and `height` pixels, top first, so that a box shorter than
+// `height` crops the capture rather than squashing it.
+void drawCropped(QPainter& p, const QImage& image, const QRect& box, int height)
 {
     const double scale
-        = std::max(double(box.width()) / image.width(), double(largestThumbnail) / image.height());
+        = std::max(double(box.width()) / image.width(), double(height) / image.height());
     const QImage scaled = image.scaled(qRound(image.width() * scale),
         qRound(image.height() * scale), Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
     p.save();
@@ -128,15 +129,16 @@ int Tasks::heightForWidth(int width) const { return naturalHeight(width, m_count
 QWidget* Tasks::settingsPage()
 {
     auto* page = new QWidget;
-    const auto spinBox = [page](int value, int least) {
+    const auto spinBox = [page](int value, int least, int most) {
         auto* box = new QSpinBox(page);
-        box->setRange(least, largestThumbnail);
+        box->setRange(least, most);
         box->setValue(value);
         box->setSuffix(u" px"_s);
         return box;
     };
-    auto* tile = spinBox(m_settings.tile, smallestTile);
-    auto* floor = spinBox(m_settings.thumbnailFloor, rowHeight);
+    auto* tile = spinBox(m_settings.tile, smallestTile, largestTile);
+    auto* thumbnail = spinBox(m_settings.thumbnailHeight, rowHeight, largestCapture);
+    auto* floor = spinBox(m_settings.thumbnailFloor, rowHeight, largestCapture);
     auto* pinned = new QCheckBox(u"Pinned at bottom"_s, page);
     pinned->setChecked(m_settings.pinnedAtBottom);
     auto* minimized = new QCheckBox(u"Minimized at bottom"_s, page);
@@ -144,13 +146,15 @@ QWidget* Tasks::settingsPage()
     auto* form = new QFormLayout(page);
     form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
     form->addRow(u"Tile size"_s, tile);
+    form->addRow(u"Thumbnail height"_s, thumbnail);
     form->addRow(u"Smallest thumbnail"_s, floor);
     form->addRow(QString(), pinned);
     form->addRow(QString(), minimized);
-    const auto chosen = [this, tile, floor, pinned, minimized] {
-        setSettings({ tile->value(), floor->value(), pinned->isChecked(), minimized->isChecked() });
+    const auto chosen = [this, tile, thumbnail, floor, pinned, minimized] {
+        setSettings({ tile->value(), thumbnail->value(), floor->value(), pinned->isChecked(),
+            minimized->isChecked() });
     };
-    for (QSpinBox* box : { tile, floor })
+    for (QSpinBox* box : { tile, thumbnail, floor })
         connect(box, &QSpinBox::valueChanged, this, chosen);
     for (QCheckBox* box : { pinned, minimized })
         connect(box, &QCheckBox::toggled, this, chosen);
@@ -368,6 +372,7 @@ void Tasks::paintRow(QPainter& p, const Layout& layout, std::size_t task, bool h
             r.width() - 2 * troughMargin, thumbnail + 2 * troughInset);
         paint::trough(p, trough, m_palette, light());
         drawCropped(p, client.thumbnail,
-            trough.adjusted(troughInset, troughInset, -troughInset, -troughInset));
+            trough.adjusted(troughInset, troughInset, -troughInset, -troughInset),
+            m_settings.thumbnailHeight);
     }
 }

@@ -629,9 +629,11 @@ Overflow, in order, as the list outgrows its height:
 3. the row list scrolls.
 
 The strip keeps its size when room runs short; only the rows give way.
-Rows never go below `ROW_H`. The tile and the floor are settings,
-`config.ini` `[tasks]` `tile` (default 48) and `floor` (default 64), both in
-pixels. "Oldest" is the window minimized longest ago.
+Rows never go below `ROW_H`. The tile, the thumbnail height and the floor
+are settings, `config.ini` `[tasks]` `tile` (default 48), `thumbnail`
+(default 136) and `floor` (default 64), all in pixels. A thumbnail takes its
+height when there is room, and a floor above it acts as the height. "Oldest"
+is the window minimized longest ago.
 
 ### 7.4 Media
 
@@ -1028,8 +1030,8 @@ toggle), Palette (8.2), From image (8.3), Presets and History (8.4), Exports (9)
 then one page per widget that returns a `settingsPage()`: Clock (its two
 formats, each with its size beside it and a preview of the time in it, and a
 sheet of the format tokens, each beside what it gives at the moment), Tasks (the tile
-size, the thumbnail floor, and whether pinned and minimized windows sit at
-the bottom) and Media (the source, as its context menu chooses it). It is
+size, the thumbnail height and floor, and whether pinned and minimized
+windows sit at the bottom) and Media (the source, as its context menu chooses it). It is
 part of the same process and edits the same objects the panel draws from:
 the Layout page calls the panel's setters and writes `config.ini`, as
 dragging the width does.

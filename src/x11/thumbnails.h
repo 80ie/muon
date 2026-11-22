@@ -14,6 +14,9 @@
 class WindowModel;
 class XConnection;
 
+// The width and height a capture is scaled down to fit.
+constexpr int largestCapture = 400;
+
 // The window in a GetImage reply, scaled to thumbnail size and apart from the reply. Null for a
 // depth other than 24 or 32.
 QImage thumbnailFrom(xcb_get_image_reply_t& reply, int width, int height);
