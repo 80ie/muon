@@ -86,7 +86,10 @@ QImage paint::sheet(const Palette& palette)
         { u"bar"_s, { sampleWidth, 16 }, meter },
         { u"groove"_s, { sampleWidth, 5 }, groove },
         { u"button"_s, { sampleWidth, 22 }, buttons },
-        { u"thumb"_s, { 10, 17 }, thumb },
+        { u"thumb"_s, { 10, 17 },
+            [](QPainter& p, const QRect& r, const Palette& palette) {
+                button(p, r, palette, false, Qt::LeftEdge);
+            } },
         { u"rule"_s, { sampleWidth, ruleHeight }, rule },
         { u"tick"_s, { sampleWidth, 2 }, scale },
     };

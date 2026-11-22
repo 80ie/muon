@@ -65,8 +65,6 @@ private slots:
                     paint::tick(p, r.topLeft(), palette, light);
                     paint::tick(p, { r.right() - 1, r.top() }, palette, light);
                 } },
-            { "thumb",
-                [&](QPainter& p, const QRect& r, Qt::Edge) { paint::thumb(p, r, palette); } },
         };
         for (const auto& [name, paint] : painters)
             for (QSize size : { QSize(4, 4), QSize(7, 5), QSize(20, 13) }) {

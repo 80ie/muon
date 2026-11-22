@@ -23,7 +23,6 @@ void bar(QPainter& p, const QRect& r, const QColor& color, Qt::Edge light);
 // Five rows tall.
 void groove(QPainter& p, const QRect& r, const Palette& palette);
 void button(QPainter& p, const QRect& r, const Palette& palette, bool down, Qt::Edge light);
-void thumb(QPainter& p, const QRect& r, const Palette& palette);
 // The inner edge of a panel docked to `side`: two nested bevels around a face channel.
 void frame(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge side);
 // A dark outline over a light one a pixel down and away from the light, as Photon's task buttons.

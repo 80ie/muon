@@ -36,7 +36,8 @@ void drawVolume(QPainter& p, const SoundLayout& l, const Palette& palette, Qt::E
             { l.groove.left() + thumbSize.width() / 2 + qRound(travel * i / 4.0),
                 l.thumbTop + thumbSize.height() - 1 },
             palette, light);
-    paint::thumb(p, QRect(QPoint(thumbLeft(l.groove, volume), l.thumbTop), thumbSize), palette);
+    paint::button(p, QRect(QPoint(thumbLeft(l.groove, volume), l.thumbTop), thumbSize), palette,
+        false, light);
 }
 
 } // namespace
