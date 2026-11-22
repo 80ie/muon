@@ -265,7 +265,8 @@ Every widget keeps these rules, and later ones should too:
 - **Brightness follows importance.** The focused task is the brightest face
   on the panel. There are no white fields: a field is for typing and the
   panel has nothing to type into, so a drop-down is a raised button and
-  text sits on the face.
+  text sits on the face. A button's face is one tone, +1: a gradient from
+  +3 to -3 under the text made it harder to read.
 - **Weight.** Text is regular whatever the desktop's weight; the focused
   task and the time are semibold.
 - **Empty room is face.** Room a widget leaves unused is plain face, with no

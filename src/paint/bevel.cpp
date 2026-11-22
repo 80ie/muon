@@ -101,10 +101,7 @@ void button(QPainter& p, const QRect& r, const Palette& palette, bool down, Qt::
     if (down)
         std::swap(lit, shaded);
     const QRect inner = r.adjusted(1, 1, -1, -1);
-    QLinearGradient gradient(0, inner.top(), 0, inner.bottom());
-    gradient.setColorAt(0, lit);
-    gradient.setColorAt(1, shaded);
-    p.fillRect(inner, gradient);
+    p.fillRect(inner, palette.tone(1));
     p.setPen(palette.tone(-6));
     p.drawRect(r.adjusted(0, 0, -1, -1));
     bevel(p, inner, lit, shaded, light);
