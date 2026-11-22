@@ -33,6 +33,6 @@ std::chrono::microseconds trackPosition(
 std::chrono::milliseconds trackStep(
     const QRect& track, std::chrono::microseconds length, double rate);
 
-// A title too wide for its field scrolls by a pixel a step and comes round again after a gap.
+// A title too wide for its rect scrolls by a pixel a step and comes round again after a gap.
 // `span` is the width of the title and the gap, 0 for a title that fits and stands still.
 int marqueeStep(int offset, int span);

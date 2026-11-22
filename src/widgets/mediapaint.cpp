@@ -8,11 +8,7 @@
 
 namespace {
 
-constexpr int textLeft = 3;
 constexpr int artInset = 4;
-
-// Inside a sunken field's bevel and clear of its lip.
-QRect fieldInside(const QRect& field) { return field.adjusted(2, 2, -2, -2); }
 
 int baseline(const QRect& r, const QFontMetrics& metrics)
 {
@@ -67,17 +63,13 @@ void drawArt(
         box.top() + (box.height() - scaled.height()) / 2, scaled);
 }
 
-int titleRoom(const QRect& field) { return fieldInside(field).width() - 2 * textLeft; }
-
-void drawTitle(QPainter& p, const QRect& field, const Palette& palette, Qt::Edge light,
-    const QString& title, bool enabled, int scroll, int span)
+void drawTitle(QPainter& p, const QRect& rect, const Palette& palette, const QString& title,
+    bool enabled, int scroll, int span)
 {
-    paint::sunken(p, field, palette, palette.tone(5), light);
-    const QRect inside = fieldInside(field);
-    const int y = baseline(inside, p.fontMetrics());
-    const int x = inside.left() + textLeft - scroll;
+    const int y = baseline(rect, p.fontMetrics());
+    const int x = rect.left() - scroll;
     p.save();
-    p.setClipRect(inside);
+    p.setClipRect(rect);
     p.setPen(enabled ? palette.ink : palette.tone(-4));
     if (span > 0) {
         p.drawText(x, y, title + marqueeGap);

@@ -7,12 +7,14 @@ using namespace std::chrono;
 
 namespace {
 
-constexpr int fieldInset = 4;
-constexpr int fieldHeight = 19;
+constexpr int inset = 6;
+// One line of 10-point text.
+constexpr int titleHeight = 16;
 constexpr int buttonHeight = 22;
 constexpr int buttonGap = 2;
 constexpr int trackHeight = 10;
-constexpr int gap = 3;
+constexpr int gap = 6;
+constexpr int titleGap = 4;
 // Faster than this a moving fill only costs repaints.
 constexpr milliseconds quickestStep(40);
 
@@ -21,28 +23,27 @@ constexpr milliseconds quickestStep(40);
 MediaLayout mediaLayout(int width, QSize art, bool track)
 {
     MediaLayout l;
-    const int inner = width - 2 * fieldInset;
-    int y = fieldInset;
-    const auto take = [&y](int height) {
-        const int top = y;
-        y += height + gap;
-        return top;
+    const int inner = width - 2 * inset;
+    int y = 0;
+    const auto row = [&](int height, int below = gap) {
+        const QRect r(inset, y, inner, height);
+        y += height + below;
+        return r;
     };
-    const auto field = [&](int height) { return QRect(fieldInset, take(height), inner, height); };
     if (!art.isEmpty())
-        l.art = field(std::min(inner, qRound(double(inner) * art.height() / art.width())));
-    l.title = field(fieldHeight);
+        l.art = row(std::min(inner, qRound(double(inner) * art.height() / art.width())));
+    l.title = row(titleHeight, track ? titleGap : gap);
     if (track)
-        l.track = field(trackHeight);
-    const int buttonsTop = take(buttonHeight);
+        l.track = row(trackHeight);
+    const int buttonsTop = y;
     const int room = std::max(4, inner - 3 * buttonGap);
-    int x = fieldInset;
+    int x = inset;
     for (int i = 0; i < 4; ++i) {
         const int buttonWidth = room / 4 + (i < room % 4);
         l.buttons[i] = QRect(x, buttonsTop, buttonWidth, buttonHeight);
         x += buttonWidth + buttonGap;
     }
-    l.height = buttonsTop + buttonHeight + fieldInset;
+    l.height = buttonsTop + buttonHeight;
     return l;
 }
 

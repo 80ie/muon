@@ -81,11 +81,11 @@ void Media::paintEvent(QPaintEvent* event)
     QPainter p(this);
     p.fillRect(rect(), m_palette.tone(0));
 
-    // The marquee repaints its field many times a second, and scaling the art is not free.
+    // The marquee repaints the title many times a second, and scaling the art is not free.
     if (!l.art.isNull() && event->rect().intersects(l.art))
         drawArt(p, l.art, m_palette, light(), m_art);
-    drawTitle(p, l.title, m_palette, light(), m_title, current && !current->title.isEmpty(),
-        m_scroll, m_span);
+    drawTitle(
+        p, l.title, m_palette, m_title, current && !current->title.isEmpty(), m_scroll, m_span);
     if (!l.track.isNull())
         drawTrack(p, l.track, m_palette, light(),
             trackFill(l.track, m_seek.value_or(positionAt(*current, steady_clock::now())),
@@ -190,7 +190,7 @@ void Media::restartTimers()
 {
     const MediaLayout l = layout();
     const QFontMetrics metrics = fontMetrics();
-    m_span = metrics.horizontalAdvance(m_title) > titleRoom(l.title)
+    m_span = metrics.horizontalAdvance(m_title) > l.title.width()
         ? metrics.horizontalAdvance(m_title + marqueeGap)
         : 0;
     m_scroll = m_span > 0 ? m_scroll % m_span : 0;

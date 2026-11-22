@@ -14,12 +14,12 @@ private slots:
         QTest::addColumn<QSize>("art");
         QTest::addColumn<bool>("track");
         QTest::addColumn<int>("height");
-        QTest::newRow("bare") << 153 << QSize() << false << 52;
-        QTest::newRow("trackbar") << 153 << QSize() << true << 65;
-        // The well is as wide as the fields, with a gap under it.
-        QTest::newRow("square art") << 153 << QSize(300, 300) << false << 52 + 145 + 3;
-        QTest::newRow("wide art") << 150 << QSize(320, 180) << true << 65 + 80 + 3;
-        QTest::newRow("tall art stays square") << 150 << QSize(100, 400) << false << 52 + 142 + 3;
+        QTest::newRow("bare") << 153 << QSize() << false << 44;
+        QTest::newRow("trackbar") << 153 << QSize() << true << 58;
+        // The well is as wide as the title, with a gap under it.
+        QTest::newRow("square art") << 153 << QSize(300, 300) << false << 44 + 141 + 6;
+        QTest::newRow("wide art") << 150 << QSize(320, 180) << true << 58 + 78 + 6;
+        QTest::newRow("tall art stays square") << 150 << QSize(100, 400) << false << 44 + 138 + 6;
     }
 
     void height()
@@ -34,7 +34,25 @@ private slots:
         QCOMPARE(l.track.isNull(), !track);
     }
 
-    void buttonsSpanTheFields()
+    void sixPixelsInAndApart()
+    {
+        const MediaLayout l = mediaLayout(153, QSize(300, 200), true);
+        for (const QRect& r : { l.art, l.title, l.track }) {
+            QCOMPARE(r.left(), 6);
+            QCOMPARE(r.right(), 153 - 1 - 6);
+        }
+        QCOMPARE(l.art.top(), 0);
+        QCOMPARE(l.title.top(), l.art.bottom() + 1 + 6);
+        QCOMPARE(l.track.top(), l.title.bottom() + 1 + 4);
+        QCOMPARE(l.buttons.front().top(), l.track.bottom() + 1 + 6);
+        QCOMPARE(l.height, l.buttons.front().bottom() + 1);
+
+        const MediaLayout bare = mediaLayout(153, QSize(), false);
+        QCOMPARE(bare.title.top(), 0);
+        QCOMPARE(bare.buttons.front().top(), bare.title.bottom() + 1 + 6);
+    }
+
+    void buttonsSpanTheTitle()
     {
         const MediaLayout l = mediaLayout(153, QSize(), false);
         QCOMPARE(l.buttons.front().left(), l.title.left());

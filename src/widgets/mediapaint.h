@@ -19,11 +19,9 @@ inline constexpr QLatin1StringView marqueeGap("   ...   ");
 
 void drawArt(
     QPainter& p, const QRect& well, const Palette& palette, Qt::Edge light, const QImage& art);
-// How wide a title can be before it has to scroll.
-int titleRoom(const QRect& field);
 // While `span` is not 0, the title is drawn `scroll` pixels into a loop of itself and the gap.
-void drawTitle(QPainter& p, const QRect& field, const Palette& palette, Qt::Edge light,
-    const QString& title, bool enabled, int scroll, int span);
+void drawTitle(QPainter& p, const QRect& rect, const Palette& palette, const QString& title,
+    bool enabled, int scroll, int span);
 void drawTrack(QPainter& p, const QRect& track, const Palette& palette, Qt::Edge light, int fill);
 // The buttons' marks keep the reference's sizes whatever the buttons': a 7-pixel square, and
 // triangles 5 wide by 7 tall. While `playing`, play is drawn as pause.
