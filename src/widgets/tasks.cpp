@@ -6,6 +6,7 @@
 #include "x11/trace.h"
 #include "x11/windowmodel.h"
 
+#include <QCheckBox>
 #include <QContextMenuEvent>
 #include <QFormLayout>
 #include <QHelpEvent>
@@ -136,13 +137,23 @@ QWidget* Tasks::settingsPage()
     };
     auto* tile = spinBox(m_settings.tile, smallestTile);
     auto* floor = spinBox(m_settings.thumbnailFloor, rowHeight);
+    auto* pinned = new QCheckBox(u"Pinned at bottom"_s, page);
+    pinned->setChecked(m_settings.pinnedAtBottom);
+    auto* minimized = new QCheckBox(u"Minimized at bottom"_s, page);
+    minimized->setChecked(m_settings.minimizedAtBottom);
     auto* form = new QFormLayout(page);
     form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
     form->addRow(u"Tile size"_s, tile);
     form->addRow(u"Smallest thumbnail"_s, floor);
+    form->addRow(QString(), pinned);
+    form->addRow(QString(), minimized);
+    const auto chosen = [this, tile, floor, pinned, minimized] {
+        setSettings({ tile->value(), floor->value(), pinned->isChecked(), minimized->isChecked() });
+    };
     for (QSpinBox* box : { tile, floor })
-        connect(box, &QSpinBox::valueChanged, this,
-            [this, tile, floor] { setSettings({ tile->value(), floor->value() }); });
+        connect(box, &QSpinBox::valueChanged, this, chosen);
+    for (QCheckBox* box : { pinned, minimized })
+        connect(box, &QCheckBox::toggled, this, chosen);
     return page;
 }
 
@@ -275,24 +286,23 @@ void Tasks::wheelEvent(QWheelEvent* event)
 Tasks::Layout Tasks::layout() const
 {
     const TaskFit fit = fitTasks(size(), m_counts, m_settings);
+    const TaskAreas areas = taskAreas(size(), m_counts, m_settings);
     const std::vector<QRect> tiles = tileRects(m_counts.pinned, width(), m_settings.tile);
     Layout l;
-    int top = 0;
-    if (!tiles.empty()) {
-        l.tiles = QRect(0, 0, width(), tiles.back().bottom() + 1);
-        top = l.tiles.bottom() + 1 + sectionGap;
-    }
-    if (m_counts.rows + m_counts.thumbnails > 0)
-        l.rows = QRect(0, top, width(), height() - top);
+    l.tiles = areas.tiles;
+    l.rows = areas.rows;
     l.scrollRange = std::max(0, fit.listHeight - l.rows.height());
+    int slack = m_settings.minimizedAtBottom ? std::max(0, l.rows.height() - fit.listHeight) : 0;
     const std::vector<quint32> kept = keptThumbnails(m_tasks, fit.thumbnails);
     int y = l.rows.top() - std::clamp(m_scroll, 0, l.scrollRange);
     for (std::size_t i = 0; i < m_tasks.size(); ++i) {
         if (m_tasks[i].pinned) {
-            l.rects.push_back(tiles[i]);
+            l.rects.push_back(tiles[i].translated(l.tiles.topLeft()));
             l.thumbnails.push_back(0);
             continue;
         }
+        if (m_tasks[i].minimized)
+            y += std::exchange(slack, 0);
         const bool shows = std::ranges::find(kept, m_tasks[i].window) != kept.end();
         const int thumbnail = shows ? fit.thumbnailHeight : 0;
         const int height = rowHeight + (shows ? thumbnailPadding + thumbnail : 0);

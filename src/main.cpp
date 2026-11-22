@@ -90,6 +90,8 @@ void keepSettings(ShelfWidget* widget, Config& config, const QString& path)
             tasks, &Tasks::settingsChosen, tasks, [&config, path](const TaskSettings& settings) {
                 config.tasksTile = settings.tile;
                 config.tasksThumbnailFloor = settings.thumbnailFloor;
+                config.tasksPinnedAtBottom = settings.pinnedAtBottom;
+                config.tasksMinimizedAtBottom = settings.minimizedAtBottom;
                 saveConfig(config, path);
             });
     if (auto* media = qobject_cast<Media*>(widget))

@@ -24,6 +24,8 @@ constexpr int sectionGap = 4;
 struct TaskSettings {
     int tile = 48;
     int thumbnailFloor = 64;
+    bool pinnedAtBottom = false;
+    bool minimizedAtBottom = false;
 };
 
 // Pinned windows, then the others, then minimized ones, each in the order given.
@@ -54,6 +56,15 @@ struct TaskFit {
 
     bool operator==(const TaskFit&) const = default;
 };
+
+struct TaskAreas {
+    QRect tiles;
+    QRect rows;
+};
+
+// Where the strip and the rows lie in a widget of `size`; either has no height when it holds
+// nothing.
+TaskAreas taskAreas(QSize size, const TaskCounts& counts, const TaskSettings& settings);
 
 TaskFit fitTasks(QSize size, const TaskCounts& counts, const TaskSettings& settings);
 int naturalHeight(int width, const TaskCounts& counts, const TaskSettings& settings);

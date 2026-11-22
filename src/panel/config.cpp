@@ -16,6 +16,14 @@ QVariant listValue(const QStringList& list)
     return list.isEmpty() ? QVariant(QString()) : QVariant(list);
 }
 
+// QVariant::toBool() would take any text but "false" and "0" for true.
+bool toFlag(const QVariant& value, bool* ok)
+{
+    const QString text = value.toString();
+    *ok = text == "true"_L1 || text == "false"_L1;
+    return text == "true"_L1;
+}
+
 } // namespace
 
 std::optional<Config> loadConfig(const QString& path)
@@ -78,6 +86,14 @@ std::optional<Config> loadConfig(const QString& path)
     config.tasksThumbnailFloor = ini.value("tasks/floor", config.tasksThumbnailFloor).toInt(&ok);
     if (!ok || config.tasksThumbnailFloor < 1)
         return bad("tasks/floor");
+    config.tasksPinnedAtBottom
+        = toFlag(ini.value("tasks/pinnedAtBottom", config.tasksPinnedAtBottom), &ok);
+    if (!ok)
+        return bad("tasks/pinnedAtBottom");
+    config.tasksMinimizedAtBottom
+        = toFlag(ini.value("tasks/minimizedAtBottom", config.tasksMinimizedAtBottom), &ok);
+    if (!ok)
+        return bad("tasks/minimizedAtBottom");
     config.mediaSource = ini.value("media/source").toString();
     config.exportOnSave = ini.value("exports/onsave").toBool();
     return config;
@@ -104,6 +120,8 @@ bool saveConfig(const Config& config, const QString& path)
     ini.setValue("clock/dateSize", config.clockDateSize);
     ini.setValue("tasks/tile", config.tasksTile);
     ini.setValue("tasks/floor", config.tasksThumbnailFloor);
+    ini.setValue("tasks/pinnedAtBottom", config.tasksPinnedAtBottom);
+    ini.setValue("tasks/minimizedAtBottom", config.tasksMinimizedAtBottom);
     ini.setValue("media/source", config.mediaSource);
     ini.setValue("exports/onsave", config.exportOnSave);
     ini.sync();

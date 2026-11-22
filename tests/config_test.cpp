@@ -43,6 +43,8 @@ private slots:
         changed.clockDateSize = 80;
         changed.tasksTile = 60;
         changed.tasksThumbnailFloor = 40;
+        changed.tasksPinnedAtBottom = true;
+        changed.tasksMinimizedAtBottom = true;
         changed.mediaSource = "vlc";
         changed.exportOnSave = true;
         QTest::newRow("changed") << changed;
@@ -94,6 +96,8 @@ private slots:
         QTest::newRow("tile") << QByteArray("[tasks]\ntile=big\n");
         QTest::newRow("pop-out position") << QByteArray("[popout]\nmedia=12\n");
         QTest::newRow("floor") << QByteArray("[tasks]\nfloor=0\n");
+        QTest::newRow("pinned at bottom") << QByteArray("[tasks]\npinnedAtBottom=yes\n");
+        QTest::newRow("minimized at bottom") << QByteArray("[tasks]\nminimizedAtBottom=1\n");
         QTest::newRow("time size") << QByteArray("[clock]\ntimeSize=big\n");
         QTest::newRow("date size") << QByteArray("[clock]\ndateSize=0\n");
         QTest::newRow("format") << QByteArray("[panel]\nformat=new\n");

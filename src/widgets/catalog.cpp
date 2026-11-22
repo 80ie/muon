@@ -71,8 +71,10 @@ ShelfWidget* createWidget(QStringView id, const Palette& palette, const Config& 
     if (id == u"sound")
         return new Sound(palette, windows, parent);
     if (id == u"tasks")
-        return new Tasks(
-            palette, { config.tasksTile, config.tasksThumbnailFloor }, windows, parent);
+        return new Tasks(palette,
+            { config.tasksTile, config.tasksThumbnailFloor, config.tasksPinnedAtBottom,
+                config.tasksMinimizedAtBottom },
+            windows, parent);
     if (id == u"tray")
         return new Tray(palette, windows, parent);
     qWarning("no widget called %s", qUtf8Printable(id.toString()));

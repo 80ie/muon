@@ -543,6 +543,14 @@ The strip and the rows run to the widget's edges, 4 pixels of face apart;
 a rule is for parting widgets (5). Room they leave empty, under the last
 row, is plain face. A row's icon stands at 6 pixels and its title at 28.
 
+Two settings, `[tasks]` `pinnedAtBottom` and `minimizedAtBottom`, both
+false by default, move things down. With the first the strip sits against
+the widget's bottom edge, the 4 pixels above it, and the rows start at the
+top. With the second the minimized windows keep their order but move down
+until the last of them meets the bottom of the rows' room, so the room left
+empty lies between them and the open windows. A list with no room to spare
+stays as it is.
+
 Each row is a slat, raised a little from the face: lit along its top in its
 face's tone +3 and shaded along its bottom in the face's tone -3, held
 within the ramp. The face is tone 0, -1 for a minimized window and +2 under
@@ -1020,7 +1028,8 @@ toggle), Palette (8.2), From image (8.3), Presets and History (8.4), Exports (9)
 then one page per widget that returns a `settingsPage()`: Clock (its two
 formats, each with its size beside it and a preview of the time in it, and a
 sheet of the format tokens, each beside what it gives at the moment), Tasks (the tile
-size and the thumbnail floor) and Media (the source, as its context menu chooses it). It is
+size, the thumbnail floor, and whether pinned and minimized windows sit at
+the bottom) and Media (the source, as its context menu chooses it). It is
 part of the same process and edits the same objects the panel draws from:
 the Layout page calls the panel's setters and writes `config.ini`, as
 dragging the width does.
