@@ -29,6 +29,7 @@ add_library(jiancore STATIC
     src/panel/popout.cpp
     src/panel/render.cpp
     src/panel/windowclass.cpp
+    src/settings/asktosave.cpp
     src/settings/exportspage.cpp
     src/settings/historypage.cpp
     src/settings/imagepage.cpp

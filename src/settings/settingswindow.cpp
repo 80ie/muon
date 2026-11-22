@@ -1,6 +1,7 @@
 #include "settings/settingswindow.h"
 #include "panel/panel.h"
 #include "panel/windowclass.h"
+#include "settings/asktosave.h"
 #include "settings/exportspage.h"
 #include "settings/historypage.h"
 #include "settings/imagepage.h"
@@ -16,7 +17,6 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QListWidget>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QStackedWidget>
 #include <QVBoxLayout>
@@ -86,18 +86,7 @@ void SettingsWindow::closeEvent(QCloseEvent* event)
     if (!m_palette.unsaved())
         return;
     event->ignore();
-    auto* box = new QMessageBox(QMessageBox::Question, u"Jian settings"_s, u"Unsaved changes"_s,
-        QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, this);
-    box->setAttribute(Qt::WA_DeleteOnClose);
-    connect(box, &QMessageBox::buttonClicked, this, [this, box](QAbstractButton* button) {
-        const QMessageBox::StandardButton choice = box->standardButton(button);
-        if (choice == QMessageBox::Cancel || (choice == QMessageBox::Save && !m_palette.save()))
-            return;
-        if (choice == QMessageBox::Discard)
-            m_palette.revert();
-        close();
-    });
-    box->open();
+    askToSave(this, m_palette, [this] { close(); });
 }
 
 void SettingsWindow::addPage(const QString& title, QWidget* page)
