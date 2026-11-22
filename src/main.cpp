@@ -5,6 +5,7 @@
 #include "panel/config.h"
 #include "panel/panel.h"
 #include "panel/render.h"
+#include "settings/asktosave.h"
 #include "settings/paletteeditor.h"
 #include "settings/settingswindow.h"
 #include "widgets/catalog.h"
@@ -167,6 +168,12 @@ int runPanel(const QDir& dir, WindowModel* windows, const QString& socket, bool 
         settings->activateWindow();
     };
     QObject::connect(&panel, &Panel::settingsRequested, &panel, showSettings);
+    // exit() leaves the event loop at once; quit() would first try to close every window, and a
+    // popped-out widget refuses.
+    QObject::connect(&panel, &Panel::quitRequested, &panel, [&] {
+        QWidget* parent = settings ? static_cast<QWidget*>(settings.get()) : &panel;
+        askToSave(parent, editor, [] { QCoreApplication::exit(0); });
+    });
     QLocalServer server;
     listen(server, socket);
     QObject::connect(&server, &QLocalServer::newConnection, &panel, [&] {

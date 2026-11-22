@@ -74,6 +74,7 @@ signals:
     void widgetsChanged();
     void editingChanged(bool editing);
     void settingsRequested();
+    void quitRequested();
 
 protected:
     void paintEvent(QPaintEvent* event) override;

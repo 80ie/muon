@@ -196,7 +196,9 @@ spare-taking widget sit at the top, slots below it sit at the bottom, as a
 consequence of step 2.
 
 The panel's context menu holds Edit widgets, Dock left or right,
-Settings… and Quit, which ends the panel (issue #12).
+Settings… and Quit, which ends the panel (issue #12). With unsaved palette
+changes, Quit first asks to save them, as closing the settings window does;
+Cancel keeps the panel running. Popped-out widgets do not hold it up.
 
 Width stays resizable by dragging the inner edge. The panel types its window
 `_NET_WM_WINDOW_TYPE_DOCK` and sets the strut on it as

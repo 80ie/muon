@@ -10,7 +10,6 @@
 #include "widgets/shelfwidget.h"
 
 #include <QContextMenuEvent>
-#include <QCoreApplication>
 #include <QGuiApplication>
 #include <QMenu>
 #include <QMouseEvent>
@@ -234,7 +233,7 @@ void Panel::contextMenuEvent(QContextMenuEvent* event)
     menu->addSeparator();
     menu->addAction(u"Settings…"_s, this, &Panel::settingsRequested);
     menu->addSeparator();
-    menu->addAction(u"Quit"_s, this, &QCoreApplication::quit);
+    menu->addAction(u"Quit"_s, this, &Panel::quitRequested);
     menu->popup(event->globalPos());
 }
 
