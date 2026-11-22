@@ -8,7 +8,6 @@
 #include <vector>
 
 class PaletteEditor;
-class QCheckBox;
 class QGridLayout;
 class QLabel;
 class QPushButton;
@@ -23,9 +22,6 @@ class PalettePage : public QWidget {
 
 public:
     PalettePage(PaletteEditor& editor, QWidget* parent);
-
-protected:
-    void hideEvent(QHideEvent* event) override;
 
 private:
     using Change = std::function<Palette(Palette, const QColor&)>;
@@ -49,7 +45,6 @@ private:
 
     PaletteEditor& m_editor;
     RampStrip* m_strip;
-    QCheckBox* m_show;
     QPushButton* m_reset;
     std::vector<AmountSlider> m_amounts;
     std::vector<NamedButton> m_named;

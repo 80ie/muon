@@ -147,10 +147,7 @@ std::optional<int> RampStrip::toneAt(QPoint pos) const
 // The tooltip says where the color under the pointer comes from.
 void RampStrip::hover(std::optional<int> tone)
 {
-    if (tone != m_hovered) {
-        m_hovered = tone;
-        emit hovered(tone);
-    }
+    m_hovered = tone;
     if (!tone) {
         setToolTip(QString());
         return;

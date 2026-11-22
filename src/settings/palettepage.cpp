@@ -3,7 +3,6 @@
 #include "settings/paletteeditor.h"
 #include "settings/rampstrip.h"
 
-#include <QCheckBox>
 #include <QColorDialog>
 #include <QFormLayout>
 #include <QGridLayout>
@@ -41,14 +40,12 @@ PalettePage::PalettePage(PaletteEditor& editor, QWidget* parent)
     : QWidget(parent)
     , m_editor(editor)
     , m_strip(new RampStrip(this))
-    , m_show(new QCheckBox(u"Show on panel"_s, this))
     , m_reset(new QPushButton(u"Reset"_s, this))
 {
     auto* ramp = new QGroupBox(u"Ramp"_s, this);
     auto* rampLayout = new QVBoxLayout(ramp);
     rampLayout->addWidget(m_strip);
     auto* tools = new QHBoxLayout;
-    tools->addWidget(m_show);
     tools->addStretch();
     tools->addWidget(m_reset);
     rampLayout->addLayout(tools);
@@ -89,14 +86,6 @@ PalettePage::PalettePage(PaletteEditor& editor, QWidget* parent)
 
     connect(m_strip, &RampStrip::clicked, this, &PalettePage::chooseTone);
     connect(m_strip, &RampStrip::resetRequested, this, &PalettePage::resetTone);
-    connect(m_strip, &RampStrip::hovered, this, [this](std::optional<int> tone) {
-        if (m_show->isChecked())
-            m_editor.showTone(tone);
-    });
-    connect(m_show, &QCheckBox::toggled, this, [this](bool on) {
-        if (!on)
-            m_editor.showTone(std::nullopt);
-    });
     connect(m_reset, &QPushButton::clicked, this, [this] {
         if (m_current)
             resetTone(*m_current);
@@ -104,8 +93,6 @@ PalettePage::PalettePage(PaletteEditor& editor, QWidget* parent)
     connect(&m_editor, &PaletteEditor::changed, this, &PalettePage::refresh);
     refresh();
 }
-
-void PalettePage::hideEvent(QHideEvent*) { m_editor.showTone(std::nullopt); }
 
 void PalettePage::addSlider(QGridLayout& grid, const QString& label, double Palette::* member)
 {

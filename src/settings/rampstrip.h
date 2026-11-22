@@ -32,7 +32,6 @@ public:
 signals:
     void clicked(int tone);
     void resetRequested(int tone);
-    void hovered(std::optional<int> tone);
 
 protected:
     void paintEvent(QPaintEvent* event) override;

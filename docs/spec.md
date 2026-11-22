@@ -855,12 +855,6 @@ In the settings window, in the manner of qt6ct:
   its context menu, or the Reset button for the last tone clicked, puts it
   back on the ramp. Each swatch's tooltip says where its color comes from:
   the face, or set by hand;
-- with "Show on panel" ticked, the tone under the pointer is replaced on
-  the live panel by a loud color, the face's complement at full chroma
-  (magenta for a grey face), until the pointer leaves it. Outlining each
-  place a tone is drawn would need every painter to report what it paints;
-  swapping the color shows the same thing for nothing. The replacement
-  never counts as an edit;
 - changes apply to the panel immediately and stay unsaved until Save, which
   writes `palette.ini` and a history copy; Revert restores the last saved
   state. The window's title carries a `*` and its footer says so while there
