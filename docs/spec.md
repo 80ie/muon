@@ -787,8 +787,10 @@ The user's controls, in order of reach:
 
 1. the face color, which regenerates the whole ramp;
 2. a contrast amount, which scales every offset;
-3. any single tone, overridden with a literal color and resettable;
-4. the named colors.
+3. a chroma amount, which scales the chroma of every tone on the ramp, the
+   face included;
+4. any single tone, overridden with a literal color and resettable;
+5. the named colors.
 
 The file stores exactly that:
 
@@ -796,6 +798,7 @@ The file stores exactly that:
 [palette]
 face=#a2948a
 contrast=1.0
+chroma=1.0
 ink=#020200
 fill=#584a0c
 selection=#...
@@ -818,12 +821,13 @@ rendering the panel both ways and comparing.
 
 In the settings window, in the manner of qt6ct:
 
-- the ramp as one strip of twelve swatches with the face marked, a contrast
-  slider under it, and the named colors under that, each a swatch with its
-  name;
+- the ramp as one strip of twelve swatches with the face marked, contrast
+  and chroma sliders under it, and the named colors under that, each a
+  swatch with its name;
 - clicking a swatch opens a color dialog; the face's changes the face, any
-  other's overrides that tone. The panel follows the dialog as it moves and
-  goes back if it is cancelled. An overridden tone carries a dot; Reset in
+  other's overrides that tone. A face picked there is taken as it is, and
+  chroma goes back to 1. The panel follows the dialog as it moves and goes
+  back if it is cancelled. An overridden tone carries a dot; Reset in
   its context menu, or the Reset button for the last tone clicked, puts it
   back on the ramp. Each swatch's tooltip says where its color comes from:
   the face, or set by hand;
@@ -899,7 +903,7 @@ a time, with `jian --import-scheme scheme.json out.ini`, as `roles.j2`
 maps them today: face from color7, ink from color0 with each sRGB channel
 scaled by 0.1 (wallust's `darken(0.9)`), fill from color10 (`fill_mem`),
 selection from color4, pager desk from color14, chrome from color1;
-contrast 1, no overrides.
+contrast and chroma 1, no overrides.
 `tang-beige.json`, the scheme the live palette came from, imports as the
 stock palette exactly.
 

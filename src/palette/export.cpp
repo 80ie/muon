@@ -13,7 +13,6 @@ namespace {
 constexpr QLatin1StringView timeFormat = "yyyyMMdd-HHmmss"_L1;
 
 constexpr std::pair<QLatin1StringView, QColor Palette::*> namedColors[] {
-    { "face"_L1, &Palette::face },
     { "ink"_L1, &Palette::ink },
     { "fill"_L1, &Palette::fill },
     { "selection"_L1, &Palette::selection },
@@ -38,6 +37,9 @@ std::optional<int> numberAfter(
 
 std::optional<QColor> colorNamed(QStringView name, const Palette& palette)
 {
+    // The face as drawn, its chroma scaled.
+    if (name == u"face")
+        return palette.tone(0);
     for (const auto& [key, member] : namedColors)
         if (name == key)
             return palette.*member;

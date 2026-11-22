@@ -16,8 +16,8 @@ class QSlider;
 class RampStrip;
 struct Palette;
 
-// The palette editor of spec 8.2: the ramp as a strip, the contrast, the named colors. Every
-// change shows on the panel at once.
+// The palette editor of spec 8.2: the ramp as a strip, its contrast and chroma, the named colors.
+// Every change shows on the panel at once.
 class PalettePage : public QWidget {
     Q_OBJECT
 

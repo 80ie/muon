@@ -1,6 +1,7 @@
 #include "palette/oklab.h"
 #include "palette/palette.h"
 
+#include <QSettings>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -15,6 +16,12 @@ constexpr std::array specLightness { 0.30, 0.40, 0.50, 0.57, 0.61, 0.645, 0.676,
     0.876, 0.91 };
 
 double lightness(const QColor& color) { return toOklab(color).lightness; }
+
+double chroma(const QColor& color)
+{
+    const Oklab lab = toOklab(color);
+    return std::hypot(lab.a, lab.b);
+}
 
 Palette withFace(const QColor& face)
 {
@@ -146,11 +153,62 @@ private slots:
             QCOMPARE(palette.tone(tone), palette.face);
     }
 
+    void chromaScalesTheRamp_data()
+    {
+        QTest::addColumn<double>("factor");
+        QTest::newRow("less") << 0.5;
+        QTest::newRow("more") << 1.5;
+    }
+
+    void chromaScalesTheRamp()
+    {
+        QFETCH(double, factor);
+        const Palette plain = withFace(QColor(0x6a, 0x7a, 0x99));
+        Palette palette = plain;
+        palette.chroma = factor;
+        for (int tone = darkestTone; tone <= lightestTone; ++tone) {
+            const QColor scaled = palette.tone(tone);
+            const QColor original = plain.tone(tone);
+            QVERIFY2(std::abs(chroma(scaled) - factor * chroma(original)) < 0.004,
+                qPrintable(QString::number(tone)));
+            QVERIFY2(std::abs(lightness(scaled) - lightness(original)) < 0.003,
+                qPrintable(QString::number(tone)));
+        }
+    }
+
+    void zeroChromaIsGrey()
+    {
+        Palette palette = withFace(QColor(0x33, 0x66, 0x99));
+        palette.chroma = 0;
+        for (int tone = darkestTone; tone <= lightestTone; ++tone)
+            QVERIFY2(chroma(palette.tone(tone)) < 0.002, qPrintable(QString::number(tone)));
+    }
+
+    void chromaLeavesOverrides()
+    {
+        Palette palette;
+        palette.overrides[3] = QColor(0x12, 0x34, 0x56);
+        palette.chroma = 0;
+        QCOMPARE(palette.tone(3), QColor(0x12, 0x34, 0x56));
+    }
+
+    void fileWithoutChromaHasOne()
+    {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("palette.ini");
+        QVERIFY(savePalette(Palette(), path));
+        QSettings(path, QSettings::IniFormat).remove("palette/chroma");
+        const std::optional<Palette> loaded = loadPalette(path);
+        QVERIFY(loaded);
+        QCOMPARE(loaded->chroma, 1.0);
+    }
+
     void iniRoundTrip()
     {
         Palette palette;
         palette.face = QColor(0x33, 0x66, 0x99);
         palette.contrast = 0.85;
+        palette.chroma = 0.4;
         palette.ink = QColor(0x10, 0x10, 0x10);
         palette.fill = QColor(0x20, 0x40, 0x60);
         palette.selection = QColor(0xc0, 0x30, 0x30);

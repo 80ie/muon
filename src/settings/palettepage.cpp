@@ -56,6 +56,7 @@ PalettePage::PalettePage(PaletteEditor& editor, QWidget* parent)
     sliders->setColumnStretch(1, 1);
     rampLayout->addLayout(sliders);
     addSlider(*sliders, u"Contrast"_s, &Palette::contrast);
+    addSlider(*sliders, u"Chroma"_s, &Palette::chroma);
 
     auto* named = new QGroupBox(u"Named colors"_s, this);
     auto* form = new QFormLayout(named);
@@ -159,10 +160,13 @@ void PalettePage::chooseTone(int tone)
     refresh();
     pick(tone == 0 ? u"Face"_s : u"Tone %1"_s.arg(toneName(tone)), m_editor.edited().tone(tone),
         [tone](Palette palette, const QColor& chosen) {
-            if (tone == 0)
+            if (tone == 0) {
+                // Taken as picked: dividing the chroma out fails at 0 and can leave sRGB.
                 palette.face = chosen;
-            else
+                palette.chroma = 1;
+            } else {
                 palette.overrides[tone] = chosen;
+            }
             return palette;
         });
 }

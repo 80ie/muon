@@ -58,7 +58,7 @@ QColor Palette::tone(int number) const
     const Oklab base = toOklab(face);
     const double offset = contrast * lightnessOffset(number);
     const double lightness = std::clamp(base.lightness + offset, 0.0, 1.0);
-    const double scale = chromaScale(lightness, base.lightness);
+    const double scale = chroma * chromaScale(lightness, base.lightness);
     return fromOklab({ lightness, base.a * scale, base.b * scale });
 }
 
@@ -106,6 +106,10 @@ std::optional<Palette> loadPalette(const QString& path)
     palette.contrast = ini.value("palette/contrast").toDouble(&ok);
     if (!ok)
         return bad(u"palette/contrast");
+    // Missing from files older than it, presets and history among them.
+    palette.chroma = ini.value("palette/chroma", 1).toDouble(&ok);
+    if (!ok)
+        return bad(u"palette/chroma");
 
     ini.beginGroup("override");
     for (const QString& key : ini.childKeys()) {
@@ -126,6 +130,7 @@ bool savePalette(const Palette& palette, const QString& path)
     for (const auto& [key, member] : colorKeys)
         ini.setValue(key, (palette.*member).name());
     ini.setValue("palette/contrast", palette.contrast);
+    ini.setValue("palette/chroma", palette.chroma);
     for (const auto& [number, color] : palette.overrides)
         ini.setValue(u"override/tone"_s + QString::number(number), color.name());
     ini.sync();

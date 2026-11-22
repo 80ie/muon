@@ -63,6 +63,13 @@ private slots:
         QCOMPARE(rendering.text, rendered);
     }
 
+    void faceIsAsDrawn()
+    {
+        Palette palette;
+        palette.chroma = 0.5;
+        QCOMPARE(render(u"{face}"_s, palette).text, palette.tone(0).name());
+    }
+
     void unknownPlaceholders_data()
     {
         QTest::addColumn<QString>("text");
