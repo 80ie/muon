@@ -12,10 +12,10 @@ class ForeignSlot;
 class WindowModel;
 struct Palette;
 
-// The stalonetray command line for a tray `columns` icons wide on the well's floor. It names no
+// The stalonetray command line for a tray `columns` icons wide on the face. It names no
 // rc file, so that nothing but these arguments sets it up.
 QStringList trayArguments(const Palette& palette, int columns);
-// How many icons fit across a tray widget `width` wide.
+// How many icons fit across a tray widget `width` wide, less its inset on each side.
 int trayColumns(int width);
 // The height of a tray widget `width` wide holding `icons`, at least one row.
 int trayHeight(int width, int icons);
@@ -25,7 +25,7 @@ int countIcons(std::span<const QRect> geometries);
 
 // The system tray: stalonetray, launched by the panel and held in a foreign slot, as tall as its
 // icons need. It outlives the panel, and the next panel takes it back. Without a window model it
-// is an empty well and launches nothing.
+// is empty face and launches nothing.
 class Tray : public ShelfWidget {
     Q_OBJECT
 

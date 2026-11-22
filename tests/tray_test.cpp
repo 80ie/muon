@@ -19,7 +19,7 @@ private slots:
             return at < 0 ? QString() : arguments.value(at + 1);
         };
         QCOMPARE(value("--config"), "/dev/null");
-        QCOMPARE(value("--background"), palette.tone(-1).name());
+        QCOMPARE(value("--background"), palette.tone(0).name());
         QCOMPARE(value("--geometry"), "4x1");
         QCOMPARE(value("--max-geometry"), "4x0");
     }
@@ -29,8 +29,8 @@ private slots:
         QTest::addColumn<int>("width");
         QTest::addColumn<int>("columns");
         QTest::newRow("panel default") << 153 << 5;
-        QTest::newRow("exactly three") << 78 << 3;
-        QTest::newRow("a pixel short of three") << 77 << 2;
+        QTest::newRow("exactly three") << 90 << 3;
+        QTest::newRow("a pixel short of three") << 89 << 2;
         QTest::newRow("narrower than an icon") << 20 << 1;
     }
 

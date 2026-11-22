@@ -18,18 +18,19 @@ namespace {
 
 constexpr int iconSize = 22;
 constexpr int slotSize = 26;
+constexpr int inset = 6;
 
 } // namespace
 
 QStringList trayArguments(const Palette& palette, int columns)
 {
-    return { u"--config"_s, u"/dev/null"_s, u"--background"_s, palette.tone(-1).name(),
+    return { u"--config"_s, u"/dev/null"_s, u"--background"_s, palette.tone(0).name(),
         u"--geometry"_s, u"%1x1"_s.arg(columns), u"--max-geometry"_s, u"%1x0"_s.arg(columns),
         u"--icon-size"_s, QString::number(iconSize), u"--slot-size"_s, QString::number(slotSize),
         u"--kludges"_s, u"force_icons_size"_s, u"--skip-taskbar"_s };
 }
 
-int trayColumns(int width) { return std::max(1, width / slotSize); }
+int trayColumns(int width) { return std::max(1, (width - 2 * inset) / slotSize); }
 
 int trayHeight(int width, int icons)
 {
@@ -83,13 +84,13 @@ int Tray::heightForWidth(int width) const { return trayHeight(width, m_icons); }
 
 void Tray::paletteSettled() { reconcile(); }
 
-void Tray::paintEvent(QPaintEvent*) { QPainter(this).fillRect(rect(), m_palette.tone(-1)); }
+void Tray::paintEvent(QPaintEvent*) { QPainter(this).fillRect(rect(), m_palette.tone(0)); }
 
 void Tray::resizeEvent(QResizeEvent*)
 {
     if (!m_slot)
         return;
-    m_slot->setGeometry(rect());
+    m_slot->setGeometry(inset, 0, trayColumns(width()) * slotSize, height());
     reconcile();
 }
 
