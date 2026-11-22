@@ -145,10 +145,11 @@ A settings page changes its widget through the widget's own setters, so a
 change shows at once, and the widget signals it so that `config.ini` is
 written, as the media widget's source selector already did.
 
-Text is drawn as `photon.py` drew it: in the family and weight of the
-desktop's font (qt6ct's `general`, Linux Libertine semibold here) at 10
-points, whatever size the desktop sets. The clock alone takes the desktop's
-fixed-pitch font, at a size it works out from its width.
+Text is drawn in the family of the desktop's font (qt6ct's `general`, Linux
+Libertine here) at 10 points, whatever size the desktop sets, as `photon.py`
+drew it. Its weight is regular, or semibold where section 5 says, and not
+the desktop's. The clock alone takes the desktop's fixed-pitch font, at a
+size it works out from its width.
 
 A widget owns nothing outside its own rectangle, and does not know whether it
 is docked or popped out. The existing rule carries over: a widget does not
@@ -160,7 +161,7 @@ definition and keeps all fvwm traffic inside its own file.
 `~/.config/jian/`:
 
 ```
-config.ini          side, width, separator, widget order, pop-outs, per-widget settings
+config.ini          side, width, spacing, widget order, pop-outs, per-widget settings
 palette.ini         the live palette (section 8)
 palettes/           named presets, same format
 history/            timestamped copies of palette.ini, written on each save
@@ -216,33 +217,16 @@ a dock in layer 6, with the dialogs and picture-in-picture windows `config`
 raises there. `Layer 5`, where the Python shelf sat, keeps it under them;
 verified in `fvwm-rig`, it takes only with the stacking hints ignored.
 
-## 5. Widget separation and edit mode
+## 5. Widget separation, visual rules and edit mode
 
-Headers go. Each slot is drawn as its own unit, so that a widget reads as an
-object sitting in the panel and not as a region of it. Every docked widget
-runs the full width of the panel, from the screen edge to the frame, and the
-panel draws an etched rule, `divider`, along the top and the bottom of its
-slot, so that a widget boundary is two rules with the separator between
-them. The slots are 2 pixels from the panel's top and bottom. There are no
-edges at the sides: there they would stand against the frame's lines or on
-the screen edge. World View and the tray are a flat floor of tone -1 between
-their rules, with no edge of their own. `tests/golden/panel.png` shows it.
-
-The separator fills the gap between two docked slots, from the screen edge
-to the frame; there is none above the first slot or below the last. Its
-style and its height, 0 to 16 pixels, are settings, kept in `[panel]` as
-`separator` (`flat`, `channel` or `ridge`) and `separatorHeight`; by default
-it is a channel 5 pixels tall. A channel is a cut that the widgets sit on
-either side of: its top row is tone -3 and its bottom row +2, and the rows
-between step from -2 to 0, the kth of them at round(-2 + 2(k - 1)/(h - 3))
-for a separator h rows tall, or -1 when there is only one. At 5 rows that is
--3 -2 -1 0 +2, at 2 it is -3 +2, and at 1 the top row alone. A ridge is a
-rail between the widgets, lit along its top: its top row is +2 and its
-bottom row -3, and the rows between step from +1 to -1, or 0 when there is
-only one, so at 5 rows it is +2 +1 0 -1 -3. Flat is plain face. The light comes from above either way, so the separator does not
-change with the panel's side. The gap was 5 pixels of face; the owner wanted
-the space between widgets to read as three-dimensional, and chose to make it
-a setting rather than fix one look.
+Headers go. A widget is drawn straight on the panel's face, and nothing
+frames it. Between two docked widgets the panel draws one rule from the
+screen edge to the frame: a row of tone -3 over a row of tone +2, flush with
+the face, with `spacing` pixels of face above and below it. The panel leaves
+the same spacing at its top and bottom; there is no rule above the first
+widget or below the last. `spacing` is a setting in `[panel]`, 0 to 20
+pixels, 10 by default. The rule is lit from above, so it does not change
+with the panel's side. `tests/golden/panel.png` shows it.
 
 Tiles (each widget on a raised tile on a ground of tone -2) and grooves (no
 edge, the five-row `groove` between slots) were built beside bays in
@@ -250,7 +234,34 @@ milestone 6 to compare, and bays were chosen: each widget sunk into the face
 behind a one-pixel soft bevel, 2 pixels from the panel's edges. Bays gave
 way to full-width widgets with etched edges because, with the wells inside
 them, the edges inverted the hierarchy: a task row was framed more strongly
-than a widget.
+than a widget. The etched edges, a rule along the top and the bottom of each
+slot with a separator between them (flat, a channel or a ridge, as set),
+gave way in turn: each boundary drew four dark lines in about eleven pixels,
+more ink than anything it parted. One rule, space alone, and a lower ground
+for the widgets that are only read were mocked up side by side, and the one
+rule was chosen. `separator` and `separatorHeight` are no longer read, and a
+`config.ini` that has them loses them at its next save.
+
+Every widget keeps these rules, and later ones should too:
+
+- **Inset.** Content stands 6 pixels in from the screen edge and from the
+  frame: wells, buttons, text, the tray's icons. What runs the full width,
+  the rule, the task rows and the pinned strip, keeps its content to the
+  same inset. Text that follows an icon starts at 28 pixels, after the
+  icon's 6, 16 and 6.
+- **Three edges.** Raised is something to press: a button, a drop-down, a
+  task row or tile, the slider's thumb. Sunk holds content or a value: World
+  View, the cover, a thumbnail, the trackbar, the volume groove. The rule
+  parts widgets. Nothing else draws an edge.
+- **Brightness follows importance.** The focused task is the brightest face
+  on the panel. There are no white fields: a field is for typing and the
+  panel has nothing to type into, so a drop-down is a raised button and
+  text sits on the face.
+- **Weight.** Text is regular whatever the desktop's weight; the focused
+  task and the time are semibold.
+- **Empty room is face.** Room a widget leaves unused is plain face, with no
+  floor and no edge. The room under the tasks stays there, for the widgets
+  of section 12.
 
 Every bevel is lit from above and from the desktop, which the panel faces: a
 panel docked left is lit from the upper right, one docked right from the
@@ -425,6 +436,7 @@ keep their proportion. Neither goes below 8 points: a side that reaches 8
 stays there while the other shrinks on. Text too wide even then is cut short
 with an ellipsis.
 
+Each side stands 6 pixels in from its edge (5), and the time is semibold.
 A side stands 30 pixels tall at 11 points and in proportion, and a line of
 its own size taller for each line past its first. The strip is as tall as
 the taller side, and each side is centred in it.
@@ -466,12 +478,16 @@ through the table in 8.1:
 
 | colorset | pager option | fg | bg |
 |---|---|---|---|
-| 300 | `Colorset` | tone -6 | tone -2 |
+| 300 | `Colorset` | tone -4 | tone -2 |
 | 301 | `HilightColorset` | ink | tone 0 |
 | 302 | `WindowColorset` | tone -6 | tone -1 |
 | 303 | `FocusColorset` | tone -6 | tone +2 |
 
-`pager_desk` is not among them, as it was not among the old ones. A palette
+`pager_desk` is not among them, as it was not among the old ones.
+`Colorset` once had tone -6, which drew the darkest lines on the panel
+around empty desks. **VERIFY**: FvwmPager draws the grid and the other
+desks' labels in that one foreground; whether -4 leaves the labels readable
+on -2 needs a look in `fvwm-rig`, and if not it is -5. A palette
 change re-sends the four `Colorset` lines once the palette has held still
 (3.3), and a running FvwmPager redraws from them. This is the only place palette data crosses to fvwm without the
 user asking for an export.
@@ -481,7 +497,8 @@ size (`xft:Family:pixelsize=N:weight=W`), so that the widget knows their
 height: FvwmPager's label bar is the font's height plus 2. In `fvwm-rig` a
 169x228 pager drew 19-pixel labels over 95-pixel desks for a 17-pixel font,
 as computed. The natural height is two labels and two pages in the
-proportions of the screen's virtual geometry, and the pager fills the widget.
+proportions of the screen's virtual geometry, and the pager fills a sunk
+well 6 pixels in from each side (5), whose edge adds to that height.
 
 Verified in `fvwm-rig` (fvwm3 1.1.5): module configuration sent at runtime
 behaves as configuration read from `config` does. A pager started after
@@ -511,10 +528,10 @@ shelf's 32 pixels by default, since those were hard to hit (issue #10). The
 window model decodes the icon nearest 128 pixels, so a tile scales it down
 rather than up whenever the window offers one that large.
 
-The strip and the rows run to the widget's edges, with an etched rule
-between them and 2 pixels of face either side of it.
-Room they leave empty, after the last tile or under the last row, is tone
--1, as a well's floor.
+The strip and the rows run to the widget's edges, 4 pixels of face apart;
+a rule is for parting widgets (5). Room they leave empty, after the last
+tile or under the last row, is plain face. A row's icon stands at 6 pixels
+and its title at 28.
 
 Each row is a slat, raised a little from the face: lit along its top in its
 face's tone +3 and shaded along its bottom in the face's tone -3, held
@@ -525,13 +542,18 @@ less the crack. Rows are divided only from each other, horizontally, with
 no edges at their sides: etched all round, as Photon 6.2.1's task buttons
 are, they made the widget's edges busy.
 
+A minimized window's thumbnail belongs to its row: the slat's face and
+shading take in the title and, below it, the thumbnail in a sunk trough 6
+pixels in from each side and from the slat's bottom. The last row's shading
+is then what parts the list from the room under it.
+
 A tile takes the same faces and is shaded the same way on all four sides,
 lit on the side the light comes from (section 5). A crack runs down its
 right and under its row of tiles, except the last row.
 
 The focused row or tile is pressed in: its face is tone +2, as under the
 pointer, and its shading is reversed, shaded along the top and lit along the
-bottom, with no outline. At +4 it glared.
+bottom, with no outline, and its title is semibold. At +4 it glared.
 
 The panel captures thumbnails itself through the Composite extension
 (`xcb_composite_name_window_pixmap`), scaled down and held in memory. This
@@ -609,11 +631,17 @@ Added:
   player by its well-known name less any `.instance…` suffix, `vlc` for
   `org.mpris.MediaPlayer2.vlc.instance4242`, kept in `config.ini` `[media]
   source`. A unique bus name lasts one run of the player, and the suffix of
-  a player that can run twice carries its pid.
+  a player that can run twice carries its pid. The choice is the widget's
+  context menu: "Automatic", then each player the bus lists by name, the
+  one in use checked. A right-click anywhere on the widget opens it, docked
+  or popped out.
 
-Top to bottom: the source, the cover in a well shaped to it, the title, the
-trackbar, transport. The Python widget had no source. The source is a
-drop-down drawn with the painters that open a menu.
+Top to bottom, 6 pixels in from each side (5): the cover in a well shaped
+to it, the title, the trackbar, transport, 6 pixels apart but for 4 between
+the title and the trackbar. The title is text on the face, with no field
+around it. The source was a drop-down over the cover until it moved to the
+context menu: it is set once and seldom changed, and the cover and the
+title already say which player is in use.
 
 `mpris:artUrl` is whatever the page a browser plays put there, so cover art
 is bounded: a fetch is abandoned past 8 MB or ten seconds, or when the track
@@ -631,7 +659,10 @@ Ported from the Python media widget: sink volume and output selection.
 Top to bottom: the volume, then the output. The volume is a speaker that
 mutes on a click, then a groove with a scale of five marks and a thumb to
 drag, which runs on to the right edge of the output below it; the wheel over
-the widget steps it by 5%. The output is a drop-down like media's source.
+the widget steps it by 5%. The speaker stands at 6 pixels and the groove
+starts at 28 (5). The output is a drop-down: a raised button with the
+sink's name at its left and a downward triangle at its right, which opens
+the menu.
 The Python widget had the output at the top of media, and its groove
 stopped 24 pixels short of that edge. The speaker is Photon 6.2.1's volume icon,
 built into the program rather than taken from the Haiku icon theme, so that
@@ -660,20 +691,19 @@ host stays rejected for the reason recorded in `photon_tray.py`.
 Its colors and geometry are passed as command-line arguments built from the
 palette and the width, so `stalonetrayrc` and its template go away:
 
-    stalonetray --config /dev/null --background <tone -1> \
+    stalonetray --config /dev/null --background <tone 0> \
         --geometry Nx1 --max-geometry Nx0 --icon-size 22 --slot-size 26 \
         --kludges force_icons_size --skip-taskbar
 
-N is how many 26-pixel slots fit across the widget. Verified against
-stalonetray 1.5.0's `--help` and man page: every option `stalonetrayrc` sets
-has a command-line form. Those it sets to stalonetray's defaults
-(`decorations`, `dockapp_mode`, `fuzzy_edges`, `grow_gravity`,
-`icon_gravity`, `log_level`, `no_shrink`, `parent_bg`, `scrollbars`,
-`tint_color`, `tint_level`, `transparent`, `vertical`, `window_layer`,
-`xsync`) are left out. Without `--config`, stalonetray reads
-`~/.stalonetrayrc` or `$XDG_CONFIG_HOME/stalonetrayrc` under its
-arguments, so `--config /dev/null` keeps such a file out. No rc file is
-generated.
+N is how many 26-pixel slots fit across the widget less its 6-pixel inset on
+each side (5). Verified against stalonetray 1.5.0's `--help` and man page:
+every option `stalonetrayrc` sets has a command-line form. Those it sets to
+stalonetray's defaults (`decorations`, `dockapp_mode`, `fuzzy_edges`,
+`grow_gravity`, `icon_gravity`, `log_level`, `no_shrink`, `parent_bg`,
+`scrollbars`, `tint_color`, `tint_level`, `transparent`, `vertical`,
+`window_layer`, `xsync`) are left out. Without `--config`, stalonetray reads
+`~/.stalonetrayrc` or `$XDG_CONFIG_HOME/stalonetrayrc` under its arguments,
+so `--config /dev/null` keeps such a file out. No rc file is generated.
 
 The tray outlives the panel, so that restarting the panel does not cost
 every program its icon. stalonetray is started detached, in a session of its
@@ -957,12 +987,12 @@ write is left alone, so it is not copied either.
 ## 10. Settings window
 
 One window, opened from the panel's context menu ("Settings…") or `jian
---settings`. Pages: Layout (side, width, separator, widget order, edit mode
+--settings`. Pages: Layout (side, width, spacing, widget order, edit mode
 toggle), Palette (8.2), From image (8.3), Presets and History (8.4), Exports (9),
 then one page per widget that returns a `settingsPage()`: Clock (its two
 formats, each with its size beside it and a preview of the time in it, and a
 sheet of the format tokens, each beside what it gives at the moment), Tasks (the tile
-size and the thumbnail floor) and Media (the source, as its drop-down chooses it). It is
+size and the thumbnail floor) and Media (the source, as its context menu chooses it). It is
 part of the same process and edits the same objects the panel draws from:
 the Layout page calls the panel's setters and writes `config.ini`, as
 dragging the width does.
@@ -1060,6 +1090,8 @@ the last one.
 8. **Exports and switch-over.** Convert templates, wire `config` to the new
    binary, retire `bin/shelf-panel`, `bin/photon*.py`, `bin/palette` and
    `palette/`.
+9. **Visual rules.** The single rule and `spacing` (5), then the visual
+   rules widget by widget, with the golden images drawn again.
 
 ## 14. Open questions
 
@@ -1070,4 +1102,4 @@ the last one.
 Decided: own repository, `~/projects/jian`, and the program is `jian`; launcher rows dropped; thumbnails
 captured by the panel through Composite; extraction in-process, no wallust;
 palette is a tonal ramp plus named colors, not a role list; widgets run
-full width between etched rules (5).
+full width, parted by one flush rule with `spacing` either side (5).
