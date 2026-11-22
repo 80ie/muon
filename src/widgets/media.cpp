@@ -83,8 +83,8 @@ void Media::paintEvent(QPaintEvent* event)
     p.fillRect(rect(), m_palette.tone(0));
 
     const QString source = current ? labelOf(*current) : m_source;
-    paint::dropDown(
-        p, l.source, m_palette, source.isEmpty() ? u"No player"_s : source, current != nullptr);
+    paint::dropDown(p, l.source, m_palette, light(), source.isEmpty() ? u"No player"_s : source,
+        current != nullptr);
     if (!l.art.isNull()) {
         // The marquee repaints its field many times a second, and scaling the art is not free.
         if (event->rect().intersects(l.art))

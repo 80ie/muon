@@ -69,8 +69,8 @@ void Sound::paintEvent(QPaintEvent*)
     const Output* output = m_sinks.current();
     drawVolume(p, l, m_palette, light(),
         std::min(1.0, m_volume.value_or(output ? output->volume : 0)), !output || output->muted);
-    paint::dropDown(p, l.output, m_palette, output ? output->description : u"No output device"_s,
-        !m_sinks.outputs.empty());
+    paint::dropDown(p, l.output, m_palette, light(),
+        output ? output->description : u"No output device"_s, !m_sinks.outputs.empty());
 }
 
 void Sound::mousePressEvent(QMouseEvent* event)

@@ -16,6 +16,15 @@ private slots:
         QCOMPARE(volumeAt(groove, 1000), 1.0);
     }
 
+    void contentStandsSixPixelsIn()
+    {
+        const SoundLayout l = soundLayout(153);
+        QCOMPARE(l.speaker.left(), 6);
+        QCOMPARE(l.groove.left(), 28);
+        QCOMPARE(l.output.left(), 6);
+        QCOMPARE(153 - 1 - l.output.right(), 6);
+    }
+
     void grooveFillsTheRow()
     {
         const SoundLayout l = soundLayout(153);
