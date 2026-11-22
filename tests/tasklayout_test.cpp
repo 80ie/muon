@@ -22,7 +22,7 @@ Client captured(quint32 window, quint64 minimizedOrder)
 }
 
 // 170 wide holds three 48-pixel tiles across. Two pinned, three rows, two minimized with
-// captures: 47 of tiles, 6 between them and the rows, 125 of rows.
+// captures: 47 of tiles, 4 between them and the rows, 125 of rows.
 constexpr int width = 170;
 const TaskCounts counts { .pinned = 2, .rows = 3, .thumbnails = 2 };
 const TaskSizes sizes { .tile = 48, .thumbnailFloor = 64 };
@@ -62,8 +62,8 @@ private slots:
 
     void naturalAndMinimum()
     {
-        QCOMPARE(naturalHeight(width, counts, sizes), 47 + 6 + 125 + 2 * (18 + 136));
-        QCOMPARE(minimumHeight(width, counts, sizes), 47 + 6 + 25);
+        QCOMPARE(naturalHeight(width, counts, sizes), 47 + 4 + 125 + 2 * (19 + 136));
+        QCOMPARE(minimumHeight(width, counts, sizes), 47 + 4 + 25);
         QCOMPARE(naturalHeight(width, { }, sizes), 0);
         QCOMPARE(naturalHeight(width, { .pinned = 3 }, sizes), 47);
         QCOMPARE(naturalHeight(width, { .pinned = 4 }, sizes), 95);
@@ -74,16 +74,16 @@ private slots:
     {
         QTest::addColumn<int>("height");
         QTest::addColumn<TaskFit>("fit");
-        QTest::newRow("room to spare") << 600 << TaskFit { 136, 2, 125 + 2 * 154, false };
-        QTest::newRow("natural") << 486 << TaskFit { 136, 2, 125 + 2 * 154, false };
+        QTest::newRow("room to spare") << 600 << TaskFit { 136, 2, 125 + 2 * 155, false };
+        QTest::newRow("natural") << 486 << TaskFit { 136, 2, 125 + 2 * 155, false };
         QTest::newRow("thumbnails shrink together")
-            << 396 << TaskFit { 91, 2, 125 + 2 * 109, false };
+            << 396 << TaskFit { 91, 2, 125 + 2 * 110, false };
         QTest::newRow("one collapses below the floor")
-            << 341 << TaskFit { 136, 1, 125 + 154, false };
-        QTest::newRow("the last at the floor") << 260 << TaskFit { 64, 1, 125 + 82, false };
-        QTest::newRow("all collapsed") << 259 << TaskFit { 0, 0, 125, false };
-        QTest::newRow("rows and tiles just fit") << 178 << TaskFit { 0, 0, 125, false };
-        QTest::newRow("rows scroll") << 177 << TaskFit { 0, 0, 125, true };
+            << 341 << TaskFit { 136, 1, 125 + 155, false };
+        QTest::newRow("the last at the floor") << 259 << TaskFit { 64, 1, 125 + 83, false };
+        QTest::newRow("all collapsed") << 258 << TaskFit { 0, 0, 125, false };
+        QTest::newRow("rows and tiles just fit") << 176 << TaskFit { 0, 0, 125, false };
+        QTest::newRow("rows scroll") << 175 << TaskFit { 0, 0, 125, true };
     }
 
     void fit()

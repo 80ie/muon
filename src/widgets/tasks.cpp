@@ -27,10 +27,6 @@ constexpr int rowIcon = 16;
 constexpr int iconLeft = 6;
 constexpr int titleLeft = 6;
 constexpr int titleRight = 4;
-// Around a capture: the trough's margin in its row, and the capture's in the trough.
-constexpr int troughMargin = 6;
-constexpr int troughTop = 4;
-constexpr int troughInset = 4;
 // How many tones a slat's lit and shaded edges lie from its face.
 constexpr int slatShade = 3;
 
@@ -182,13 +178,6 @@ void Tasks::paintEvent(QPaintEvent*)
     const std::optional<std::size_t> hovered = m_mouse ? taskAt(l, *m_mouse) : std::nullopt;
     QPainter p(this);
     p.fillRect(rect(), m_palette.tone(0));
-    for (const QRect& section : { l.tiles, l.rows })
-        p.fillRect(section, m_palette.tone(-1));
-    if (!l.tiles.isNull() && !l.rows.isNull())
-        paint::rule(p,
-            QRect(0, l.tiles.bottom() + 1 + (sectionGap - paint::ruleHeight) / 2, width(),
-                paint::ruleHeight),
-            m_palette);
     for (std::size_t i = 0; i < m_tasks.size(); ++i) {
         const bool tile = m_tasks[i].pinned;
         p.setClipRect(tile ? l.tiles : l.rows);
@@ -340,8 +329,8 @@ void Tasks::paintRow(QPainter& p, const Layout& layout, std::size_t task, bool h
     const Client& client = m_tasks[task];
     const QRect r = layout.rects[task];
     const bool last = task + 1 == m_tasks.size();
-    slat(p, last ? r : r.adjusted(0, 0, 0, -crack), m_palette, faceTone(client, hovered),
-        client.focused, std::nullopt);
+    slat(p, r.adjusted(0, 0, 0, -crack), m_palette, faceTone(client, hovered), client.focused,
+        std::nullopt);
     if (!last) {
         p.setPen(m_palette.tone(-4));
         p.drawLine(r.bottomLeft(), r.bottomRight());

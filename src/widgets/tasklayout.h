@@ -7,14 +7,20 @@
 #include <vector>
 
 // Every height the tasks widget is built from, in pixels. A row and a tile each include the
-// crack under them; a thumbnail's padding is what its trough adds to its row.
+// crack under them.
 constexpr int rowHeight = 25;
 constexpr int smallestTile = 32;
 constexpr int largestThumbnail = 136;
-constexpr int thumbnailPadding = 18;
 constexpr int crack = 1;
-// Between the tiles and the rows: face, an etched rule, face.
-constexpr int sectionGap = 6;
+// A trough in its row: its margin from the sides and from the slat's bottom, the gap under the
+// title, and the thumbnail's inset in it.
+constexpr int troughMargin = 6;
+constexpr int troughTop = 4;
+constexpr int troughInset = 4;
+// What a thumbnail's trough adds to its row.
+constexpr int thumbnailPadding = troughTop + 2 * troughInset + troughMargin + crack;
+// Between the tiles and the rows: plain face.
+constexpr int sectionGap = 4;
 
 struct TaskSizes {
     int tile = 48;
