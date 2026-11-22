@@ -1,11 +1,10 @@
 #include "widgets/media.h"
 #include "media/coverart.h"
 #include "media/mpris.h"
-#include "paint/bevel.h"
-#include "paint/dropdown.h"
 #include "palette/palette.h"
 
 #include <QComboBox>
+#include <QContextMenuEvent>
 #include <QDBusConnection>
 #include <QFormLayout>
 #include <QMenu>
@@ -82,15 +81,9 @@ void Media::paintEvent(QPaintEvent* event)
     QPainter p(this);
     p.fillRect(rect(), m_palette.tone(0));
 
-    const QString source = current ? labelOf(*current) : m_source;
-    paint::dropDown(p, l.source, m_palette, light(), source.isEmpty() ? u"No player"_s : source,
-        current != nullptr);
-    if (!l.art.isNull()) {
-        // The marquee repaints its field many times a second, and scaling the art is not free.
-        if (event->rect().intersects(l.art))
-            drawArt(p, l.art, m_palette, light(), m_art);
-        paint::rule(p, l.artRule, m_palette);
-    }
+    // The marquee repaints its field many times a second, and scaling the art is not free.
+    if (!l.art.isNull() && event->rect().intersects(l.art))
+        drawArt(p, l.art, m_palette, light(), m_art);
     drawTitle(p, l.title, m_palette, light(), m_title, current && !current->title.isEmpty(),
         m_scroll, m_span);
     if (!l.track.isNull())
@@ -122,9 +115,7 @@ void Media::mousePressEvent(QMouseEvent* event)
             return;
         }
     }
-    if (l.source.contains(pos)) {
-        chooseSource(l.source);
-    } else if (l.track.contains(pos)) {
+    if (l.track.contains(pos)) {
         m_seek = trackPosition(l.track, pos.x(), *player()->length);
         restartTimers();
         update(l.track);
@@ -241,7 +232,7 @@ std::vector<Media::Source> Media::sources() const
     return sources;
 }
 
-void Media::chooseSource(const QRect& field)
+void Media::contextMenuEvent(QContextMenuEvent* event)
 {
     auto* menu = new QMenu(this);
     menu->setAttribute(Qt::WA_DeleteOnClose);
@@ -252,7 +243,8 @@ void Media::chooseSource(const QRect& field)
         if (key.isEmpty())
             menu->addSeparator();
     }
-    menu->popup(mapToGlobal(field.bottomLeft()));
+    menu->popup(event->globalPos());
+    event->accept();
 }
 
 QWidget* Media::settingsPage()

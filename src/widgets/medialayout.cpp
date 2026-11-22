@@ -8,12 +8,10 @@ using namespace std::chrono;
 namespace {
 
 constexpr int fieldInset = 4;
-constexpr int ruleInset = 2;
 constexpr int fieldHeight = 19;
 constexpr int buttonHeight = 22;
 constexpr int buttonGap = 2;
 constexpr int trackHeight = 10;
-constexpr int ruleHeight = 2;
 constexpr int gap = 3;
 // Faster than this a moving fill only costs repaints.
 constexpr milliseconds quickestStep(40);
@@ -31,13 +29,8 @@ MediaLayout mediaLayout(int width, QSize art, bool track)
         return top;
     };
     const auto field = [&](int height) { return QRect(fieldInset, take(height), inner, height); };
-    const auto rule
-        = [&] { return QRect(ruleInset, take(ruleHeight), width - 2 * ruleInset, ruleHeight); };
-    l.source = field(fieldHeight);
-    if (!art.isEmpty()) {
+    if (!art.isEmpty())
         l.art = field(std::min(inner, qRound(double(inner) * art.height() / art.width())));
-        l.artRule = rule();
-    }
     l.title = field(fieldHeight);
     if (track)
         l.track = field(trackHeight);

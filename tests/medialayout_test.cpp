@@ -14,12 +14,12 @@ private slots:
         QTest::addColumn<QSize>("art");
         QTest::addColumn<bool>("track");
         QTest::addColumn<int>("height");
-        QTest::newRow("bare") << 153 << QSize() << false << 74;
-        QTest::newRow("trackbar") << 153 << QSize() << true << 87;
-        // The well is as wide as the fields, a divider and two gaps under it.
-        QTest::newRow("square art") << 153 << QSize(300, 300) << false << 74 + 145 + 8;
-        QTest::newRow("wide art") << 150 << QSize(320, 180) << true << 87 + 80 + 8;
-        QTest::newRow("tall art stays square") << 150 << QSize(100, 400) << false << 74 + 142 + 8;
+        QTest::newRow("bare") << 153 << QSize() << false << 52;
+        QTest::newRow("trackbar") << 153 << QSize() << true << 65;
+        // The well is as wide as the fields, with a gap under it.
+        QTest::newRow("square art") << 153 << QSize(300, 300) << false << 52 + 145 + 3;
+        QTest::newRow("wide art") << 150 << QSize(320, 180) << true << 65 + 80 + 3;
+        QTest::newRow("tall art stays square") << 150 << QSize(100, 400) << false << 52 + 142 + 3;
     }
 
     void height()

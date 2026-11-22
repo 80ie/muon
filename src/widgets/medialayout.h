@@ -9,10 +9,8 @@
 // Where each part of the media widget goes. The heights are the Python shelf's, which took them
 // off the reference screenshot.
 struct MediaLayout {
-    QRect source;
     // Null when there is nothing for the well to show.
     QRect art;
-    QRect artRule;
     QRect title;
     // Null when the trackbar is hidden.
     QRect track;

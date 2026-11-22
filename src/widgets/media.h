@@ -27,7 +27,7 @@ public:
 
     QString id() const override;
     int heightForWidth(int width) const override;
-    // The source, as the widget's own drop-down chooses it.
+    // The source, as the widget's own context menu chooses it.
     QWidget* settingsPage() override;
     void setPlayers(const std::vector<Player>& players);
     void setArt(const QImage& art);
@@ -44,6 +44,7 @@ protected:
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
+    void contextMenuEvent(QContextMenuEvent* event) override;
 
 private:
     const Player* player() const;
@@ -59,7 +60,6 @@ private:
     // Automatic, each player by its key, and the chosen one if it is not running.
     std::vector<Source> sources() const;
     void setSource(const QString& source);
-    void chooseSource(const QRect& field);
     void act(Transport which);
 
     const Palette& m_palette;
