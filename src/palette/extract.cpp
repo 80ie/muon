@@ -26,6 +26,9 @@ constexpr std::mt19937::result_type randomSeed = 1;
 constexpr double toneFloor = 0.2;
 constexpr double toneCeiling = 0.97;
 constexpr double faceChroma = 0.05;
+// Faces are told apart at their clamped chroma and drawn quieter, so that easing them does not
+// merge an image's candidates.
+constexpr double easedChroma = 0.035;
 // k-means spends several clusters on one large region; clusters closer than this are one color.
 constexpr double sameColor = 0.04;
 // Colors whose faces differ by less than this in hue and chroma and in lightness give one
@@ -65,6 +68,17 @@ Oklab limitChroma(Oklab c, double limit)
     if (const double now = chroma(c); now > limit) {
         c.a *= limit / now;
         c.b *= limit / now;
+    }
+    return c;
+}
+
+// A muted color keeps nearly all its chroma; a strong one loses about a third.
+Oklab easeChroma(Oklab c)
+{
+    if (const double now = chroma(c); now > 0) {
+        const double scale = easedChroma * std::tanh(now / easedChroma) / now;
+        c.a *= scale;
+        c.b *= scale;
     }
     return c;
 }
@@ -330,7 +344,7 @@ std::vector<Palette> candidates(std::span<const ImageColor> colors)
         for (Source& source : sources)
             source.taken = source.index == group.source;
         Palette palette;
-        palette.face = fromOklab(group.face);
+        palette.face = fromOklab(easeChroma(group.face));
         nameColors(palette, group.face, sources, earlier);
         palettes.push_back(palette);
     }

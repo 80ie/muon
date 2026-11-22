@@ -861,7 +861,9 @@ In-process, no wallust and no parameters to tune. "From image":
    kept. Colors whose faces differ by less than 0.03 in a and b and less than
    0.1 in lightness give one candidate, with the face of the most common of
    them, and they must cover 4% of the image between them. At most six,
-   most common first;
+   most common first. The face a candidate shows has its chroma C eased to
+   0.035 * tanh(C / 0.035), so that a muted face keeps nearly all of its
+   chroma and a strong one loses about a third;
 4. take the named colors from the image's other colors (those covering at
    least 1%): selection is the color most unlike the face (distance in a
    and b plus its own chroma), the chrome the strongest, fill the most

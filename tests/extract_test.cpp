@@ -38,6 +38,13 @@ double apart(const QColor& p, const QColor& q)
     return std::hypot(a.lightness - b.lightness, a.a - b.a, a.b - b.b);
 }
 
+// A red of the given OKLab chroma, as vivid as the colors of a photograph get.
+QColor redOfChroma(double chroma)
+{
+    constexpr double hue = 0.5;
+    return fromOklab({ 0.62, chroma * std::cos(hue), chroma * std::sin(hue) });
+}
+
 QImage halves(const QColor& left, const QColor& right)
 {
     QImage image(400, 200, QImage::Format_ARGB32);
@@ -145,6 +152,20 @@ private slots:
         QVERIFY(toOklab(palette.tone(darkestTone)).lightness > 0.19);
         QVERIFY(toOklab(palette.tone(lightestTone)).lightness < 0.98);
         QVERIFY(chroma(palette.face) < 0.06);
+    }
+
+    void facesAreDrawnQuieterThanTheirColors()
+    {
+        const auto faceChroma = [](double sourceChroma) {
+            const QColor color = redOfChroma(sourceChroma);
+            const std::vector<Palette> palettes = candidates(imageColors(halves(color, color)));
+            return palettes.size() == 1 ? chroma(palettes[0].face) : -1;
+        };
+        const double muted = faceChroma(0.02);
+        const double vivid = faceChroma(0.2);
+        QVERIFY2(muted > 0.017, "a muted color keeps nearly all its chroma");
+        QVERIFY2(vivid < 0.032, "a vivid one is eased well under the clamp");
+        QVERIFY(muted < vivid);
     }
 
     void facesDifferAtAGlance()
