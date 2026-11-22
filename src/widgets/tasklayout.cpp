@@ -47,27 +47,27 @@ TaskCounts countTasks(const std::vector<Client>& tasks)
 
 int tileColumns(int width, int tile) { return std::max(1, width / tile); }
 
-TaskFit fitTasks(QSize size, const TaskCounts& counts, const TaskSizes& sizes)
+TaskFit fitTasks(QSize size, const TaskCounts& counts, const TaskSettings& settings)
 {
     const int room = size.height() - gap(counts)
-        - gridHeight(counts.pinned, size.width(), sizes.tile) - listHeight(counts, 0, 0);
+        - gridHeight(counts.pinned, size.width(), settings.tile) - listHeight(counts, 0, 0);
     for (int kept = counts.thumbnails; kept > 0; --kept) {
         const int each = std::min(largestThumbnail, room / kept - thumbnailPadding);
-        if (each >= sizes.thumbnailFloor)
+        if (each >= settings.thumbnailFloor)
             return { each, kept, listHeight(counts, kept, each), false };
     }
     return { 0, 0, listHeight(counts, 0, 0), room < 0 };
 }
 
-int naturalHeight(int width, const TaskCounts& counts, const TaskSizes& sizes)
+int naturalHeight(int width, const TaskCounts& counts, const TaskSettings& settings)
 {
-    return gap(counts) + gridHeight(counts.pinned, width, sizes.tile)
+    return gap(counts) + gridHeight(counts.pinned, width, settings.tile)
         + listHeight(counts, counts.thumbnails, largestThumbnail);
 }
 
-int minimumHeight(int width, const TaskCounts& counts, const TaskSizes& sizes)
+int minimumHeight(int width, const TaskCounts& counts, const TaskSettings& settings)
 {
-    return gap(counts) + gridHeight(counts.pinned, width, sizes.tile)
+    return gap(counts) + gridHeight(counts.pinned, width, settings.tile)
         + std::min(counts.rows + counts.thumbnails, 1) * rowHeight;
 }
 

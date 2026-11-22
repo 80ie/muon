@@ -92,10 +92,11 @@ void drawCropped(QPainter& p, const QImage& image, const QRect& box)
 
 } // namespace
 
-Tasks::Tasks(const Palette& palette, const TaskSizes& sizes, WindowModel* model, QWidget* parent)
+Tasks::Tasks(
+    const Palette& palette, const TaskSettings& settings, WindowModel* model, QWidget* parent)
     : ShelfWidget(parent)
     , m_palette(palette)
-    , m_sizes(sizes)
+    , m_settings(settings)
     , m_model(model)
 {
     setMouseTracking(true);
@@ -107,7 +108,7 @@ Tasks::Tasks(const Palette& palette, const TaskSizes& sizes, WindowModel* model,
 
 QString Tasks::id() const { return u"tasks"_s; }
 
-int Tasks::heightForWidth(int width) const { return naturalHeight(width, m_counts, m_sizes); }
+int Tasks::heightForWidth(int width) const { return naturalHeight(width, m_counts, m_settings); }
 
 QWidget* Tasks::settingsPage()
 {
@@ -119,29 +120,29 @@ QWidget* Tasks::settingsPage()
         box->setSuffix(u" px"_s);
         return box;
     };
-    auto* tile = spinBox(m_sizes.tile, smallestTile);
-    auto* floor = spinBox(m_sizes.thumbnailFloor, rowHeight);
+    auto* tile = spinBox(m_settings.tile, smallestTile);
+    auto* floor = spinBox(m_settings.thumbnailFloor, rowHeight);
     auto* form = new QFormLayout(page);
     form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
     form->addRow(u"Tile size"_s, tile);
     form->addRow(u"Smallest thumbnail"_s, floor);
     for (QSpinBox* box : { tile, floor })
         connect(box, &QSpinBox::valueChanged, this,
-            [this, tile, floor] { setSizes({ tile->value(), floor->value() }); });
+            [this, tile, floor] { setSettings({ tile->value(), floor->value() }); });
     return page;
 }
 
-void Tasks::setSizes(const TaskSizes& sizes)
+void Tasks::setSettings(const TaskSettings& settings)
 {
-    m_sizes = sizes;
+    m_settings = settings;
     emit heightChanged();
     update();
-    emit sizesChosen(sizes);
+    emit settingsChosen(settings);
 }
 
 int Tasks::minimumHeightForWidth(int width) const
 {
-    return ::minimumHeight(width, m_counts, m_sizes);
+    return ::minimumHeight(width, m_counts, m_settings);
 }
 
 void Tasks::setClients(const std::vector<Client>& clients)
@@ -258,10 +259,10 @@ void Tasks::wheelEvent(QWheelEvent* event)
 // Pinned tasks come first in m_tasks, so a task's index is also its place in the grid.
 Tasks::Layout Tasks::layout() const
 {
-    const TaskFit fit = fitTasks(size(), m_counts, m_sizes);
+    const TaskFit fit = fitTasks(size(), m_counts, m_settings);
     Layout l;
     int top = 0;
-    const int tile = m_sizes.tile;
+    const int tile = m_settings.tile;
     const int columns = tileColumns(width(), tile);
     if (m_counts.pinned > 0) {
         const int gridRows = (m_counts.pinned + columns - 1) / columns;

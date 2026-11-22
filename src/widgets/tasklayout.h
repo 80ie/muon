@@ -20,7 +20,7 @@ constexpr int thumbnailPadding = troughTop + 2 * troughInset + troughMargin;
 // Between the tiles and the rows: plain face.
 constexpr int sectionGap = 4;
 
-struct TaskSizes {
+struct TaskSettings {
     int tile = 48;
     int thumbnailFloor = 64;
 };
@@ -50,9 +50,9 @@ struct TaskFit {
     bool operator==(const TaskFit&) const = default;
 };
 
-TaskFit fitTasks(QSize size, const TaskCounts& counts, const TaskSizes& sizes);
-int naturalHeight(int width, const TaskCounts& counts, const TaskSizes& sizes);
-int minimumHeight(int width, const TaskCounts& counts, const TaskSizes& sizes);
+TaskFit fitTasks(QSize size, const TaskCounts& counts, const TaskSettings& settings);
+int naturalHeight(int width, const TaskCounts& counts, const TaskSettings& settings);
+int minimumHeight(int width, const TaskCounts& counts, const TaskSettings& settings);
 
 // The windows among `tasks` whose captures show when only `count` can.
 std::vector<quint32> keptThumbnails(const std::vector<Client>& tasks, int count);

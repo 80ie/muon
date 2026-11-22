@@ -25,7 +25,7 @@ Client captured(quint32 window, quint64 minimizedOrder)
 // captures: 48 of tiles, 4 between them and the rows, 125 of rows.
 constexpr int width = 170;
 const TaskCounts counts { .pinned = 2, .rows = 3, .thumbnails = 2 };
-const TaskSizes sizes { .tile = 48, .thumbnailFloor = 64 };
+const TaskSettings settings { .tile = 48, .thumbnailFloor = 64 };
 
 } // namespace
 
@@ -62,12 +62,12 @@ private slots:
 
     void naturalAndMinimum()
     {
-        QCOMPARE(naturalHeight(width, counts, sizes), 48 + 4 + 125 + 2 * (18 + 136));
-        QCOMPARE(minimumHeight(width, counts, sizes), 48 + 4 + 25);
-        QCOMPARE(naturalHeight(width, { }, sizes), 0);
-        QCOMPARE(naturalHeight(width, { .pinned = 3 }, sizes), 48);
-        QCOMPARE(naturalHeight(width, { .pinned = 4 }, sizes), 96);
-        QCOMPARE(naturalHeight(width, { .rows = 1 }, sizes), 25);
+        QCOMPARE(naturalHeight(width, counts, settings), 48 + 4 + 125 + 2 * (18 + 136));
+        QCOMPARE(minimumHeight(width, counts, settings), 48 + 4 + 25);
+        QCOMPARE(naturalHeight(width, { }, settings), 0);
+        QCOMPARE(naturalHeight(width, { .pinned = 3 }, settings), 48);
+        QCOMPARE(naturalHeight(width, { .pinned = 4 }, settings), 96);
+        QCOMPARE(naturalHeight(width, { .rows = 1 }, settings), 25);
     }
 
     void fit_data()
@@ -90,7 +90,7 @@ private slots:
     {
         QFETCH(int, height);
         QFETCH(TaskFit, fit);
-        QCOMPARE(fitTasks(QSize(width, height), counts, sizes), fit);
+        QCOMPARE(fitTasks(QSize(width, height), counts, settings), fit);
     }
 
     void keptAreTheMostRecentlyMinimized()

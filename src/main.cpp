@@ -87,9 +87,9 @@ void keepSettings(ShelfWidget* widget, Config& config, const QString& path)
     }
     if (auto* tasks = qobject_cast<Tasks*>(widget))
         QObject::connect(
-            tasks, &Tasks::sizesChosen, tasks, [&config, path](const TaskSizes& sizes) {
-                config.tasksTile = sizes.tile;
-                config.tasksThumbnailFloor = sizes.thumbnailFloor;
+            tasks, &Tasks::settingsChosen, tasks, [&config, path](const TaskSettings& settings) {
+                config.tasksTile = settings.tile;
+                config.tasksThumbnailFloor = settings.thumbnailFloor;
                 saveConfig(config, path);
             });
     if (auto* media = qobject_cast<Media*>(widget))
