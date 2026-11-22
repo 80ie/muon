@@ -16,7 +16,7 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-constexpr int height = 900;
+constexpr int height = 1000;
 constexpr QSize screen(1600, 900);
 
 // An icon or a capture: a body with a bar across its top, in palette colors so that the render
