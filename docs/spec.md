@@ -248,7 +248,8 @@ Every widget keeps these rules, and later ones should too:
   frame: wells, buttons, text, the tray's icons. What runs the full width,
   the rule, the task rows and the pinned strip, keeps its content to the
   same inset. Text that follows an icon starts at 28 pixels, after the
-  icon's 6, 16 and 6.
+  icon's 6, 16 and 6. A widget keeps no room of its own above or below its
+  content: `spacing` is that room.
 - **Three edges.** Raised is something to press: a button, a drop-down, a
   task row or tile, the slider's thumb. Sunk holds content or a value: World
   View, the cover, a thumbnail, the trackbar, the volume groove. The rule
