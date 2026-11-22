@@ -3,6 +3,7 @@
 #include "widgets/shelfwidget.h"
 
 #include <QProcess>
+#include <QRect>
 #include <QSize>
 #include <QStringList>
 #include <QTimer>
@@ -13,9 +14,11 @@ struct Palette;
 
 // Whether fvwm takes commands here: FvwmMFL's socket is there and FvwmCommand is installed.
 bool fvwmReachable();
-// The pager's size inside a World View `width` wide, on a screen of `screen`, with desk labels
-// `labelHeight` tall: two desks stacked, each a label over a page in the screen's proportions.
+// The pager's size at `width`, on a screen of `screen`, with desk labels `labelHeight` tall: two
+// desks stacked, each a label over a page in the screen's proportions.
 QSize pagerSize(int width, QSize screen, int labelHeight);
+// Where the pager goes in a World View of size `widget`: inside the well and its bevel.
+QRect pagerArea(QSize widget);
 // `font` as an Xft font name fvwm can load.
 QString xftName(const QFont& font);
 // The fvwm commands that color the pager from the palette.

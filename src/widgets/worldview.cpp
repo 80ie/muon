@@ -1,4 +1,5 @@
 #include "widgets/worldview.h"
+#include "paint/bevel.h"
 #include "palette/palette.h"
 #include "widgets/foreignslot.h"
 
@@ -30,6 +31,9 @@ constexpr int settleMs = 50;
 constexpr int deadlineMs = 5000;
 constexpr int retryMs = 500;
 constexpr int retries = 20;
+// The well stands in from the widget's sides, and the pager in from the well's edges.
+constexpr int wellMargin = 6;
+constexpr int wellInset = 4;
 
 // The font at the whole pixel size xftName() asks fvwm for, so that both measure alike.
 QFont atPixelSize(const QFont& font)
@@ -55,6 +59,12 @@ QSize pagerSize(int width, QSize screen, int labelHeight)
     return QSize(width, desks * (labelHeight + page));
 }
 
+QRect pagerArea(QSize widget)
+{
+    return QRect(QPoint(), widget)
+        .adjusted(wellMargin + wellInset, wellInset, -wellMargin - wellInset, -wellInset);
+}
+
 QString xftName(const QFont& font)
 {
     // fontconfig's names for the weights 100 to 900.
@@ -73,7 +83,7 @@ QStringList pagerColorsets(const Palette& palette)
         return u"Colorset %1 fg %2, bg %3, Plain, NoShape"_s.arg(
             QString::number(number), fore.name(), back.name());
     };
-    return { colorset(deskColorset, palette.tone(-6), palette.tone(-2)),
+    return { colorset(deskColorset, palette.tone(-4), palette.tone(-2)),
         colorset(hilightColorset, palette.ink, palette.tone(0)),
         colorset(windowColorset, palette.tone(-6), palette.tone(-1)),
         colorset(focusColorset, palette.tone(-6), palette.tone(2)) };
@@ -149,7 +159,8 @@ QString WorldView::id() const { return u"worldview"_s; }
 int WorldView::heightForWidth(int width) const
 {
     const int label = QFontMetrics(atPixelSize(font())).height() + labelPadding;
-    return pagerSize(width, m_screen, label).height();
+    const int inside = width - 2 * (wellMargin + wellInset);
+    return pagerSize(inside, m_screen, label).height() + 2 * wellInset;
 }
 
 void WorldView::setScreen(QSize size)
@@ -164,13 +175,18 @@ void WorldView::paletteSettled()
         send(pagerColorsets(m_palette));
 }
 
-void WorldView::paintEvent(QPaintEvent*) { QPainter(this).fillRect(rect(), m_palette.tone(-1)); }
+void WorldView::paintEvent(QPaintEvent*)
+{
+    QPainter p(this);
+    p.fillRect(rect(), m_palette.tone(0));
+    paint::trough(p, rect().adjusted(wellMargin, 0, -wellMargin, 0), m_palette, light());
+}
 
 void WorldView::resizeEvent(QResizeEvent*)
 {
     if (!m_slot)
         return;
-    m_slot->setGeometry(rect());
+    m_slot->setGeometry(pagerArea(size()));
     m_settle.start();
 }
 

@@ -36,6 +36,9 @@ private slots:
         QCOMPARE(pagerSize(width, screen, label), size);
     }
 
+    // The pager of the rig's size fills the well of a widget 20 pixels wider and 8 taller.
+    void pagerFillsTheWell() { QCOMPARE(pagerArea(QSize(189, 236)), QRect(10, 4, 169, 228)); }
+
     void fontName()
     {
         QFont font(u"DejaVu Sans"_s);
