@@ -2,6 +2,7 @@
 #include "palette/oklab.h"
 
 #include <QImage>
+#include <QImageReader>
 
 #include <algorithm>
 #include <cmath>
@@ -16,6 +17,7 @@
 namespace {
 
 constexpr int sampleSide = 128;
+constexpr int readSide = 2560;
 constexpr int clusterCount = 16;
 constexpr int maxRounds = 50;
 // Any constant does: it only has to make k-means++ pick the same seeds every run.
@@ -300,6 +302,15 @@ void nameColors(
 }
 
 } // namespace
+
+QImage readBoundedImage(QImageReader& reader)
+{
+    const QSize size = reader.size();
+    if (std::max(size.width(), size.height()) > readSide
+        && reader.supportsOption(QImageIOHandler::ScaledSize))
+        reader.setScaledSize(size.scaled(readSide, readSide, Qt::KeepAspectRatio));
+    return reader.read();
+}
 
 std::vector<ImageColor> imageColors(const QImage& image)
 {

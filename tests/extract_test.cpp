@@ -2,7 +2,9 @@
 #include "palette/oklab.h"
 
 #include <QImage>
+#include <QImageReader>
 #include <QPainter>
+#include <QTemporaryDir>
 #include <QTest>
 
 #include <algorithm>
@@ -152,6 +154,32 @@ private slots:
         QVERIFY(toOklab(palette.tone(darkestTone)).lightness > 0.19);
         QVERIFY(toOklab(palette.tone(lightestTone)).lightness < 0.98);
         QVERIFY(chroma(palette.face) < 0.06);
+    }
+
+    void aLargeJpegIsDecodedSmaller()
+    {
+        const QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath("wide.jpg");
+        QImage wide(3000, 100, QImage::Format_RGB32);
+        wide.fill(red);
+        QVERIFY(wide.save(path));
+        QImageReader reader(path);
+        const QImage image = readBoundedImage(reader);
+        QCOMPARE(image.width(), 2560);
+        QVERIFY(std::abs(image.height() - 85) <= 1);
+    }
+
+    void formatsThatCannotDecodeScaledAreReadWhole()
+    {
+        const QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath("wide.png");
+        QImage wide(3000, 100, QImage::Format_RGB32);
+        wide.fill(red);
+        QVERIFY(wide.save(path));
+        QImageReader reader(path);
+        QCOMPARE(readBoundedImage(reader).size(), QSize(3000, 100));
     }
 
     void facesAreDrawnQuieterThanTheirColors()

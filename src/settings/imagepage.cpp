@@ -38,6 +38,13 @@ QPixmap colorsStrip(std::span<const ImageColor> colors, QSize size)
     return picture;
 }
 
+// A decoder needs 4 bytes a pixel against a limit in megabytes, of which 0 means none.
+bool tooLarge(QSize size)
+{
+    const int limit = QImageReader::allocationLimit();
+    return limit && qint64(size.width()) * size.height() * 4 > qint64(limit) << 20;
+}
+
 QString imageFilter()
 {
     QStringList patterns;
@@ -82,9 +89,11 @@ void ImagePage::open(const QString& path)
 {
     QImageReader reader(path);
     reader.setAutoTransform(true);
-    const QImage image = reader.read();
+    const QSize size = reader.size();
+    const QImage image = readBoundedImage(reader);
     if (image.isNull()) {
-        m_source->setText(u"%1: %2"_s.arg(QFileInfo(path).fileName(), reader.errorString()));
+        m_source->setText(u"%1: %2"_s.arg(
+            QFileInfo(path).fileName(), tooLarge(size) ? u"too large"_s : reader.errorString()));
         return;
     }
     m_source->setText(path);

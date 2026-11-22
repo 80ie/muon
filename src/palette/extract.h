@@ -8,6 +8,7 @@
 #include <vector>
 
 class QImage;
+class QImageReader;
 
 // A color an image is largely made of, and the share of its pixels nearest to it.
 struct ImageColor {
@@ -16,6 +17,11 @@ struct ImageColor {
 
     bool operator==(const ImageColor&) const = default;
 };
+
+// The image `reader` is set to read, decoded at no more than 2560 pixels on its long side where
+// its format can decode scaled (JPEG), and at full size otherwise. The caller keeps `reader` for
+// its error.
+QImage readBoundedImage(QImageReader& reader);
 
 // The colors `image` is made of, most common first: its pixels scaled down and clustered in
 // OKLab, leaving out transparent ones. The same image always gives the same colors.

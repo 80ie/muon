@@ -850,7 +850,10 @@ In-process, no wallust and no parameters to tune. "From image":
 
 1. scale the image down to 128 pixels on its long side by picking pixels,
    not averaging them, so that a small red seal stays red rather than
-   blending into the paper around it;
+   blending into the paper around it. An image past 2560 pixels on its long
+   side is decoded at that size where its format allows (JPEG), so that a
+   32000-pixel scan takes about half a second; others past Qt's 256 MB limit
+   are refused as too large;
 2. cluster its pixels in OKLab: k-means with k = 16, seeded by k-means++
    from a fixed seed, so that an image always gives the same result. k-means
    spends several clusters on one large region, so clusters closer than 0.04
