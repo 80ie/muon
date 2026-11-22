@@ -179,9 +179,9 @@ void Tasks::paintEvent(QPaintEvent*)
     for (const QRect& section : { l.tiles, l.rows })
         p.fillRect(section, m_palette.tone(-1));
     if (!l.tiles.isNull() && !l.rows.isNull())
-        paint::divider(p,
-            QRect(0, l.tiles.bottom() + 1 + (sectionGap - paint::dividerHeight) / 2, width(),
-                paint::dividerHeight),
+        paint::rule(p,
+            QRect(0, l.tiles.bottom() + 1 + (sectionGap - paint::ruleHeight) / 2, width(),
+                paint::ruleHeight),
             m_palette);
     for (std::size_t i = 0; i < m_tasks.size(); ++i) {
         const bool tile = m_tasks[i].pinned;

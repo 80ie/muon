@@ -24,7 +24,6 @@ namespace {
 
 // Between the panel and a widget's window the first time it pops out.
 constexpr int windowGap = 8;
-constexpr int slotMargin = 2;
 // An edited palette changes many times a second, and another program takes each color slowly.
 constexpr int settleMs = 300;
 
@@ -99,10 +98,9 @@ void Panel::setSide(Qt::Edge side)
 
 void Panel::setWidth(int width) { place(width); }
 
-void Panel::setSeparator(paint::SeparatorStyle style, int height)
+void Panel::setSpacing(int spacing)
 {
-    m_separator = style;
-    m_separatorHeight = height;
+    m_spacing = spacing;
     relayout();
 }
 
@@ -182,13 +180,10 @@ void Panel::paintEvent(QPaintEvent*)
         if (!slot.docked())
             continue;
         if (above)
-            paint::separator(p,
-                QRect(QPoint(slot.rect.left(), above->rect.bottom() + 1),
-                    QPoint(slot.rect.right(), slot.rect.top() - 1)),
-                m_palette, m_separator);
-        const QRect top(slot.rect.topLeft(), QSize(slot.rect.width(), paint::dividerHeight));
-        paint::divider(p, top, m_palette);
-        paint::divider(p, top.translated(0, slot.rect.height() - paint::dividerHeight), m_palette);
+            paint::rule(p,
+                QRect(slot.rect.left(), above->rect.bottom() + 1 + m_spacing, slot.rect.width(),
+                    paint::ruleHeight),
+                m_palette);
         above = &slot;
     }
 }
@@ -267,7 +262,7 @@ void Panel::place(int width)
 
 void Panel::relayout()
 {
-    QRect area = slotArea().adjusted(0, slotMargin, 0, -slotMargin);
+    QRect area = slotArea().adjusted(0, m_spacing, 0, -m_spacing);
     QStringList unplaced;
     if (m_overlay) {
         unplaced = ::unplaced(m_offered, order());
@@ -279,15 +274,13 @@ void Panel::relayout()
         if (!slot.docked())
             continue;
         docked.push_back(&slot);
-        const int edges = 2 * paint::dividerHeight;
-        heights.push_back({ slot.widget->heightForWidth(area.width()) + edges,
-            slot.widget->minimumHeightForWidth(area.width()) + edges, slot.widget->wantsSpare() });
+        heights.push_back({ slot.widget->heightForWidth(area.width()),
+            slot.widget->minimumHeightForWidth(area.width()), slot.widget->wantsSpare() });
     }
-    const std::vector<QRect> rects = layoutSlots(area, m_separatorHeight, heights);
+    const std::vector<QRect> rects = layoutSlots(area, 2 * m_spacing + paint::ruleHeight, heights);
     for (std::size_t i = 0; i < rects.size(); ++i) {
         docked[i]->rect = rects[i];
-        docked[i]->widget->setGeometry(
-            rects[i].adjusted(0, paint::dividerHeight, 0, -paint::dividerHeight));
+        docked[i]->widget->setGeometry(rects[i]);
     }
     if (m_overlay) {
         const QPoint origin = slotArea().topLeft();

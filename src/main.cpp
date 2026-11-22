@@ -133,7 +133,7 @@ int runPanel(const QDir& dir, WindowModel* windows, const QString& socket, bool 
     const auto apply = [&] {
         panel.setSide(config.side);
         panel.setWidth(config.width);
-        panel.setSeparator(config.separator, config.separatorHeight);
+        panel.setSpacing(config.spacing);
         panel.setWindowPositions(config.windowPositions);
         panel.arrange(config.widgets, config.poppedOut);
     };

@@ -8,7 +8,7 @@
 
 struct Palette;
 
-// A docked widget as edit mode sees it: its id and its slot, edge included.
+// A docked widget as edit mode sees it: its id and its slot.
 struct EditSlot {
     QString id;
     QRect rect;

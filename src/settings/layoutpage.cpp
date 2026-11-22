@@ -4,7 +4,6 @@
 #include "panel/panel.h"
 #include "widgets/catalog.h"
 
-#include <QComboBox>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -29,8 +28,7 @@ LayoutPage::LayoutPage(Panel& panel, Config& config, QString configPath, QWidget
     , m_left(new QRadioButton(u"Left"_s, this))
     , m_right(new QRadioButton(u"Right"_s, this))
     , m_width(new QSpinBox(this))
-    , m_separator(new QComboBox(this))
-    , m_separatorHeight(new QSpinBox(this))
+    , m_spacing(new QSpinBox(this))
     , m_widgets(new QListWidget(this))
     , m_up(new QPushButton(u"Up"_s, this))
     , m_down(new QPushButton(u"Down"_s, this))
@@ -45,20 +43,14 @@ LayoutPage::LayoutPage(Panel& panel, Config& config, QString configPath, QWidget
     m_width->setRange(narrowestPanel, widestPanel);
     m_width->setSuffix(u" px"_s);
     m_width->setKeyboardTracking(false);
-    // In the order of paint::SeparatorStyle.
-    m_separator->addItems({ u"Flat"_s, u"Channel"_s, u"Ridge"_s });
-    m_separatorHeight->setRange(0, tallestSeparator);
-    m_separatorHeight->setSuffix(u" px"_s);
-    m_separatorHeight->setKeyboardTracking(false);
-    auto* separator = new QHBoxLayout;
-    separator->addWidget(m_separator);
-    separator->addWidget(m_separatorHeight);
-    separator->addStretch();
+    m_spacing->setRange(0, tallestSpacing);
+    m_spacing->setSuffix(u" px"_s);
+    m_spacing->setKeyboardTracking(false);
     auto* form = new QFormLayout;
     form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
     form->addRow(u"Side"_s, sides);
     form->addRow(u"Width"_s, m_width);
-    form->addRow(u"Separator"_s, separator);
+    form->addRow(u"Spacing"_s, m_spacing);
 
     m_add->setText(u"Add"_s);
     m_add->setPopupMode(QToolButton::InstantPopup);
@@ -92,11 +84,11 @@ LayoutPage::LayoutPage(Panel& panel, Config& config, QString configPath, QWidget
         m_panel.setWidth(width);
         save();
     });
-    connect(m_separator, &QComboBox::currentIndexChanged, this, [this](int index) {
-        setSeparator(paint::SeparatorStyle(index), m_config.separatorHeight);
+    connect(m_spacing, &QSpinBox::valueChanged, this, [this](int spacing) {
+        m_config.spacing = spacing;
+        m_panel.setSpacing(spacing);
+        save();
     });
-    connect(m_separatorHeight, &QSpinBox::valueChanged, this,
-        [this](int height) { setSeparator(m_config.separator, height); });
     connect(m_widgets, &QListWidget::currentRowChanged, this, &LayoutPage::updateButtons);
     connect(m_up, &QPushButton::clicked, this, [this] { move(-1); });
     connect(m_down, &QPushButton::clicked, this, [this] { move(1); });
@@ -122,13 +114,12 @@ void LayoutPage::refresh()
     const QString kept = selected();
     const QStringList order = m_panel.order();
     const QSignalBlocker blockers[] { QSignalBlocker(m_left), QSignalBlocker(m_right),
-        QSignalBlocker(m_width), QSignalBlocker(m_separator), QSignalBlocker(m_separatorHeight),
-        QSignalBlocker(m_widgets), QSignalBlocker(m_edit) };
+        QSignalBlocker(m_width), QSignalBlocker(m_spacing), QSignalBlocker(m_widgets),
+        QSignalBlocker(m_edit) };
     m_left->setChecked(m_panel.side() == Qt::LeftEdge);
     m_right->setChecked(m_panel.side() == Qt::RightEdge);
     m_width->setValue(m_panel.width());
-    m_separator->setCurrentIndex(int(m_config.separator));
-    m_separatorHeight->setValue(m_config.separatorHeight);
+    m_spacing->setValue(m_config.spacing);
     m_edit->setChecked(m_panel.editing());
 
     m_widgets->clear();
@@ -169,14 +160,6 @@ void LayoutPage::setSide(Qt::Edge side)
 {
     m_config.side = side;
     m_panel.setSide(side);
-    save();
-}
-
-void LayoutPage::setSeparator(paint::SeparatorStyle style, int height)
-{
-    m_config.separator = style;
-    m_config.separatorHeight = height;
-    m_panel.setSeparator(style, height);
     save();
 }
 

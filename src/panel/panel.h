@@ -42,7 +42,8 @@ public:
     void setSide(Qt::Edge side);
     // Clamped between narrowestPanel and widestPanel.
     void setWidth(int width);
-    void setSeparator(paint::SeparatorStyle style, int height);
+    // Pixels of face above and below each rule, and at the top and bottom of the panel.
+    void setSpacing(int spacing);
     void paletteChanged();
 
     Qt::Edge side() const { return m_side; }
@@ -88,7 +89,7 @@ private:
         ShelfWidget* widget = nullptr;
         // Holds the widget while it is out of the panel.
         std::unique_ptr<PopOut> window;
-        // Where the slot is drawn, its edge included, while the widget is docked.
+        // Where the widget is while it is docked.
         QRect rect;
 
         bool docked() const { return widget && !window; }
@@ -113,8 +114,7 @@ private:
     QStringList m_offered;
     Create m_create;
     Qt::Edge m_side = Qt::RightEdge;
-    paint::SeparatorStyle m_separator = paint::SeparatorStyle::Channel;
-    int m_separatorHeight = 5;
+    int m_spacing = 10;
     std::vector<Slot> m_slots;
     std::map<QString, QPoint> m_windowPositions;
     EditOverlay* m_overlay = nullptr;

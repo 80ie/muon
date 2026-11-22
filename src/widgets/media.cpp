@@ -89,7 +89,7 @@ void Media::paintEvent(QPaintEvent* event)
         // The marquee repaints its field many times a second, and scaling the art is not free.
         if (event->rect().intersects(l.art))
             drawArt(p, l.art, m_palette, light(), m_art);
-        paint::divider(p, l.artRule, m_palette);
+        paint::rule(p, l.artRule, m_palette);
     }
     drawTitle(p, l.title, m_palette, light(), m_title, current && !current->title.isEmpty(),
         m_scroll, m_span);

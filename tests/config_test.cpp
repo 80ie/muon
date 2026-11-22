@@ -33,8 +33,7 @@ private slots:
         Config changed;
         changed.side = Qt::LeftEdge;
         changed.width = 233;
-        changed.separator = paint::SeparatorStyle::Ridge;
-        changed.separatorHeight = 0;
+        changed.spacing = 20;
         changed.widgets = QStringList { "tasks", "clock", "media" };
         changed.poppedOut = QStringList { "media" };
         changed.windowPositions = { { "media", QPoint(1220, 300) }, { "clock", QPoint(-4, 0) } };
@@ -70,9 +69,9 @@ private slots:
         Config left;
         left.side = Qt::LeftEdge;
         QTest::newRow("side") << QByteArray("[panel]\nside=left\n") << left;
-        Config flat;
-        flat.separator = paint::SeparatorStyle::Flat;
-        QTest::newRow("separator") << QByteArray("[panel]\nseparator=flat\n") << flat;
+        Config tight;
+        tight.spacing = 0;
+        QTest::newRow("spacing") << QByteArray("[panel]\nspacing=0\n") << tight;
     }
 
     void missingKeysKeepDefaults()
@@ -89,9 +88,9 @@ private slots:
         QTest::addColumn<QByteArray>("text");
         QTest::newRow("side") << QByteArray("[panel]\nside=top\n");
         QTest::newRow("width") << QByteArray("[panel]\nwidth=wide\n");
-        QTest::newRow("separator") << QByteArray("[panel]\nseparator=groove\n");
-        QTest::newRow("separator height") << QByteArray("[panel]\nseparatorHeight=-1\n");
-        QTest::newRow("tall separator") << QByteArray("[panel]\nseparatorHeight=17\n");
+        QTest::newRow("spacing") << QByteArray("[panel]\nspacing=wide\n");
+        QTest::newRow("negative spacing") << QByteArray("[panel]\nspacing=-1\n");
+        QTest::newRow("large spacing") << QByteArray("[panel]\nspacing=21\n");
         QTest::newRow("tile") << QByteArray("[tasks]\ntile=big\n");
         QTest::newRow("pop-out position") << QByteArray("[popout]\nmedia=12\n");
         QTest::newRow("floor") << QByteArray("[tasks]\nfloor=0\n");
@@ -105,6 +104,22 @@ private slots:
         QFETCH(QByteArray, text);
         QTest::ignoreMessage(QtWarningMsg, QRegularExpression("bad (panel|tasks|popout|clock)/"));
         QVERIFY(!loadText(text));
+    }
+
+    void saveDropsTheSeparatorKeys()
+    {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("config.ini");
+        QVERIFY(writeText(path, "[panel]\nseparator=ridge\nseparatorHeight=3\n"));
+        const std::optional<Config> config = loadConfig(path);
+        QVERIFY(config);
+        QCOMPARE(config->spacing, Config().spacing);
+        QVERIFY(saveConfig(*config, path));
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QByteArray text = file.readAll();
+        QVERIFY(!text.contains("separator"));
+        QVERIFY(text.contains("spacing=10"));
     }
 
     void soundFollowsMedia_data()

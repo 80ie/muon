@@ -87,7 +87,7 @@ QImage paint::sheet(const Palette& palette)
         { u"groove"_s, { sampleWidth, 5 }, groove },
         { u"button"_s, { sampleWidth, 22 }, buttons },
         { u"thumb"_s, { 10, 17 }, thumb },
-        { u"divider"_s, { sampleWidth, 2 }, divider },
+        { u"rule"_s, { sampleWidth, 2 }, rule },
         { u"tick"_s, { sampleWidth, 2 }, scale },
     };
     int height = margin + rampHeight + margin;
