@@ -60,6 +60,39 @@ private slots:
         QCOMPARE(tileColumns(20, 32), 1);
     }
 
+    void tilesShareOutTheirRows_data()
+    {
+        using Rows = std::vector<std::vector<int>>;
+        QTest::addColumn<int>("pinned");
+        QTest::addColumn<Rows>("rows");
+        QTest::newRow("1") << 1 << Rows { { 170 } };
+        QTest::newRow("2") << 2 << Rows { { 85, 85 } };
+        QTest::newRow("4") << 4 << Rows { { 85, 85 }, { 85, 85 } };
+        QTest::newRow("5") << 5 << Rows { { 56, 57, 57 }, { 85, 85 } };
+        QTest::newRow("7") << 7 << Rows { { 56, 57, 57 }, { 85, 85 }, { 85, 85 } };
+    }
+
+    // Each row runs from the left edge to the right one, tiles touching.
+    void tilesShareOutTheirRows()
+    {
+        using Rows = std::vector<std::vector<int>>;
+        QFETCH(int, pinned);
+        QFETCH(Rows, rows);
+        Rows widths;
+        int x = width;
+        for (const QRect& tile : tileRects(pinned, width, 48)) {
+            if (x == width) {
+                widths.emplace_back();
+                x = 0;
+            }
+            QCOMPARE(tile, QRect(x, int(widths.size() - 1) * 48, tile.width(), 48));
+            widths.back().push_back(tile.width());
+            x += tile.width();
+        }
+        QCOMPARE(x, width);
+        QCOMPARE(widths, rows);
+    }
+
     void naturalAndMinimum()
     {
         QCOMPARE(naturalHeight(width, counts, settings), 48 + 4 + 125 + 2 * (18 + 136));

@@ -47,6 +47,21 @@ TaskCounts countTasks(const std::vector<Client>& tasks)
 
 int tileColumns(int width, int tile) { return std::max(1, width / tile); }
 
+std::vector<QRect> tileRects(int pinned, int width, int tile)
+{
+    const int columns = tileColumns(width, tile);
+    const int rows = (pinned + columns - 1) / columns;
+    std::vector<QRect> rects;
+    for (int row = 0; row < rows; ++row) {
+        const int across = pinned / rows + (row < pinned % rows ? 1 : 0);
+        for (int i = 0; i < across; ++i) {
+            const int left = i * width / across;
+            rects.emplace_back(left, row * tile, (i + 1) * width / across - left, tile);
+        }
+    }
+    return rects;
+}
+
 TaskFit fitTasks(QSize size, const TaskCounts& counts, const TaskSettings& settings)
 {
     const int room = size.height() - gap(counts)

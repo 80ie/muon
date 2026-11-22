@@ -526,18 +526,22 @@ Without it the window gets the styles that match its class, `FvwmPager`.
 
 ### 7.3 Tasks
 
-Pinned (sticky) windows are a strip of square tiles above the rows, as many
-across as fit, wrapping to more rows; the title is a tooltip. A tile is its
-window's icon and nothing else (issue #5), the icon three quarters of the
-tile and centred, as the Python shelf's 24 in 32. Tiles are bigger than that
-shelf's 32 pixels by default, since those were hard to hit (issue #10). The
-window model decodes the icon nearest 128 pixels, so a tile scales it down
-rather than up whenever the window offers one that large.
+Pinned (sticky) windows are a strip of tiles above the rows. The strip has
+as many rows, a tile tall, as square tiles would need, as many across as
+fit; the windows are spread evenly over them, earlier rows taking one more,
+and a row's tiles share its width, so none is left at the right. A tile less
+than twice as wide as tall is its window's icon and nothing else (issue #5),
+three quarters of the tile's height and centred, as the Python shelf's 24 in
+32, and its title is a tooltip. A wider tile shows the title instead: the
+icon stands at its left, inset as from the top, and the title follows after
+the same gap. Tiles are bigger than that shelf's 32 pixels by default, since
+those were hard to hit (issue #10). The window model decodes the icon
+nearest 128 pixels, so a tile scales it down rather than up whenever the
+window offers one that large.
 
 The strip and the rows run to the widget's edges, 4 pixels of face apart;
-a rule is for parting widgets (5). Room they leave empty, after the last
-tile or under the last row, is plain face. A row's icon stands at 6 pixels
-and its title at 28.
+a rule is for parting widgets (5). Room they leave empty, under the last
+row, is plain face. A row's icon stands at 6 pixels and its title at 28.
 
 Each row is a slat, raised a little from the face: lit along its top in its
 face's tone +3 and shaded along its bottom in the face's tone -3, held
@@ -553,7 +557,10 @@ pixels in from each side and from the slat's bottom. The last row's shading
 is then what parts the list from the room under it.
 
 A tile takes the same faces and is shaded the same way on all four sides,
-lit on the side the light comes from (section 5). Tiles touch.
+lit on the side the light comes from (section 5). Tiles touch. A tile
+without an icon shows its window's first letter in the icon's place. A
+tile's title is set as a row's: elided, centred in the height, and in tone
+-4 when the window is minimized.
 
 The focused row or tile is pressed in: its face is tone +2, as under the
 pointer, and its shading is reversed, shaded along the top and lit along the

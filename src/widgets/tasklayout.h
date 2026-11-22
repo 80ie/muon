@@ -2,6 +2,7 @@
 
 #include "x11/client.h"
 
+#include <QRect>
 #include <QSize>
 
 #include <vector>
@@ -39,6 +40,10 @@ struct TaskCounts {
 TaskCounts countTasks(const std::vector<Client>& tasks);
 
 int tileColumns(int width, int tile);
+// The pinned windows' tiles in a strip `width` wide, rows `tile` high from its top: as many rows
+// as tileColumns needs, earlier rows taking one more tile when they do not share evenly, and
+// each row's tiles splitting the width.
+std::vector<QRect> tileRects(int pinned, int width, int tile);
 
 struct TaskFit {
     int thumbnailHeight = 0;

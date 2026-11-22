@@ -70,6 +70,20 @@ QString titleOf(const Client& client)
     return client.title.isEmpty() ? u"(untitled)"_s : client.title;
 }
 
+// Elided to the box's width and centred in its height.
+void drawTitle(
+    QPainter& p, const QRect& box, const Client& client, const QFont& base, const Palette& palette)
+{
+    const QFont font = titleFont(base, client);
+    const QFontMetrics metrics(font);
+    p.setPen(client.minimized ? palette.tone(-4) : palette.ink);
+    p.setFont(font);
+    p.drawText(box.left(), box.top() + (box.height() + metrics.capHeight()) / 2,
+        metrics.elidedText(titleOf(client), Qt::ElideRight, box.width()));
+}
+
+bool showsTitle(const QRect& tile) { return tile.width() >= 2 * tile.height(); }
+
 void drawIcon(QPainter& p, const QImage& icon, const QRect& box)
 {
     p.drawImage(
@@ -161,8 +175,9 @@ bool Tasks::event(QEvent* event)
     if (event->type() != QEvent::ToolTip)
         return ShelfWidget::event(event);
     const auto* help = static_cast<QHelpEvent*>(event);
-    const std::optional<std::size_t> task = taskAt(layout(), help->pos());
-    if (task && m_tasks[*task].pinned) {
+    const Layout l = layout();
+    const std::optional<std::size_t> task = taskAt(l, help->pos());
+    if (task && m_tasks[*task].pinned && !showsTitle(l.rects[*task])) {
         // A tooltip renders anything that looks like markup, and any program can set a title.
         QToolTip::showText(
             help->globalPos(), Qt::convertFromPlainText(titleOf(m_tasks[*task])), this);
@@ -260,13 +275,11 @@ void Tasks::wheelEvent(QWheelEvent* event)
 Tasks::Layout Tasks::layout() const
 {
     const TaskFit fit = fitTasks(size(), m_counts, m_settings);
+    const std::vector<QRect> tiles = tileRects(m_counts.pinned, width(), m_settings.tile);
     Layout l;
     int top = 0;
-    const int tile = m_settings.tile;
-    const int columns = tileColumns(width(), tile);
-    if (m_counts.pinned > 0) {
-        const int gridRows = (m_counts.pinned + columns - 1) / columns;
-        l.tiles = QRect(0, 0, width(), gridRows * tile);
+    if (!tiles.empty()) {
+        l.tiles = QRect(0, 0, width(), tiles.back().bottom() + 1);
         top = l.tiles.bottom() + 1 + sectionGap;
     }
     if (m_counts.rows + m_counts.thumbnails > 0)
@@ -276,7 +289,7 @@ Tasks::Layout Tasks::layout() const
     int y = l.rows.top() - std::clamp(m_scroll, 0, l.scrollRange);
     for (std::size_t i = 0; i < m_tasks.size(); ++i) {
         if (m_tasks[i].pinned) {
-            l.rects.emplace_back(int(i) % columns * tile, int(i) / columns * tile, tile, tile);
+            l.rects.push_back(tiles[i]);
             l.thumbnails.push_back(0);
             continue;
         }
@@ -305,17 +318,25 @@ void Tasks::paintTile(QPainter& p, const Layout& layout, std::size_t task, bool 
     const QRect r = layout.rects[task];
     slat(p, r, m_palette, faceTone(client, hovered), client.focused, light());
 
+    // Three quarters of the tile's height, as Photon's 24 in 32.
+    const int size = r.height() * 3 / 4;
+    const int inset = (r.height() - size) / 2;
+    const bool titled = showsTitle(r);
+    const QRect icon(
+        r.left() + (titled ? inset : (r.width() - size) / 2), r.top() + inset, size, size);
     if (!client.icon.isNull()) {
         p.setOpacity(client.minimized ? 0.6 : 1);
-        // Three quarters of the tile, as Photon's 24 in 32.
-        const int icon = r.width() * 3 / 4;
-        const int inset = (r.width() - icon) / 2;
-        drawIcon(p, client.icon, QRect(r.left() + inset, r.top() + inset, icon, icon));
+        drawIcon(p, client.icon, icon);
         p.setOpacity(1);
     } else {
         p.setPen(m_palette.ink);
         p.setFont(titleFont(font(), client));
-        p.drawText(r, Qt::AlignCenter, client.title.isEmpty() ? u"?"_s : client.title.left(1));
+        p.drawText(icon, Qt::AlignCenter, client.title.isEmpty() ? u"?"_s : client.title.left(1));
+    }
+    if (titled) {
+        const int x = icon.right() + 1 + inset;
+        drawTitle(
+            p, QRect(x, r.top(), r.right() - x - inset, r.height()), client, font(), m_palette);
     }
 }
 
@@ -328,13 +349,9 @@ void Tasks::paintRow(QPainter& p, const Layout& layout, std::size_t task, bool h
     const QRect icon(r.left() + iconLeft, r.top() + (rowHeight - rowIcon) / 2, rowIcon, rowIcon);
     if (!client.icon.isNull())
         drawIcon(p, client.icon, icon);
-    const QFont title = titleFont(font(), client);
-    const QFontMetrics metrics(title);
     const int x = icon.right() + 1 + titleLeft;
-    p.setPen(client.minimized ? m_palette.tone(-4) : m_palette.ink);
-    p.setFont(title);
-    p.drawText(x, r.top() + (rowHeight + metrics.capHeight()) / 2,
-        metrics.elidedText(titleOf(client), Qt::ElideRight, r.right() - x - titleRight));
+    drawTitle(
+        p, QRect(x, r.top(), r.right() - x - titleRight, rowHeight), client, font(), m_palette);
 
     if (const int thumbnail = layout.thumbnails[task]; thumbnail > 0) {
         const QRect trough(r.left() + troughMargin, r.top() + rowHeight + troughTop,
