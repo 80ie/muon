@@ -6,6 +6,7 @@
 #include <QCheckBox>
 #include <QColorDialog>
 #include <QFormLayout>
+#include <QGridLayout>
 #include <QGroupBox>
 #include <QLabel>
 #include <QPushButton>
@@ -17,9 +18,9 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-// Slider steps per unit of contrast, and the most contrast it reaches.
-constexpr int contrastSteps = 100;
-constexpr int mostContrast = 2;
+// Slider steps per unit of an amount, and the most an amount reaches.
+constexpr int amountSteps = 100;
+constexpr int mostAmount = 2;
 constexpr QSize swatchSize(32, 16);
 
 struct Named {
@@ -42,8 +43,6 @@ PalettePage::PalettePage(PaletteEditor& editor, QWidget* parent)
     , m_strip(new RampStrip(this))
     , m_show(new QCheckBox(u"Show on panel"_s, this))
     , m_reset(new QPushButton(u"Reset"_s, this))
-    , m_contrast(new QSlider(Qt::Horizontal, this))
-    , m_contrastValue(new QLabel(this))
 {
     auto* ramp = new QGroupBox(u"Ramp"_s, this);
     auto* rampLayout = new QVBoxLayout(ramp);
@@ -53,11 +52,10 @@ PalettePage::PalettePage(PaletteEditor& editor, QWidget* parent)
     tools->addStretch();
     tools->addWidget(m_reset);
     rampLayout->addLayout(tools);
-    auto* contrast = new QHBoxLayout;
-    contrast->addWidget(new QLabel(u"Contrast"_s, ramp));
-    contrast->addWidget(m_contrast, 1);
-    contrast->addWidget(m_contrastValue);
-    rampLayout->addLayout(contrast);
+    auto* sliders = new QGridLayout;
+    sliders->setColumnStretch(1, 1);
+    rampLayout->addLayout(sliders);
+    addSlider(*sliders, u"Contrast"_s, &Palette::contrast);
 
     auto* named = new QGroupBox(u"Named colors"_s, this);
     auto* form = new QFormLayout(named);
@@ -88,12 +86,6 @@ PalettePage::PalettePage(PaletteEditor& editor, QWidget* parent)
     layout->addWidget(named);
     layout->addStretch();
 
-    m_contrast->setRange(0, mostContrast * contrastSteps);
-    connect(m_contrast, &QSlider::valueChanged, this, [this](int value) {
-        Palette palette = m_editor.edited();
-        palette.contrast = double(value) / contrastSteps;
-        m_editor.edit(palette);
-    });
     connect(m_strip, &RampStrip::clicked, this, &PalettePage::chooseTone);
     connect(m_strip, &RampStrip::resetRequested, this, &PalettePage::resetTone);
     connect(m_strip, &RampStrip::hovered, this, [this](std::optional<int> tone) {
@@ -114,15 +106,32 @@ PalettePage::PalettePage(PaletteEditor& editor, QWidget* parent)
 
 void PalettePage::hideEvent(QHideEvent*) { m_editor.showTone(std::nullopt); }
 
+void PalettePage::addSlider(QGridLayout& grid, const QString& label, double Palette::* member)
+{
+    auto* slider = new QSlider(Qt::Horizontal, this);
+    auto* value = new QLabel(this);
+    const int row = int(m_amounts.size());
+    grid.addWidget(new QLabel(label, this), row, 0);
+    grid.addWidget(slider, row, 1);
+    grid.addWidget(value, row, 2);
+    slider->setRange(0, mostAmount * amountSteps);
+    connect(slider, &QSlider::valueChanged, this, [this, member](int step) {
+        Palette palette = m_editor.edited();
+        palette.*member = double(step) / amountSteps;
+        m_editor.edit(palette);
+    });
+    m_amounts.push_back({ member, slider, value });
+}
+
 void PalettePage::refresh()
 {
     const Palette& palette = m_editor.edited();
     m_strip->setColors(palette);
-    {
-        const QSignalBlocker blocker(m_contrast);
-        m_contrast->setValue(qRound(palette.contrast * contrastSteps));
+    for (const auto& [member, slider, value] : m_amounts) {
+        const QSignalBlocker blocker(slider);
+        slider->setValue(qRound((palette.*member) * amountSteps));
+        value->setText(QString::number(palette.*member, 'f', 2));
     }
-    m_contrastValue->setText(QString::number(palette.contrast, 'f', 2));
     for (const auto& [member, button] : m_named)
         button->setIcon(swatchIcon(palette.*member));
     const bool overridden = m_current && palette.overrides.contains(*m_current);

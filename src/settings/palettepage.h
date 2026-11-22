@@ -9,6 +9,7 @@
 
 class PaletteEditor;
 class QCheckBox;
+class QGridLayout;
 class QLabel;
 class QPushButton;
 class QSlider;
@@ -32,7 +33,13 @@ private:
         QColor Palette::* member;
         QPushButton* button;
     };
+    struct AmountSlider {
+        double Palette::* member;
+        QSlider* slider;
+        QLabel* value;
+    };
 
+    void addSlider(QGridLayout& grid, const QString& label, double Palette::* member);
     void refresh();
     // A color dialog on `initial` that shows each color it passes through on the panel, made into
     // a palette by `change`, and puts the palette back if it is cancelled.
@@ -44,8 +51,7 @@ private:
     RampStrip* m_strip;
     QCheckBox* m_show;
     QPushButton* m_reset;
-    QSlider* m_contrast;
-    QLabel* m_contrastValue;
+    std::vector<AmountSlider> m_amounts;
     std::vector<NamedButton> m_named;
     std::optional<int> m_current;
 };
