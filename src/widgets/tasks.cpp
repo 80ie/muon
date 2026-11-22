@@ -1,5 +1,6 @@
 #include "widgets/tasks.h"
 #include "paint/bevel.h"
+#include "paint/font.h"
 #include "palette/palette.h"
 #include "x11/requests.h"
 #include "x11/trace.h"
@@ -61,6 +62,11 @@ void slat(QPainter& p, const QRect& r, const Palette& palette, int face, bool pr
     p.drawLine(r.bottomLeft(), r.bottomRight());
     if (light)
         p.drawLine(far, r.top(), far, r.bottom());
+}
+
+QFont titleFont(const QFont& base, const Client& client)
+{
+    return client.focused ? paint::semibold(base) : base;
 }
 
 QString titleOf(const Client& client)
@@ -324,6 +330,7 @@ void Tasks::paintTile(QPainter& p, const Layout& layout, std::size_t task, bool 
         p.setOpacity(1);
     } else {
         p.setPen(m_palette.ink);
+        p.setFont(titleFont(font(), client));
         p.drawText(face, Qt::AlignCenter, client.title.isEmpty() ? u"?"_s : client.title.left(1));
     }
 }
@@ -344,9 +351,11 @@ void Tasks::paintRow(QPainter& p, const Layout& layout, std::size_t task, bool h
     const QRect icon(r.left() + iconLeft, r.top() + (line - rowIcon) / 2, rowIcon, rowIcon);
     if (!client.icon.isNull())
         drawIcon(p, client.icon, icon);
-    const QFontMetrics metrics = fontMetrics();
+    const QFont title = titleFont(font(), client);
+    const QFontMetrics metrics(title);
     const int x = icon.right() + 1 + titleLeft;
     p.setPen(client.minimized ? m_palette.tone(-4) : m_palette.ink);
+    p.setFont(title);
     p.drawText(x, r.top() + (line + metrics.capHeight()) / 2,
         metrics.elidedText(titleOf(client), Qt::ElideRight, r.right() - x - titleRight));
 

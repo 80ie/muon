@@ -94,8 +94,7 @@ QImage cannedArt(const Palette& palette)
 QImage renderPanel(const Palette& palette, const Config& config)
 {
     // Spelled out, or the image would follow the desktop's fonts.
-    const QFont text
-        = paint::font(QFont(u"Linux Libertine"_s, -1, QFont::DemiBold), paint::textPoints);
+    const QFont text = paint::font(QFont(u"Linux Libertine"_s), paint::textPoints);
     const QFont fixed(u"Linux Libertine Mono O"_s);
     const QDateTime time(QDate(2026, 11, 13), QTime(9, 41));
 

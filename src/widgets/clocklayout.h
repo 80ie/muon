@@ -33,6 +33,6 @@ struct ClockSizes {
 };
 
 // The clock `width` wide with `time` at the left end and `date` at the right, each broken into
-// lines at its newlines and sized by `sizes`, in the family and weight of `family`.
+// lines at its newlines and sized by `sizes`, in the family of `family`, the time semibold.
 ClockLayout clockLayout(int width, const QFont& family, const QString& time, const QString& date,
     const ClockSizes& sizes);
