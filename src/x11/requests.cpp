@@ -43,6 +43,12 @@ void closeClient(const XConnection& x, quint32 window)
     send(x, window, x.atoms().closeWindow, { XCB_CURRENT_TIME, fromPager, 0, 0, 0 });
 }
 
+void killClient(const XConnection& x, quint32 window)
+{
+    xcb_kill_client(x.xcb(), window);
+    xcb_flush(x.xcb());
+}
+
 void setClientMaximized(const XConnection& x, quint32 window, bool maximized)
 {
     const Atoms& atoms = x.atoms();

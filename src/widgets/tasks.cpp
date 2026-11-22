@@ -239,6 +239,7 @@ void Tasks::contextMenuEvent(QContextMenuEvent* event)
         [x, window, maximize = !client.maximized] { setClientMaximized(*x, window, maximize); });
     menu->addSeparator();
     menu->addAction(u"Close"_s, this, [x, window] { closeClient(*x, window); });
+    menu->addAction(u"Kill"_s, this, [x, window] { killClient(*x, window); });
     menu->popup(event->globalPos());
 }
 
