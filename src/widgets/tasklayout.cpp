@@ -10,11 +10,10 @@ bool captured(const Client& client)
     return client.minimized && !client.pinned && !client.thumbnail.isNull();
 }
 
-// The last row of tiles has no crack under it.
 int gridHeight(int pinned, int width, int tile)
 {
     const int columns = tileColumns(width, tile);
-    return pinned ? (pinned + columns - 1) / columns * tile - crack : 0;
+    return pinned ? (pinned + columns - 1) / columns * tile : 0;
 }
 
 int gap(const TaskCounts& counts)

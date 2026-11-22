@@ -145,10 +145,12 @@ void etched(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge light)
 
 void rule(QPainter& p, const QRect& r, const Palette& palette)
 {
-    p.setPen(palette.tone(-3));
+    p.setPen(palette.tone(-4));
     p.drawLine(r.left(), r.top(), r.right(), r.top());
-    p.setPen(palette.tone(2));
+    p.setPen(palette.tone(-3));
     p.drawLine(r.left(), r.top() + 1, r.right(), r.top() + 1);
+    p.setPen(palette.tone(2));
+    p.drawLine(r.left(), r.top() + 2, r.right(), r.top() + 2);
 }
 
 void tick(QPainter& p, QPoint at, const Palette& palette, Qt::Edge light)

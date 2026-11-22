@@ -221,7 +221,7 @@ verified in `fvwm-rig`, it takes only with the stacking hints ignored.
 
 Headers go. A widget is drawn straight on the panel's face, and nothing
 frames it. Between two docked widgets the panel draws one rule from the
-screen edge to the frame: a row of tone -3 over a row of tone +2, flush with
+screen edge to the frame: three rows, tone -4, then -3, then +2, flush with
 the face, with `spacing` pixels of face above and below it. The panel leaves
 the same spacing at its top and bottom; there is no rule above the first
 widget or below the last. `spacing` is a setting in `[panel]`, 0 to 20
@@ -241,6 +241,11 @@ more ink than anything it parted. One rule, space alone, and a lower ground
 for the widgets that are only read were mocked up side by side, and the one
 rule was chosen. `separator` and `separatorHeight` are no longer read, and a
 `config.ini` that has them loses them at its next save.
+
+The rule grew from two rows to three, and the task rows lost the crack
+between them: a crack between rows drew more ink than the rule between
+widgets, which inverted the hierarchy again. Chosen from four variants
+rendered side by side.
 
 Every widget keeps these rules, and later ones should too:
 
@@ -537,10 +542,9 @@ and its title at 28.
 Each row is a slat, raised a little from the face: lit along its top in its
 face's tone +3 and shaded along its bottom in the face's tone -3, held
 within the ramp. The face is tone 0, -1 for a minimized window and +2 under
-the pointer. A crack of tone -4, one pixel, divides a row from the next; the
-last row has none. The icon and the title are centred in the row's height
-less the crack. Rows are divided only from each other, horizontally, with
-no edges at their sides: etched all round, as Photon 6.2.1's task buttons
+the pointer. Rows touch: one row's shaded bottom lies over the next row's lit
+top. The icon and the title are centred in the row's height. Rows have no
+edges at their sides: etched all round, as Photon 6.2.1's task buttons
 are, they made the widget's edges busy.
 
 A minimized window's thumbnail belongs to its row: the slat's face and
@@ -549,8 +553,7 @@ pixels in from each side and from the slat's bottom. The last row's shading
 is then what parts the list from the room under it.
 
 A tile takes the same faces and is shaded the same way on all four sides,
-lit on the side the light comes from (section 5). A crack runs down its
-right and under its row of tiles, except the last row.
+lit on the side the light comes from (section 5). Tiles touch.
 
 The focused row or tile is pressed in: its face is tone +2, as under the
 pointer, and its shading is reversed, shaded along the top and lit along the

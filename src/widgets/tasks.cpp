@@ -265,7 +265,7 @@ Tasks::Layout Tasks::layout() const
     const int columns = tileColumns(width(), tile);
     if (m_counts.pinned > 0) {
         const int gridRows = (m_counts.pinned + columns - 1) / columns;
-        l.tiles = QRect(0, 0, width(), gridRows * tile - crack);
+        l.tiles = QRect(0, 0, width(), gridRows * tile);
         top = l.tiles.bottom() + 1 + sectionGap;
     }
     if (m_counts.rows + m_counts.thumbnails > 0)
@@ -302,26 +302,19 @@ void Tasks::paintTile(QPainter& p, const Layout& layout, std::size_t task, bool 
 {
     const Client& client = m_tasks[task];
     const QRect r = layout.rects[task];
-    const int columns = tileColumns(width(), m_sizes.tile);
-    const QRect face = r.adjusted(0, 0, -crack, -crack);
-    slat(p, face, m_palette, faceTone(client, hovered), client.focused, light());
-    p.setPen(m_palette.tone(-4));
-    p.drawLine(r.right(), r.top(), r.right(), face.bottom());
-    const bool lastRow = int(task) / columns == (m_counts.pinned - 1) / columns;
-    if (int(task) % columns == 0 && !lastRow)
-        p.drawLine(0, r.bottom(), width() - 1, r.bottom());
+    slat(p, r, m_palette, faceTone(client, hovered), client.focused, light());
 
     if (!client.icon.isNull()) {
         p.setOpacity(client.minimized ? 0.6 : 1);
         // Three quarters of the tile, as Photon's 24 in 32.
         const int icon = r.width() * 3 / 4;
-        const int inset = (face.width() - icon) / 2;
-        drawIcon(p, client.icon, QRect(face.left() + inset, face.top() + inset, icon, icon));
+        const int inset = (r.width() - icon) / 2;
+        drawIcon(p, client.icon, QRect(r.left() + inset, r.top() + inset, icon, icon));
         p.setOpacity(1);
     } else {
         p.setPen(m_palette.ink);
         p.setFont(titleFont(font(), client));
-        p.drawText(face, Qt::AlignCenter, client.title.isEmpty() ? u"?"_s : client.title.left(1));
+        p.drawText(r, Qt::AlignCenter, client.title.isEmpty() ? u"?"_s : client.title.left(1));
     }
 }
 
@@ -329,16 +322,9 @@ void Tasks::paintRow(QPainter& p, const Layout& layout, std::size_t task, bool h
 {
     const Client& client = m_tasks[task];
     const QRect r = layout.rects[task];
-    const bool last = task + 1 == m_tasks.size();
-    slat(p, r.adjusted(0, 0, 0, -crack), m_palette, faceTone(client, hovered), client.focused,
-        std::nullopt);
-    if (!last) {
-        p.setPen(m_palette.tone(-4));
-        p.drawLine(r.bottomLeft(), r.bottomRight());
-    }
+    slat(p, r, m_palette, faceTone(client, hovered), client.focused, std::nullopt);
 
-    const int line = rowHeight - crack;
-    const QRect icon(r.left() + iconLeft, r.top() + (line - rowIcon) / 2, rowIcon, rowIcon);
+    const QRect icon(r.left() + iconLeft, r.top() + (rowHeight - rowIcon) / 2, rowIcon, rowIcon);
     if (!client.icon.isNull())
         drawIcon(p, client.icon, icon);
     const QFont title = titleFont(font(), client);
@@ -346,7 +332,7 @@ void Tasks::paintRow(QPainter& p, const Layout& layout, std::size_t task, bool h
     const int x = icon.right() + 1 + titleLeft;
     p.setPen(client.minimized ? m_palette.tone(-4) : m_palette.ink);
     p.setFont(title);
-    p.drawText(x, r.top() + (line + metrics.capHeight()) / 2,
+    p.drawText(x, r.top() + (rowHeight + metrics.capHeight()) / 2,
         metrics.elidedText(titleOf(client), Qt::ElideRight, r.right() - x - titleRight));
 
     if (const int thumbnail = layout.thumbnails[task]; thumbnail > 0) {

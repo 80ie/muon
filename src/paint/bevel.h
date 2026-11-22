@@ -10,7 +10,7 @@ struct Palette;
 namespace paint {
 
 constexpr int frameWidth = 7;
-constexpr int ruleHeight = 2;
+constexpr int ruleHeight = 3;
 
 // Each painter takes the rect it occupies, its bevel included. One whose sides differ takes
 // `light`, the side the light comes from: Qt::LeftEdge or Qt::RightEdge.
