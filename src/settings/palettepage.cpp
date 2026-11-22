@@ -141,10 +141,12 @@ void PalettePage::refresh()
 
 void PalettePage::pick(const QString& title, const QColor& initial, const Change& change)
 {
-    auto* dialog = new QColorDialog(initial, this);
+    auto* dialog = new QColorDialog(this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
-    // A native dialog may not report the colors it passes through.
+    // A native dialog may not report the colors it passes through. The color goes in after the
+    // option, which resets it.
     dialog->setOption(QColorDialog::DontUseNativeDialog);
+    dialog->setCurrentColor(initial);
     dialog->setWindowTitle(title);
     const Palette before = m_editor.edited();
     connect(dialog, &QColorDialog::currentColorChanged, this,

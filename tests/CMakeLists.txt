@@ -1,9 +1,9 @@
-foreach(name palette export extract library scheme paletteeditor sheet bevel layout order config dock clock client tasklayout thumbnails tray worldview panel player pulse coverart medialayout mediapaint soundlayout)
+foreach(name palette export extract library scheme paletteeditor palettepage sheet bevel layout order config dock clock client tasklayout thumbnails tray worldview panel player pulse coverart medialayout mediapaint soundlayout)
     add_executable(${name}_test ${name}_test.cpp)
     target_link_libraries(${name}_test PRIVATE jiancore Qt6::Test)
     add_test(NAME ${name} COMMAND ${name}_test)
 endforeach()
-set_tests_properties(sheet clock worldview panel PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+set_tests_properties(palettepage sheet clock worldview panel PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 add_library(fakeplayer STATIC fakeplayer.cpp)
 target_link_libraries(fakeplayer PUBLIC Qt6::DBus)
