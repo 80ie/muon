@@ -574,14 +574,6 @@ The focused row or tile is pressed in: its face is tone +2, as under the
 pointer, and its shading is reversed, shaded along the top and lit along the
 bottom, with no outline, and its title is semibold. At +4 it glared.
 
-A task's context menu holds Pin or Unpin, Minimize or Restore, Maximize or
-Unmaximize, Close and Kill. Close asks the window to close
-(`_NET_CLOSE_WINDOW`). Kill is for a window that does not answer: the X
-server drops the client that owns it (`KillClient`), as xkill does. That
-needs no process id and works for a client on another host, but it ends
-every window of that client, and a program that never speaks to X again
-keeps running.
-
 The panel captures thumbnails itself through the Composite extension
 (`xcb_composite_name_window_pixmap`), scaled down and held in memory. This
 replaces `lib/Thumbnail` and the `images/thumbs/` directory for the panel's
