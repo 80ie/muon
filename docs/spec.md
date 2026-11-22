@@ -195,6 +195,9 @@ The `flex` directive and the pinned-to-bottom rule disappear: slots above a
 spare-taking widget sit at the top, slots below it sit at the bottom, as a
 consequence of step 2.
 
+The panel's context menu holds Edit widgets, Dock left or right,
+Settings… and Quit, which ends the panel (issue #12).
+
 Width stays resizable by dragging the inner edge. The panel types its window
 `_NET_WM_WINDOW_TYPE_DOCK` and sets the strut on it as
 `_NET_WM_STRUT_PARTIAL` and `_NET_WM_STRUT`.
