@@ -15,8 +15,7 @@ constexpr int referenceWidth = 200;
 constexpr int referencePoints = 11;
 constexpr int minimumPoints = 8;
 constexpr int stripHeight = 30;
-constexpr int padLeft = 4;
-constexpr int padRight = 3;
+constexpr int inset = 6;
 constexpr int gap = 10;
 
 // Rounded up: QFontMetrics rounds each advance, but elidedText() compares the exact width.
@@ -53,7 +52,7 @@ int basePoints(int width, const QFont& family, const QStringList& time, const QS
     const auto fits = [&](int base) {
         return widest(timeFontAt(family, sidePoints(base, sizes.time)), time)
             + widest(paint::font(family, sidePoints(base, sizes.date)), date)
-            <= width - padLeft - padRight - gap;
+            <= width - 2 * inset - gap;
     };
     int base = qRound(double(referencePoints) * width / referenceWidth);
     while (std::max(sidePoints(base, sizes.time), sidePoints(base, sizes.date)) > minimumPoints
@@ -104,12 +103,12 @@ ClockLayout clockLayout(int width, const QFont& family, const QString& time, con
     const QFont dateFont = paint::font(family, sidePoints(base, sizes.date));
     const int height
         = std::max(sideHeight(timeFont, timeLines.size()), sideHeight(dateFont, dateLines.size()));
-    const int room = width - padLeft - padRight;
+    const int room = width - 2 * inset;
     const QStringList shownTime = elided(QFontMetrics(timeFont), timeLines, room);
     const QStringList shownDate
         = elided(QFontMetrics(dateFont), dateLines, room - gap - widest(timeFont, shownTime));
-    return { stack(timeFont, shownTime, height, [](int) { return padLeft; }),
-        stack(dateFont, shownDate, height,
-            [width](int advance) { return width - padRight - advance; }),
+    return { stack(timeFont, shownTime, height, [](int) { return inset; }),
+        stack(
+            dateFont, shownDate, height, [width](int advance) { return width - inset - advance; }),
         height };
 }
