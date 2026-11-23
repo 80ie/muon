@@ -9,44 +9,49 @@
 namespace {
 
 constexpr int artInset = 4;
+// A mark is 7 pixels tall, 3 either side of its centre row, in a 22-pixel button.
+constexpr double markScale = 3 / 22.0;
 
 int baseline(const QRect& r, const QFontMetrics& metrics)
 {
     return r.top() + (r.height() + metrics.capHeight()) / 2;
 }
 
-void triangle(QPainter& p, int x, int y, bool left)
+void triangle(QPainter& p, int x, int y, int half, int w, bool left)
 {
     if (left)
-        p.drawPolygon(QPolygon({ QPoint(x + 5, y - 3), QPoint(x + 5, y + 4), QPoint(x, y) }));
+        p.drawPolygon(
+            QPolygon({ QPoint(x + w, y - half), QPoint(x + w, y + half + 1), QPoint(x, y) }));
     else
-        p.drawPolygon(QPolygon({ QPoint(x, y - 3), QPoint(x, y + 4), QPoint(x + 5, y) }));
+        p.drawPolygon(QPolygon({ QPoint(x, y - half), QPoint(x, y + half + 1), QPoint(x + w, y) }));
 }
 
-void glyph(QPainter& p, QPoint centre, Transport which, bool playing)
+void glyph(QPainter& p, QPoint centre, int half, Transport which, bool playing)
 {
     const int x = centre.x();
     const int y = centre.y();
+    const int size = 2 * half + 1;
+    const int w = qRound(size * 5 / 7.0);
     switch (which) {
     case Transport::Previous:
-        triangle(p, x - 6, y, true);
-        triangle(p, x - 1, y, true);
+        triangle(p, x - (w + 1), y, half, w, true);
+        triangle(p, x - 1, y, half, w, true);
         break;
     case Transport::Stop:
-        p.drawRect(x - 3, y - 3, 7, 7);
+        p.drawRect(x - half, y - half, size, size);
         break;
     case Transport::PlayPause:
         if (playing) {
-            p.drawRect(x - 3, y - 3, 2, 7);
-            p.drawRect(x + 1, y - 3, 2, 7);
+            const int b = qRound(size * 2 / 7.0);
+            p.drawRect(x - half, y - half, b, size);
+            p.drawRect(x - half + 2 * b, y - half, b, size);
         } else {
-            p.drawPolygon(
-                QPolygon({ QPoint(x - 2, y - 3), QPoint(x - 2, y + 4), QPoint(x + 3, y) }));
+            triangle(p, x - w / 2, y, half, w, false);
         }
         break;
     case Transport::Next:
-        triangle(p, x - 4, y, false);
-        triangle(p, x + 1, y, false);
+        triangle(p, x - (w - 1), y, half, w, false);
+        triangle(p, x + 1, y, half, w, false);
         break;
     }
 }
@@ -101,7 +106,8 @@ void drawTransport(QPainter& p, const std::array<QRect, 4>& buttons, const Palet
         p.setBrush(enabled[i] ? palette.ink : palette.tone(-4));
         // Photon's whole press animation: the mark moves a pixel down and away from the light.
         const QPoint shift(light == Qt::LeftEdge ? 1 : -1, 1);
-        glyph(p, buttons[i].center() + (pressed ? shift : QPoint()), which, playing);
+        const int half = qRound(buttons[i].height() * markScale);
+        glyph(p, buttons[i].center() + (pressed ? shift : QPoint()), half, which, playing);
         p.restore();
     }
 }

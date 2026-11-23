@@ -669,10 +669,10 @@ Top to bottom, 6 pixels in from each side (5): the cover in a well shaped
 to it, the title, the trackbar, transport, 6 pixels apart but for 4 between
 the title and the trackbar. The transport buttons' height is a setting,
 `config.ini` `[media]` `buttonHeight` (default 22), in pixels; their marks
-keep their size, centred. The title is text on the face, with no field
-around it. The source was a drop-down over the cover until it moved to the
-context menu: it is set once and seldom changed, and the cover and the
-title already say which player is in use.
+scale with them, 7 pixels tall at 22, centred. The title is text on the
+face, with no field around it. The source was a drop-down over the cover
+until it moved to the context menu: it is set once and seldom changed, and
+the cover and the title already say which player is in use.
 
 `mpris:artUrl` is whatever the page a browser plays put there, so cover art
 is bounded: a fetch is abandoned past 8 MB or ten seconds, or when the track
