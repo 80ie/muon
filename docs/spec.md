@@ -267,9 +267,10 @@ Every widget keeps these rules, and later ones should too:
 - **Brightness follows importance.** The focused task is the brightest face
   on the panel. There are no white fields: a field is for typing and the
   panel has nothing to type into, so a drop-down is a raised button and
-  text sits on the face. A button's face is one tone, +1: a gradient from
-  +3 to -3 under the text made it harder to read. The slider's thumb is
-  drawn as a button.
+  text sits on the face. A button's face runs from a top tone to a bottom
+  tone that the palette holds, both +1 by default: a gradient from +3 to -3
+  under the text made it harder to read. The slider's thumb is drawn as a
+  button.
 - **Weight.** Text is regular whatever the desktop's weight; the focused
   task and the time are semibold.
 - **Empty room is face.** Room a widget leaves unused is plain face, with no
@@ -813,9 +814,10 @@ Approximate ramp, from today's palette (OKLab lightness):
 
 Painters ask for tones by number: a sunken well is "outline -4, shadow -2,
 floor -1, lip +1". Which tone a bevel edge uses is a fact about the bevel
-and lives in the painter, not in the palette. The numbers that remain are
-the twelve lightness offsets, in one ordered table, visible in the editor as
-one strip.
+and lives in the painter, not in the palette. Only a button's face takes
+its tones from the palette, since they are the user's to choose. The
+numbers that remain are the twelve lightness offsets, in one ordered table,
+visible in the editor as one strip.
 
 The user's controls, in order of reach:
 
@@ -823,8 +825,9 @@ The user's controls, in order of reach:
 2. a contrast amount, which scales every offset;
 3. a chroma amount, which scales the chroma of every tone on the ramp, the
    face included;
-4. any single tone, overridden with a literal color and resettable;
-5. the named colors.
+4. the button face's top and bottom tones;
+5. any single tone, overridden with a literal color and resettable;
+6. the named colors.
 
 The file stores exactly that:
 
@@ -833,6 +836,8 @@ The file stores exactly that:
 face=#a2948a
 contrast=1.0
 chroma=1.0
+button_top=1
+button_bottom=1
 ink=#020200
 fill=#584a0c
 selection=#...

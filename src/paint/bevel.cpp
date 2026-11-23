@@ -1,6 +1,7 @@
 #include "paint/bevel.h"
 #include "palette/palette.h"
 
+#include <QLinearGradient>
 #include <QPainter>
 
 #include <algorithm>
@@ -97,10 +98,17 @@ void button(QPainter& p, const QRect& r, const Palette& palette, bool down, Qt::
 {
     QColor lit = palette.tone(3);
     QColor shaded = palette.tone(-3);
-    if (down)
+    QColor top = palette.tone(palette.buttonTop);
+    QColor bottom = palette.tone(palette.buttonBottom);
+    if (down) {
         std::swap(lit, shaded);
+        std::swap(top, bottom);
+    }
     const QRect inner = r.adjusted(1, 1, -1, -1);
-    p.fillRect(inner, palette.tone(1));
+    QLinearGradient gradient(0, inner.top(), 0, inner.bottom());
+    gradient.setColorAt(0, top);
+    gradient.setColorAt(1, bottom);
+    p.fillRect(inner, gradient);
     p.setPen(palette.tone(-6));
     p.drawRect(r.adjusted(0, 0, -1, -1));
     bevel(p, inner, lit, shaded, light);

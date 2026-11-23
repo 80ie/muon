@@ -46,6 +46,11 @@ constexpr std::pair<QLatin1StringView, QColor Palette::*> colorKeys[] {
     { "palette/chrome"_L1, &Palette::chrome },
 };
 
+constexpr std::pair<QLatin1StringView, int Palette::*> toneKeys[] {
+    { "palette/button_top"_L1, &Palette::buttonTop },
+    { "palette/button_bottom"_L1, &Palette::buttonBottom },
+};
+
 } // namespace
 
 double lightnessOffset(int tone) { return lightnessOffsets[tone - darkestTone]; }
@@ -93,10 +98,15 @@ std::optional<Palette> loadPalette(const QString& path)
     palette.contrast = ini.value("palette/contrast").toDouble(&ok);
     if (!ok)
         return bad(u"palette/contrast");
-    // Missing from files older than it, presets and history among them.
+    // Missing from older files, presets and history among them.
     palette.chroma = ini.value("palette/chroma", 1).toDouble(&ok);
     if (!ok)
         return bad(u"palette/chroma");
+    for (const auto& [key, member] : toneKeys) {
+        palette.*member = ini.value(key, 1).toInt(&ok);
+        if (!ok || palette.*member < darkestTone || palette.*member > lightestTone)
+            return bad(key);
+    }
 
     ini.beginGroup("override");
     for (const QString& key : ini.childKeys()) {
@@ -118,6 +128,8 @@ bool savePalette(const Palette& palette, const QString& path)
         ini.setValue(key, (palette.*member).name());
     ini.setValue("palette/contrast", palette.contrast);
     ini.setValue("palette/chroma", palette.chroma);
+    for (const auto& [key, member] : toneKeys)
+        ini.setValue(key, palette.*member);
     for (const auto& [number, color] : palette.overrides)
         ini.setValue(u"override/tone"_s + QString::number(number), color.name());
     ini.sync();

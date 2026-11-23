@@ -18,6 +18,9 @@ struct Palette {
     QColor face { 0xa2, 0x94, 0x8a };
     double contrast = 1;
     double chroma = 1;
+    // The tones a button's face runs from at its top to its bottom.
+    int buttonTop = 1;
+    int buttonBottom = 1;
     QColor ink { 0x02, 0x02, 0x00 };
     QColor fill { 0x58, 0x4a, 0x0c };
     QColor selection { 0x7a, 0x11, 0x0f };
