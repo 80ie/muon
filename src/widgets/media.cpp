@@ -170,7 +170,9 @@ MediaLayout Media::layout() const
 QString Media::titleText() const
 {
     const Player* current = player();
-    return current && !current->title.isEmpty() ? current->title : u"—"_s;
+    if (!current || current->title.isEmpty())
+        return u"—"_s;
+    return current->artist.isEmpty() ? current->title : current->artist + " - "_L1 + current->title;
 }
 
 void Media::refresh(int heightBefore)

@@ -39,7 +39,12 @@ QString pathOf(const QVariant& value)
 
 void applyMetadata(Player& player, const QVariantMap& metadata)
 {
-    player.title = trackTitle(metadata);
+    player.title = metadata.value(u"xesam:title"_s).toString().trimmed();
+    if (player.title.isEmpty())
+        player.title = QUrl(metadata.value(u"xesam:url"_s).toString()).fileName();
+    QStringList artists = metadata.value(u"xesam:artist"_s).toStringList();
+    artists.removeAll(QString());
+    player.artist = artists.join(", "_L1).trimmed();
     player.artUrl = metadata.value(u"mpris:artUrl"_s).toString();
     player.trackId = pathOf(metadata.value(u"mpris:trackid"_s));
     bool ok = false;
@@ -55,19 +60,6 @@ QString playerKey(QStringView service)
         service = service.sliced(prefix.size());
     const qsizetype instance = service.indexOf(u".instance");
     return (instance < 0 ? service : service.first(instance)).toString();
-}
-
-QString trackTitle(const QVariantMap& metadata)
-{
-    const QString title = metadata.value(u"xesam:title"_s).toString().trimmed();
-    QStringList artists = metadata.value(u"xesam:artist"_s).toStringList();
-    artists.removeAll(QString());
-    const QString artist = artists.join(", "_L1).trimmed();
-    if (!title.isEmpty() && !artist.isEmpty())
-        return artist + " - "_L1 + title;
-    if (!title.isEmpty())
-        return title;
-    return QUrl(metadata.value(u"xesam:url"_s).toString()).fileName();
 }
 
 // The position is carried up to `now` first, so that a change of state or rate starts from

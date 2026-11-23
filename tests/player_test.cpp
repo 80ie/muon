@@ -46,26 +46,33 @@ private slots:
     {
         QTest::addColumn<QVariantMap>("metadata");
         QTest::addColumn<QString>("title");
+        QTest::addColumn<QString>("artist");
         QTest::newRow("both") << QVariantMap { { u"xesam:title"_s, u" Roygbiv "_s },
             { u"xesam:artist"_s, QStringList { u"Boards of Canada"_s } } }
-                              << u"Boards of Canada - Roygbiv"_s;
+                              << u"Roygbiv"_s << u"Boards of Canada"_s;
         QTest::newRow("two artists") << QVariantMap { { u"xesam:title"_s, u"T"_s },
             { u"xesam:artist"_s, QStringList { u"A"_s, QString(), u"B"_s } } }
-                                     << u"A, B - T"_s;
-        QTest::newRow("artist as a string") << QVariantMap { { u"xesam:title"_s, u"T"_s },
-            { u"xesam:artist"_s, u"A"_s } } << u"A - T"_s;
-        QTest::newRow("title only") << QVariantMap { { u"xesam:title"_s, u"T"_s } } << u"T"_s;
+                                     << u"T"_s << u"A, B"_s;
+        QTest::newRow("artist as a string")
+            << QVariantMap { { u"xesam:title"_s, u"T"_s }, { u"xesam:artist"_s, u"A"_s } } << u"T"_s
+            << u"A"_s;
+        QTest::newRow("title only")
+            << QVariantMap { { u"xesam:title"_s, u"T"_s } } << u"T"_s << QString();
         QTest::newRow("url only") << QVariantMap { { u"xesam:artist"_s, u"A"_s },
             { u"xesam:url"_s, u"file:///music/My%20Song.ogg"_s } }
-                                  << u"My Song.ogg"_s;
-        QTest::newRow("nothing") << QVariantMap() << QString();
+                                  << u"My Song.ogg"_s << u"A"_s;
+        QTest::newRow("nothing") << QVariantMap() << QString() << QString();
     }
 
     void title()
     {
         QFETCH(QVariantMap, metadata);
         QFETCH(QString, title);
-        QCOMPARE(trackTitle(metadata), title);
+        QFETCH(QString, artist);
+        Player p;
+        applyProperties(p, { { u"Metadata"_s, metadata } }, { });
+        QCOMPARE(p.title, title);
+        QCOMPARE(p.artist, artist);
     }
 
     void metadata()

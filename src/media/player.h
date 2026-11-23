@@ -17,6 +17,7 @@ struct Player {
     QString identity;
     Playback playback = Playback::Stopped;
     QString title;
+    QString artist;
     QString artUrl;
     QString trackId;
     std::optional<std::chrono::microseconds> length;
@@ -38,8 +39,6 @@ struct Player {
 // The part of a well-known name that survives a restart: "vlc" for
 // org.mpris.MediaPlayer2.vlc.instance4242.
 QString playerKey(QStringView service);
-// "Artist - Title", or as much of it as `metadata` has.
-QString trackTitle(const QVariantMap& metadata);
 // Takes in changed org.mpris.MediaPlayer2.Player properties, with Metadata as a plain map.
 void applyProperties(
     Player& player, const QVariantMap& changed, std::chrono::steady_clock::time_point now);

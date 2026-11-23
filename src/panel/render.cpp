@@ -63,7 +63,8 @@ std::vector<Player> cannedPlayers()
     player.service = u"org.mpris.MediaPlayer2.vlc"_s;
     player.identity = u"VLC media player"_s;
     player.playback = Playback::Paused;
-    player.title = u"Boards of Canada - Roygbiv"_s;
+    player.title = u"Roygbiv"_s;
+    player.artist = u"Boards of Canada"_s;
     player.length = std::chrono::seconds(151);
     player.position = std::chrono::seconds(60);
     player.canControl = true;
