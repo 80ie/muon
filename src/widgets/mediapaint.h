@@ -10,6 +10,7 @@
 #include <optional>
 
 class QPainter;
+class QStyle;
 struct Palette;
 
 enum class Transport { Previous, Stop, PlayPause, Next };
@@ -22,7 +23,11 @@ void drawArt(
 // While `span` is not 0, the title is drawn `scroll` pixels into a loop of itself and the gap.
 void drawTitle(QPainter& p, const QRect& rect, const Palette& palette, const QString& title,
     bool enabled, int scroll, int span);
-void drawTrack(QPainter& p, const QRect& track, const Palette& palette, Qt::Edge light, int fill);
+// The trackbar is a progress bar as `style` draws one, `fill` out of trackRange.
+void drawTrack(
+    QPainter& p, const QStyle& style, const QRect& track, const Palette& palette, int fill);
+// Where `style` puts a progress bar's chunks in `track`.
+QRect trackContents(const QStyle& style, const QRect& track);
 // The buttons' marks keep the reference's sizes whatever the buttons': a 7-pixel square, and
 // triangles 5 wide by 7 tall. While `playing`, play is drawn as pause.
 void drawTransport(QPainter& p, const std::array<QRect, 4>& buttons, const Palette& palette,

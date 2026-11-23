@@ -11,6 +11,7 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QSpinBox>
+#include <QStyleFactory>
 
 #include <algorithm>
 #include <utility>
@@ -34,7 +35,10 @@ Media::Media(
     : ShelfWidget(parent)
     , m_palette(palette)
     , m_settings(settings)
+    , m_trackStyle(QStyleFactory::create(u"Windows"_s))
 {
+    if (!m_trackStyle)
+        qWarning("media: no Windows style");
     m_marquee.setInterval(marqueeMs);
     connect(&m_marquee, &QTimer::timeout, this, [this] {
         m_scroll = marqueeStep(m_scroll, m_span);
@@ -89,9 +93,9 @@ void Media::paintEvent(QPaintEvent* event)
     drawTitle(
         p, l.title, m_palette, m_title, current && !current->title.isEmpty(), m_scroll, m_span);
     if (!l.track.isNull())
-        drawTrack(p, l.track, m_palette, light(),
-            trackFill(l.track, m_seek.value_or(positionAt(*current, steady_clock::now())),
-                *current->length));
+        drawTrack(p, trackStyle(), l.track, m_palette,
+            trackFill(
+                m_seek.value_or(positionAt(*current, steady_clock::now())), *current->length));
     const bool live = current && current->canControl;
     drawTransport(p, l.buttons, m_palette, light(),
         { live && current->canGoPrevious, live, live, live && current->canGoNext }, m_pressed,
@@ -118,7 +122,7 @@ void Media::mousePressEvent(QMouseEvent* event)
         }
     }
     if (l.track.contains(pos)) {
-        m_seek = trackPosition(l.track, pos.x(), *player()->length);
+        m_seek = trackPosition(trackContents(trackStyle(), l.track), pos.x(), *player()->length);
         restartTimers();
         update(l.track);
     }
@@ -129,7 +133,7 @@ void Media::mouseMoveEvent(QMouseEvent* event)
     const QPoint pos = event->position().toPoint();
     const MediaLayout l = layout();
     if (m_seek && showsTrack()) {
-        m_seek = trackPosition(l.track, pos.x(), *player()->length);
+        m_seek = trackPosition(trackContents(trackStyle(), l.track), pos.x(), *player()->length);
         update(l.track);
     } else if (m_pressed && !l.buttons[int(*m_pressed)].contains(pos)) {
         update(l.buttons[int(*m_pressed)]);
@@ -166,6 +170,8 @@ MediaLayout Media::layout() const
 {
     return mediaLayout(width(), m_art.size(), showsTrack(), m_settings.buttonHeight);
 }
+
+const QStyle& Media::trackStyle() const { return m_trackStyle ? *m_trackStyle : *style(); }
 
 QString Media::titleText() const
 {
@@ -209,7 +215,8 @@ void Media::restartTimers()
     const Player* current = player();
     if (isVisible() && showsTrack() && current->playback == Playback::Playing && current->rate > 0
         && !m_seek) {
-        const milliseconds step = trackStep(l.track, *current->length, current->rate);
+        const milliseconds step
+            = trackStep(trackContents(trackStyle(), l.track), *current->length, current->rate);
         if (!m_progress.isActive() || m_progress.intervalAsDuration() != step)
             m_progress.start(step);
     } else {

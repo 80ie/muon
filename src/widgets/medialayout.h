@@ -26,17 +26,16 @@ struct MediaLayout {
 // buttons `buttonHeight` tall.
 MediaLayout mediaLayout(int width, QSize art, bool track, int buttonHeight);
 
-// Where the trackbar's fill goes, inside its trough.
-QRect trackInside(const QRect& track);
-// How wide the fill is `position` into a track `length` long.
-int trackFill(
-    const QRect& track, std::chrono::microseconds position, std::chrono::microseconds length);
-// The position a press at `x` on the trackbar asks for.
+// What a full trackbar's fill counts.
+constexpr int trackRange = 1000;
+// How far `position` is into a track `length` long, out of trackRange.
+int trackFill(std::chrono::microseconds position, std::chrono::microseconds length);
+// The position a press at `x` asks for, on a trackbar whose fill runs across `contents`.
 std::chrono::microseconds trackPosition(
-    const QRect& track, int x, std::chrono::microseconds length);
-// How long playing at `rate` takes to move the fill by a pixel.
+    const QRect& contents, int x, std::chrono::microseconds length);
+// How long playing at `rate` takes to move the fill by a pixel of `contents`.
 std::chrono::milliseconds trackStep(
-    const QRect& track, std::chrono::microseconds length, double rate);
+    const QRect& contents, std::chrono::microseconds length, double rate);
 
 // A title too wide for its rect scrolls by a pixel a step and comes round again after a gap.
 // `span` is the width of the title and the gap, 0 for a title that fits and stands still.

@@ -11,7 +11,7 @@ constexpr int inset = 6;
 // One line of 10-point text.
 constexpr int titleHeight = 16;
 constexpr int buttonGap = 2;
-constexpr int trackHeight = 10;
+constexpr int trackHeight = 16;
 constexpr int gap = 6;
 constexpr int titleGap = 4;
 // Faster than this a moving fill only costs repaints.
@@ -46,27 +46,21 @@ MediaLayout mediaLayout(int width, QSize art, bool track, int buttonHeight)
     return l;
 }
 
-QRect trackInside(const QRect& track)
-{
-    return QRect(track.left() + 1, track.top() + 1, track.width() - 2, track.height() - 3);
-}
-
-int trackFill(const QRect& track, microseconds position, microseconds length)
+int trackFill(microseconds position, microseconds length)
 {
     const double done = std::clamp(double(position.count()) / length.count(), 0.0, 1.0);
-    return qRound(trackInside(track).width() * done);
+    return qRound(trackRange * done);
 }
 
-microseconds trackPosition(const QRect& track, int x, microseconds length)
+microseconds trackPosition(const QRect& contents, int x, microseconds length)
 {
-    const QRect inside = trackInside(track);
-    const double done = std::clamp(double(x - inside.left()) / inside.width(), 0.0, 1.0);
+    const double done = std::clamp(double(x - contents.left()) / contents.width(), 0.0, 1.0);
     return microseconds(std::llround(length.count() * done));
 }
 
-milliseconds trackStep(const QRect& track, microseconds length, double rate)
+milliseconds trackStep(const QRect& contents, microseconds length, double rate)
 {
-    const double pixel = length.count() / (trackInside(track).width() * rate);
+    const double pixel = length.count() / (contents.width() * rate);
     return std::max(quickestStep, duration_cast<milliseconds>(duration<double, std::micro>(pixel)));
 }
 

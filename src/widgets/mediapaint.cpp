@@ -5,6 +5,7 @@
 
 #include <QPainter>
 #include <QPolygon>
+#include <QStyleOptionProgressBar>
 
 namespace {
 
@@ -56,6 +57,15 @@ void glyph(QPainter& p, QPoint centre, int half, Transport which, bool playing)
     }
 }
 
+QStyleOptionProgressBar trackOption(const QRect& track)
+{
+    QStyleOptionProgressBar option;
+    option.rect = track;
+    option.state = QStyle::State_Enabled | QStyle::State_Horizontal;
+    option.textVisible = false;
+    return option;
+}
+
 } // namespace
 
 void drawArt(
@@ -85,12 +95,26 @@ void drawTitle(QPainter& p, const QRect& rect, const Palette& palette, const QSt
     p.restore();
 }
 
-void drawTrack(QPainter& p, const QRect& track, const Palette& palette, Qt::Edge light, int fill)
+void drawTrack(
+    QPainter& p, const QStyle& style, const QRect& track, const Palette& palette, int fill)
 {
-    paint::trough(p, track, palette, light);
-    QRect filled = trackInside(track);
-    filled.setWidth(fill);
-    paint::bar(p, filled, palette.fill, light);
+    QStyleOptionProgressBar option = trackOption(track);
+    // The roles the Windows style reads for a progress bar, as the desktop's qt6ct export has them.
+    option.palette.setColor(QPalette::Window, palette.tone(0));
+    option.palette.setColor(QPalette::Light, palette.tone(5));
+    option.palette.setColor(QPalette::Midlight, palette.tone(3));
+    option.palette.setColor(QPalette::Dark, palette.tone(-4));
+    option.palette.setColor(QPalette::Shadow, palette.ink);
+    option.palette.setColor(QPalette::Highlight, palette.fill);
+    option.maximum = trackRange;
+    option.progress = fill;
+    style.drawControl(QStyle::CE_ProgressBar, &option, &p);
+}
+
+QRect trackContents(const QStyle& style, const QRect& track)
+{
+    const QStyleOptionProgressBar option = trackOption(track);
+    return style.subElementRect(QStyle::SE_ProgressBarContents, &option);
 }
 
 void drawTransport(QPainter& p, const std::array<QRect, 4>& buttons, const Palette& palette,

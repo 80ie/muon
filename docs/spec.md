@@ -673,6 +673,12 @@ face, with no field around it. The source was a drop-down over the cover
 until it moved to the context menu: it is set once and seldom changed, and
 the cover and the title already say which player is in use.
 
+The trackbar is a progress bar as Qt's Windows style draws one, whatever
+style the desktop uses, in palette colors: chunks in fill, a frame sunken
+in tones -4 and +5. At 16 pixels tall its chunks are 7 by 10, the
+proportion Windows gives them. Its frame is lit from the top left on
+either side of the screen.
+
 `mpris:artUrl` is whatever the page a browser plays put there, so cover art
 is bounded: a fetch is abandoned past 8 MB or ten seconds, or when the track
 changes, follows at most three redirects and only to http or https, and a

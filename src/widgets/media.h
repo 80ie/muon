@@ -6,8 +6,10 @@
 #include "widgets/shelfwidget.h"
 
 #include <QImage>
+#include <QStyle>
 #include <QTimer>
 
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -55,6 +57,7 @@ private:
     const Player* player() const;
     bool showsTrack() const;
     MediaLayout layout() const;
+    const QStyle& trackStyle() const;
     QString titleText() const;
     void refresh(int heightBefore);
     void restartTimers();
@@ -69,6 +72,7 @@ private:
 
     const Palette& m_palette;
     MediaSettings m_settings;
+    std::unique_ptr<QStyle> m_trackStyle;
     std::vector<Player> m_players;
     QImage m_art;
     Mpris* m_mpris = nullptr;

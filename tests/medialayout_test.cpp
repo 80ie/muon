@@ -21,10 +21,10 @@ private slots:
         QTest::addColumn<bool>("track");
         QTest::addColumn<int>("height");
         QTest::newRow("bare") << 153 << QSize() << false << 44;
-        QTest::newRow("trackbar") << 153 << QSize() << true << 58;
+        QTest::newRow("trackbar") << 153 << QSize() << true << 64;
         // The well is as wide as the title, with a gap under it.
         QTest::newRow("square art") << 153 << QSize(300, 300) << false << 44 + 141 + 6;
-        QTest::newRow("wide art") << 150 << QSize(320, 180) << true << 58 + 78 + 6;
+        QTest::newRow("wide art") << 150 << QSize(320, 180) << true << 64 + 78 + 6;
         QTest::newRow("tall art stays square") << 150 << QSize(100, 400) << false << 44 + 138 + 6;
     }
 
@@ -78,22 +78,21 @@ private slots:
 
     void track()
     {
-        const QRect track = mediaLayout(153, QSize(), true, buttonHeight).track;
-        const QRect inside = trackInside(track);
-        QCOMPARE(trackFill(track, 60s, 120s), qRound(inside.width() / 2.0));
-        QCOMPARE(trackFill(track, 200s, 120s), inside.width());
-        QCOMPARE(trackPosition(track, inside.left(), 120s), 0s);
-        QCOMPARE(trackPosition(track, inside.left() + inside.width(), 120s), 120s);
-        QCOMPARE(trackPosition(track, -50, 120s), 0s);
+        const QRect contents(9, 40, 135, 4);
+        QCOMPARE(trackFill(60s, 120s), trackRange / 2);
+        QCOMPARE(trackFill(200s, 120s), trackRange);
+        QCOMPARE(trackPosition(contents, contents.left(), 120s), 0s);
+        QCOMPARE(trackPosition(contents, contents.left() + contents.width(), 120s), 120s);
+        QCOMPARE(trackPosition(contents, contents.left() + contents.width() / 3, 135s), 45s);
+        QCOMPARE(trackPosition(contents, -50, 120s), 0s);
     }
 
     void trackStep()
     {
-        const QRect track = mediaLayout(153, QSize(), true, buttonHeight).track;
-        const int pixels = trackInside(track).width();
-        QCOMPARE(::trackStep(track, seconds(pixels), 1), 1000ms);
-        QCOMPARE(::trackStep(track, seconds(pixels), 2), 500ms);
-        QCOMPARE(::trackStep(track, 1s, 1), 40ms);
+        const QRect contents(9, 40, 135, 4);
+        QCOMPARE(::trackStep(contents, 135s, 1), 1000ms);
+        QCOMPARE(::trackStep(contents, 135s, 2), 500ms);
+        QCOMPARE(::trackStep(contents, 1s, 1), 40ms);
     }
 
     void marquee()
