@@ -260,17 +260,16 @@ Every widget keeps these rules, and later ones should too:
   same inset. Text that follows an icon starts at 28 pixels, after the
   icon's 6, 16 and 6. A widget keeps no room of its own above or below its
   content: `spacing` is that room.
-- **Three edges.** Raised is something to press: a button, a drop-down, a
-  task row or tile, the slider's thumb. Sunk holds content or a value: World
-  View, the cover, a thumbnail, the trackbar, the volume groove. The rule
-  parts widgets. Nothing else draws an edge.
+- **Three edges.** Raised is something to press: a button, a task row or
+  tile, the slider's thumb. Sunk holds content or a value: World View, the
+  cover, a thumbnail, the trackbar, the volume groove. The rule parts
+  widgets. Nothing else draws an edge.
 - **Brightness follows importance.** The focused task is the brightest face
   on the panel. There are no white fields: a field is for typing and the
-  panel has nothing to type into, so a drop-down is a raised button and
-  text sits on the face. A button's face runs from a top tone to a bottom
-  tone that the palette holds, both +1 by default: a gradient from +3 to -3
-  under the text made it harder to read. The slider's thumb is drawn as a
-  button.
+  panel has nothing to type into, so text sits on the face. A button's face
+  runs from a top tone to a bottom tone that the palette holds, both +1 by
+  default: a gradient from +3 to -3 under the text made it harder to read.
+  The slider's thumb is drawn as a button.
 - **Weight.** Text is regular whatever the desktop's weight; the focused
   task and the time are semibold.
 - **Empty room is face.** Room a widget leaves unused is plain face, with no
@@ -687,15 +686,15 @@ panel and the browser that named the URL could fetch it anyway.
 Ported from the Python media widget: sink volume and output selection.
 `pactl subscribe` stays as a subprocess.
 
-Top to bottom: the volume, then the output. The volume is a speaker that
-mutes on a click, then a groove with a scale of five marks and a thumb to
-drag, which runs on to the right edge of the output below it; the wheel over
-the widget steps it by 5%. The speaker stands at 6 pixels and the groove
-starts at 28 (5). The output is a drop-down: a raised button with the
-sink's name at its left and a downward triangle at its right, which opens
-the menu.
-The Python widget had the output at the top of media, and its groove
-stopped 24 pixels short of that edge. The speaker is Photon 6.2.1's volume icon,
+The widget is the volume: a speaker that mutes on a click, then a groove
+with a scale of five marks and a thumb to drag, which runs on to 6 pixels
+from the right edge; the wheel over the widget steps it by 5%. The speaker
+stands at 6 pixels and the groove starts at 28 (5). The output is chosen
+from the widget's context menu, each sink by its name, the default one
+checked; a right-click anywhere on the widget opens it, docked or popped
+out, and a widget with no sinks has none. It was a drop-down under the
+volume until it moved to the context menu: like the media source (7.4), it
+is set once and seldom changed. The speaker is Photon 6.2.1's volume icon,
 built into the program rather than taken from the Haiku icon theme, so that
 a render depends on nothing installed. Muted, it is drawn faded.
 
@@ -1098,7 +1097,7 @@ is full already.
 The panel does not play the audio, and does not need to. Every PipeWire or
 PulseAudio sink has a monitor source carrying what goes to the speakers, and
 recording from `@DEFAULT_MONITOR@` follows the default sink as the output
-drop-down changes it.
+choice changes it.
 
 - **Capture.** `parec -d @DEFAULT_MONITOR@ --format=s16le --rate=44100
   --channels=1 --latency-msec=20` under `QProcess`, read as it arrives, with

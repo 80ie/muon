@@ -1,8 +1,8 @@
 #include "widgets/sound.h"
 #include "paint/bevel.h"
-#include "paint/dropdown.h"
 #include "palette/palette.h"
 
+#include <QContextMenuEvent>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
@@ -70,8 +70,6 @@ void Sound::paintEvent(QPaintEvent*)
     const Output* output = m_sinks.current();
     drawVolume(p, l, m_palette, light(),
         std::min(1.0, m_volume.value_or(output ? output->volume : 0)), !output || output->muted);
-    paint::dropDown(p, l.output, m_palette, light(),
-        output ? output->description : u"No output device"_s, !m_sinks.outputs.empty());
 }
 
 void Sound::mousePressEvent(QMouseEvent* event)
@@ -82,9 +80,7 @@ void Sound::mousePressEvent(QMouseEvent* event)
     const SoundLayout l = layout();
     const QRect volumeBand(
         l.groove.left() - 6, l.thumbTop - 2, l.groove.width() + 12, thumbSize.height() + 4);
-    if (l.output.contains(pos)) {
-        chooseOutput(l.output);
-    } else if (l.speaker.contains(pos) && m_pulse) {
+    if (l.speaker.contains(pos) && m_pulse) {
         m_pulse->toggleMute();
     } else if (volumeBand.contains(pos) && m_sinks.current()) {
         m_volume = m_sinks.current()->volume;
@@ -116,7 +112,7 @@ void Sound::wheelEvent(QWheelEvent* event)
 
 SoundLayout Sound::layout() const { return soundLayout(width()); }
 
-void Sound::chooseOutput(const QRect& field)
+void Sound::contextMenuEvent(QContextMenuEvent* event)
 {
     if (m_sinks.outputs.empty())
         return;
@@ -130,7 +126,8 @@ void Sound::chooseOutput(const QRect& field)
         action->setCheckable(true);
         action->setChecked(output.name == m_sinks.defaultName);
     }
-    menu->popup(mapToGlobal(field.bottomLeft()));
+    menu->popup(event->globalPos());
+    event->accept();
 }
 
 void Sound::dragVolume(int x)

@@ -27,10 +27,10 @@ protected:
     void mouseMoveEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;
+    void contextMenuEvent(QContextMenuEvent* event) override;
 
 private:
     SoundLayout layout() const;
-    void chooseOutput(const QRect& field);
     void dragVolume(int x);
 
     const Palette& m_palette;

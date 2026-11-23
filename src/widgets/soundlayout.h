@@ -11,7 +11,6 @@ struct SoundLayout {
     QRect speaker;
     QRect groove;
     int thumbTop = 0;
-    QRect output;
     int height = 0;
 };
 
