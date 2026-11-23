@@ -59,7 +59,7 @@ Colorset 5 fg $[FVWM_PHOTON_INK], bg $[FVWM_PHOTON_FACE], hi $[FVWM_PHOTON_BTN_H
 #~~~~~~~ 6 - Menu - Active Item
 Colorset 6 fg $[FVWM_PHOTON_FIELD], bg $[FVWM_PHOTON_GROOVE], hi $[FVWM_PHOTON_BTN_HI], sh $[FVWM_PHOTON_BTN_LO], Plain, NoShape
 #~~~~~~~ 7 - Menu - Grayed Item
-Colorset 7 fg $[FVWM_PHOTON_GROOVE_MID], bg $[FVWM_PHOTON_FACE], hi $[FVWM_PHOTON_BTN_HI], sh $[FVWM_PHOTON_BTN_LO], Plain, NoShape
+Colorset 7 fg {dim}, bg $[FVWM_PHOTON_FACE], hi $[FVWM_PHOTON_BTN_HI], sh $[FVWM_PHOTON_BTN_LO], Plain, NoShape
 #~~~~~~~ 8 - Menu - Title
 Colorset 8 fg $[FVWM_PHOTON_INK], bg $[FVWM_PHOTON_HEADER_CELL], hi $[FVWM_PHOTON_BTN_HI], sh $[FVWM_PHOTON_BTN_LO], Plain, NoShape
 

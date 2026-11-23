@@ -16,7 +16,7 @@
 @define-color menubar_bg_color @bg_color;
 @define-color menubar_fg_color @fg_color;
 @define-color notebook_bg_color @bg_color;
-@define-color disabled_fg_color {tone-4};
+@define-color disabled_fg_color {dim};
 @define-color active_title_color {chrome-1};
 @define-color active_title_color1 {chrome-2};
 @define-color active_title_text {chrome};
