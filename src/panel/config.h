@@ -35,6 +35,7 @@ struct Config {
     // The key of the player the media controls keep to; empty follows whichever started playing
     // last.
     QString mediaSource;
+    int mediaButtonHeight = 22;
     bool exportOnSave = false;
 
     bool operator==(const Config&) const = default;

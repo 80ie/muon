@@ -20,6 +20,7 @@ struct MediaSettings {
     // The key of the player the controls keep to, or empty to follow whichever started playing
     // last.
     QString source;
+    int buttonHeight = 22;
 };
 
 // Without a window model it shows what its setters give it and talks to nothing.
@@ -32,7 +33,7 @@ public:
 
     QString id() const override;
     int heightForWidth(int width) const override;
-    // The source, as the widget's own context menu chooses it.
+    // The source, as the widget's own context menu chooses it, and the buttons' height.
     QWidget* settingsPage() override;
     void setPlayers(const std::vector<Player>& players);
     void setArt(const QImage& art);

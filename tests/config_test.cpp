@@ -47,6 +47,7 @@ private slots:
         changed.tasksPinnedAtBottom = true;
         changed.tasksMinimizedAtBottom = true;
         changed.mediaSource = "vlc";
+        changed.mediaButtonHeight = 30;
         changed.exportOnSave = true;
         QTest::newRow("changed") << changed;
         Config empty;
@@ -102,13 +103,15 @@ private slots:
         QTest::newRow("minimized at bottom") << QByteArray("[tasks]\nminimizedAtBottom=1\n");
         QTest::newRow("time size") << QByteArray("[clock]\ntimeSize=big\n");
         QTest::newRow("date size") << QByteArray("[clock]\ndateSize=0\n");
+        QTest::newRow("button height") << QByteArray("[media]\nbuttonHeight=0\n");
         QTest::newRow("format") << QByteArray("[panel]\nformat=new\n");
     }
 
     void badValuesAreRejected()
     {
         QFETCH(QByteArray, text);
-        QTest::ignoreMessage(QtWarningMsg, QRegularExpression("bad (panel|tasks|popout|clock)/"));
+        QTest::ignoreMessage(
+            QtWarningMsg, QRegularExpression("bad (panel|tasks|popout|clock|media)/"));
         QVERIFY(!loadText(text));
     }
 

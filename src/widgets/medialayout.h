@@ -6,6 +6,10 @@
 #include <array>
 #include <chrono>
 
+// The range the transport buttons' height is chosen from.
+constexpr int smallestButton = 16;
+constexpr int largestButton = 48;
+
 // Where each part of the media widget goes. The heights are the Python shelf's, which took them
 // off the reference screenshot.
 struct MediaLayout {
@@ -18,8 +22,9 @@ struct MediaLayout {
     int height = 0;
 };
 
-// The layout `width` wide, with a well in the proportions of `art` if it is not empty.
-MediaLayout mediaLayout(int width, QSize art, bool track);
+// The layout `width` wide, with a well in the proportions of `art` if it is not empty, and
+// buttons `buttonHeight` tall.
+MediaLayout mediaLayout(int width, QSize art, bool track, int buttonHeight);
 
 // Where the trackbar's fill goes, inside its trough.
 QRect trackInside(const QRect& track);

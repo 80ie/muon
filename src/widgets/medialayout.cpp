@@ -10,7 +10,6 @@ namespace {
 constexpr int inset = 6;
 // One line of 10-point text.
 constexpr int titleHeight = 16;
-constexpr int buttonHeight = 22;
 constexpr int buttonGap = 2;
 constexpr int trackHeight = 10;
 constexpr int gap = 6;
@@ -20,7 +19,7 @@ constexpr milliseconds quickestStep(40);
 
 } // namespace
 
-MediaLayout mediaLayout(int width, QSize art, bool track)
+MediaLayout mediaLayout(int width, QSize art, bool track, int buttonHeight)
 {
     MediaLayout l;
     const int inner = width - 2 * inset;

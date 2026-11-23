@@ -99,6 +99,9 @@ std::optional<Config> loadConfig(const QString& path)
     if (!ok)
         return bad("tasks/minimizedAtBottom");
     config.mediaSource = ini.value("media/source").toString();
+    config.mediaButtonHeight = ini.value("media/buttonHeight", config.mediaButtonHeight).toInt(&ok);
+    if (!ok || config.mediaButtonHeight < 1)
+        return bad("media/buttonHeight");
     config.exportOnSave = ini.value("exports/onsave").toBool();
     return config;
 }
@@ -128,6 +131,7 @@ bool saveConfig(const Config& config, const QString& path)
     ini.setValue("tasks/pinnedAtBottom", config.tasksPinnedAtBottom);
     ini.setValue("tasks/minimizedAtBottom", config.tasksMinimizedAtBottom);
     ini.setValue("media/source", config.mediaSource);
+    ini.setValue("media/buttonHeight", config.mediaButtonHeight);
     ini.setValue("exports/onsave", config.exportOnSave);
     ini.sync();
     if (ini.status() == QSettings::NoError)

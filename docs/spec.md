@@ -667,7 +667,9 @@ Added:
 
 Top to bottom, 6 pixels in from each side (5): the cover in a well shaped
 to it, the title, the trackbar, transport, 6 pixels apart but for 4 between
-the title and the trackbar. The title is text on the face, with no field
+the title and the trackbar. The transport buttons' height is a setting,
+`config.ini` `[media]` `buttonHeight` (default 22), in pixels; their marks
+keep their size, centred. The title is text on the face, with no field
 around it. The source was a drop-down over the cover until it moved to the
 context menu: it is set once and seldom changed, and the cover and the
 title already say which player is in use.
@@ -1037,10 +1039,10 @@ then one page per widget that returns a `settingsPage()`: Clock (its two
 formats, each with its size beside it and a preview of the time in it, and a
 sheet of the format tokens, each beside what it gives at the moment), Tasks (the tile
 size, the thumbnail height and floor, and whether pinned and minimized
-windows sit at the bottom) and Media (the source, as its context menu chooses it). It is
-part of the same process and edits the same objects the panel draws from:
-the Layout page calls the panel's setters and writes `config.ini`, as
-dragging the width does.
+windows sit at the bottom) and Media (the source, as its context menu
+chooses it, and the button height). It is part of the same process and
+edits the same objects the panel draws from: the Layout page calls the
+panel's setters and writes `config.ini`, as dragging the width does.
 
 `--settings` reaches a running panel through a local socket,
 `$XDG_RUNTIME_DIR/jian.socket`, next to the lock file that already keeps a

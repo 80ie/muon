@@ -4,6 +4,12 @@
 
 using namespace std::chrono;
 
+namespace {
+
+constexpr int buttonHeight = 22;
+
+} // namespace
+
 class MediaLayoutTest : public QObject {
     Q_OBJECT
 
@@ -28,7 +34,7 @@ private slots:
         QFETCH(QSize, art);
         QFETCH(bool, track);
         QFETCH(int, height);
-        const MediaLayout l = mediaLayout(width, art, track);
+        const MediaLayout l = mediaLayout(width, art, track, buttonHeight);
         QCOMPARE(l.height, height);
         QCOMPARE(l.art.isNull(), art.isEmpty());
         QCOMPARE(l.track.isNull(), !track);
@@ -36,7 +42,7 @@ private slots:
 
     void sixPixelsInAndApart()
     {
-        const MediaLayout l = mediaLayout(153, QSize(300, 200), true);
+        const MediaLayout l = mediaLayout(153, QSize(300, 200), true, buttonHeight);
         for (const QRect& r : { l.art, l.title, l.track }) {
             QCOMPARE(r.left(), 6);
             QCOMPARE(r.right(), 153 - 1 - 6);
@@ -47,23 +53,32 @@ private slots:
         QCOMPARE(l.buttons.front().top(), l.track.bottom() + 1 + 6);
         QCOMPARE(l.height, l.buttons.front().bottom() + 1);
 
-        const MediaLayout bare = mediaLayout(153, QSize(), false);
+        const MediaLayout bare = mediaLayout(153, QSize(), false, buttonHeight);
         QCOMPARE(bare.title.top(), 0);
         QCOMPARE(bare.buttons.front().top(), bare.title.bottom() + 1 + 6);
     }
 
     void buttonsSpanTheTitle()
     {
-        const MediaLayout l = mediaLayout(153, QSize(), false);
+        const MediaLayout l = mediaLayout(153, QSize(), false, buttonHeight);
         QCOMPARE(l.buttons.front().left(), l.title.left());
         QCOMPARE(l.buttons.back().right(), l.title.right());
         for (const QRect& button : l.buttons)
             QVERIFY(std::abs(button.width() - l.buttons.front().width()) <= 1);
     }
 
+    void buttonsTakeTheirHeight()
+    {
+        const MediaLayout l = mediaLayout(153, QSize(), true, 30);
+        for (const QRect& button : l.buttons)
+            QCOMPARE(button.height(), 30);
+        QCOMPARE(
+            l.height, mediaLayout(153, QSize(), true, buttonHeight).height - buttonHeight + 30);
+    }
+
     void track()
     {
-        const QRect track = mediaLayout(153, QSize(), true).track;
+        const QRect track = mediaLayout(153, QSize(), true, buttonHeight).track;
         const QRect inside = trackInside(track);
         QCOMPARE(trackFill(track, 60s, 120s), qRound(inside.width() / 2.0));
         QCOMPARE(trackFill(track, 200s, 120s), inside.width());
@@ -74,7 +89,7 @@ private slots:
 
     void trackStep()
     {
-        const QRect track = mediaLayout(153, QSize(), true).track;
+        const QRect track = mediaLayout(153, QSize(), true, buttonHeight).track;
         const int pixels = trackInside(track).width();
         QCOMPARE(::trackStep(track, seconds(pixels), 1), 1000ms);
         QCOMPARE(::trackStep(track, seconds(pixels), 2), 500ms);

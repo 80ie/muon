@@ -10,6 +10,7 @@
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QSpinBox>
 
 #include <algorithm>
 #include <utility>
@@ -58,7 +59,7 @@ QString Media::id() const { return u"media"_s; }
 
 int Media::heightForWidth(int width) const
 {
-    return mediaLayout(width, m_art.size(), showsTrack()).height;
+    return mediaLayout(width, m_art.size(), showsTrack(), m_settings.buttonHeight).height;
 }
 
 void Media::setPlayers(const std::vector<Player>& players)
@@ -161,7 +162,10 @@ bool Media::showsTrack() const
     return current && current->canSeek && current->length;
 }
 
-MediaLayout Media::layout() const { return mediaLayout(width(), m_art.size(), showsTrack()); }
+MediaLayout Media::layout() const
+{
+    return mediaLayout(width(), m_art.size(), showsTrack(), m_settings.buttonHeight);
+}
 
 QString Media::titleText() const
 {
@@ -238,7 +242,8 @@ void Media::contextMenuEvent(QContextMenuEvent* event)
     auto* menu = new QMenu(this);
     menu->setAttribute(Qt::WA_DeleteOnClose);
     for (const auto& [label, key] : sources()) {
-        QAction* action = menu->addAction(label, this, [this, key] { setSettings({ key }); });
+        QAction* action = menu->addAction(
+            label, this, [this, key] { setSettings({ key, m_settings.buttonHeight }); });
         action->setCheckable(true);
         action->setChecked(key == m_settings.source);
         if (key.isEmpty())
@@ -257,10 +262,19 @@ QWidget* Media::settingsPage()
         if (key == m_settings.source)
             source->setCurrentIndex(source->count() - 1);
     }
+    auto* height = new QSpinBox(page);
+    height->setRange(smallestButton, largestButton);
+    height->setValue(m_settings.buttonHeight);
+    height->setSuffix(u" px"_s);
     auto* form = new QFormLayout(page);
+    form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
     form->addRow(u"Player"_s, source);
-    connect(source, &QComboBox::activated, this,
-        [this, source] { setSettings({ source->currentData().toString() }); });
+    form->addRow(u"Button height"_s, height);
+    connect(source, &QComboBox::activated, this, [this, source] {
+        setSettings({ source->currentData().toString(), m_settings.buttonHeight });
+    });
+    connect(height, &QSpinBox::valueChanged, this,
+        [this](int value) { setSettings({ m_settings.source, value }); });
     return page;
 }
 
