@@ -682,11 +682,9 @@ once and seldom changed, and the cover and the title already say which
 player is in use.
 
 The trackbar is a progress bar as Qt's Windows style draws one, whatever
-style the desktop uses, with chunks 5 pixels wide rather than 7 and a
-frame of two pixels rather than one, the sunken field of Windows 95, which
-leaves a pixel of padding where there were two. Its colors are the
-palette's: chunks in fill, the frame tones -4 and +4 outside, ink and +3
-inside. At 16 pixels tall its chunks are 10 tall. A full bar ends in part
+style the desktop uses, with chunks 5 pixels wide rather than 7, in
+palette colors: chunks in fill, a frame sunken in tones -4 and +4. At 16
+pixels tall its chunks are 10 tall. A full bar ends in part
 of a chunk, as it did in Windows. Its frame is lit from the top left on
 either side of the screen.
 
