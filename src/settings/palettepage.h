@@ -9,7 +9,6 @@
 
 class PaletteEditor;
 class QComboBox;
-class QGridLayout;
 class QGroupBox;
 class QLabel;
 class QPushButton;
@@ -41,7 +40,8 @@ private:
         QComboBox* box;
     };
 
-    void addSlider(QGridLayout& grid, const QString& label, double Palette::* member);
+    // A slider over `member` from 0 to `most`, and a label for its value, both unplaced.
+    AmountSlider addAmount(double Palette::* member, int most);
     QGroupBox* buttonTones();
     void refresh();
     // A color dialog on `initial` that shows each color it passes through on the panel, made into

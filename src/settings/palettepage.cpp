@@ -53,8 +53,17 @@ PalettePage::PalettePage(PaletteEditor& editor, QWidget* parent)
     auto* sliders = new QGridLayout;
     sliders->setColumnStretch(1, 1);
     rampLayout->addLayout(sliders);
-    addSlider(*sliders, u"Contrast"_s, &Palette::contrast);
-    addSlider(*sliders, u"Chroma"_s, &Palette::chroma);
+    const std::pair<QString, double Palette::*> amounts[] {
+        { u"Contrast"_s, &Palette::contrast },
+        { u"Chroma"_s, &Palette::chroma },
+    };
+    for (const auto& [label, member] : amounts) {
+        const AmountSlider amount = addAmount(member, mostAmount);
+        const int row = sliders->rowCount();
+        sliders->addWidget(new QLabel(label, this), row, 0);
+        sliders->addWidget(amount.slider, row, 1);
+        sliders->addWidget(amount.value, row, 2);
+    }
 
     auto* named = new QGroupBox(u"Named colors"_s, this);
     auto* form = new QFormLayout(named);
@@ -96,21 +105,17 @@ PalettePage::PalettePage(PaletteEditor& editor, QWidget* parent)
     refresh();
 }
 
-void PalettePage::addSlider(QGridLayout& grid, const QString& label, double Palette::* member)
+PalettePage::AmountSlider PalettePage::addAmount(double Palette::* member, int most)
 {
     auto* slider = new QSlider(Qt::Horizontal, this);
-    auto* value = new QLabel(this);
-    const int row = int(m_amounts.size());
-    grid.addWidget(new QLabel(label, this), row, 0);
-    grid.addWidget(slider, row, 1);
-    grid.addWidget(value, row, 2);
-    slider->setRange(0, mostAmount * amountSteps);
+    slider->setRange(0, most * amountSteps);
     connect(slider, &QSlider::valueChanged, this, [this, member](int step) {
         Palette palette = m_editor.edited();
         palette.*member = double(step) / amountSteps;
         m_editor.edit(palette);
     });
-    m_amounts.push_back({ member, slider, value });
+    m_amounts.push_back({ member, slider, new QLabel(this) });
+    return m_amounts.back();
 }
 
 QGroupBox* PalettePage::buttonTones()
