@@ -578,9 +578,8 @@ is then what parts the list from the room under it.
 A tile takes the same faces and is shaded the same way on all four sides,
 lit on the side the light comes from (section 5). Tiles touch. A tile
 without an icon shows its window's first letter in the icon's place. A
-tile's title is set as a row's: elided, centred in the height, and when the
-window is minimized, halfway in OKLab from the ink to its face, so that it
-stays readable when the face is dark and the ink light.
+tile's title is set as a row's: elided, centred in the height, and in dim
+ink when the window is minimized.
 
 The focused row or tile is pressed in: its face is tone +2, as under the
 pointer, and its shading is reversed, shaded along the top and lit along the

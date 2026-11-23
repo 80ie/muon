@@ -1,7 +1,6 @@
 #include "widgets/tasks.h"
 #include "paint/bevel.h"
 #include "paint/font.h"
-#include "palette/oklab.h"
 #include "palette/palette.h"
 #include "x11/requests.h"
 #include "x11/thumbnails.h"
@@ -32,8 +31,6 @@ constexpr int titleLeft = 6;
 constexpr int titleRight = 4;
 // How many tones a slat's lit and shaded edges lie from its face.
 constexpr int slatShade = 3;
-// How far a minimized window's title lies from the ink toward its face.
-constexpr double minimizedFade = 0.5;
 
 int faceTone(const Client& client, bool hovered)
 {
@@ -76,12 +73,12 @@ QString titleOf(const Client& client)
 }
 
 // Elided to the box's width and centred in its height.
-void drawTitle(QPainter& p, const QRect& box, const Client& client, const QFont& base,
-    const Palette& palette, int face)
+void drawTitle(
+    QPainter& p, const QRect& box, const Client& client, const QFont& base, const Palette& palette)
 {
     const QFont font = titleFont(base, client);
     const QFontMetrics metrics(font);
-    p.setPen(client.minimized ? mix(palette.ink, palette.tone(face), minimizedFade) : palette.ink);
+    p.setPen(client.minimized ? palette.dimInk() : palette.ink);
     p.setFont(font);
     p.drawText(box.left(), box.top() + (box.height() + metrics.capHeight()) / 2,
         metrics.elidedText(titleOf(client), Qt::ElideRight, box.width()));
@@ -332,8 +329,7 @@ void Tasks::paintTile(QPainter& p, const Layout& layout, std::size_t task, bool 
 {
     const Client& client = m_tasks[task];
     const QRect r = layout.rects[task];
-    const int face = faceTone(client, hovered);
-    slat(p, r, m_palette, face, client.focused, light());
+    slat(p, r, m_palette, faceTone(client, hovered), client.focused, light());
 
     // Three quarters of the tile's height, as Photon's 24 in 32.
     const int size = r.height() * 3 / 4;
@@ -352,8 +348,8 @@ void Tasks::paintTile(QPainter& p, const Layout& layout, std::size_t task, bool 
     }
     if (titled) {
         const int x = icon.right() + 1 + inset;
-        drawTitle(p, QRect(x, r.top(), r.right() - x - inset, r.height()), client, font(),
-            m_palette, face);
+        drawTitle(
+            p, QRect(x, r.top(), r.right() - x - inset, r.height()), client, font(), m_palette);
     }
 }
 
@@ -361,15 +357,14 @@ void Tasks::paintRow(QPainter& p, const Layout& layout, std::size_t task, bool h
 {
     const Client& client = m_tasks[task];
     const QRect r = layout.rects[task];
-    const int face = faceTone(client, hovered);
-    slat(p, r, m_palette, face, client.focused, std::nullopt);
+    slat(p, r, m_palette, faceTone(client, hovered), client.focused, std::nullopt);
 
     const QRect icon(r.left() + iconLeft, r.top() + (rowHeight - rowIcon) / 2, rowIcon, rowIcon);
     if (!client.icon.isNull())
         drawIcon(p, client.icon, icon);
     const int x = icon.right() + 1 + titleLeft;
-    drawTitle(p, QRect(x, r.top(), r.right() - x - titleRight, rowHeight), client, font(),
-        m_palette, face);
+    drawTitle(
+        p, QRect(x, r.top(), r.right() - x - titleRight, rowHeight), client, font(), m_palette);
 
     if (const int thumbnail = layout.thumbnails[task]; thumbnail > 0) {
         const QRect trough(r.left() + troughMargin, r.top() + rowHeight + troughTop,
