@@ -57,6 +57,7 @@ add_library(jiancore STATIC
     src/widgets/soundlayout.cpp
     src/widgets/tasklayout.cpp
     src/widgets/tasks.cpp
+    src/widgets/trackstyle.cpp
     src/widgets/tray.cpp
     src/widgets/worldview.cpp
     src/x11/atoms.cpp

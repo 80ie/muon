@@ -4,9 +4,9 @@
 #include "widgets/medialayout.h"
 #include "widgets/mediapaint.h"
 #include "widgets/shelfwidget.h"
+#include "widgets/trackstyle.h"
 
 #include <QImage>
-#include <QStyle>
 #include <QTimer>
 
 #include <memory>
@@ -57,7 +57,6 @@ private:
     const Player* player() const;
     bool showsTrack() const;
     MediaLayout layout() const;
-    const QStyle& trackStyle() const;
     void setLines();
     void refresh(int heightBefore);
     void restartTimers();
@@ -72,7 +71,7 @@ private:
 
     const Palette& m_palette;
     MediaSettings m_settings;
-    std::unique_ptr<QStyle> m_trackStyle;
+    std::unique_ptr<TrackStyle> m_trackStyle;
     std::vector<Player> m_players;
     QImage m_art;
     Mpris* m_mpris = nullptr;
