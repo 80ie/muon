@@ -8,15 +8,17 @@
 #include <vector>
 
 class PaletteEditor;
+class QComboBox;
 class QGridLayout;
+class QGroupBox;
 class QLabel;
 class QPushButton;
 class QSlider;
 class RampStrip;
 struct Palette;
 
-// The palette editor of spec 8.2: the ramp as a strip, its contrast and chroma, the named colors.
-// Every change shows on the panel at once.
+// The palette editor of spec 8.2: the ramp as a strip, its contrast and chroma, the button face's
+// tones, the named colors. Every change shows on the panel at once.
 class PalettePage : public QWidget {
     Q_OBJECT
 
@@ -34,8 +36,13 @@ private:
         QSlider* slider;
         QLabel* value;
     };
+    struct ToneBox {
+        int Palette::* member;
+        QComboBox* box;
+    };
 
     void addSlider(QGridLayout& grid, const QString& label, double Palette::* member);
+    QGroupBox* buttonTones();
     void refresh();
     // A color dialog on `initial` that shows each color it passes through on the panel, made into
     // a palette by `change`, and puts the palette back if it is cancelled.
@@ -47,6 +54,7 @@ private:
     RampStrip* m_strip;
     QPushButton* m_reset;
     std::vector<AmountSlider> m_amounts;
+    std::vector<ToneBox> m_tones;
     std::vector<NamedButton> m_named;
     std::optional<int> m_current;
 };

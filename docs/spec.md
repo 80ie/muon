@@ -861,7 +861,8 @@ rendering the panel both ways and comparing.
 In the settings window, in the manner of qt6ct:
 
 - the ramp as one strip of twelve swatches with the face marked, contrast
-  and chroma sliders under it, and the named colors under that, each a
+  and chroma sliders under it, the button face's top and bottom tones under
+  them, each picked from the ramp, and the named colors under that, each a
   swatch with its name;
 - clicking a swatch opens a color dialog; the face's changes the face, any
   other's overrides that tone. A face picked there is taken as it is, and

@@ -3,6 +3,7 @@
 #include "settings/palettepage.h"
 
 #include <QColorDialog>
+#include <QComboBox>
 #include <QPushButton>
 #include <QTemporaryDir>
 #include <QTest>
@@ -32,6 +33,29 @@ private slots:
             dialog->reject();
             delete dialog;
         }
+    }
+
+    void buttonTonesFollowTheCombos()
+    {
+        const QTemporaryDir dir;
+        Palette live;
+        PaletteEditor editor(live, QDir(dir.path()));
+        PalettePage page(editor, nullptr);
+        const auto boxes = page.findChildren<QComboBox*>();
+        QCOMPARE(boxes.size(), 2);
+        auto* top = boxes[0];
+        auto* bottom = boxes[1];
+        top->setCurrentIndex(top->findData(3));
+        bottom->setCurrentIndex(bottom->findData(-2));
+        QCOMPARE(editor.edited().buttonTop, 3);
+        QCOMPARE(editor.edited().buttonBottom, -2);
+
+        Palette palette = editor.edited();
+        palette.buttonTop = -1;
+        palette.buttonBottom = 4;
+        editor.edit(palette);
+        QCOMPARE(top->currentData().toInt(), -1);
+        QCOMPARE(bottom->currentData().toInt(), 4);
     }
 };
 
