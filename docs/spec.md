@@ -230,8 +230,12 @@ screen edge to the frame: three rows, tone -4, then -3, then +2, flush with
 the face, with `spacing` pixels of face above and below it. The panel leaves
 the same spacing at its top and bottom; there is no rule above the first
 widget or below the last. `spacing` is a setting in `[panel]`, 0 to 20
-pixels, 10 by default. The rule is lit from above, so it does not change
-with the panel's side. `tests/golden/panel.png` shows it.
+pixels, 10 by default. Tasks take none: their rows and pinned strip run to
+the rule, and to the panel's end when tasks come first or last. Held off the
+rule, a strip at the bottom of the list floated, and the room is better
+spent on rows. Chosen over 4 pixels, and over no rule beside tasks, rendered
+side by side. The rule is lit from above, so it does not change with the
+panel's side. `tests/golden/panel.png` shows it.
 
 Tiles (each widget on a raised tile on a ground of tone -2) and grooves (no
 edge, the five-row `groove` between slots) were built beside bays in

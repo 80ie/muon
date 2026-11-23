@@ -181,8 +181,7 @@ void Panel::paintEvent(QPaintEvent*)
             continue;
         if (above)
             paint::rule(p,
-                QRect(slot.rect.left(), above->rect.bottom() + 1 + m_spacing, slot.rect.width(),
-                    paint::ruleHeight),
+                QRect(slot.rect.left(), ruleTop(*above), slot.rect.width(), paint::ruleHeight),
                 m_palette);
         above = &slot;
     }
@@ -262,25 +261,32 @@ void Panel::place(int width)
     m_dock.setStrut(m_side, docked, screen->virtualGeometry());
 }
 
+int Panel::room(const Slot& slot) const { return slot.widget->wantsSpacing() ? m_spacing : 0; }
+
+int Panel::ruleTop(const Slot& above) const { return above.rect.bottom() + 1 + room(above); }
+
 void Panel::relayout()
 {
-    QRect area = slotArea().adjusted(0, m_spacing, 0, -m_spacing);
+    std::vector<Slot*> docked;
+    for (Slot& slot : m_slots)
+        if (slot.docked())
+            docked.push_back(&slot);
+    QRect area = slotArea();
+    if (!docked.empty())
+        area.adjust(0, room(*docked.front()), 0, -room(*docked.back()));
     QStringList unplaced;
     if (m_overlay) {
         unplaced = ::unplaced(m_offered, order());
         area.setBottom(area.bottom() - EditOverlay::stripHeight(int(unplaced.size())));
     }
-    std::vector<Slot*> docked;
     std::vector<int> gaps;
     std::vector<SlotHeights> heights;
-    for (Slot& slot : m_slots) {
-        if (!slot.docked())
-            continue;
-        if (!docked.empty())
-            gaps.push_back(2 * m_spacing + paint::ruleHeight);
-        docked.push_back(&slot);
-        heights.push_back({ slot.widget->heightForWidth(area.width()),
-            slot.widget->minimumHeightForWidth(area.width()), slot.widget->wantsSpare() });
+    for (std::size_t i = 0; i < docked.size(); ++i) {
+        const ShelfWidget* widget = docked[i]->widget;
+        if (i > 0)
+            gaps.push_back(room(*docked[i - 1]) + paint::ruleHeight + room(*docked[i]));
+        heights.push_back({ widget->heightForWidth(area.width()),
+            widget->minimumHeightForWidth(area.width()), widget->wantsSpare() });
     }
     const std::vector<QRect> rects = layoutSlots(area, gaps, heights);
     for (std::size_t i = 0; i < rects.size(); ++i) {
@@ -290,10 +296,14 @@ void Panel::relayout()
     if (m_overlay) {
         const QPoint origin = slotArea().topLeft();
         std::vector<EditSlot> edited;
-        for (const Slot* slot : docked)
-            edited.push_back({ slot->id, slot->rect.translated(-origin) });
+        std::vector<int> rules;
+        for (std::size_t i = 0; i < docked.size(); ++i) {
+            edited.push_back({ docked[i]->id, docked[i]->rect.translated(-origin) });
+            if (i > 0)
+                rules.push_back(ruleTop(*docked[i - 1]) - origin.y());
+        }
         m_overlay->setGeometry(slotArea());
-        m_overlay->setDocked(std::move(edited), area.translated(-origin));
+        m_overlay->setDocked(std::move(edited), std::move(rules), area.translated(-origin));
         m_overlay->setUnplaced(unplaced);
     }
     update();

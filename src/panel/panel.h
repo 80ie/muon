@@ -42,7 +42,7 @@ public:
     void setSide(Qt::Edge side);
     // Clamped between narrowestPanel and widestPanel.
     void setWidth(int width);
-    // Pixels of face above and below each rule, and at the top and bottom of the panel.
+    // Pixels of face above and below each widget that wants spacing.
     void setSpacing(int spacing);
     void paletteChanged();
 
@@ -105,6 +105,10 @@ private:
     // The light comes from the desktop, which the panel faces.
     Qt::Edge light() const;
     void place(int width);
+    // The face a docked slot keeps above and below it.
+    int room(const Slot& slot) const;
+    // The top row of the rule under `above`.
+    int ruleTop(const Slot& above) const;
     void relayout();
     Slot make(const QString& id);
     Slot* find(const QString& id);
