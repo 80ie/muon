@@ -8,7 +8,8 @@ constexpr int gap = 4;
 
 std::vector<QRect> layout(int height, const std::vector<SlotHeights>& heights)
 {
-    return layoutSlots(QRect(0, 0, 100, height), gap, heights);
+    const std::vector<int> gaps(heights.size() - 1, gap);
+    return layoutSlots(QRect(0, 0, 100, height), gaps, heights);
 }
 
 } // namespace
@@ -47,6 +48,16 @@ private slots:
         const auto rects = layout(100, { { 40, 30, false }, { 50, 45, true }, { 40, 10, false } });
         QCOMPARE(rects,
             (std::vector<QRect> { { 0, 0, 100, 30 }, { 0, 34, 100, 45 }, { 0, 83, 100, 17 } }));
+    }
+
+    void eachGapKeepsItsOwnHeight()
+    {
+        const std::vector<int> gaps { 0, 7 };
+        const std::vector<SlotHeights> heights { { 20, 20, false }, { 10, 5, true },
+            { 20, 20, false } };
+        const auto rects = layoutSlots(QRect(0, 0, 100, 100), gaps, heights);
+        QCOMPARE(rects,
+            (std::vector<QRect> { { 0, 0, 100, 20 }, { 0, 20, 100, 53 }, { 0, 80, 100, 20 } }));
     }
 
     void overflowRunsPastTheBottom()

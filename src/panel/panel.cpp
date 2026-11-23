@@ -271,15 +271,18 @@ void Panel::relayout()
         area.setBottom(area.bottom() - EditOverlay::stripHeight(int(unplaced.size())));
     }
     std::vector<Slot*> docked;
+    std::vector<int> gaps;
     std::vector<SlotHeights> heights;
     for (Slot& slot : m_slots) {
         if (!slot.docked())
             continue;
+        if (!docked.empty())
+            gaps.push_back(2 * m_spacing + paint::ruleHeight);
         docked.push_back(&slot);
         heights.push_back({ slot.widget->heightForWidth(area.width()),
             slot.widget->minimumHeightForWidth(area.width()), slot.widget->wantsSpare() });
     }
-    const std::vector<QRect> rects = layoutSlots(area, 2 * m_spacing + paint::ruleHeight, heights);
+    const std::vector<QRect> rects = layoutSlots(area, gaps, heights);
     for (std::size_t i = 0; i < rects.size(); ++i) {
         docked[i]->rect = rects[i];
         docked[i]->widget->setGeometry(rects[i]);

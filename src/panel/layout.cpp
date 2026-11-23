@@ -1,6 +1,7 @@
 #include "panel/layout.h"
 
 #include <algorithm>
+#include <numeric>
 
 namespace {
 
@@ -24,12 +25,13 @@ int shrink(std::vector<int>& heights, std::span<const SlotHeights> slotHeights,
 
 } // namespace
 
-std::vector<QRect> layoutSlots(const QRect& area, int gap, std::span<const SlotHeights> slotHeights)
+std::vector<QRect> layoutSlots(
+    const QRect& area, std::span<const int> gaps, std::span<const SlotHeights> slotHeights)
 {
     std::vector<int> heights;
     std::vector<std::size_t> spare;
     std::vector<std::size_t> others;
-    int left = area.height() - gap * (int(slotHeights.size()) - 1);
+    int left = area.height() - std::reduce(gaps.begin(), gaps.end());
     for (std::size_t i = 0; i < slotHeights.size(); ++i) {
         heights.push_back(slotHeights[i].natural);
         left -= slotHeights[i].natural;
@@ -46,9 +48,9 @@ std::vector<QRect> layoutSlots(const QRect& area, int gap, std::span<const SlotH
 
     std::vector<QRect> rects;
     int y = area.top();
-    for (int height : heights) {
-        rects.emplace_back(area.left(), y, area.width(), height);
-        y += height + gap;
+    for (std::size_t i = 0; i < heights.size(); ++i) {
+        rects.emplace_back(area.left(), y, area.width(), heights[i]);
+        y += heights[i] + (i < gaps.size() ? gaps[i] : 0);
     }
     return rects;
 }

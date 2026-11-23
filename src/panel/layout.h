@@ -12,7 +12,7 @@ struct SlotHeights {
     bool wantsSpare = false;
 };
 
-// Stacks the slots down `area`, `gap` apart, sharing out its height as spec section 4 says.
-// Slots that do not fit even at their minimum run past the bottom.
+// Stacks the slots down `area`, `gaps[i]` apart between slot i and the next, sharing out its
+// height as spec section 4 says. Slots that do not fit even at their minimum run past the bottom.
 std::vector<QRect> layoutSlots(
-    const QRect& area, int gap, std::span<const SlotHeights> slotHeights);
+    const QRect& area, std::span<const int> gaps, std::span<const SlotHeights> slotHeights);
