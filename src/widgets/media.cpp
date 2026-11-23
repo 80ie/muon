@@ -119,7 +119,7 @@ void Media::paintEvent(QPaintEvent* event)
         current && current->playback == Playback::Playing);
     if (!l.track.isNull()) {
         const microseconds played = m_seek.value_or(positionAt(*current, steady_clock::now()));
-        drawTrack(p, *m_trackStyle, l.track, m_palette, trackFill(played, *current->length));
+        drawTrack(p, *m_trackStyle, l.track, palette(), trackFill(played, *current->length));
         drawTimes(p, l.times, m_palette, played, *current->length);
     }
 }

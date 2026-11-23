@@ -8,6 +8,7 @@
 #include "widgets/media.h"
 #include "widgets/sound.h"
 #include "widgets/tasks.h"
+#include "widgets/trackstyle.h"
 #include "widgets/worldview.h"
 
 #include <QPainter>
@@ -94,9 +95,12 @@ QImage cannedArt(const Palette& palette)
 
 QImage renderPanel(const Palette& palette, const Config& config)
 {
-    // Spelled out, or the image would follow the desktop's fonts.
+    // Spelled out, or the image would follow the desktop's fonts and Qt palette.
     const QFont text = paint::font(QFont(u"Linux Libertine"_s), paint::textPoints);
     const QFont fixed(u"Linux Libertine Mono O"_s);
+    // The standard palette leaves its highlight and links to the desktop's unless marked as set.
+    QPalette colors = TrackStyle().standardPalette();
+    colors.setResolveMask(~QPalette::ResolveMask(0));
     const QDateTime time(QDate(2026, 11, 13), QTime(9, 41));
 
     Panel panel(palette, { }, [&](const QString& id, QWidget* parent) {
@@ -104,6 +108,7 @@ QImage renderPanel(const Palette& palette, const Config& config)
         if (!widget)
             return widget;
         widget->setFont(qobject_cast<Clock*>(widget) ? fixed : text);
+        widget->setPalette(colors);
         if (auto* clock = qobject_cast<Clock*>(widget))
             clock->setTime(time);
         if (auto* tasks = qobject_cast<Tasks*>(widget))

@@ -682,11 +682,15 @@ once and seldom changed, and the cover and the title already say which
 player is in use.
 
 The trackbar is a progress bar as Qt's Windows style draws one, whatever
-style the desktop uses, with chunks 5 pixels wide rather than 7, in
-palette colors: chunks in fill, a frame sunken in tones -4 and +4. At 16
-pixels tall its chunks are 10 tall. A full bar ends in part
-of a chunk, as it did in Windows. Its frame is lit from the top left on
-either side of the screen.
+style the desktop uses, with chunks 5 pixels wide rather than 7. Its
+colors are Qt's palette, the one qt6ct gives every Qt program from the
+exported template (9), not tones chosen in the code: chunks in Highlight,
+a frame sunken in Dark and Light. So the bar matches the desktop's and
+follows the palette only through an export; qt6ct watches its own
+directory, not the colors file an export writes, so a running panel may
+show the change only once restarted (VERIFY). At 16 pixels tall its chunks
+are 10 tall. A full bar ends in part of a chunk, as it did in Windows.
+Its frame is lit from the top left on either side of the screen.
 
 `mpris:artUrl` is whatever the page a browser plays put there, so cover art
 is bounded: a fetch is abandoned past 8 MB or ten seconds, or when the track
@@ -1094,7 +1098,8 @@ a launcher opens the window whether or not the panel is running.
 - `jian --render out.png --fixture <dir>` draws the panel offscreen with
   canned data. Until there are fixtures, `--render out.png [--palette
   file.ini]` draws the default layout with a fixed time, font and screen
-  size, foreign slots as empty wells, and
+  size, the Windows style's own Qt palette, foreign slots as empty wells,
+  and
   `--render-sheet out.png [--palette file.ini]` draws a sheet of the painters
   and the ramp for the tone comparison.
 - Qt Test for the pure parts: layout solver, palette derivation and file
