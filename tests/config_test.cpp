@@ -48,6 +48,10 @@ private slots:
         changed.tasksMinimizedAtBottom = true;
         changed.mediaSource = "vlc";
         changed.mediaButtonHeight = 30;
+        changed.soundOutputs
+            = { { "alsa_output.usb-0d8c_USB_Sound_Device-00.iec958-stereo", { "", "Desk, left" } },
+                  { "alsa_output.pci-0000_00_1f.3.analog-stereo",
+                      { "/usr/share/icons/x y/audio.png", "" } } };
         changed.exportOnSave = true;
         QTest::newRow("changed") << changed;
         Config empty;
@@ -64,6 +68,15 @@ private slots:
         const std::optional<Config> loaded = loadConfig(path);
         QVERIFY(loaded);
         QVERIFY(*loaded == config);
+    }
+
+    void emptyLooksAreDropped()
+    {
+        const std::optional<Config> loaded
+            = loadText("[sound]\na\\icon=\na\\name=\nb\\name=Phones\n");
+        QVERIFY(loaded);
+        QCOMPARE(loaded->soundOutputs.size(), 1u);
+        QVERIFY(loaded->soundOutputs.contains("b"));
     }
 
     void missingKeysKeepDefaults_data()

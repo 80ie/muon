@@ -690,13 +690,24 @@ The widget is the volume: a speaker that mutes on a click, then a groove
 with a scale of five marks and a thumb to drag, which runs on to 6 pixels
 from the right edge; the wheel over the widget steps it by 5%. The speaker
 stands at 6 pixels and the groove starts at 28 (5). The output is chosen
-from the widget's context menu, each sink by its name, the default one
-checked; a right-click anywhere on the widget opens it, docked or popped
-out, and a widget with no sinks has none. It was a drop-down under the
-volume until it moved to the context menu: like the media source (7.4), it
-is set once and seldom changed. The speaker is Photon 6.2.1's volume icon,
-built into the program rather than taken from the Haiku icon theme, so that
-a render depends on nothing installed. Muted, it is drawn faded.
+from the widget's context menu, each sink by its description or the user's
+name for it (below), the default one checked; a right-click anywhere on the
+widget opens it, docked or popped out, and a widget with no sinks has none.
+It was a drop-down under the volume until it moved to the context menu: like
+the media source (7.4), it is set once and seldom changed. The speaker is
+Photon 6.2.1's volume icon, built into the program rather than taken from
+the Haiku icon theme, so that a render depends on nothing installed. Muted,
+it is drawn faded.
+
+Each output can carry an icon and a name of the user's, since the server
+cannot tell speakers from headphones: a line-out or SPDIF port says what the
+jack is, not what is plugged into it. The icon replaces the speaker, 16
+pixels square, centred on the thumb's height, faded when muted like the
+speaker; the speaker's place stays the click that mutes. The name replaces
+the sink's description in the menu. Either left out falls back to the sink's
+own. They are kept in `config.ini` `[sound]`, by sink name, as
+`<sink>/icon` and `<sink>/name`: the icon is a theme icon name, such as
+`audio-headphones`, or the absolute path of an image file.
 
 Output selection is a direct `pactl` call, where the Python widget went
 through `FvwmCommand`, so the widget has no fvwm dependency.

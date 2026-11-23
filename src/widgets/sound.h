@@ -1,9 +1,13 @@
 #pragma once
 
 #include "media/pulse.h"
+#include "panel/config.h"
 #include "widgets/shelfwidget.h"
 #include "widgets/soundlayout.h"
 
+#include <QPixmap>
+
+#include <map>
 #include <optional>
 
 class WindowModel;
@@ -15,7 +19,8 @@ class Sound : public ShelfWidget {
     Q_OBJECT
 
 public:
-    Sound(const Palette& palette, WindowModel* windows, QWidget* parent);
+    Sound(const Palette& palette, std::map<QString, OutputLook> looks, WindowModel* windows,
+        QWidget* parent);
 
     QString id() const override;
     int heightForWidth(int width) const override;
@@ -32,9 +37,14 @@ protected:
 private:
     SoundLayout layout() const;
     void dragVolume(int x);
+    void resolveIcon();
+    QString label(const Output& output) const;
 
     const Palette& m_palette;
+    std::map<QString, OutputLook> m_looks;
     Sinks m_sinks;
+    // The default sink's own icon; null draws the speaker.
+    QPixmap m_icon;
     Pulse* m_pulse = nullptr;
     // The volume under the held thumb.
     std::optional<double> m_volume;

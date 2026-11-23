@@ -102,6 +102,14 @@ std::optional<Config> loadConfig(const QString& path)
     config.mediaButtonHeight = ini.value("media/buttonHeight", config.mediaButtonHeight).toInt(&ok);
     if (!ok || config.mediaButtonHeight < 1)
         return bad("media/buttonHeight");
+    ini.beginGroup("sound");
+    for (const QString& sink : ini.childGroups()) {
+        const OutputLook look { ini.value(sink + u"/icon"_s).toString(),
+            ini.value(sink + u"/name"_s).toString() };
+        if (look != OutputLook())
+            config.soundOutputs[sink] = look;
+    }
+    ini.endGroup();
     config.exportOnSave = ini.value("exports/onsave").toBool();
     return config;
 }
@@ -132,6 +140,13 @@ bool saveConfig(const Config& config, const QString& path)
     ini.setValue("tasks/minimizedAtBottom", config.tasksMinimizedAtBottom);
     ini.setValue("media/source", config.mediaSource);
     ini.setValue("media/buttonHeight", config.mediaButtonHeight);
+    ini.remove("sound");
+    for (const auto& [sink, look] : config.soundOutputs) {
+        if (!look.icon.isEmpty())
+            ini.setValue(u"sound/"_s + sink + u"/icon"_s, look.icon);
+        if (!look.name.isEmpty())
+            ini.setValue(u"sound/"_s + sink + u"/name"_s, look.name);
+    }
     ini.setValue("exports/onsave", config.exportOnSave);
     ini.sync();
     if (ini.status() == QSettings::NoError)

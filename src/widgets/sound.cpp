@@ -3,6 +3,8 @@
 #include "palette/palette.h"
 
 #include <QContextMenuEvent>
+#include <QDir>
+#include <QIcon>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
@@ -10,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 using namespace Qt::StringLiterals;
 
@@ -18,16 +21,28 @@ namespace {
 constexpr double wheelStep = 0.05;
 // A drag finer than this is not worth a write.
 constexpr double volumeGrain = 0.005;
+constexpr QSize iconSize(16, 16);
 
-// The speaker, the groove with its scale, and the thumb at `volume`.
-void drawVolume(QPainter& p, const SoundLayout& l, const Palette& palette, Qt::Edge light,
-    double volume, bool muted)
+// The speaker, or `icon` if there is one, faded when muted.
+void drawIcon(QPainter& p, const SoundLayout& l, const QPixmap& icon, bool muted)
 {
     p.save();
     if (muted)
         p.setOpacity(0.35);
-    p.drawPixmap(l.speaker.topLeft(), QPixmap(u":/icons/speaker.png"_s));
+    if (icon.isNull()) {
+        p.drawPixmap(l.speaker.topLeft(), QPixmap(u":/icons/speaker.png"_s));
+    } else {
+        const QSize size = icon.deviceIndependentSize().toSize();
+        p.drawPixmap(l.speaker.left() + (iconSize.width() - size.width()) / 2,
+            l.thumbTop + (thumbSize.height() - size.height()) / 2, icon);
+    }
     p.restore();
+}
+
+// The groove with its scale, and the thumb at `volume`.
+void drawVolume(
+    QPainter& p, const SoundLayout& l, const Palette& palette, Qt::Edge light, double volume)
+{
     paint::groove(p, l.groove, palette);
     // Five marks, ends included, spaced by the groove's width rather than a fixed pitch.
     const int travel = l.groove.width() - thumbSize.width();
@@ -42,9 +57,11 @@ void drawVolume(QPainter& p, const SoundLayout& l, const Palette& palette, Qt::E
 
 } // namespace
 
-Sound::Sound(const Palette& palette, WindowModel* windows, QWidget* parent)
+Sound::Sound(const Palette& palette, std::map<QString, OutputLook> looks, WindowModel* windows,
+    QWidget* parent)
     : ShelfWidget(parent)
     , m_palette(palette)
+    , m_looks(std::move(looks))
 {
     if (!windows)
         return;
@@ -58,8 +75,29 @@ int Sound::heightForWidth(int width) const { return soundLayout(width).height; }
 
 void Sound::setSinks(const Sinks& sinks)
 {
+    const bool newDefault = sinks.defaultName != m_sinks.defaultName;
     m_sinks = sinks;
+    if (newDefault)
+        resolveIcon();
     update();
+}
+
+void Sound::resolveIcon()
+{
+    m_icon = QPixmap();
+    const auto look = m_looks.find(m_sinks.defaultName);
+    if (look == m_looks.end() || look->second.icon.isEmpty())
+        return;
+    const QString& icon = look->second.icon;
+    m_icon = (QDir::isAbsolutePath(icon) ? QIcon(icon) : QIcon::fromTheme(icon))
+                 .pixmap(iconSize, devicePixelRatioF());
+}
+
+QString Sound::label(const Output& output) const
+{
+    const auto look = m_looks.find(output.name);
+    return look != m_looks.end() && !look->second.name.isEmpty() ? look->second.name
+                                                                 : output.description;
 }
 
 void Sound::paintEvent(QPaintEvent*)
@@ -68,8 +106,9 @@ void Sound::paintEvent(QPaintEvent*)
     QPainter p(this);
     p.fillRect(rect(), m_palette.tone(0));
     const Output* output = m_sinks.current();
-    drawVolume(p, l, m_palette, light(),
-        std::min(1.0, m_volume.value_or(output ? output->volume : 0)), !output || output->muted);
+    drawIcon(p, l, m_icon, !output || output->muted);
+    drawVolume(
+        p, l, m_palette, light(), std::min(1.0, m_volume.value_or(output ? output->volume : 0)));
 }
 
 void Sound::mousePressEvent(QMouseEvent* event)
@@ -119,10 +158,11 @@ void Sound::contextMenuEvent(QContextMenuEvent* event)
     auto* menu = new QMenu(this);
     menu->setAttribute(Qt::WA_DeleteOnClose);
     for (const Output& output : m_sinks.outputs) {
-        QAction* action = menu->addAction(output.description, this, [this, name = output.name] {
-            if (m_pulse)
-                m_pulse->setDefault(name);
-        });
+        QAction* action = menu->addAction(
+            label(output).replace(u'&', u"&&"_s), this, [this, name = output.name] {
+                if (m_pulse)
+                    m_pulse->setDefault(name);
+            });
         action->setCheckable(true);
         action->setChecked(output.name == m_sinks.defaultName);
     }

@@ -9,6 +9,14 @@
 
 constexpr int tallestSpacing = 20;
 
+// The user's icon and name for an output; empty falls back to the sink's own.
+struct OutputLook {
+    QString icon;
+    QString name;
+
+    bool operator==(const OutputLook&) const = default;
+};
+
 struct Config {
     Qt::Edge side = Qt::RightEdge;
     int width = 160;
@@ -36,6 +44,8 @@ struct Config {
     // last.
     QString mediaSource;
     int mediaButtonHeight = 22;
+    // By sink name.
+    std::map<QString, OutputLook> soundOutputs;
     bool exportOnSave = false;
 
     bool operator==(const Config&) const = default;
