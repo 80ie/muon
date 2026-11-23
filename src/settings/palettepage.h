@@ -9,6 +9,7 @@
 
 class PaletteEditor;
 class QComboBox;
+class QFormLayout;
 class QGroupBox;
 class QLabel;
 class QPushButton;
@@ -40,6 +41,7 @@ private:
         QComboBox* box;
     };
 
+    void addNamed(QFormLayout& form, const QString& label, QColor Palette::* member);
     // A slider over `member` from 0 to `most`, and a label for its value, both unplaced.
     AmountSlider addAmount(double Palette::* member, int most);
     QGroupBox* buttonTones();

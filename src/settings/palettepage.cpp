@@ -23,11 +23,6 @@ constexpr int amountSteps = 100;
 constexpr int mostAmount = 2;
 constexpr QSize swatchSize(32, 16);
 
-struct Named {
-    QString label;
-    QColor Palette::* member;
-};
-
 QPixmap swatch(const QColor& color)
 {
     QPixmap picture(swatchSize);
@@ -69,32 +64,17 @@ PalettePage::PalettePage(PaletteEditor& editor, QWidget* parent)
     auto* named = new QGroupBox(u"Named colors"_s, this);
     auto* form = new QFormLayout(named);
     form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
-    const Named colors[] {
-        { u"Ink"_s, &Palette::ink },
-        { u"Fill"_s, &Palette::fill },
-        { u"Selection"_s, &Palette::selection },
-        { u"Pager desk"_s, &Palette::pagerDesk },
-        { u"Chrome"_s, &Palette::chrome },
-    };
-    for (const Named& color : colors) {
-        auto* button = new QPushButton(named);
-        button->setIconSize(swatchSize);
-        const auto member = color.member;
-        connect(button, &QPushButton::clicked, this, [this, label = color.label, member] {
-            pick(label, m_editor.edited().*member, [member](Palette palette, const QColor& chosen) {
-                palette.*member = chosen;
-                return palette;
-            });
-        });
-        form->addRow(color.label, button);
-        m_named.push_back({ member, button });
-    }
+    addNamed(*form, u"Ink"_s, &Palette::ink);
     auto* dim = new QHBoxLayout;
     dim->addWidget(m_dimSwatch);
     const AmountSlider amount = addAmount(&Palette::dim, 1);
     dim->addWidget(amount.slider);
     dim->addWidget(amount.value);
-    form->insertRow(1, u"Dim ink"_s, dim);
+    form->addRow(u"Dim ink"_s, dim);
+    addNamed(*form, u"Fill"_s, &Palette::fill);
+    addNamed(*form, u"Selection"_s, &Palette::selection);
+    addNamed(*form, u"Pager desk"_s, &Palette::pagerDesk);
+    addNamed(*form, u"Chrome"_s, &Palette::chrome);
 
     auto* layout = new QVBoxLayout(this);
     layout->addWidget(ramp);
@@ -110,6 +90,20 @@ PalettePage::PalettePage(PaletteEditor& editor, QWidget* parent)
     });
     connect(&m_editor, &PaletteEditor::changed, this, &PalettePage::refresh);
     refresh();
+}
+
+void PalettePage::addNamed(QFormLayout& form, const QString& label, QColor Palette::* member)
+{
+    auto* button = new QPushButton(this);
+    button->setIconSize(swatchSize);
+    connect(button, &QPushButton::clicked, this, [this, label, member] {
+        pick(label, m_editor.edited().*member, [member](Palette palette, const QColor& chosen) {
+            palette.*member = chosen;
+            return palette;
+        });
+    });
+    form.addRow(label, button);
+    m_named.push_back({ member, button });
 }
 
 PalettePage::AmountSlider PalettePage::addAmount(double Palette::* member, int most)
