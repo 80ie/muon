@@ -47,8 +47,8 @@ DecorationHover={selection:rgb}
 [Colors:Selection]
 BackgroundNormal={selection:rgb}
 BackgroundAlternate={selection:rgb}
-ForegroundNormal={tone+3:rgb}
-ForegroundInactive={tone-1:rgb}
+ForegroundNormal={selection_ink:rgb}
+ForegroundInactive={selection_ink:rgb}
 ForegroundActive={chrome:rgb}
 ForegroundLink={selection:rgb}
 ForegroundVisited={pager_desk:rgb}
