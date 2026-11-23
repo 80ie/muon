@@ -28,6 +28,20 @@ QString labelOf(const Player& player)
     return player.identity.isEmpty() ? playerKey(player.service) : player.identity;
 }
 
+void setText(Marquee& line, const QString& text)
+{
+    if (line.text != text)
+        line = { text };
+}
+
+void measure(Marquee& line, const QFontMetrics& metrics, int width)
+{
+    line.span = metrics.horizontalAdvance(line.text) > width
+        ? metrics.horizontalAdvance(line.text + marqueeGap)
+        : 0;
+    line.scroll = line.span > 0 ? line.scroll % line.span : 0;
+}
+
 } // namespace
 
 Media::Media(
@@ -41,11 +55,20 @@ Media::Media(
         qWarning("media: no Windows style");
     m_marquee.setInterval(marqueeMs);
     connect(&m_marquee, &QTimer::timeout, this, [this] {
-        m_scroll = marqueeStep(m_scroll, m_span);
-        update(layout().title);
+        for (Marquee* line : { &m_title, &m_artist })
+            line->scroll = marqueeStep(line->scroll, line->span);
+        const MediaLayout l = layout();
+        update(l.title.united(l.artist));
     });
-    connect(&m_progress, &QTimer::timeout, this, [this] { update(layout().track); });
-    m_title = titleText();
+    m_progress.setSingleShot(true);
+    // A coarse timer may fire up to 5% early, before the second has turned.
+    m_progress.setTimerType(Qt::PreciseTimer);
+    connect(&m_progress, &QTimer::timeout, this, [this] {
+        const MediaLayout l = layout();
+        update(l.track.united(l.times));
+        restartTimers();
+    });
+    setLines();
     if (!windows)
         return;
 
@@ -87,19 +110,21 @@ void Media::paintEvent(QPaintEvent* event)
     QPainter p(this);
     p.fillRect(rect(), m_palette.tone(0));
 
-    // The marquee repaints the title many times a second, and scaling the art is not free.
+    const bool track = current && !current->title.isEmpty();
+    drawLine(p, l.title, track ? m_palette.ink : m_palette.tone(-4), m_title);
+    drawLine(p, l.artist, m_palette.ink, m_artist);
+    // The marquee repaints the lines many times a second, and scaling the art is not free.
     if (!l.art.isNull() && event->rect().intersects(l.art))
         drawArt(p, l.art, m_palette, light(), m_art);
-    drawTitle(
-        p, l.title, m_palette, m_title, current && !current->title.isEmpty(), m_scroll, m_span);
-    if (!l.track.isNull())
-        drawTrack(p, trackStyle(), l.track, m_palette,
-            trackFill(
-                m_seek.value_or(positionAt(*current, steady_clock::now())), *current->length));
     const bool live = current && current->canControl;
     drawTransport(p, l.buttons, m_palette, light(),
         { live && current->canGoPrevious, live, live, live && current->canGoNext }, m_pressed,
         current && current->playback == Playback::Playing);
+    if (!l.track.isNull()) {
+        const microseconds played = m_seek.value_or(positionAt(*current, steady_clock::now()));
+        drawTrack(p, trackStyle(), l.track, m_palette, trackFill(played, *current->length));
+        drawTimes(p, l.times, m_palette, played, *current->length);
+    }
 }
 
 void Media::resizeEvent(QResizeEvent*) { restartTimers(); }
@@ -124,7 +149,7 @@ void Media::mousePressEvent(QMouseEvent* event)
     if (l.track.contains(pos)) {
         m_seek = trackPosition(trackContents(trackStyle(), l.track), pos.x(), *player()->length);
         restartTimers();
-        update(l.track);
+        update(l.track.united(l.times));
     }
 }
 
@@ -134,7 +159,7 @@ void Media::mouseMoveEvent(QMouseEvent* event)
     const MediaLayout l = layout();
     if (m_seek && showsTrack()) {
         m_seek = trackPosition(trackContents(trackStyle(), l.track), pos.x(), *player()->length);
-        update(l.track);
+        update(l.track.united(l.times));
     } else if (m_pressed && !l.buttons[int(*m_pressed)].contains(pos)) {
         update(l.buttons[int(*m_pressed)]);
         m_pressed.reset();
@@ -149,7 +174,7 @@ void Media::mouseReleaseEvent(QMouseEvent* event)
             m_mpris->setPosition(current->owner, *m_seek);
         m_seek.reset();
         restartTimers();
-        update(l.track);
+        update(l.track.united(l.times));
     } else if (m_pressed) {
         const Transport which = *std::exchange(m_pressed, std::nullopt);
         update(l.buttons[int(which)]);
@@ -173,12 +198,13 @@ MediaLayout Media::layout() const
 
 const QStyle& Media::trackStyle() const { return m_trackStyle ? *m_trackStyle : *style(); }
 
-QString Media::titleText() const
+// A title of "—" stands for no track.
+void Media::setLines()
 {
     const Player* current = player();
-    if (!current || current->title.isEmpty())
-        return u"—"_s;
-    return current->artist.isEmpty() ? current->title : current->artist + " - "_L1 + current->title;
+    const bool track = current && !current->title.isEmpty();
+    setText(m_title, track ? current->title : u"—"_s);
+    setText(m_artist, track ? current->artist : QString());
 }
 
 void Media::refresh(int heightBefore)
@@ -188,40 +214,31 @@ void Media::refresh(int heightBefore)
         m_cover->setTrack(current->owner, current->trackId, current->artUrl);
     else if (m_cover)
         m_cover->setTrack(QString(), QString(), QString());
-    if (const QString title = titleText(); title != m_title) {
-        m_title = title;
-        m_scroll = 0;
-    }
+    setLines();
     if (heightForWidth(width()) != heightBefore)
         emit heightChanged();
     restartTimers();
     update();
 }
 
-// The marquee runs while the title overflows, the trackbar while it moves; neither while hidden.
+// The marquee runs while a line overflows, the progress timer while the time moves; neither
+// while hidden.
 void Media::restartTimers()
 {
     const MediaLayout l = layout();
-    const QFontMetrics metrics = fontMetrics();
-    m_span = metrics.horizontalAdvance(m_title) > l.title.width()
-        ? metrics.horizontalAdvance(m_title + marqueeGap)
-        : 0;
-    m_scroll = m_span > 0 ? m_scroll % m_span : 0;
-    if (m_span == 0 || !isVisible())
+    measure(m_title, fontMetrics(), l.title.width());
+    measure(m_artist, fontMetrics(), l.artist.width());
+    if ((m_title.span == 0 && m_artist.span == 0) || !isVisible())
         m_marquee.stop();
     else if (!m_marquee.isActive())
         m_marquee.start();
 
     const Player* current = player();
     if (isVisible() && showsTrack() && current->playback == Playback::Playing && current->rate > 0
-        && !m_seek) {
-        const milliseconds step
-            = trackStep(trackContents(trackStyle(), l.track), *current->length, current->rate);
-        if (!m_progress.isActive() || m_progress.intervalAsDuration() != step)
-            m_progress.start(step);
-    } else {
+        && !m_seek)
+        m_progress.start(untilNextSecond(positionAt(*current, steady_clock::now()), current->rate));
+    else
         m_progress.stop();
-    }
 }
 
 void Media::setSettings(const MediaSettings& settings)

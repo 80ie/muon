@@ -2,11 +2,16 @@
 
 #include <QTest>
 
+using namespace Qt::StringLiterals;
 using namespace std::chrono;
 
 namespace {
 
 constexpr int buttonHeight = 22;
+// Title and artist, the gap under them, and the buttons.
+constexpr int bare = 16 + 16 + 6 + buttonHeight;
+// The gap over the trackbar, the trackbar, and the times right under it.
+constexpr int trackbar = 6 + 16 + 16;
 
 } // namespace
 
@@ -20,12 +25,12 @@ private slots:
         QTest::addColumn<QSize>("art");
         QTest::addColumn<bool>("track");
         QTest::addColumn<int>("height");
-        QTest::newRow("bare") << 153 << QSize() << false << 44;
-        QTest::newRow("trackbar") << 153 << QSize() << true << 64;
-        // The well is as wide as the title, with a gap under it.
-        QTest::newRow("square art") << 153 << QSize(300, 300) << false << 44 + 141 + 6;
-        QTest::newRow("wide art") << 150 << QSize(320, 180) << true << 64 + 78 + 6;
-        QTest::newRow("tall art stays square") << 150 << QSize(100, 400) << false << 44 + 138 + 6;
+        QTest::newRow("bare") << 153 << QSize() << false << bare;
+        QTest::newRow("trackbar") << 153 << QSize() << true << bare + trackbar;
+        // The well is as wide as the lines, with a gap under it.
+        QTest::newRow("square art") << 153 << QSize(300, 300) << false << bare + 141 + 6;
+        QTest::newRow("wide art") << 150 << QSize(320, 180) << true << bare + 78 + 6 + trackbar;
+        QTest::newRow("tall art stays square") << 150 << QSize(100, 400) << false << bare + 138 + 6;
     }
 
     void height()
@@ -38,27 +43,30 @@ private slots:
         QCOMPARE(l.height, height);
         QCOMPARE(l.art.isNull(), art.isEmpty());
         QCOMPARE(l.track.isNull(), !track);
+        QCOMPARE(l.times.isNull(), !track);
     }
 
-    void sixPixelsInAndApart()
+    void rows()
     {
         const MediaLayout l = mediaLayout(153, QSize(300, 200), true, buttonHeight);
-        for (const QRect& r : { l.art, l.title, l.track }) {
+        for (const QRect& r : { l.title, l.artist, l.art, l.track, l.times }) {
             QCOMPARE(r.left(), 6);
             QCOMPARE(r.right(), 153 - 1 - 6);
         }
-        QCOMPARE(l.art.top(), 0);
-        QCOMPARE(l.title.top(), l.art.bottom() + 1 + 6);
-        QCOMPARE(l.track.top(), l.title.bottom() + 1 + 4);
-        QCOMPARE(l.buttons.front().top(), l.track.bottom() + 1 + 6);
-        QCOMPARE(l.height, l.buttons.front().bottom() + 1);
+        QCOMPARE(l.title.top(), 0);
+        QCOMPARE(l.artist.top(), l.title.bottom() + 1);
+        QCOMPARE(l.art.top(), l.artist.bottom() + 1 + 6);
+        QCOMPARE(l.buttons.front().top(), l.art.bottom() + 1 + 6);
+        QCOMPARE(l.track.top(), l.buttons.front().bottom() + 1 + 6);
+        QCOMPARE(l.times.top(), l.track.bottom() + 1);
+        QCOMPARE(l.height, l.times.bottom() + 1);
 
         const MediaLayout bare = mediaLayout(153, QSize(), false, buttonHeight);
-        QCOMPARE(bare.title.top(), 0);
-        QCOMPARE(bare.buttons.front().top(), bare.title.bottom() + 1 + 6);
+        QCOMPARE(bare.buttons.front().top(), bare.artist.bottom() + 1 + 6);
+        QCOMPARE(bare.height, bare.buttons.front().bottom() + 1);
     }
 
-    void buttonsSpanTheTitle()
+    void buttonsSpanTheLines()
     {
         const MediaLayout l = mediaLayout(153, QSize(), false, buttonHeight);
         QCOMPARE(l.buttons.front().left(), l.title.left());
@@ -87,12 +95,32 @@ private slots:
         QCOMPARE(trackPosition(contents, -50, 120s), 0s);
     }
 
-    void trackStep()
+    void time_data()
     {
-        const QRect contents(9, 40, 135, 4);
-        QCOMPARE(::trackStep(contents, 135s, 1), 1000ms);
-        QCOMPARE(::trackStep(contents, 135s, 2), 500ms);
-        QCOMPARE(::trackStep(contents, 1s, 1), 40ms);
+        QTest::addColumn<qint64>("ms");
+        QTest::addColumn<QString>("text");
+        QTest::newRow("start") << qint64(0) << u"0:00"_s;
+        QTest::newRow("part of a second") << qint64(59'999) << u"0:59"_s;
+        QTest::newRow("minutes") << qint64(151'000) << u"2:31"_s;
+        QTest::newRow("just under an hour") << qint64(3'599'000) << u"59:59"_s;
+        QTest::newRow("an hour") << qint64(3'600'000) << u"1:00:00"_s;
+        QTest::newRow("hours") << qint64(37'805'000) << u"10:30:05"_s;
+    }
+
+    void time()
+    {
+        QFETCH(qint64, ms);
+        QFETCH(QString, text);
+        QCOMPARE(trackTime(milliseconds(ms)), text);
+    }
+
+    void nextSecond()
+    {
+        QCOMPARE(untilNextSecond(0s, 1), 1000ms);
+        QCOMPARE(untilNextSecond(2'250ms, 1), 750ms);
+        QCOMPARE(untilNextSecond(2'250ms, 2), 375ms);
+        QCOMPARE(untilNextSecond(2'250ms, 0.5), 1500ms);
+        QCOMPARE(untilNextSecond(microseconds(999'999), 1), 1ms);
     }
 
     void marquee()

@@ -78,21 +78,31 @@ void drawArt(
         box.top() + (box.height() - scaled.height()) / 2, scaled);
 }
 
-void drawTitle(QPainter& p, const QRect& rect, const Palette& palette, const QString& title,
-    bool enabled, int scroll, int span)
+void drawLine(QPainter& p, const QRect& rect, const QColor& color, const Marquee& line)
 {
     const int y = baseline(rect, p.fontMetrics());
-    const int x = rect.left() - scroll;
     p.save();
     p.setClipRect(rect);
-    p.setPen(enabled ? palette.ink : palette.tone(-4));
-    if (span > 0) {
-        p.drawText(x, y, title + marqueeGap);
-        p.drawText(x + span, y, title + marqueeGap);
+    p.setPen(color);
+    if (line.span > 0) {
+        const int x = rect.left() - line.scroll;
+        p.drawText(x, y, line.text + marqueeGap);
+        p.drawText(x + line.span, y, line.text + marqueeGap);
     } else {
-        p.drawText(x, y, title);
+        p.drawText(rect.left() + (rect.width() - p.fontMetrics().horizontalAdvance(line.text)) / 2,
+            y, line.text);
     }
     p.restore();
+}
+
+void drawTimes(QPainter& p, const QRect& rect, const Palette& palette,
+    std::chrono::microseconds played, std::chrono::microseconds length)
+{
+    const int y = baseline(rect, p.fontMetrics());
+    const QString total = trackTime(length);
+    p.setPen(palette.ink);
+    p.drawText(rect.left(), y, trackTime(played));
+    p.drawText(rect.right() + 1 - p.fontMetrics().horizontalAdvance(total), y, total);
 }
 
 void drawTrack(

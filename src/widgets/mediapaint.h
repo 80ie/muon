@@ -7,6 +7,7 @@
 #include <QString>
 
 #include <array>
+#include <chrono>
 #include <optional>
 
 class QPainter;
@@ -15,14 +16,23 @@ struct Palette;
 
 enum class Transport { Previous, Stop, PlayPause, Next };
 
-// What separates the end of a scrolling title from its beginning coming round again.
+// What separates the end of a scrolling line from its beginning coming round again.
 inline constexpr QLatin1StringView marqueeGap("   ...   ");
+
+// A line of text, centred while it fits; while `span` is not 0, drawn `scroll` pixels into a
+// loop of itself and the gap.
+struct Marquee {
+    QString text;
+    int scroll = 0;
+    int span = 0;
+};
 
 void drawArt(
     QPainter& p, const QRect& well, const Palette& palette, Qt::Edge light, const QImage& art);
-// While `span` is not 0, the title is drawn `scroll` pixels into a loop of itself and the gap.
-void drawTitle(QPainter& p, const QRect& rect, const Palette& palette, const QString& title,
-    bool enabled, int scroll, int span);
+void drawLine(QPainter& p, const QRect& rect, const QColor& color, const Marquee& line);
+// The time played at the left, the track's length at the right.
+void drawTimes(QPainter& p, const QRect& rect, const Palette& palette,
+    std::chrono::microseconds played, std::chrono::microseconds length);
 // The trackbar is a progress bar as `style` draws one, `fill` out of trackRange.
 void drawTrack(
     QPainter& p, const QStyle& style, const QRect& track, const Palette& palette, int fill);

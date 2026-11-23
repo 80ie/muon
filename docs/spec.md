@@ -648,8 +648,9 @@ Added:
   signals and playback-state changes, and only while playing and visible.
   Hidden for players that report `CanSeek` false or no length. The position
   is read again when the state, the rate or the track changes, any of which
-  can move it without a `Seeked`, and the timer fires as often as the fill
-  can gain a pixel, at most every 40 ms. A drag shows where it will land and
+  can move it without a `Seeked`, and the timer fires when the time shown
+  under the bar next turns over a second at the player's rate; the bar's
+  chunks move less often than that. A drag shows where it will land and
   seeks on release, by `SetPosition` with the track's id, or by `Seek` over
   the distance for a player that gives no id.
 - **Source selector.** "Automatic" follows the most recently playing player:
@@ -664,14 +665,21 @@ Added:
   one in use checked. A right-click anywhere on the widget opens it, docked
   or popped out.
 
-Top to bottom, 6 pixels in from each side (5): the cover in a well shaped
-to it, the title, the trackbar, transport, 6 pixels apart but for 4 between
-the title and the trackbar. The transport buttons' height is a setting,
-`config.ini` `[media]` `buttonHeight` (default 22), in pixels; their marks
-scale with them, 7 pixels tall at 22, centred. The title is text on the
-face, with no field around it. The source was a drop-down over the cover
-until it moved to the context menu: it is set once and seldom changed, and
-the cover and the title already say which player is in use.
+Top to bottom, 6 pixels in from each side (5): the title, the artist, the
+cover in a well shaped to it, transport, the trackbar, and the times, 6
+pixels apart but for none between the title and the artist and none
+between the trackbar and the times. The title and the artist are each
+centred while they fit and scroll on their own while they do not. With no
+track the title is "—" and the artist empty, both rows kept, so the height
+does not follow the metadata. The times are the time played at the left
+and the track's length at the right, m:ss, or h:mm:ss from an hour on;
+they show with the trackbar or not at all. The transport buttons' height
+is a setting, `config.ini` `[media]` `buttonHeight` (default 22), in
+pixels; their marks scale with them, 7 pixels tall at 22, centred. The
+lines are text on the face, with no field around them. The source was a
+drop-down over the cover until it moved to the context menu: it is set
+once and seldom changed, and the cover and the title already say which
+player is in use.
 
 The trackbar is a progress bar as Qt's Windows style draws one, whatever
 style the desktop uses, in palette colors: chunks in fill, a frame sunken

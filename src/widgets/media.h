@@ -58,7 +58,7 @@ private:
     bool showsTrack() const;
     MediaLayout layout() const;
     const QStyle& trackStyle() const;
-    QString titleText() const;
+    void setLines();
     void refresh(int heightBefore);
     void restartTimers();
     struct Source {
@@ -80,9 +80,8 @@ private:
     // What the mouse holds: a transport button or a place on the trackbar.
     std::optional<Transport> m_pressed;
     std::optional<std::chrono::microseconds> m_seek;
-    QString m_title;
-    int m_scroll = 0;
-    int m_span = 0;
+    Marquee m_title;
+    Marquee m_artist;
     QTimer m_marquee;
     QTimer m_progress;
 };
