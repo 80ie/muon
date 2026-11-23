@@ -24,7 +24,12 @@ public:
 
     QString id() const override;
     int heightForWidth(int width) const override;
+    // Each output's icon and name.
+    QWidget* settingsPage() override;
     void setSinks(const Sinks& sinks);
+
+signals:
+    void looksChosen(const std::map<QString, OutputLook>& looks);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -38,7 +43,12 @@ private:
     SoundLayout layout() const;
     void dragVolume(int x);
     void resolveIcon();
+    OutputLook look(const QString& sink) const;
+    // Stores the look, or drops it if it says nothing.
+    void setLook(const QString& sink, const OutputLook& chosen);
     QString label(const Output& output) const;
+    QWidget* outputField(const Output& output, QWidget* page);
+    void chooseIcon(const QString& sink, QWidget* parent);
 
     const Palette& m_palette;
     std::map<QString, OutputLook> m_looks;

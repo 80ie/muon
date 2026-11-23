@@ -2,13 +2,20 @@
 #include "paint/bevel.h"
 #include "palette/palette.h"
 
+#include <KIconDialog>
+
 #include <QContextMenuEvent>
 #include <QDir>
+#include <QFormLayout>
+#include <QHBoxLayout>
 #include <QIcon>
+#include <QLineEdit>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPixmap>
+#include <QPushButton>
+#include <QToolButton>
 
 #include <algorithm>
 #include <cmath>
@@ -22,6 +29,12 @@ constexpr double wheelStep = 0.05;
 // A drag finer than this is not worth a write.
 constexpr double volumeGrain = 0.005;
 constexpr QSize iconSize(16, 16);
+
+// The theme icon of this name or the image at this path; null if there is none.
+QIcon namedIcon(const QString& icon)
+{
+    return QDir::isAbsolutePath(icon) ? QIcon(icon) : QIcon::fromTheme(icon);
+}
 
 // The speaker, or `icon` if there is one, faded when muted.
 void drawIcon(QPainter& p, const SoundLayout& l, const QPixmap& icon, bool muted)
@@ -84,20 +97,94 @@ void Sound::setSinks(const Sinks& sinks)
 
 void Sound::resolveIcon()
 {
-    m_icon = QPixmap();
-    const auto look = m_looks.find(m_sinks.defaultName);
-    if (look == m_looks.end() || look->second.icon.isEmpty())
+    m_icon = namedIcon(look(m_sinks.defaultName).icon).pixmap(iconSize, devicePixelRatioF());
+}
+
+OutputLook Sound::look(const QString& sink) const
+{
+    const auto found = m_looks.find(sink);
+    return found != m_looks.end() ? found->second : OutputLook();
+}
+
+void Sound::setLook(const QString& sink, const OutputLook& chosen)
+{
+    if (chosen == look(sink))
         return;
-    const QString& icon = look->second.icon;
-    m_icon = (QDir::isAbsolutePath(icon) ? QIcon(icon) : QIcon::fromTheme(icon))
-                 .pixmap(iconSize, devicePixelRatioF());
+    if (chosen == OutputLook())
+        m_looks.erase(sink);
+    else
+        m_looks[sink] = chosen;
+    resolveIcon();
+    update();
+    emit looksChosen(m_looks);
 }
 
 QString Sound::label(const Output& output) const
 {
-    const auto look = m_looks.find(output.name);
-    return look != m_looks.end() && !look->second.name.isEmpty() ? look->second.name
-                                                                 : output.description;
+    const QString name = look(output.name).name;
+    return name.isEmpty() ? output.description : name;
+}
+
+QWidget* Sound::settingsPage()
+{
+    auto* page = new QWidget;
+    auto* form = new QFormLayout(page);
+    form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
+    for (const Output& output : m_sinks.outputs)
+        form->addRow(QString(output.description).replace(u'&', u"&&"_s), outputField(output, page));
+    return page;
+}
+
+QWidget* Sound::outputField(const Output& output, QWidget* page)
+{
+    const QString sink = output.name;
+    auto* field = new QWidget(page);
+    auto* icon = new QToolButton(field);
+    icon->setIconSize(iconSize);
+    auto* name = new QLineEdit(look(sink).name, field);
+    name->setPlaceholderText(output.description);
+    auto* reset = new QPushButton(u"Reset"_s, field);
+    auto* row = new QHBoxLayout(field);
+    row->setContentsMargins(0, 0, 0, 0);
+    row->addWidget(icon);
+    row->addWidget(name, 1);
+    row->addWidget(reset);
+
+    const auto refresh = [this, sink, icon, reset] {
+        const QString chosen = look(sink).icon;
+        const QIcon named = namedIcon(chosen);
+        icon->setIcon(named.isNull() ? QIcon(u":/icons/speaker.png"_s) : named);
+        reset->setEnabled(!chosen.isEmpty());
+    };
+    refresh();
+    connect(this, &Sound::looksChosen, field, refresh);
+    connect(icon, &QToolButton::clicked, this, [this, sink, icon] { chooseIcon(sink, icon); });
+    connect(reset, &QPushButton::clicked, this, [this, sink] {
+        OutputLook cleared = look(sink);
+        cleared.icon.clear();
+        setLook(sink, cleared);
+    });
+    connect(name, &QLineEdit::editingFinished, this, [this, sink, name] {
+        OutputLook named = look(sink);
+        named.name = name->text().trimmed();
+        setLook(sink, named);
+    });
+    return field;
+}
+
+void Sound::chooseIcon(const QString& sink, QWidget* parent)
+{
+    auto* dialog = new KIconDialog(parent);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setup(KIconLoader::Small, KIconLoader::Device);
+    connect(dialog, &KIconDialog::newIconName, this, [this, sink](const QString& icon) {
+        if (icon.isEmpty())
+            return;
+        OutputLook chosen = look(sink);
+        chosen.icon = icon;
+        setLook(sink, chosen);
+    });
+    dialog->showDialog();
 }
 
 void Sound::paintEvent(QPaintEvent*)

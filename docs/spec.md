@@ -707,7 +707,8 @@ speaker; the speaker's place stays the click that mutes. The name replaces
 the sink's description in the menu. Either left out falls back to the sink's
 own. They are kept in `config.ini` `[sound]`, by sink name, as
 `<sink>/icon` and `<sink>/name`: the icon is a theme icon name, such as
-`audio-headphones`, or the absolute path of an image file.
+`audio-headphones`, or the absolute path of an image file. The settings page
+(10) sets them, choosing the icon with KDE's icon dialog.
 
 Output selection is a direct `pactl` call, where the Python widget went
 through `FvwmCommand`, so the widget has no fvwm dependency.
@@ -1049,10 +1050,11 @@ then one page per widget that returns a `settingsPage()`: Clock (its two
 formats, each with its size beside it and a preview of the time in it, and a
 sheet of the format tokens, each beside what it gives at the moment), Tasks (the tile
 size, the thumbnail height and floor, and whether pinned and minimized
-windows sit at the bottom) and Media (the source, as its context menu
-chooses it, and the button height). It is part of the same process and
-edits the same objects the panel draws from: the Layout page calls the
-panel's setters and writes `config.ini`, as dragging the width does.
+windows sit at the bottom), Media (the source, as its context menu
+chooses it, and the button height) and Sound (each output's icon and name).
+It is part of the same process and edits the same objects the panel draws
+from: the Layout page calls the panel's setters and writes `config.ini`, as
+dragging the width does.
 
 `--settings` reaches a running panel through a local socket,
 `$XDG_RUNTIME_DIR/jian.socket`, next to the lock file that already keeps a
@@ -1068,7 +1070,8 @@ a launcher opens the window whether or not the panel is running.
 ## 11. Build and test
 
 - CMake, C++20, warnings as errors. Dependencies: Qt 6 (Widgets, DBus,
-  Network), xcb, xcb-composite if 7.3 goes that way. All present on this
+  Network), xcb, xcb-composite if 7.3 goes that way, KF6 IconThemes for
+  KDE's icon chooser, which no desktop portal offers. All present on this
   machine.
 - A development preset with AddressSanitizer and UBSan.
 - `jian --only <widget>` runs one widget as a plain window, as tall as

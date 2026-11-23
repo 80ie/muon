@@ -6,6 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 find_package(Qt6 6.9 REQUIRED COMPONENTS Widgets DBus Network Test)
+find_package(KF6IconThemes 6.0 REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(XCB REQUIRED IMPORTED_TARGET xcb xcb-composite xcb-xfixes)
 qt_standard_project_setup()
@@ -75,7 +76,8 @@ qt_add_resources(jiancore exports PREFIX / FILES
     exports/qt5ct/target.ini exports/qt5ct/template
     exports/qt6ct/target.ini exports/qt6ct/template)
 qt_add_resources(jiancore icons PREFIX / FILES icons/speaker.png)
-target_link_libraries(jiancore PUBLIC Qt6::Widgets Qt6::DBus Qt6::Network PkgConfig::XCB)
+target_link_libraries(jiancore PUBLIC Qt6::Widgets Qt6::DBus Qt6::Network PkgConfig::XCB
+    KF6::IconWidgets)
 
 add_executable(jian src/main.cpp)
 target_link_libraries(jian PRIVATE jiancore)

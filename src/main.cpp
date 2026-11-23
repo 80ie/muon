@@ -12,6 +12,7 @@
 #include "widgets/clock.h"
 #include "widgets/media.h"
 #include "widgets/shelfwidget.h"
+#include "widgets/sound.h"
 #include "widgets/tasks.h"
 #include "x11/connection.h"
 #include "x11/thumbnails.h"
@@ -101,6 +102,12 @@ void keepSettings(ShelfWidget* widget, Config& config, const QString& path)
             media, &Media::settingsChosen, media, [&config, path](const MediaSettings& settings) {
                 config.mediaSource = settings.source;
                 config.mediaButtonHeight = settings.buttonHeight;
+                saveConfig(config, path);
+            });
+    if (auto* sound = qobject_cast<Sound*>(widget))
+        QObject::connect(sound, &Sound::looksChosen, sound,
+            [&config, path](const std::map<QString, OutputLook>& looks) {
+                config.soundOutputs = looks;
                 saveConfig(config, path);
             });
 }
