@@ -68,3 +68,11 @@ QColor fromOklab(const Oklab& lab)
     };
     return QColor(channel(rgb[0]), channel(rgb[1]), channel(rgb[2]));
 }
+
+QColor mix(const QColor& from, const QColor& to, double amount)
+{
+    const Oklab a = toOklab(from);
+    const Oklab b = toOklab(to);
+    const auto at = [amount](double x, double y) { return x + (y - x) * amount; };
+    return fromOklab({ at(a.lightness, b.lightness), at(a.a, b.a), at(a.b, b.b) });
+}

@@ -12,3 +12,6 @@ Oklab toOklab(const QColor& color);
 
 // Outside sRGB, chroma is given up until it fits; lightness and hue are kept.
 QColor fromOklab(const Oklab& lab);
+
+// `amount` of the way from `from` to `to`, in OKLab.
+QColor mix(const QColor& from, const QColor& to, double amount);

@@ -162,6 +162,16 @@ private slots:
             QVERIFY2(chroma(palette.tone(tone)) < 0.002, qPrintable(QString::number(tone)));
     }
 
+    void mixHalvesLightness()
+    {
+        const QColor light(0xe0, 0xd8, 0xc0);
+        const QColor dark(0x20, 0x28, 0x40);
+        QCOMPARE(mix(light, dark, 0), light);
+        QCOMPARE(mix(light, dark, 1), dark);
+        const double halfway = (lightness(light) + lightness(dark)) / 2;
+        QVERIFY(std::abs(lightness(mix(light, dark, 0.5)) - halfway) < 0.003);
+    }
+
     void chromaLeavesOverrides()
     {
         Palette palette;
