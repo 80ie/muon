@@ -24,12 +24,16 @@ public:
     void embed(quint32 window);
     // The window held, or 0.
     quint32 window() const { return m_window; }
+    // The window of the panel that holds the one held, or 0 until Qt has put it there.
+    quint32 parentWindow() const { return m_parent; }
     // While frozen the window is hidden, so that it takes no input, and a picture of it taken
     // as it froze is drawn in its place.
     void setFrozen(bool frozen);
 
 signals:
     void embedded();
+    // The window held went into the window `parentWindow()`.
+    void reparented();
     // The window held changed its size or place.
     void configured();
     // The window held was destroyed or taken out of the slot.
@@ -47,6 +51,7 @@ private:
     WindowModel& m_windows;
     QString m_wanted;
     quint32 m_window = 0;
+    quint32 m_parent = 0;
     QWindow* m_foreign = nullptr;
     QWidget* m_container = nullptr;
     bool m_frozen = false;

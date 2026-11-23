@@ -22,12 +22,12 @@ constexpr int inset = 6;
 
 } // namespace
 
-QStringList trayArguments(const Palette& palette, int columns)
+QStringList trayArguments(int columns)
 {
-    return { u"--config"_s, u"/dev/null"_s, u"--background"_s, palette.tone(0).name(),
-        u"--geometry"_s, u"%1x1"_s.arg(columns), u"--max-geometry"_s, u"%1x0"_s.arg(columns),
-        u"--icon-size"_s, QString::number(iconSize), u"--slot-size"_s, QString::number(slotSize),
-        u"--kludges"_s, u"force_icons_size"_s, u"--skip-taskbar"_s };
+    return { u"--config"_s, u"/dev/null"_s, u"--parent-bg"_s, u"--geometry"_s,
+        u"%1x1"_s.arg(columns), u"--max-geometry"_s, u"%1x0"_s.arg(columns), u"--icon-size"_s,
+        QString::number(iconSize), u"--slot-size"_s, QString::number(slotSize), u"--kludges"_s,
+        u"force_icons_size"_s, u"--skip-taskbar"_s };
 }
 
 int trayColumns(int width) { return std::max(1, (width - 2 * inset) / slotSize); }
@@ -60,6 +60,7 @@ Tray::Tray(const Palette& palette, WindowModel* windows, QWidget* parent)
         m_measure.start();
         reconcile();
     });
+    connect(m_slot, &ForeignSlot::reparented, this, &Tray::recolor);
     connect(m_slot, &ForeignSlot::configured, &m_measure, qOverload<>(&QTimer::start));
     connect(m_slot, &ForeignSlot::lost, this, [this] {
         const bool stopped = std::exchange(m_stopping, false);
@@ -82,7 +83,7 @@ QString Tray::id() const { return u"tray"_s; }
 
 int Tray::heightForWidth(int width) const { return trayHeight(width, m_icons); }
 
-void Tray::paletteSettled() { reconcile(); }
+void Tray::paletteSettled() { recolor(); }
 
 void Tray::paintEvent(QPaintEvent*) { QPainter(this).fillRect(rect(), m_palette.tone(0)); }
 
@@ -114,15 +115,15 @@ void Tray::adopt()
     }
 }
 
-// Brings the tray to the arguments the palette and the width call for, by way of a new
-// stalonetray if need be. The old one has to let go of the selection before the new one starts.
+// Brings the tray to the arguments the width calls for, by way of a new stalonetray if need be.
+// The old one has to let go of the selection before the new one starts.
 void Tray::reconcile()
 {
     if (!m_slot)
         return;
     if (m_arguments.isEmpty())
         adopt();
-    const QStringList wanted = trayArguments(m_palette, trayColumns(width()));
+    const QStringList wanted = trayArguments(trayColumns(width()));
     if (wanted == m_arguments)
         return;
     if (m_arguments.isEmpty())
@@ -159,6 +160,20 @@ void Tray::stop()
         xcb_send_event_checked(x.xcb(), false, message.window, XCB_EVENT_MASK_NO_EVENT,
             reinterpret_cast<const char*>(&message)));
     xcb_flush(x.xcb());
+}
+
+// stalonetray takes its background from its parent, as do its icons, so the new color is the
+// parent's background pixel and a redraw of stalonetray's window.
+void Tray::recolor()
+{
+    const quint32 parent = m_slot ? m_slot->parentWindow() : 0;
+    if (!parent)
+        return;
+    xcb_connection_t* c = m_windows->connection().xcb();
+    const quint32 pixel = m_palette.tone(0).rgb() & 0xffffff;
+    discard(c, xcb_change_window_attributes_checked(c, parent, XCB_CW_BACK_PIXEL, &pixel));
+    discard(c, xcb_clear_area_checked(c, true, m_slot->window(), 0, 0, 0, 0));
+    xcb_flush(c);
 }
 
 void Tray::mark()

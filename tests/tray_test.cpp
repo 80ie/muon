@@ -1,4 +1,3 @@
-#include "palette/palette.h"
 #include "widgets/tray.h"
 
 #include <QTest>
@@ -11,15 +10,14 @@ class TrayTest : public QObject {
 private slots:
     void arguments()
     {
-        Palette palette;
-        palette.face = QColor(0x8a, 0x9a, 0xa2);
-        const QStringList arguments = trayArguments(palette, 4);
+        const QStringList arguments = trayArguments(4);
         const auto value = [&arguments](const char* option) {
             const qsizetype at = arguments.indexOf(QLatin1StringView(option));
             return at < 0 ? QString() : arguments.value(at + 1);
         };
         QCOMPARE(value("--config"), "/dev/null");
-        QCOMPARE(value("--background"), palette.tone(0).name());
+        QVERIFY(arguments.contains("--parent-bg"));
+        QVERIFY(!arguments.contains("--background"));
         QCOMPARE(value("--geometry"), "4x1");
         QCOMPARE(value("--max-geometry"), "4x0");
     }

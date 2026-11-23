@@ -716,10 +716,10 @@ stalonetray in a `ForeignSlot`, launched and owned by the panel through
 `QProcess`, offered only when `stalonetray` is on the path. A native XEmbed
 host stays rejected for the reason recorded in `photon_tray.py`.
 
-Its colors and geometry are passed as command-line arguments built from the
-palette and the width, so `stalonetrayrc` and its template go away:
+Its geometry is passed as command-line arguments built from the width, and its
+color comes from its parent (below), so `stalonetrayrc` and its template go away:
 
-    stalonetray --config /dev/null --background <tone 0> \
+    stalonetray --config /dev/null --parent-bg \
         --geometry Nx1 --max-geometry Nx0 --icon-size 22 --slot-size 26 \
         --kludges force_icons_size --skip-taskbar
 
@@ -727,7 +727,7 @@ N is how many 26-pixel slots fit across the widget less its 6-pixel inset on
 each side (5). Verified against stalonetray 1.5.0's `--help` and man page:
 every option `stalonetrayrc` sets has a command-line form. Those it sets to
 stalonetray's defaults (`decorations`, `dockapp_mode`, `fuzzy_edges`,
-`grow_gravity`, `icon_gravity`, `log_level`, `no_shrink`, `parent_bg`,
+`grow_gravity`, `icon_gravity`, `log_level`, `no_shrink`,
 `scrollbars`, `tint_color`, `tint_level`, `transparent`, `vertical`,
 `window_layer`, `xsync`) are left out. Without `--config`, stalonetray reads
 `~/.stalonetrayrc` or `$XDG_CONFIG_HOME/stalonetrayrc` under its arguments,
@@ -741,21 +741,28 @@ for the user to close or leave. The panel marks the window it holds with
 `_JIAN_TRAY_ARGUMENTS`, its command line joined by newlines. A panel that
 holds no tray first looks for a listed stalonetray with that mark, which
 tells one an earlier panel launched from anyone else's, and takes it back.
-If its arguments are the ones the palette and width call for it is kept, as
-it is with its icons; if not it is replaced as below. Removing the widget
-stops it.
+If its arguments are the ones the width calls for it is kept, as it is with
+its icons; if not it is replaced as below. Removing the widget stops it.
 
-The panel replaces stalonetray when N changes and when the palette changes
-its background, once the palette has held still (3.3), so that dragging
-the contrast slider in the editor does not dock every icon again at each
-step. It starts the new one once the old one's window is gone, so that the
-old has given up the selection. It stops a stalonetray as a window manager
-closes one, with `WM_DELETE_WINDOW`: stalonetray then hands its icons back
-before it exits. Verified in `fvwm-rig`: a GTK `StatusIcon` docked again in
-the new tray, where `KillClient` on the old one ended the icon's program
-with an X error. One that exits on its own is reported and leaves the well
-empty until the next change starts another. A stalonetray started while
-another runs takes the selection from it, and the other deactivates.
+`--parent-bg` gives stalonetray's window, and the icons in it, the background
+of their parent. The parent is the panel's own window that Qt reparents the
+tray into, which the slot learns from the `ReparentNotify`. Once the tray is
+in it, and when the palette has held still (3.3), the panel sets that window's
+background pixel to tone 0 and clears stalonetray's window with exposures,
+which redraws the tray and its icons in place. Verified on Xvfb with a GTK3
+`StatusIcon` docked: the same stalonetray, icon included, on the new color,
+also after a panel restart. Nothing is restarted, so dragging a color in the
+editor does not dock every icon again.
+
+The panel replaces stalonetray when N changes. It starts the new one once the
+old one's window is gone, so that the old has given up the selection. It
+stops a stalonetray as a window manager closes one, with `WM_DELETE_WINDOW`:
+stalonetray then hands its icons back before it exits. Verified in
+`fvwm-rig`: a GTK `StatusIcon` docked again in the new tray, where
+`KillClient` on the old one ended the icon's program with an X error. One that
+exits on its own is reported and leaves the well empty until the next change
+starts another. A stalonetray started while another runs takes the selection
+from it, and the other deactivates.
 
 The height follows the icons, as in the Python shelf. stalonetray's window
 holds one child per icon and two 1x1 windows of its own. The widget counts

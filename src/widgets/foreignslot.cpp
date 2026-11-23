@@ -94,7 +94,12 @@ void ForeignSlot::handle(const xcb_generic_event_t* event)
     }
     case XCB_REPARENT_NOTIFY: {
         const auto* reparent = reinterpret_cast<const xcb_reparent_notify_event_t*>(event);
-        if (reparent->window == m_window && !m_windows.connection().owns(reparent->parent)) {
+        if (reparent->window != m_window)
+            break;
+        if (m_windows.connection().owns(reparent->parent)) {
+            m_parent = reparent->parent;
+            emit reparented();
+        } else {
             release();
             emit lost();
         }
@@ -129,4 +134,5 @@ void ForeignSlot::release()
     m_container = nullptr;
     m_foreign = nullptr;
     m_window = 0;
+    m_parent = 0;
 }
