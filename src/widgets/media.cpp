@@ -28,10 +28,11 @@ QString labelOf(const Player& player)
 
 } // namespace
 
-Media::Media(const Palette& palette, const QString& source, WindowModel* windows, QWidget* parent)
+Media::Media(
+    const Palette& palette, const MediaSettings& settings, WindowModel* windows, QWidget* parent)
     : ShelfWidget(parent)
     , m_palette(palette)
-    , m_source(source)
+    , m_settings(settings)
 {
     m_marquee.setInterval(marqueeMs);
     connect(&m_marquee, &QTimer::timeout, this, [this] {
@@ -152,7 +153,7 @@ void Media::mouseReleaseEvent(QMouseEvent* event)
     }
 }
 
-const Player* Media::player() const { return choosePlayer(m_players, m_source); }
+const Player* Media::player() const { return choosePlayer(m_players, m_settings.source); }
 
 bool Media::showsTrack() const
 {
@@ -210,11 +211,11 @@ void Media::restartTimers()
     }
 }
 
-void Media::setSource(const QString& source)
+void Media::setSettings(const MediaSettings& settings)
 {
     const int before = heightForWidth(width());
-    m_source = source;
-    emit sourceChosen(source);
+    m_settings = settings;
+    emit settingsChosen(settings);
     refresh(before);
 }
 
@@ -227,8 +228,8 @@ std::vector<Media::Source> Media::sources() const
     for (const Player& player : m_players)
         if (const QString key = playerKey(player.service); !listed(key))
             sources.push_back({ labelOf(player), key });
-    if (!listed(m_source))
-        sources.push_back({ m_source, m_source });
+    if (!listed(m_settings.source))
+        sources.push_back({ m_settings.source, m_settings.source });
     return sources;
 }
 
@@ -237,9 +238,9 @@ void Media::contextMenuEvent(QContextMenuEvent* event)
     auto* menu = new QMenu(this);
     menu->setAttribute(Qt::WA_DeleteOnClose);
     for (const auto& [label, key] : sources()) {
-        QAction* action = menu->addAction(label, this, [this, key] { setSource(key); });
+        QAction* action = menu->addAction(label, this, [this, key] { setSettings({ key }); });
         action->setCheckable(true);
-        action->setChecked(key == m_source);
+        action->setChecked(key == m_settings.source);
         if (key.isEmpty())
             menu->addSeparator();
     }
@@ -253,13 +254,13 @@ QWidget* Media::settingsPage()
     auto* source = new QComboBox(page);
     for (const auto& [label, key] : sources()) {
         source->addItem(label, key);
-        if (key == m_source)
+        if (key == m_settings.source)
             source->setCurrentIndex(source->count() - 1);
     }
     auto* form = new QFormLayout(page);
     form->addRow(u"Player"_s, source);
     connect(source, &QComboBox::activated, this,
-        [this, source] { setSource(source->currentData().toString()); });
+        [this, source] { setSettings({ source->currentData().toString() }); });
     return page;
 }
 

@@ -98,8 +98,8 @@ void keepSettings(ShelfWidget* widget, Config& config, const QString& path)
             });
     if (auto* media = qobject_cast<Media*>(widget))
         QObject::connect(
-            media, &Media::sourceChosen, media, [&config, path](const QString& source) {
-                config.mediaSource = source;
+            media, &Media::settingsChosen, media, [&config, path](const MediaSettings& settings) {
+                config.mediaSource = settings.source;
                 saveConfig(config, path);
             });
 }

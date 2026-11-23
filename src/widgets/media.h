@@ -16,14 +16,19 @@ class Mpris;
 class WindowModel;
 struct Palette;
 
+struct MediaSettings {
+    // The key of the player the controls keep to, or empty to follow whichever started playing
+    // last.
+    QString source;
+};
+
 // Without a window model it shows what its setters give it and talks to nothing.
 class Media : public ShelfWidget {
     Q_OBJECT
 
 public:
-    // `source` is the key of the player the controls keep to, or empty to follow whichever
-    // started playing last.
-    Media(const Palette& palette, const QString& source, WindowModel* windows, QWidget* parent);
+    Media(const Palette& palette, const MediaSettings& settings, WindowModel* windows,
+        QWidget* parent);
 
     QString id() const override;
     int heightForWidth(int width) const override;
@@ -33,8 +38,7 @@ public:
     void setArt(const QImage& art);
 
 signals:
-    // The user chose a player key, or automatic as an empty one.
-    void sourceChosen(const QString& source);
+    void settingsChosen(const MediaSettings& settings);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -59,11 +63,11 @@ private:
     };
     // Automatic, each player by its key, and the chosen one if it is not running.
     std::vector<Source> sources() const;
-    void setSource(const QString& source);
+    void setSettings(const MediaSettings& settings);
     void act(Transport which);
 
     const Palette& m_palette;
-    QString m_source;
+    MediaSettings m_settings;
     std::vector<Player> m_players;
     QImage m_art;
     Mpris* m_mpris = nullptr;
