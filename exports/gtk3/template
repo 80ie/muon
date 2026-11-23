@@ -6,7 +6,7 @@
 @define-color text_color {ink};
 @define-color selected_bg_color {selection};
 @define-color selected_fg_color {tone+3};
-@define-color light_shadow {tone+5};
+@define-color light_shadow {tone+4};
 @define-color dark_shadow {tone-4};
 @define-color borders {ink};
 @define-color button_bg_color @bg_color;

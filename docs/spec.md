@@ -683,7 +683,7 @@ player is in use.
 
 The trackbar is a progress bar as Qt's Windows style draws one, whatever
 style the desktop uses, in palette colors: chunks in fill, a frame sunken
-in tones -4 and +5. At 16 pixels tall its chunks are 7 by 10, the
+in tones -4 and +4. At 16 pixels tall its chunks are 7 by 10, the
 proportion Windows gives them. Its frame is lit from the top left on
 either side of the screen.
 

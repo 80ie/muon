@@ -111,7 +111,7 @@ void drawTrack(
     QStyleOptionProgressBar option = trackOption(track);
     // The roles the Windows style reads for a progress bar, as the desktop's qt6ct export has them.
     option.palette.setColor(QPalette::Window, palette.tone(0));
-    option.palette.setColor(QPalette::Light, palette.tone(5));
+    option.palette.setColor(QPalette::Light, palette.tone(4));
     option.palette.setColor(QPalette::Midlight, palette.tone(3));
     option.palette.setColor(QPalette::Dark, palette.tone(-4));
     option.palette.setColor(QPalette::Shadow, palette.ink);
