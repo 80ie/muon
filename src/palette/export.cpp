@@ -42,6 +42,8 @@ std::optional<QColor> colorNamed(QStringView name, const Palette& palette)
         return palette.tone(0);
     if (name == u"dim")
         return palette.dimInk();
+    if (name == u"selection_ink")
+        return palette.selectionInk();
     for (const auto& [key, member] : namedColors)
         if (name == key)
             return palette.*member;

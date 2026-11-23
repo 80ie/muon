@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <utility>
 
 using namespace Qt::StringLiterals;
@@ -77,6 +78,14 @@ QColor Palette::chromeTone(int number) const
 }
 
 QColor Palette::dimInk() const { return mix(ink, tone(0), dim); }
+
+QColor Palette::selectionInk() const
+{
+    const double behind = toOklab(selection).lightness;
+    const auto distance
+        = [behind](const QColor& color) { return std::abs(toOklab(color).lightness - behind); };
+    return std::ranges::max({ ink, tone(darkestTone), tone(lightestTone) }, { }, distance);
+}
 
 std::optional<Palette> loadPalette(const QString& path)
 {

@@ -31,6 +31,10 @@ private:
         QColor Palette::* member;
         QPushButton* button;
     };
+    struct DerivedSwatch {
+        QColor (Palette::*color)() const;
+        QLabel* label;
+    };
     struct AmountSlider {
         double Palette::* member;
         QSlider* slider;
@@ -42,6 +46,8 @@ private:
     };
 
     void addNamed(QFormLayout& form, const QString& label, QColor Palette::* member);
+    // A swatch of a color the palette mixes rather than stores.
+    QLabel* derivedSwatch(QColor (Palette::*color)() const);
     // A slider over `member` from 0 to `most`, and a label for its value, both unplaced.
     AmountSlider addAmount(double Palette::* member, int most);
     QGroupBox* buttonTones();
@@ -55,9 +61,9 @@ private:
     PaletteEditor& m_editor;
     RampStrip* m_strip;
     QPushButton* m_reset;
-    QLabel* m_dimSwatch;
     std::vector<AmountSlider> m_amounts;
     std::vector<ToneBox> m_tones;
     std::vector<NamedButton> m_named;
+    std::vector<DerivedSwatch> m_derived;
     std::optional<int> m_current;
 };

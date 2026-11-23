@@ -832,7 +832,9 @@ So the palette is not a list of roles. It is:
   manager's color, which only exports use (9). Dim ink, for text that is
   disabled or set back, is not picked but mixed: an amount from 0 to 1 says
   how far it lies from the ink toward the face, in OKLab, so that it follows
-  both.
+  both. Selection ink, for text on the selection, is not picked either: it
+  is whichever of the ink and the ramp's two ends lies farthest from the
+  selection in lightness.
 
 Approximate ramp, from today's palette (OKLab lightness):
 
@@ -904,7 +906,7 @@ In the settings window, in the manner of qt6ct:
   and chroma sliders under it, the button face's top and bottom tones under
   them, each picked from the ramp, and the named colors under that, each a
   swatch with its name, dim ink's under the ink's beside a slider for its
-  amount;
+  amount, and selection ink's under the selection's;
 - clicking a swatch opens a color dialog; the face's changes the face, any
   other's overrides that tone. A face picked there is taken as it is, and
   chroma goes back to 1. The panel follows the dialog as it moves and goes
@@ -1019,10 +1021,10 @@ adding a named color, where it is visible in the editor.
 
 Placeholders are tones and named colors: `{tone-6}` to `{tone+5}` with the
 sign written, `{face}`, `{ink}`, `{dim}`, `{fill}`, `{selection}`,
-`{pager_desk}`, `{chrome}`, and `{chrome-2}` to `{chrome+1}`. A brace that
-does not open one of these is an error that stops the export before anything
-is written; there is no escape, so a template cannot hold a literal brace,
-and none of the shipped ones needs to.
+`{selection_ink}`, `{pager_desk}`, `{chrome}`, and `{chrome-2}` to
+`{chrome+1}`. A brace that does not open one of these is an error that stops
+the export before anything is written; there is no escape, so a template
+cannot hold a literal brace, and none of the shipped ones needs to.
 
 Shipped targets, converted from the current templates: fvwm colorsets,
 qt6ct, qt5ct, KDE, GTK 3, GTK 4. The fvwm chrome shades (`chrome_bg_deep`

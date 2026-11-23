@@ -37,7 +37,6 @@ PalettePage::PalettePage(PaletteEditor& editor, QWidget* parent)
     , m_editor(editor)
     , m_strip(new RampStrip(this))
     , m_reset(new QPushButton(u"Reset"_s, this))
-    , m_dimSwatch(new QLabel(this))
 {
     auto* ramp = new QGroupBox(u"Ramp"_s, this);
     auto* rampLayout = new QVBoxLayout(ramp);
@@ -66,13 +65,14 @@ PalettePage::PalettePage(PaletteEditor& editor, QWidget* parent)
     form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
     addNamed(*form, u"Ink"_s, &Palette::ink);
     auto* dim = new QHBoxLayout;
-    dim->addWidget(m_dimSwatch);
+    dim->addWidget(derivedSwatch(&Palette::dimInk));
     const AmountSlider amount = addAmount(&Palette::dim, 1);
     dim->addWidget(amount.slider);
     dim->addWidget(amount.value);
     form->addRow(u"Dim ink"_s, dim);
     addNamed(*form, u"Fill"_s, &Palette::fill);
     addNamed(*form, u"Selection"_s, &Palette::selection);
+    form->addRow(u"Selection ink"_s, derivedSwatch(&Palette::selectionInk));
     addNamed(*form, u"Pager desk"_s, &Palette::pagerDesk);
     addNamed(*form, u"Chrome"_s, &Palette::chrome);
 
@@ -104,6 +104,13 @@ void PalettePage::addNamed(QFormLayout& form, const QString& label, QColor Palet
     });
     form.addRow(label, button);
     m_named.push_back({ member, button });
+}
+
+QLabel* PalettePage::derivedSwatch(QColor (Palette::*color)() const)
+{
+    auto* label = new QLabel(this);
+    m_derived.push_back({ color, label });
+    return label;
 }
 
 PalettePage::AmountSlider PalettePage::addAmount(double Palette::* member, int most)
@@ -161,7 +168,8 @@ void PalettePage::refresh()
     }
     for (const auto& [member, button] : m_named)
         button->setIcon(swatch(palette.*member));
-    m_dimSwatch->setPixmap(swatch(palette.dimInk()));
+    for (const auto& [color, label] : m_derived)
+        label->setPixmap(swatch((palette.*color)()));
     const bool overridden = m_current && palette.overrides.contains(*m_current);
     m_reset->setEnabled(overridden);
 }

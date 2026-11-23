@@ -10,6 +10,8 @@
 #include <array>
 #include <cmath>
 
+using namespace Qt::StringLiterals;
+
 namespace {
 
 // Spec 8.1: the ramp's OKLab lightness for a face at 0.676.
@@ -170,6 +172,36 @@ private slots:
         QCOMPARE(mix(light, dark, 1), dark);
         const double halfway = (lightness(light) + lightness(dark)) / 2;
         QVERIFY(std::abs(lightness(mix(light, dark, 0.5)) - halfway) < 0.003);
+    }
+
+    void selectionInkStandsOut_data()
+    {
+        QTest::addColumn<QColor>("face");
+        QTest::addColumn<QColor>("ink");
+        QTest::addColumn<QColor>("selection");
+        QTest::addColumn<QString>("expected");
+        const Palette stock;
+        const QColor dark(0x3a, 0x34, 0x30);
+        const QColor light(0xe8, 0xe0, 0xd4);
+        QTest::newRow("stock") << stock.face << stock.ink << stock.selection << u"lightest"_s;
+        QTest::newRow("light selection") << stock.face << stock.ink << light << u"ink"_s;
+        QTest::newRow("dark face") << dark << light << stock.selection << u"ink"_s;
+        QTest::newRow("dark face, light selection") << dark << light << light << u"darkest"_s;
+    }
+
+    void selectionInkStandsOut()
+    {
+        QFETCH(QColor, face);
+        QFETCH(QColor, ink);
+        QFETCH(QColor, selection);
+        QFETCH(QString, expected);
+        Palette palette = withFace(face);
+        palette.ink = ink;
+        palette.selection = selection;
+        const QColor wanted = expected == u"ink" ? ink
+            : expected == u"lightest"            ? palette.tone(lightestTone)
+                                                 : palette.tone(darkestTone);
+        QCOMPARE(palette.selectionInk(), wanted);
     }
 
     void chromaLeavesOverrides()

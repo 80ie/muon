@@ -34,6 +34,8 @@ struct Palette {
     QColor tone(int number) const;
     QColor chromeTone(int number) const;
     QColor dimInk() const;
+    // Whichever of the ink and the ramp's two ends lies farthest from the selection in lightness.
+    QColor selectionInk() const;
 
     bool operator==(const Palette&) const = default;
 };
