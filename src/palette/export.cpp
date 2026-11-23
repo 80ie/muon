@@ -40,6 +40,8 @@ std::optional<QColor> colorNamed(QStringView name, const Palette& palette)
     // The face as drawn, its chroma scaled.
     if (name == u"face")
         return palette.tone(0);
+    if (name == u"dim")
+        return palette.dimInk();
     for (const auto& [key, member] : namedColors)
         if (name == key)
             return palette.*member;

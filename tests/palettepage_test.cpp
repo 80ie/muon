@@ -5,6 +5,7 @@
 #include <QColorDialog>
 #include <QComboBox>
 #include <QPushButton>
+#include <QSlider>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -56,6 +57,18 @@ private slots:
         editor.edit(palette);
         QCOMPARE(top->currentData().toInt(), -1);
         QCOMPARE(bottom->currentData().toInt(), 4);
+    }
+
+    void dimFollowsItsSlider()
+    {
+        const QTemporaryDir dir;
+        Palette live;
+        PaletteEditor editor(live, QDir(dir.path()));
+        PalettePage page(editor, nullptr);
+        const auto sliders = page.findChildren<QSlider*>();
+        QCOMPARE(sliders.size(), 3);
+        sliders[2]->setValue(25);
+        QCOMPARE(editor.edited().dim, 0.25);
     }
 };
 

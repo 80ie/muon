@@ -28,7 +28,7 @@ struct Named {
     QColor Palette::* member;
 };
 
-QIcon swatchIcon(const QColor& color)
+QPixmap swatch(const QColor& color)
 {
     QPixmap picture(swatchSize);
     picture.fill(color);
@@ -42,6 +42,7 @@ PalettePage::PalettePage(PaletteEditor& editor, QWidget* parent)
     , m_editor(editor)
     , m_strip(new RampStrip(this))
     , m_reset(new QPushButton(u"Reset"_s, this))
+    , m_dimSwatch(new QLabel(this))
 {
     auto* ramp = new QGroupBox(u"Ramp"_s, this);
     auto* rampLayout = new QVBoxLayout(ramp);
@@ -88,6 +89,12 @@ PalettePage::PalettePage(PaletteEditor& editor, QWidget* parent)
         form->addRow(color.label, button);
         m_named.push_back({ member, button });
     }
+    auto* dim = new QHBoxLayout;
+    dim->addWidget(m_dimSwatch);
+    const AmountSlider amount = addAmount(&Palette::dim, 1);
+    dim->addWidget(amount.slider);
+    dim->addWidget(amount.value);
+    form->insertRow(1, u"Dim ink"_s, dim);
 
     auto* layout = new QVBoxLayout(this);
     layout->addWidget(ramp);
@@ -156,10 +163,11 @@ void PalettePage::refresh()
         const QSignalBlocker blocker(box);
         box->setCurrentIndex(box->findData(palette.*member));
         for (int i = 0; i < box->count(); ++i)
-            box->setItemIcon(i, swatchIcon(palette.tone(box->itemData(i).toInt())));
+            box->setItemIcon(i, swatch(palette.tone(box->itemData(i).toInt())));
     }
     for (const auto& [member, button] : m_named)
-        button->setIcon(swatchIcon(palette.*member));
+        button->setIcon(swatch(palette.*member));
+    m_dimSwatch->setPixmap(swatch(palette.dimInk()));
     const bool overridden = m_current && palette.overrides.contains(*m_current);
     m_reset->setEnabled(overridden);
 }

@@ -830,7 +830,10 @@ So the palette is not a list of roles. It is:
   it.
 - **A handful of named colors** that are not shades of the face: ink, fill
   (meter and trackbar), selection, pager desk, and chrome, the window
-  manager's color, which only exports use (9).
+  manager's color, which only exports use (9). Dim ink, for text that is
+  disabled or set back, is not picked but mixed: an amount from 0 to 1 says
+  how far it lies from the ink toward the face, in OKLab, so that it follows
+  both.
 
 Approximate ramp, from today's palette (OKLab lightness):
 
@@ -864,7 +867,7 @@ The user's controls, in order of reach:
    face included;
 4. the button face's top and bottom tones;
 5. any single tone, overridden with a literal color and resettable;
-6. the named colors.
+6. the named colors, and dim ink's amount.
 
 The file stores exactly that:
 
@@ -876,6 +879,7 @@ chroma=1.0
 button_top=1
 button_bottom=1
 ink=#020200
+dim=0.5
 fill=#584a0c
 selection=#...
 pager_desk=#5c300e
@@ -900,7 +904,8 @@ In the settings window, in the manner of qt6ct:
 - the ramp as one strip of twelve swatches with the face marked, contrast
   and chroma sliders under it, the button face's top and bottom tones under
   them, each picked from the ramp, and the named colors under that, each a
-  swatch with its name;
+  swatch with its name, dim ink's under the ink's beside a slider for its
+  amount;
 - clicking a swatch opens a color dialog; the face's changes the face, any
   other's overrides that tone. A face picked there is taken as it is, and
   chroma goes back to 1. The panel follows the dialog as it moves and goes
@@ -1014,11 +1019,11 @@ in the palette model. Anything that needs a color the model lacks means
 adding a named color, where it is visible in the editor.
 
 Placeholders are tones and named colors: `{tone-6}` to `{tone+5}` with the
-sign written, `{face}`, `{ink}`, `{fill}`, `{selection}`, `{pager_desk}`,
-`{chrome}`, and `{chrome-2}` to `{chrome+1}`. A brace that does not open
-one of these is an error that stops the export before anything is written;
-there is no escape, so a template cannot hold a literal brace, and none of
-the shipped ones needs to.
+sign written, `{face}`, `{ink}`, `{dim}`, `{fill}`, `{selection}`,
+`{pager_desk}`, `{chrome}`, and `{chrome-2}` to `{chrome+1}`. A brace that
+does not open one of these is an error that stops the export before anything
+is written; there is no escape, so a template cannot hold a literal brace,
+and none of the shipped ones needs to.
 
 Shipped targets, converted from the current templates: fvwm colorsets,
 qt6ct, qt5ct, KDE, GTK 3, GTK 4. The fvwm chrome shades (`chrome_bg_deep`

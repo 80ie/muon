@@ -26,11 +26,14 @@ struct Palette {
     QColor selection { 0x7a, 0x11, 0x0f };
     QColor pagerDesk { 0x5c, 0x30, 0x0e };
     QColor chrome { 0x78, 0x34, 0x0a };
+    // How far dim ink lies from the ink toward the face, from 0 to 1.
+    double dim = 0.5;
     std::map<int, QColor> overrides;
 
     // Tones run from darkestTone to lightestTone, the face at 0.
     QColor tone(int number) const;
     QColor chromeTone(int number) const;
+    QColor dimInk() const;
 
     bool operator==(const Palette&) const = default;
 };

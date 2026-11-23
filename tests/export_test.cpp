@@ -52,6 +52,7 @@ private slots:
         QTest::newRow("chrome") << u"{chrome} {chrome+1}"_s
                                 << u"#78340a "_s + palette.chromeTone(1).name();
         QTest::newRow("pager desk") << u"{pager_desk}{fill}"_s << u"#5c300e#584a0c"_s;
+        QTest::newRow("dim") << u"{dim}"_s << palette.dimInk().name();
     }
 
     void placeholders()

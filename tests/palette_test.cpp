@@ -191,6 +191,27 @@ private slots:
         QCOMPARE(loaded->chroma, 1.0);
     }
 
+    void fileWithoutDimHasHalf()
+    {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("palette.ini");
+        QVERIFY(savePalette(Palette(), path));
+        QSettings(path, QSettings::IniFormat).remove("palette/dim");
+        const std::optional<Palette> loaded = loadPalette(path);
+        QVERIFY(loaded);
+        QCOMPARE(loaded->dim, 0.5);
+    }
+
+    void dimPastOneIsBad()
+    {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("palette.ini");
+        QVERIFY(savePalette(Palette(), path));
+        QSettings(path, QSettings::IniFormat).setValue("palette/dim", 1.5);
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression("bad or missing palette/dim"));
+        QVERIFY(!loadPalette(path));
+    }
+
     void fileWithoutButtonTonesHasOnes()
     {
         const QTemporaryDir dir;
@@ -236,6 +257,7 @@ private slots:
         palette.selection = QColor(0xc0, 0x30, 0x30);
         palette.pagerDesk = QColor(0x40, 0x20, 0x10);
         palette.chrome = QColor(0x50, 0x30, 0x60);
+        palette.dim = 0.3;
         palette.overrides = { { -2, QColor(0x8c, 0x80, 0x78) }, { 3, QColor(0xfe, 0xfe, 0xfe) } };
 
         const QTemporaryDir dir;

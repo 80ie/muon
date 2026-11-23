@@ -53,6 +53,7 @@ private:
     PaletteEditor& m_editor;
     RampStrip* m_strip;
     QPushButton* m_reset;
+    QLabel* m_dimSwatch;
     std::vector<AmountSlider> m_amounts;
     std::vector<ToneBox> m_tones;
     std::vector<NamedButton> m_named;

@@ -76,6 +76,8 @@ QColor Palette::chromeTone(int number) const
         base.b * step.chroma });
 }
 
+QColor Palette::dimInk() const { return mix(ink, tone(0), dim); }
+
 std::optional<Palette> loadPalette(const QString& path)
 {
     if (!QFileInfo(path).isReadable()) {
@@ -102,6 +104,9 @@ std::optional<Palette> loadPalette(const QString& path)
     palette.chroma = ini.value("palette/chroma", 1).toDouble(&ok);
     if (!ok)
         return bad(u"palette/chroma");
+    palette.dim = ini.value("palette/dim", Palette().dim).toDouble(&ok);
+    if (!ok || palette.dim < 0 || palette.dim > 1)
+        return bad(u"palette/dim");
     for (const auto& [key, member] : toneKeys) {
         palette.*member = ini.value(key, 1).toInt(&ok);
         if (!ok || palette.*member < darkestTone || palette.*member > lightestTone)
@@ -128,6 +133,7 @@ bool savePalette(const Palette& palette, const QString& path)
         ini.setValue(key, (palette.*member).name());
     ini.setValue("palette/contrast", palette.contrast);
     ini.setValue("palette/chroma", palette.chroma);
+    ini.setValue("palette/dim", palette.dim);
     for (const auto& [key, member] : toneKeys)
         ini.setValue(key, palette.*member);
     for (const auto& [number, color] : palette.overrides)
