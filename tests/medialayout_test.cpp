@@ -10,8 +10,8 @@ namespace {
 constexpr int buttonHeight = 22;
 // Title and artist, the gap under them, and the buttons.
 constexpr int bare = 16 + 16 + 6 + buttonHeight;
-// The gap over the trackbar, the trackbar, and the times right under it.
-constexpr int trackbar = 6 + 16 + 16;
+// The gap over the trackbar, the trackbar, and the times 2 under it.
+constexpr int trackbar = 6 + 16 + 2 + 16;
 
 } // namespace
 
@@ -58,7 +58,7 @@ private slots:
         QCOMPARE(l.art.top(), l.artist.bottom() + 1 + 6);
         QCOMPARE(l.buttons.front().top(), l.art.bottom() + 1 + 6);
         QCOMPARE(l.track.top(), l.buttons.front().bottom() + 1 + 6);
-        QCOMPARE(l.times.top(), l.track.bottom() + 1);
+        QCOMPARE(l.times.top(), l.track.bottom() + 1 + 2);
         QCOMPARE(l.height, l.times.bottom() + 1);
 
         const MediaLayout bare = mediaLayout(153, QSize(), false, buttonHeight);

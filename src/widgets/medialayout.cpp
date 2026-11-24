@@ -13,6 +13,7 @@ constexpr int inset = 6;
 constexpr int lineHeight = 16;
 constexpr int buttonGap = 2;
 constexpr int trackHeight = 16;
+constexpr int timesGap = 2;
 constexpr int gap = 6;
 
 } // namespace
@@ -40,7 +41,7 @@ MediaLayout mediaLayout(int width, QSize art, bool track, int buttonHeight)
         x += buttonWidth + buttonGap;
     }
     if (track) {
-        l.track = row(trackHeight, 0);
+        l.track = row(trackHeight, timesGap);
         l.times = row(lineHeight, 0);
     }
     l.height = y;

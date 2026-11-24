@@ -671,7 +671,7 @@ source`. A unique bus name lasts one run of the player, and the suffix of
 
 Top to bottom, 6 pixels in from each side (5): the title, the artist, the
 cover in a well shaped to it, transport, the trackbar, and the times, 6
-pixels apart but for none between the title and the artist and none
+pixels apart but for none between the title and the artist and 2
 between the trackbar and the times. The title and the artist are each
 centred while they fit and scroll on their own while they do not. With no
 track the title is "—" and the artist empty, both rows kept, so the height
