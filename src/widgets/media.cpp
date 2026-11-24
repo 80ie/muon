@@ -37,6 +37,12 @@ void setText(Marquee& line, const QString& text)
         line = { text };
 }
 
+QFont sized(QFont font, int points)
+{
+    font.setPointSize(points);
+    return font;
+}
+
 void measure(Marquee& line, const QFontMetrics& metrics, int width)
 {
     line.span = metrics.horizontalAdvance(line.text) > width
@@ -109,8 +115,9 @@ void Media::paintEvent(QPaintEvent* event)
     p.fillRect(rect(), m_palette.tone(0));
 
     const bool track = current && !current->title.isEmpty();
-    drawLine(p, l.title, track ? m_palette.ink : m_palette.tone(-4), m_title);
-    drawLine(p, l.subtitle, m_palette.ink, m_subtitle);
+    drawLine(p, l.title, track ? m_palette.ink : m_palette.tone(-4),
+        sized(font(), m_settings.titleSize), m_title);
+    drawLine(p, l.subtitle, m_palette.ink, sized(font(), m_settings.subtitleSize), m_subtitle);
     // The marquee repaints the lines many times a second, and scaling the art is not free.
     if (!l.art.isNull() && event->rect().intersects(l.art))
         drawArt(p, l.art, m_palette, light(), m_art);
@@ -191,7 +198,12 @@ bool Media::showsTrack() const
 
 MediaLayout Media::layout(int width) const
 {
-    return mediaLayout(width, { !m_settings.title.isEmpty(), !m_settings.subtitle.isEmpty() },
+    const auto row = [](const QString& format, int points) {
+        return format.isEmpty() ? 0 : lineHeightAt(points);
+    };
+    return mediaLayout(width,
+        { row(m_settings.title, m_settings.titleSize),
+            row(m_settings.subtitle, m_settings.subtitleSize) },
         m_art.size(), showsTrack(), m_settings.buttonHeight);
 }
 
@@ -224,8 +236,9 @@ void Media::refresh(int heightBefore)
 void Media::restartTimers()
 {
     const MediaLayout l = layout(width());
-    measure(m_title, fontMetrics(), l.title.width());
-    measure(m_subtitle, fontMetrics(), l.subtitle.width());
+    measure(m_title, QFontMetrics(sized(font(), m_settings.titleSize), this), l.title.width());
+    measure(
+        m_subtitle, QFontMetrics(sized(font(), m_settings.subtitleSize), this), l.subtitle.width());
     if ((m_title.span == 0 && m_subtitle.span == 0) || !isVisible())
         m_marquee.stop();
     else if (!m_marquee.isActive())
@@ -296,8 +309,9 @@ QWidget* Media::settingsPage()
     auto* form = new QFormLayout(page);
     form->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
     form->addRow(u"Player"_s, source);
-    form->addRow(u"Title"_s, formatField(&MediaSettings::title, page));
-    form->addRow(u"Subtitle"_s, formatField(&MediaSettings::subtitle, page));
+    form->addRow(u"Title"_s, formatField(&MediaSettings::title, &MediaSettings::titleSize, page));
+    form->addRow(
+        u"Subtitle"_s, formatField(&MediaSettings::subtitle, &MediaSettings::subtitleSize, page));
     form->addRow(u"Button height"_s, height);
     connect(source, &QComboBox::activated, this, [this, source] {
         MediaSettings settings = m_settings;
@@ -312,7 +326,8 @@ QWidget* Media::settingsPage()
     return page;
 }
 
-QLayout* Media::formatField(QString MediaSettings::* format, QWidget* page)
+QLayout* Media::formatField(
+    QString MediaSettings::* format, int MediaSettings::* size, QWidget* page)
 {
     auto* edit = new QLineEdit(m_settings.*format, page);
     auto* insert = new QToolButton(page);
@@ -325,12 +340,23 @@ QLayout* Media::formatField(QString MediaSettings::* format, QWidget* page)
         tokens->addAction(token, edit, [edit, token] { edit->insert(token); });
     }
     insert->setMenu(tokens);
+    auto* points = new QSpinBox(page);
+    points->setToolTip(u"Size"_s);
+    points->setRange(smallestText, largestText);
+    points->setValue(m_settings.*size);
+    points->setSuffix(u" pt"_s);
     auto* row = new QHBoxLayout;
     row->addWidget(edit);
     row->addWidget(insert);
+    row->addWidget(points);
     connect(edit, &QLineEdit::textChanged, this, [this, format](const QString& text) {
         MediaSettings settings = m_settings;
         settings.*format = text;
+        setSettings(settings);
+    });
+    connect(points, &QSpinBox::valueChanged, this, [this, size](int value) {
+        MediaSettings settings = m_settings;
+        settings.*size = value;
         setSettings(settings);
     });
     return row;

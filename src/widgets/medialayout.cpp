@@ -1,4 +1,5 @@
 #include "widgets/medialayout.h"
+#include "paint/font.h"
 
 #include <algorithm>
 #include <cmath>
@@ -18,8 +19,10 @@ constexpr int gap = 6;
 
 } // namespace
 
+int lineHeightAt(int points) { return qRound(double(lineHeight) * points / paint::textPoints); }
+
 MediaLayout mediaLayout(
-    int width, std::array<bool, 2> lines, QSize art, bool track, int buttonHeight)
+    int width, std::array<int, 2> lines, QSize art, bool track, int buttonHeight)
 {
     MediaLayout l;
     const int inner = width - 2 * inset;
@@ -30,10 +33,10 @@ MediaLayout mediaLayout(
         return r;
     };
     const auto [title, subtitle] = lines;
-    if (title)
-        l.title = row(lineHeight, subtitle ? 0 : gap);
-    if (subtitle)
-        l.subtitle = row(lineHeight, gap);
+    if (title > 0)
+        l.title = row(title, subtitle > 0 ? 0 : gap);
+    if (subtitle > 0)
+        l.subtitle = row(subtitle, gap);
     if (!art.isEmpty())
         l.art = row(std::min(inner, qRound(double(inner) * art.height() / art.width())), gap);
     const QRect strip = row(buttonHeight, track ? gap : 0);

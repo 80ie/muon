@@ -103,6 +103,8 @@ void keepSettings(ShelfWidget* widget, Config& config, const QString& path)
                 config.mediaSource = settings.source;
                 config.mediaTitle = settings.title;
                 config.mediaSubtitle = settings.subtitle;
+                config.mediaTitleSize = settings.titleSize;
+                config.mediaSubtitleSize = settings.subtitleSize;
                 config.mediaButtonHeight = settings.buttonHeight;
                 saveConfig(config, path);
             });

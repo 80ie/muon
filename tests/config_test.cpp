@@ -49,6 +49,8 @@ private slots:
         changed.mediaSource = "vlc";
         changed.mediaTitle = "%artist% - %title%";
         changed.mediaSubtitle = "%album% (%year%)";
+        changed.mediaTitleSize = 12;
+        changed.mediaSubtitleSize = 8;
         changed.mediaButtonHeight = 30;
         changed.soundOutputs
             = { { "alsa_output.usb-0d8c_USB_Sound_Device-00.iec958-stereo", { "", "Desk, left" } },
@@ -123,6 +125,8 @@ private slots:
         QTest::newRow("time size") << QByteArray("[clock]\ntimeSize=big\n");
         QTest::newRow("date size") << QByteArray("[clock]\ndateSize=0\n");
         QTest::newRow("button height") << QByteArray("[media]\nbuttonHeight=0\n");
+        QTest::newRow("title size") << QByteArray("[media]\ntitleSize=big\n");
+        QTest::newRow("subtitle size") << QByteArray("[media]\nsubtitleSize=0\n");
         QTest::newRow("format") << QByteArray("[panel]\nformat=new\n");
     }
 

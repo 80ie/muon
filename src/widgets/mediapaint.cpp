@@ -78,10 +78,12 @@ void drawArt(
         box.top() + (box.height() - scaled.height()) / 2, scaled);
 }
 
-void drawLine(QPainter& p, const QRect& rect, const QColor& color, const Marquee& line)
+void drawLine(
+    QPainter& p, const QRect& rect, const QColor& color, const QFont& font, const Marquee& line)
 {
-    const int y = baseline(rect, p.fontMetrics());
     p.save();
+    p.setFont(font);
+    const int y = baseline(rect, p.fontMetrics());
     p.setClipRect(rect);
     p.setPen(color);
     if (line.span > 0) {

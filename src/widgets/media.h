@@ -1,6 +1,7 @@
 #pragma once
 
 #include "media/player.h"
+#include "paint/font.h"
 #include "widgets/medialayout.h"
 #include "widgets/mediapaint.h"
 #include "widgets/shelfwidget.h"
@@ -26,6 +27,8 @@ struct MediaSettings {
     // Formats for the two lines; an empty one takes no row.
     QString title = QStringLiteral("%title%");
     QString subtitle = QStringLiteral("%artist%");
+    int titleSize = paint::textPoints;
+    int subtitleSize = paint::textPoints;
     int buttonHeight = 22;
 };
 
@@ -39,8 +42,8 @@ public:
 
     QString id() const override;
     int heightForWidth(int width) const override;
-    // The source, as the widget's own context menu chooses it, the lines' formats and the
-    // buttons' height.
+    // The source, as the widget's own context menu chooses it, the lines' formats and sizes, and
+    // the buttons' height.
     QWidget* settingsPage() override;
     void setPlayers(const std::vector<Player>& players);
     void setArt(const QImage& art);
@@ -72,7 +75,7 @@ private:
     // Automatic, each player by its key, and the chosen one if it is not running.
     std::vector<Source> sources() const;
     void setSettings(const MediaSettings& settings);
-    QLayout* formatField(QString MediaSettings::* format, QWidget* page);
+    QLayout* formatField(QString MediaSettings::* format, int MediaSettings::* size, QWidget* page);
     void act(Transport which);
 
     const Palette& m_palette;

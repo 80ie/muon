@@ -10,6 +10,7 @@
 #include <chrono>
 #include <optional>
 
+class QFont;
 class QPainter;
 class QPalette;
 class QStyle;
@@ -30,7 +31,8 @@ struct Marquee {
 
 void drawArt(
     QPainter& p, const QRect& well, const Palette& palette, Qt::Edge light, const QImage& art);
-void drawLine(QPainter& p, const QRect& rect, const QColor& color, const Marquee& line);
+void drawLine(
+    QPainter& p, const QRect& rect, const QColor& color, const QFont& font, const Marquee& line);
 // The time played at the left, the track's length at the right.
 void drawTimes(QPainter& p, const QRect& rect, const Palette& palette,
     std::chrono::microseconds played, std::chrono::microseconds length);

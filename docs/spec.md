@@ -683,9 +683,11 @@ joined with commas. A field the track lacks gives nothing; a `%word%` that
 names no field, or a lone `%`, stays as written. An empty format takes no
 row, and with both empty the gap under the lines goes too. A format that
 gives nothing keeps its row, so the height does not follow the metadata.
-With no track the title, where it has a row, is "—" and the subtitle
-empty, whatever the formats. The times are the time played at the left and
-the track's length at the right, m:ss, or h:mm:ss from an hour on;
+Each line has a size of its own, `[media] titleSize` and `subtitleSize`, in
+points (default 10), and its row grows with it: 16 pixels at 10 points and
+in proportion. With no track the title, where it has a row, is "—" and the
+subtitle empty, whatever the formats. The times are the time played at the
+left and the track's length at the right, m:ss, or h:mm:ss from an hour on;
 they show with the trackbar or not at all. The transport buttons' height
 is a setting, `config.ini` `[media]` `buttonHeight` (default 22), in
 pixels; their marks scale with them, 7 pixels tall at 22, centred. The
@@ -1090,8 +1092,9 @@ formats, each with its size beside it and a preview of the time in it, and a
 sheet of the format tokens, each beside what it gives at the moment), Tasks (the tile
 size, the thumbnail height and floor, and whether pinned and minimized
 windows sit at the bottom), Media (the source, as its context menu
-chooses it, the title and subtitle formats, each with a menu that inserts a
-field, and the button height) and Sound (each output's icon and name).
+chooses it, the title and subtitle formats, each with its size and a menu
+that inserts a field, and the button height) and Sound (each output's icon
+and name).
 It is part of the same process and edits the same objects the panel draws
 from: the Layout page calls the panel's setters and writes `config.ini`, as
 dragging the width does.

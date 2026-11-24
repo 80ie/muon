@@ -101,6 +101,12 @@ std::optional<Config> loadConfig(const QString& path)
     config.mediaSource = ini.value("media/source").toString();
     config.mediaTitle = ini.value("media/title", config.mediaTitle).toString();
     config.mediaSubtitle = ini.value("media/subtitle", config.mediaSubtitle).toString();
+    config.mediaTitleSize = ini.value("media/titleSize", config.mediaTitleSize).toInt(&ok);
+    if (!ok || config.mediaTitleSize < 1)
+        return bad("media/titleSize");
+    config.mediaSubtitleSize = ini.value("media/subtitleSize", config.mediaSubtitleSize).toInt(&ok);
+    if (!ok || config.mediaSubtitleSize < 1)
+        return bad("media/subtitleSize");
     config.mediaButtonHeight = ini.value("media/buttonHeight", config.mediaButtonHeight).toInt(&ok);
     if (!ok || config.mediaButtonHeight < 1)
         return bad("media/buttonHeight");
@@ -143,6 +149,8 @@ bool saveConfig(const Config& config, const QString& path)
     ini.setValue("media/source", config.mediaSource);
     ini.setValue("media/title", config.mediaTitle);
     ini.setValue("media/subtitle", config.mediaSubtitle);
+    ini.setValue("media/titleSize", config.mediaTitleSize);
+    ini.setValue("media/subtitleSize", config.mediaSubtitleSize);
     ini.setValue("media/buttonHeight", config.mediaButtonHeight);
     ini.remove("sound");
     for (const auto& [sink, look] : config.soundOutputs) {

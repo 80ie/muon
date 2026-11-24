@@ -10,6 +10,9 @@
 // The range the transport buttons' height is chosen from.
 constexpr int smallestButton = 16;
 constexpr int largestButton = 48;
+// The range a line's size is chosen from, in points.
+constexpr int smallestText = 6;
+constexpr int largestText = 48;
 
 // Where each part of the media widget goes, top to bottom.
 struct MediaLayout {
@@ -25,10 +28,14 @@ struct MediaLayout {
     int height = 0;
 };
 
-// The layout `width` wide, with a row for the title and for the subtitle as `lines` says, a well
-// in the proportions of `art` if it is not empty, and buttons `buttonHeight` tall.
+// The height of a row for a line of `points`: 16 pixels at the panel's text size, and in
+// proportion.
+int lineHeightAt(int points);
+// The layout `width` wide, with rows for the title and the subtitle `lines` tall, 0 for a line
+// without a row, a well in the proportions of `art` if it is not empty, and buttons
+// `buttonHeight` tall.
 MediaLayout mediaLayout(
-    int width, std::array<bool, 2> lines, QSize art, bool track, int buttonHeight);
+    int width, std::array<int, 2> lines, QSize art, bool track, int buttonHeight);
 
 // What a full trackbar's fill counts.
 constexpr int trackRange = 1000;

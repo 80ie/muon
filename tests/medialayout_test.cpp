@@ -8,7 +8,7 @@ using namespace std::chrono;
 namespace {
 
 constexpr int buttonHeight = 22;
-constexpr std::array<bool, 2> both { true, true };
+constexpr std::array<int, 2> both { 16, 16 };
 // Title and subtitle, the gap under them, and the buttons.
 constexpr int bare = 16 + 16 + 6 + buttonHeight;
 // The gap over the trackbar, the trackbar, and the times 2 under it.
@@ -67,27 +67,50 @@ private slots:
         QCOMPARE(bare.height, bare.buttons.front().bottom() + 1);
     }
 
+    void lineHeight_data()
+    {
+        QTest::addColumn<int>("points");
+        QTest::addColumn<int>("height");
+        QTest::newRow("panel's size") << 10 << 16;
+        QTest::newRow("smallest") << 6 << 10;
+        QTest::newRow("rounded up") << 8 << 13;
+        QTest::newRow("rounded down") << 12 << 19;
+        QTest::newRow("largest") << 48 << 77;
+    }
+
+    void lineHeight()
+    {
+        QFETCH(int, points);
+        QFETCH(int, height);
+        QCOMPARE(lineHeightAt(points), height);
+    }
+
     void lines_data()
     {
-        QTest::addColumn<bool>("title");
-        QTest::addColumn<bool>("subtitle");
+        QTest::addColumn<int>("title");
+        QTest::addColumn<int>("subtitle");
         QTest::addColumn<int>("buttonsTop");
-        QTest::newRow("both") << true << true << 16 + 16 + 6;
-        QTest::newRow("title only") << true << false << 16 + 6;
-        QTest::newRow("subtitle only") << false << true << 16 + 6;
-        QTest::newRow("neither, nor the gap") << false << false << 0;
+        QTest::newRow("both") << 16 << 16 << 16 + 16 + 6;
+        QTest::newRow("sized") << 19 << 13 << 19 + 13 + 6;
+        QTest::newRow("title only") << 16 << 0 << 16 + 6;
+        QTest::newRow("subtitle only") << 0 << 16 << 16 + 6;
+        QTest::newRow("neither, nor the gap") << 0 << 0 << 0;
     }
 
     void lines()
     {
-        QFETCH(bool, title);
-        QFETCH(bool, subtitle);
+        QFETCH(int, title);
+        QFETCH(int, subtitle);
         QFETCH(int, buttonsTop);
         const MediaLayout l = mediaLayout(153, { title, subtitle }, QSize(), false, buttonHeight);
-        QCOMPARE(l.title.isNull(), !title);
-        QCOMPARE(l.subtitle.isNull(), !subtitle);
-        if (title != subtitle)
-            QCOMPARE((title ? l.title : l.subtitle).top(), 0);
+        QCOMPARE(l.title.isNull(), title == 0);
+        QCOMPARE(l.subtitle.isNull(), subtitle == 0);
+        QCOMPARE(l.title.height(), title);
+        QCOMPARE(l.subtitle.height(), subtitle);
+        if (title > 0)
+            QCOMPARE(l.title.top(), 0);
+        if (subtitle > 0)
+            QCOMPARE(l.subtitle.top(), title);
         QCOMPARE(l.buttons.front().top(), buttonsTop);
         QCOMPARE(l.height, buttonsTop + buttonHeight);
     }
