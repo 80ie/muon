@@ -24,22 +24,22 @@ records them so the architecture leaves room, and nothing more.
 
 ## 2. Scope
 
-| current piece | fate |
-|---|---|
-| `shelf-panel` frame, layout, resize, side switch | ported, layout model replaced (section 4) |
-| keys for side, width and hiding (`--toggle-side`, `--adjust-width`, `--toggle-hidden`) | dropped: the panel's menu docks it, dragging resizes it; a compact mode may replace hiding later |
-| clock | ported |
-| World View (FvwmPager swallow) | ported as an fvwm-only widget (section 7.2) |
-| tasks | ported, pinned grid and overflow redesigned (section 7.3) |
-| media | ported, plus trackbar and source selector (section 7.4); volume and output a widget of their own (section 7.5) |
-| tray (stalonetray swallow) | ported (section 7.6) |
-| meters | dropped |
-| launcher rows (`item` lines, all commented out today) | dropped for now |
-| group headers and collapsing | removed, replaced by edit mode (section 5) |
-| `bin/palette`, `palette/templates/`, `roles.j2`, wallust | replaced by the palette model, editor, in-process extraction and exports (sections 8, 9) |
-| `lib/Thumbnail` as the tasks thumbnail source | replaced by capture in the panel (section 7.3) |
-| `photon_palette.py` reading `colorsets` | removed; the panel never reads fvwm files |
-| `shelf-snapshot`, `palette sweep` | replaced by an offscreen render mode and the editor's candidate view |
+| current piece                                                                          | fate                                                                                                           |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `shelf-panel` frame, layout, resize, side switch                                       | ported, layout model replaced (section 4)                                                                      |
+| keys for side, width and hiding (`--toggle-side`, `--adjust-width`, `--toggle-hidden`) | dropped: the panel's menu docks it, dragging resizes it; a compact mode may replace hiding later               |
+| clock                                                                                  | ported                                                                                                         |
+| World View (FvwmPager swallow)                                                         | ported as an fvwm-only widget (section 7.2)                                                                    |
+| tasks                                                                                  | ported, pinned grid and overflow redesigned (section 7.3)                                                      |
+| media                                                                                  | ported, plus trackbar and source selector (section 7.4); volume and output a widget of their own (section 7.5) |
+| tray (stalonetray swallow)                                                             | ported (section 7.6)                                                                                           |
+| meters                                                                                 | dropped                                                                                                        |
+| launcher rows (`item` lines, all commented out today)                                  | dropped for now                                                                                                |
+| group headers and collapsing                                                           | removed, replaced by edit mode (section 5)                                                                     |
+| `bin/palette`, `palette/templates/`, `roles.j2`, wallust                               | replaced by the palette model, editor, in-process extraction and exports (sections 8, 9)                       |
+| `lib/Thumbnail` as the tasks thumbnail source                                          | replaced by capture in the panel (section 7.3)                                                                 |
+| `photon_palette.py` reading `colorsets`                                                | removed; the panel never reads fvwm files                                                                      |
+| `shelf-snapshot`, `palette sweep`                                                      | replaced by an offscreen render mode and the editor's candidate view                                           |
 
 ## 3. Architecture
 
@@ -493,12 +493,12 @@ The pager colorsets are fixed at 300 to 303, far above the numbers configs
 give their own. They carry the colors colorsets 21, 20, 36 and 37 had,
 through the table in 8.1:
 
-| colorset | pager option | fg | bg |
-|---|---|---|---|
-| 300 | `Colorset` | tone -4 | tone -2 |
-| 301 | `HilightColorset` | ink | tone 0 |
-| 302 | `WindowColorset` | tone -6 | tone -1 |
-| 303 | `FocusColorset` | tone -6 | tone +2 |
+| colorset | pager option      | fg      | bg      |
+| -------- | ----------------- | ------- | ------- |
+| 300      | `Colorset`        | tone -4 | tone -2 |
+| 301      | `HilightColorset` | ink     | tone 0  |
+| 302      | `WindowColorset`  | tone -6 | tone -1 |
+| 303      | `FocusColorset`   | tone -6 | tone +2 |
 
 `pager_desk` is not among them, as it was not among the old ones.
 `Colorset` once had tone -6, which drew the darkest lines on the panel
@@ -663,7 +663,7 @@ Added:
   playing player until it stopped instead. Pinned, the controls keep to one
   player by its well-known name less any `.instance…` suffix, `vlc` for
   `org.mpris.MediaPlayer2.vlc.instance4242`, kept in `config.ini` `[media]
-  source`. A unique bus name lasts one run of the player, and the suffix of
+source`. A unique bus name lasts one run of the player, and the suffix of
   a player that can run twice carries its pid. The choice is the widget's
   context menu: "Automatic", then each player the bus lists by name, the
   one in use checked. A right-click anywhere on the widget opens it, docked
@@ -838,20 +838,20 @@ So the palette is not a list of roles. It is:
 
 Approximate ramp, from today's palette (OKLab lightness):
 
-| tone | L | replaces |
-|---|---|---|
-| -6 | 0.30 | dark |
-| -5 | 0.40 | header_glyph, tick_lo |
-| -4 | 0.50 | groove, trough_sh, sh |
-| -3 | 0.57 | frame_mid, groove_mid, btn_lo |
-| -2 | 0.61 | trough, well_sh |
-| -1 | 0.645 | header_cell, gutter, well |
-| 0 | 0.676 | face, face_alt, header |
-| +1 | 0.71 | well_lip |
-| +2 | 0.77 | face_hi |
-| +3 | 0.82 | hi, btn_hi |
-| +4 | 0.876 | thumb_hi |
-| +5 | 0.91 | field |
+| tone | L     | replaces                      |
+| ---- | ----- | ----------------------------- |
+| -6   | 0.30  | dark                          |
+| -5   | 0.40  | header_glyph, tick_lo         |
+| -4   | 0.50  | groove, trough_sh, sh         |
+| -3   | 0.57  | frame_mid, groove_mid, btn_lo |
+| -2   | 0.61  | trough, well_sh               |
+| -1   | 0.645 | header_cell, gutter, well     |
+| 0    | 0.676 | face, face_alt, header        |
+| +1   | 0.71  | well_lip                      |
+| +2   | 0.77  | face_hi                       |
+| +3   | 0.82  | hi, btn_hi                    |
+| +4   | 0.876 | thumb_hi                      |
+| +5   | 0.91  | field                         |
 
 Painters ask for tones by number: a sunken well is "outline -4, shadow -2,
 floor -1, lip +1". Which tone a bevel edge uses is a fact about the bevel
@@ -1040,13 +1040,13 @@ The program carries them as resources and copies them into `exports/` when
 that directory does not exist, so that a user's edits and deletions there
 stand. Each comes disabled. Where they write, and what runs after:
 
-| target | destination | command |
-|---|---|---|
-| fvwm | `~/.fvwm/colorsets` | `FvwmCommand 'Read colorsets'` |
-| qt6ct, qt5ct | `~/.config/qt6ct/colors/jian.conf`, likewise qt5ct | none |
-| kde | `~/.local/share/color-schemes/Jian.colors` | none |
-| gtk3 | `~/.themes/Redmond97 Deer/gtk-3.0/gtk.css` | none |
-| gtk4 | `~/.config/gtk-4.0/gtk.css` | none |
+| target       | destination                                        | command                        |
+| ------------ | -------------------------------------------------- | ------------------------------ |
+| fvwm         | `~/.fvwm/colorsets`                                | `FvwmCommand 'Read colorsets'` |
+| qt6ct, qt5ct | `~/.config/qt6ct/colors/jian.conf`, likewise qt5ct | none                           |
+| kde          | `~/.local/share/color-schemes/Jian.colors`         | none                           |
+| gtk3         | `~/.themes/Redmond97 Deer/gtk-3.0/gtk.css`         | none                           |
+| gtk4         | `~/.config/gtk-4.0/gtk.css`                        | none                           |
 
 qt6ct and qt5ct are pointed at their file once, in their own settings. The
 old tool merged the KDE scheme into `kdeglobals` with `kwriteconfig6`;
@@ -1108,7 +1108,7 @@ a launcher opens the window whether or not the panel is running.
   the widget asks to be.
 - `jian --render out.png --fixture <dir>` draws the panel offscreen with
   canned data. Until there are fixtures, `--render out.png [--palette
-  file.ini]` draws the default layout with a fixed time, font and screen
+file.ini]` draws the default layout with a fixed time, font and screen
   size, the Windows style's own Qt palette, foreign slots as empty wells,
   and
   `--render-sheet out.png [--palette file.ini]` draws a sheet of the painters
@@ -1123,14 +1123,14 @@ a launcher opens the window whether or not the panel is running.
 
 ## 12. Later widgets, and what they need from this design
 
-| idea | requirement on the architecture now |
-|---|---|
-| dockapp tray | `ForeignSlot` handles windows it did not launch; a slot can hold a grid of 64x64 foreign windows |
-| system monitor in the cputnik manner | none beyond the widget contract |
-| Winamp-style player | media's data sources (MPRIS, sink) stay separate classes from its painting, so a second face can reuse them |
-| analyzer | none; a strip of the sound widget (section 12.1) |
-| notes, pomodoro | per-widget persistent state in `config.ini` |
-| calendar and reminders | none yet |
+| idea                                 | requirement on the architecture now                                                                         |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| dockapp tray                         | `ForeignSlot` handles windows it did not launch; a slot can hold a grid of 64x64 foreign windows            |
+| system monitor in the cputnik manner | none beyond the widget contract                                                                             |
+| Winamp-style player                  | media's data sources (MPRIS, sink) stay separate classes from its painting, so a second face can reuse them |
+| analyzer                             | none; a strip of the sound widget (section 12.1)                                                            |
+| notes, pomodoro                      | per-widget persistent state in `config.ini`                                                                 |
+| calendar and reminders               | none yet                                                                                                    |
 
 ### 12.1 Analyzer
 
@@ -1145,7 +1145,7 @@ recording from `@DEFAULT_MONITOR@` follows the default sink as the output
 choice changes it.
 
 - **Capture.** `parec -d @DEFAULT_MONITOR@ --format=s16le --rate=44100
-  --channels=1 --latency-msec=20` under `QProcess`, read as it arrives, with
+--channels=1 --latency-msec=20` under `QProcess`, read as it arrives, with
   the restart that the `pactl subscribe` reader already has. A libpipewire
   stream would cut latency and could follow one player instead of the whole
   sink, at the cost of a dependency and its loop; not worth it at first.
@@ -1160,37 +1160,3 @@ sounds and other players included. It is taken before the hardware volume on
 most setups, so the bars do not shrink as the volume goes down. Latency
 through `parec` is 20 to 40 ms. An open capture keeps the sink from
 suspending, so it opens when MPRIS reports `Playing` and closes on pause.
-
-## 13. Milestones
-
-Each ends with something runnable. The Python shelf stays in service until
-the last one.
-
-1. **Skeleton.** CMake project, palette model and file, painters, `--render`
-   of a painter sheet (the panel's frame holding one sample of each painter,
-   and the ramp), its golden image.
-2. **Panel.** Window, slots, layout solver, resize, side switch, struts,
-   config file, clock.
-3. **Window model and tasks.** Including the timing trace and the new pinned
-   grid and overflow rules.
-4. **Foreign slots.** Pager and tray.
-5. **Media.** Port, then trackbar and source selector.
-6. **Edit mode and pop-out.** Including the visual separation decision.
-7. **Settings window.** Layout page, palette editor, generation, presets,
-   history.
-8. **Exports and switch-over.** Convert templates, wire `config` to the new
-   binary, retire `bin/shelf-panel`, `bin/photon*.py`, `bin/palette` and
-   `palette/`.
-9. **Visual rules.** The single rule and `spacing` (5), then the visual
-   rules widget by widget, with the golden images drawn again.
-
-## 14. Open questions
-
-1. Config format: INI or TOML (3.4).
-2. Tone count and offsets (8.1), settled by rendering in milestone 1.
-3. Terminal colors and the Xresources export (9).
-
-Decided: own repository, `~/projects/jian`, and the program is `jian`; launcher rows dropped; thumbnails
-captured by the panel through Composite; extraction in-process, no wallust;
-palette is a tonal ramp plus named colors, not a role list; widgets run
-full width, parted by one flush rule with `spacing` either side (5).
