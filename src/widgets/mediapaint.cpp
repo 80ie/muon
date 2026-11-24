@@ -57,6 +57,25 @@ void glyph(QPainter& p, QPoint centre, int half, Transport which, bool playing)
     }
 }
 
+QFont styled(QFont font, const Run& run)
+{
+    font.setBold(run.bold);
+    font.setItalic(run.italic);
+    return font;
+}
+
+// Gives where the runs end.
+int drawRuns(QPainter& p, int x, int y, const QFont& font, const std::vector<Run>& runs)
+{
+    for (const Run& run : runs) {
+        p.setFont(styled(font, run));
+        p.drawText(x, y, run.text);
+        x += p.fontMetrics().horizontalAdvance(run.text);
+    }
+    p.setFont(font);
+    return x;
+}
+
 QStyleOptionProgressBar trackOption(const QRect& track)
 {
     QStyleOptionProgressBar option;
@@ -78,6 +97,14 @@ void drawArt(
         box.top() + (box.height() - scaled.height()) / 2, scaled);
 }
 
+int lineWidth(const std::vector<Run>& runs, const QFont& font, const QPaintDevice* device)
+{
+    int width = 0;
+    for (const Run& run : runs)
+        width += QFontMetrics(styled(font, run), device).horizontalAdvance(run.text);
+    return width;
+}
+
 void drawLine(
     QPainter& p, const QRect& rect, const QColor& color, const QFont& font, const Marquee& line)
 {
@@ -88,11 +115,11 @@ void drawLine(
     p.setPen(color);
     if (line.span > 0) {
         const int x = rect.left() - line.scroll;
-        p.drawText(x, y, line.text + marqueeGap);
-        p.drawText(x + line.span, y, line.text + marqueeGap);
+        for (const int start : { x, x + line.span })
+            p.drawText(drawRuns(p, start, y, font, line.runs), y, marqueeGap);
     } else {
-        p.drawText(rect.left() + (rect.width() - p.fontMetrics().horizontalAdvance(line.text)) / 2,
-            y, line.text);
+        const int width = lineWidth(line.runs, font, p.device());
+        drawRuns(p, rect.left() + (rect.width() - width) / 2, y, font, line.runs);
     }
     p.restore();
 }

@@ -26,6 +26,19 @@ struct Field {
     QString (*value)(const Player&);
 };
 
+struct Tag {
+    QStringView text;
+    bool Run::* flag;
+    bool on;
+};
+
+constexpr Tag tags[] {
+    { u"<b>", &Run::bold, true },
+    { u"</b>", &Run::bold, false },
+    { u"<i>", &Run::italic, true },
+    { u"</i>", &Run::italic, false },
+};
+
 constexpr Field fields[] {
     { u"title", [](const Player& p) { return p.title; } },
     { u"artist", [](const Player& p) { return p.artist; } },
@@ -40,18 +53,8 @@ constexpr Field fields[] {
     { u"filename", [](const Player& p) { return QUrl(text(p, u"xesam:url"_s)).fileName(); } },
 };
 
-} // namespace
-
-QStringList mediaFields()
-{
-    QStringList names;
-    for (const Field& field : fields)
-        names.append(field.name.toString());
-    return names;
-}
-
 // A % that opens no field is kept, and the next field may start right after it.
-QString formatLine(QStringView format, const Player& player)
+QString fill(QStringView format, const Player& player)
 {
     QString line;
     for (;;) {
@@ -72,4 +75,45 @@ QString formatLine(QStringView format, const Player& player)
     }
     line += format;
     return line;
+}
+
+void append(std::vector<Run>& runs, const Run& run)
+{
+    if (run.text.isEmpty())
+        return;
+    if (!runs.empty() && runs.back().bold == run.bold && runs.back().italic == run.italic)
+        runs.back().text += run.text;
+    else
+        runs.push_back(run);
+}
+
+} // namespace
+
+QStringList mediaFields()
+{
+    QStringList names;
+    for (const Field& field : fields)
+        names.append(field.name.toString());
+    return names;
+}
+
+// Tags split the format before fields are filled in, so that a value is never read as markup.
+std::vector<Run> formatLine(QStringView format, const Player& player)
+{
+    std::vector<Run> runs;
+    Run style;
+    qsizetype start = 0;
+    for (qsizetype at = format.indexOf(u'<'); at >= 0; at = format.indexOf(u'<', at + 1)) {
+        const auto tag = std::ranges::find_if(tags,
+            [&](const Tag& candidate) { return format.sliced(at).startsWith(candidate.text); });
+        if (tag == std::end(tags))
+            continue;
+        style.text = fill(format.sliced(start, at - start), player);
+        append(runs, style);
+        style.*tag->flag = tag->on;
+        start = at + tag->text.size();
+    }
+    style.text = fill(format.sliced(start), player);
+    append(runs, style);
+    return runs;
 }

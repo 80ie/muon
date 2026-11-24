@@ -5,7 +5,26 @@
 
 using namespace Qt::StringLiterals;
 
+using Runs = std::vector<Run>;
+
+// So that a failed comparison shows the runs, bold marked b and italic i.
+char* toString(const Runs& runs)
+{
+    QStringList shown;
+    for (const Run& run : runs)
+        shown.append(u"%1%2\"%3\""_s.arg(
+            run.bold ? u"b"_s : QString(), run.italic ? u"i"_s : QString(), run.text));
+    return QTest::toString(shown.join(u", "));
+}
+
 namespace {
+
+Runs plain(const QString& text)
+{
+    if (text.isEmpty())
+        return { };
+    return { Run { text } };
+}
 
 Player track(const QVariantMap& metadata)
 {
@@ -60,22 +79,64 @@ private slots:
     {
         QFETCH(QString, format);
         QFETCH(QString, line);
-        QCOMPARE(formatLine(format, full()), line);
+        QCOMPARE(formatLine(format, full()), plain(line));
+    }
+
+    void markup_data()
+    {
+        QTest::addColumn<QString>("format");
+        QTest::addColumn<Runs>("runs");
+        QTest::newRow("bold") << u"<b>%title%</b> %artist%"_s
+                              << Runs { { u"Roygbiv"_s, true }, { u" Boards of Canada"_s } };
+        QTest::newRow("nested") << u"<b>a<i>b</i>c</b>"_s
+                                << Runs { { u"a"_s, true }, { u"b"_s, true, true },
+                                       { u"c"_s, true } };
+        QTest::newRow("overlapping") << u"<b>a<i>b</b>c</i>d"_s
+                                     << Runs { { u"a"_s, true }, { u"b"_s, true, true },
+                                            { u"c"_s, false, true }, { u"d"_s } };
+        QTest::newRow("unclosed") << u"a<i>%year%"_s
+                                  << Runs { { u"a"_s }, { u"1998"_s, false, true } };
+        QTest::newRow("stray close") << u"a</b>b"_s << plain(u"ab"_s);
+        QTest::newRow("opened twice")
+            << u"<b>a<b>b</b>c"_s << Runs { { u"ab"_s, true }, { u"c"_s } };
+        QTest::newRow("other tags")
+            << u"<u>a</u> <B>b</B> <b c"_s << plain(u"<u>a</u> <B>b</B> <b c"_s);
+        QTest::newRow("lone <") << u"1 < 2 <"_s << plain(u"1 < 2 <"_s);
+        QTest::newRow("only tags") << u"<b><i></i></b>"_s << Runs();
+    }
+
+    void markup()
+    {
+        QFETCH(QString, format);
+        QFETCH(Runs, runs);
+        QCOMPARE(formatLine(format, full()), runs);
+    }
+
+    void emptyRunsAreDropped()
+    {
+        const Player bare = track({ { u"xesam:title"_s, u"T"_s } });
+        QCOMPARE(formatLine(u"a<b>%album%</b>b<i>%genre%</i>", bare), plain(u"ab"_s));
+    }
+
+    void valuesAreNotMarkup()
+    {
+        const Player tagged = track({ { u"xesam:title"_s, u"<b>T</b>"_s } });
+        QCOMPARE(formatLine(u"<i>%title%</i>", tagged), (Runs { { u"<b>T</b>"_s, false, true } }));
     }
 
     void missingFieldsAreEmpty()
     {
         const Player bare = track({ { u"xesam:title"_s, u"T"_s } });
-        QCOMPARE(formatLine(u"%title% (%year%)", bare), u"T ()"_s);
+        QCOMPARE(formatLine(u"%title% (%year%)", bare), plain(u"T ()"_s));
         QCOMPARE(formatLine(u"%artist%%album%%albumartist%%track%%disc%%genre%%composer%", bare),
-            QString());
-        QCOMPARE(formatLine(u"%length%%filename%", bare), QString());
+            Runs());
+        QCOMPARE(formatLine(u"%length%%filename%", bare), Runs());
     }
 
     void titleFallsBackToTheFile()
     {
         const Player untitled = track({ { u"xesam:url"_s, u"file:///music/a%20b.ogg"_s } });
-        QCOMPARE(formatLine(u"%title% %filename%", untitled), u"a b.ogg a b.ogg"_s);
+        QCOMPARE(formatLine(u"%title% %filename%", untitled), plain(u"a b.ogg a b.ogg"_s));
     }
 };
 

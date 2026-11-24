@@ -25,10 +25,10 @@ QString labelOf(const Player& player)
     return player.identity.isEmpty() ? playerKey(player.service) : player.identity;
 }
 
-void setText(Marquee& line, const QString& text)
+void setRuns(Marquee& line, const std::vector<Run>& runs)
 {
-    if (line.text != text)
-        line = { text };
+    if (line.runs != runs)
+        line = { runs };
 }
 
 QFont sized(QFont font, int points)
@@ -37,11 +37,10 @@ QFont sized(QFont font, int points)
     return font;
 }
 
-void measure(Marquee& line, const QFontMetrics& metrics, int width)
+void measure(Marquee& line, const QFont& font, const QPaintDevice* device, int width)
 {
-    line.span = metrics.horizontalAdvance(line.text) > width
-        ? metrics.horizontalAdvance(line.text + marqueeGap)
-        : 0;
+    const int text = lineWidth(line.runs, font, device);
+    line.span = text > width ? text + QFontMetrics(font, device).horizontalAdvance(marqueeGap) : 0;
     line.scroll = line.span > 0 ? line.scroll % line.span : 0;
 }
 
@@ -206,9 +205,11 @@ void Media::setLines()
 {
     const Player* current = player();
     const bool track = current && !current->title.isEmpty();
-    const QString none = m_settings.title.isEmpty() ? QString() : u"—"_s;
-    setText(m_title, track ? formatLine(m_settings.title, *current) : none);
-    setText(m_subtitle, track ? formatLine(m_settings.subtitle, *current) : QString());
+    std::vector<Run> none;
+    if (!m_settings.title.isEmpty())
+        none.push_back({ u"—"_s });
+    setRuns(m_title, track ? formatLine(m_settings.title, *current) : none);
+    setRuns(m_subtitle, track ? formatLine(m_settings.subtitle, *current) : std::vector<Run>());
 }
 
 void Media::refresh(int heightBefore)
@@ -230,9 +231,8 @@ void Media::refresh(int heightBefore)
 void Media::restartTimers()
 {
     const MediaLayout l = layout(width());
-    measure(m_title, QFontMetrics(sized(font(), m_settings.titleSize), this), l.title.width());
-    measure(
-        m_subtitle, QFontMetrics(sized(font(), m_settings.subtitleSize), this), l.subtitle.width());
+    measure(m_title, sized(font(), m_settings.titleSize), this, l.title.width());
+    measure(m_subtitle, sized(font(), m_settings.subtitleSize), this, l.subtitle.width());
     if ((m_title.span == 0 && m_subtitle.span == 0) || !isVisible())
         m_marquee.stop();
     else if (!m_marquee.isActive())

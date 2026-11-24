@@ -3,10 +3,22 @@
 #include <QString>
 #include <QStringList>
 
+#include <vector>
+
 struct Player;
+
+// A stretch of a line in one style.
+struct Run {
+    QString text;
+    bool bold = false;
+    bool italic = false;
+
+    bool operator==(const Run&) const = default;
+};
 
 // What a format can name, each written %field%, in the order the settings page offers them.
 QStringList mediaFields();
-// `format` with each %field% replaced by the track's value, empty where the track has none.
-// Anything else, a lone % among it, stays as written.
-QString formatLine(QStringView format, const Player& player);
+// `format` as runs, styled by its <b>, </b>, <i> and </i>, with each %field% replaced by the
+// track's value, empty where the track has none. Any other text, a lone % or < among it, stays as
+// written, and so does a value. Neighbouring runs of one style are joined and empty ones dropped.
+std::vector<Run> formatLine(QStringView format, const Player& player);

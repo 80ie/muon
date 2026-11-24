@@ -680,9 +680,12 @@ a format, `config.ini` `[media] title` and `subtitle`, `%title%` and
 `albumartist`, `track`, `disc`, `year` (of `xesam:contentCreated`),
 `genre`, `composer`, `length` (as the times show it) and `filename`, lists
 joined with commas. A field the track lacks gives nothing; a `%word%` that
-names no field, or a lone `%`, stays as written. An empty format takes no
-row, and with both empty the gap under the lines goes too. A format that
-gives nothing keeps its row, so the height does not follow the metadata.
+names no field, or a lone `%`, stays as written. `<b>` and `</b>` turn bold
+on and off, `<i>` and `</i>` italic, each on its own and to the end of the
+line if left open; any other `<…>` is text. Only the format is read for
+them, so a value is drawn as written. An empty format takes no row, and
+with both empty the gap under the lines goes too. A format that gives
+nothing keeps its row, so the height does not follow the metadata.
 Each line has a size of its own, `[media] titleSize` and `subtitleSize`, in
 points (default 10), and its row grows with it: 16 pixels at 10 points and
 in proportion. With no track the title, where it has a row, is "—" and the
