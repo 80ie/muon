@@ -1,8 +1,13 @@
 # Working on jian
 
-A desktop panel in C++20 and Qt 6 Widgets, on X11 through xcb. `docs/spec.md`
-is the source of truth for what it does and in what order it gets built.
+Desktop shelves in C++20 and Qt 6 Widgets, on X11 through xcb.
 `CLAUDE.md` is a symlink to this file.
+
+- `docs/design/` is the owner's: what jian is, how it should feel, and in
+  what order it gets built. Read the docs for the area you touch.
+- `docs/wiki/` is yours: measured facts, the numbers behind the code,
+  rejected options. Read it before touching X, fvwm, the palette or a
+  foreign window, and keep it current in the same commit as the code.
 
 The Python program this replaced is in the history of `~/.fvwm`:
 `git -C ~/.fvwm show 92b16fe^:bin/shelf-panel`, and likewise `photon*.py`.
@@ -33,12 +38,13 @@ build a release and install it there:
 
 ## Scope
 
-- Build what the spec says, nothing more. No options, hooks or parameters
-  for needs that do not exist yet.
-- If the code has to depart from the spec, change the spec in the same
-  commit and say why in the message.
-- Items marked OPEN or VERIFY in the spec are not yours to decide quietly.
-  Test or ask, then record the result in the spec.
+- Build what the design docs say, nothing more. No options, hooks or
+  parameters for needs that do not exist yet.
+- Never edit `docs/design/` unless the owner asks in that session. Where
+  the code must depart from it, or it says Open, stop and ask; propose the
+  wording, and let the owner change it.
+- A fact you verified goes in the wiki, with how you verified it. Something
+  to check goes there under "To check" until it is.
 
 ## Code
 

@@ -1,0 +1,57 @@
+# Decisions
+
+Options tried or weighed, and why they lost. Newest first within a topic.
+
+## Structure
+
+- **Edit mode** (an overlay on the shelf: drag bars, pop-out and remove
+  buttons, a strip of widgets to add) gives way to the settings tree
+  (2026-11-24), which also handles groups, nesting and new items.
+- **Group headers and collapsing** were removed in the rewrite in favor of
+  edit mode, and come back as titlebars (2026-11-24).
+- **Hiding** the shelf by key was dropped; closing a shelf and collapsed
+  mode replace it.
+- **Meters** and **launcher rows** were dropped in the rewrite.
+- **INI vs TOML** was open since the rewrite; TOML won once the config became
+  a tree (2026-11-24).
+
+## Look
+
+- **Separating widgets**: tiles (raised on a -2 ground), grooves and bays
+  (sunk 2 px from the edges) were compared side by side; bays won, then lost
+  because a task row inside a bay was framed more strongly than the bay.
+  Etched edges (a rule above and below each slot with a separator between)
+  drew four dark lines in about 11 px, more ink than anything they parted.
+  One rule, space alone, and a lower ground for read-only widgets were mocked
+  up; one rule won. It grew from two rows to three.
+- **Spare room** was floored in tone -1 under the tasks for a while, then
+  plain face; it goes to separators now.
+- **Tasks against the rule**: held off it, a strip at the bottom of the list
+  floated; 4 px and no rule beside tasks were rendered and lost.
+- **Cracks between task rows** drew more ink than the rule between widgets.
+- **Focused task at +4** glared; +2.
+- **Button gradient** +3 to -3 under text read worse than flat +1.
+- **Etched task rows**, as Photon 6.2.1's task buttons, made the widget's
+  sides busy.
+- **Pager colorset** foreground at -6 drew the darkest lines on the shelf
+  around empty desks; -4.
+
+## Behavior
+
+- **Media's source** and **sound's output** were drop-downs; both moved to
+  the item's menu, being set once and seldom changed.
+- **Media's picture-in-picture monitor** was dropped: too small at shelf
+  width.
+- **Media keeping a playing player** until it stopped (Python) gave way to
+  the one that started last.
+- **`wpctl`** for reading sinks gave way to `pactl` alone.
+- **Volume through `FvwmCommand`** gave way to direct `pactl`.
+- **Following frames** for window geometry, and **root
+  `SubstructureNotify`**, both lost events to Qt's compression (x11.md).
+- **A native XEmbed tray** stays rejected (`photon_tray.py`).
+- **Restarting the tray** on a palette change cost every program its icon;
+  `--parent-bg` and a background pixel replaced it.
+- **`KillClient`** on the old tray killed an icon's program; now
+  `WM_DELETE_WINDOW`.
+- **`EwmhBaseStruts`**, `--print-struts`, `--adjust-width` were dropped once
+  fvwm3 was shown to honor struts.

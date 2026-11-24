@@ -10,7 +10,7 @@ class PaletteEditor;
 class QLabel;
 class QListWidget;
 
-// Palettes proposed from an image (spec 8.3): the image, the colors it is made of, and the
+// Palettes proposed from an image: the image, the colors it is made of, and the
 // candidates built on them. Picking a candidate puts it in the editor.
 class ImagePage : public QWidget {
     Q_OBJECT

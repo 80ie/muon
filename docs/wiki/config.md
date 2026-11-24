@@ -1,0 +1,38 @@
+# Config
+
+`~/.config/jian/`, every file written by the GUI and editable by hand,
+picked up through `QFileSystemWatcher` when changed on disk:
+
+```
+config.ini     shelf, items, per-item settings
+palette.ini    the live palette
+palettes/      presets, same format
+history/       palette saves (50 newest), and history/<target>/ for exports
+exports/       export targets
+```
+
+## config.ini today
+
+INI through `QSettings`; a rewrite drops comments. Sections `[panel]`
+(`side`, `width`, `spacing`, `widgets`, `popped`, `format`), `[popout]`
+(window positions by id), and one per widget. Widgets are keyed by type, so
+there is one of each.
+
+- `format=1` marks files written since sound became a widget of its own. A
+  file without it gets sound just after media, unless it has sound already
+  or lacks media.
+- Widgets named in `widgets` that cannot run here keep their place, so a
+  shelf started without fvwm does not drop World View.
+- `separator` and `separatorHeight` are no longer read and drop at the next
+  save.
+- `[popout]` holds the frame's position, written once a move has settled for
+  half a second and on close. Qt takes a position as the frame's only when
+  set before the window exists; placed by its inside, a window came up 11 px
+  lower in `fvwm-rig` on every restart. No position yet: beside the shelf,
+  level with the slot.
+
+## Planned
+
+TOML (toml++), a tree of workspaces, shelves and items, each item with its
+type, name and its plug-in's settings (design/items.md). `config.ini` is
+imported once.

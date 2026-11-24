@@ -10,7 +10,7 @@ class QPushButton;
 class QStackedWidget;
 struct Config;
 
-// The settings window of spec 10: the pages listed beside the one shown, and under them whether
+// The settings window: the pages listed beside the one shown, and under them whether
 // the palette has unsaved changes, with Revert and Save. The pages edit the objects the panel
 // draws from.
 class SettingsWindow : public QWidget {
