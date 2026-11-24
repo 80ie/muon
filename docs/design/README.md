@@ -9,8 +9,6 @@ rewritten in the owner's voice. Lines marked **Open** are undecided.
 
 ## Words
 
-The vocabulary is Photon's, on screen, in the config and in these docs.
-
 - **Workspace**: one monitor.
 - **Shelf**: a bar along one edge of a workspace.
 - **Item**: anything on a shelf.
