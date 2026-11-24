@@ -21,6 +21,7 @@ struct Player {
     QString artUrl;
     QString trackId;
     std::optional<std::chrono::microseconds> length;
+    QVariantMap metadata;
     // MPRIS signals jumps in position but not its steady advance, so this is where it was at
     // `sampled`.
     std::chrono::microseconds position { 0 };
@@ -39,6 +40,8 @@ struct Player {
 // The part of a well-known name that survives a restart: "vlc" for
 // org.mpris.MediaPlayer2.vlc.instance4242.
 QString playerKey(QStringView service);
+// A xesam list such as xesam:artist as one line, its items joined by commas.
+QString joinedList(const QVariant& value);
 // Takes in changed org.mpris.MediaPlayer2.Player properties, with Metadata as a plain map.
 void applyProperties(
     Player& player, const QVariantMap& changed, std::chrono::steady_clock::time_point now);

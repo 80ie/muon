@@ -18,7 +18,8 @@ constexpr int gap = 6;
 
 } // namespace
 
-MediaLayout mediaLayout(int width, QSize art, bool track, int buttonHeight)
+MediaLayout mediaLayout(
+    int width, std::array<bool, 2> lines, QSize art, bool track, int buttonHeight)
 {
     MediaLayout l;
     const int inner = width - 2 * inset;
@@ -28,8 +29,11 @@ MediaLayout mediaLayout(int width, QSize art, bool track, int buttonHeight)
         y += height + below;
         return r;
     };
-    l.title = row(lineHeight, 0);
-    l.artist = row(lineHeight, gap);
+    const auto [title, subtitle] = lines;
+    if (title)
+        l.title = row(lineHeight, subtitle ? 0 : gap);
+    if (subtitle)
+        l.subtitle = row(lineHeight, gap);
     if (!art.isEmpty())
         l.art = row(std::min(inner, qRound(double(inner) * art.height() / art.width())), gap);
     const QRect strip = row(buttonHeight, track ? gap : 0);

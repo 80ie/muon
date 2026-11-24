@@ -42,17 +42,23 @@ void applyMetadata(Player& player, const QVariantMap& metadata)
     player.title = metadata.value(u"xesam:title"_s).toString().trimmed();
     if (player.title.isEmpty())
         player.title = QUrl(metadata.value(u"xesam:url"_s).toString()).fileName();
-    QStringList artists = metadata.value(u"xesam:artist"_s).toStringList();
-    artists.removeAll(QString());
-    player.artist = artists.join(", "_L1).trimmed();
+    player.artist = joinedList(metadata.value(u"xesam:artist"_s));
     player.artUrl = metadata.value(u"mpris:artUrl"_s).toString();
     player.trackId = pathOf(metadata.value(u"mpris:trackid"_s));
     bool ok = false;
     const qlonglong length = metadata.value(u"mpris:length"_s).toLongLong(&ok);
     player.length = ok && length > 0 ? std::optional(microseconds(length)) : std::nullopt;
+    player.metadata = metadata;
 }
 
 } // namespace
+
+QString joinedList(const QVariant& value)
+{
+    QStringList items = value.toStringList();
+    items.removeAll(QString());
+    return items.join(", "_L1).trimmed();
+}
 
 QString playerKey(QStringView service)
 {

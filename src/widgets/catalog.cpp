@@ -67,8 +67,10 @@ ShelfWidget* createWidget(QStringView id, const Palette& palette, const Config& 
     if (id == u"worldview")
         return new WorldView(palette, windows, parent);
     if (id == u"media")
-        return new Media(
-            palette, { config.mediaSource, config.mediaButtonHeight }, windows, parent);
+        return new Media(palette,
+            { config.mediaSource, config.mediaTitle, config.mediaSubtitle,
+                config.mediaButtonHeight },
+            windows, parent);
     if (id == u"sound")
         return new Sound(palette, config.soundOutputs, windows, parent);
     if (id == u"tasks")

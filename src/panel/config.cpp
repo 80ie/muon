@@ -99,6 +99,8 @@ std::optional<Config> loadConfig(const QString& path)
     if (!ok)
         return bad("tasks/minimizedAtBottom");
     config.mediaSource = ini.value("media/source").toString();
+    config.mediaTitle = ini.value("media/title", config.mediaTitle).toString();
+    config.mediaSubtitle = ini.value("media/subtitle", config.mediaSubtitle).toString();
     config.mediaButtonHeight = ini.value("media/buttonHeight", config.mediaButtonHeight).toInt(&ok);
     if (!ok || config.mediaButtonHeight < 1)
         return bad("media/buttonHeight");
@@ -139,6 +141,8 @@ bool saveConfig(const Config& config, const QString& path)
     ini.setValue("tasks/pinnedAtBottom", config.tasksPinnedAtBottom);
     ini.setValue("tasks/minimizedAtBottom", config.tasksMinimizedAtBottom);
     ini.setValue("media/source", config.mediaSource);
+    ini.setValue("media/title", config.mediaTitle);
+    ini.setValue("media/subtitle", config.mediaSubtitle);
     ini.setValue("media/buttonHeight", config.mediaButtonHeight);
     ini.remove("sound");
     for (const auto& [sink, look] : config.soundOutputs) {

@@ -8,7 +8,8 @@ using namespace std::chrono;
 namespace {
 
 constexpr int buttonHeight = 22;
-// Title and artist, the gap under them, and the buttons.
+constexpr std::array<bool, 2> both { true, true };
+// Title and subtitle, the gap under them, and the buttons.
 constexpr int bare = 16 + 16 + 6 + buttonHeight;
 // The gap over the trackbar, the trackbar, and the times 2 under it.
 constexpr int trackbar = 6 + 16 + 2 + 16;
@@ -39,7 +40,7 @@ private slots:
         QFETCH(QSize, art);
         QFETCH(bool, track);
         QFETCH(int, height);
-        const MediaLayout l = mediaLayout(width, art, track, buttonHeight);
+        const MediaLayout l = mediaLayout(width, both, art, track, buttonHeight);
         QCOMPARE(l.height, height);
         QCOMPARE(l.art.isNull(), art.isEmpty());
         QCOMPARE(l.track.isNull(), !track);
@@ -48,27 +49,52 @@ private slots:
 
     void rows()
     {
-        const MediaLayout l = mediaLayout(153, QSize(300, 200), true, buttonHeight);
-        for (const QRect& r : { l.title, l.artist, l.art, l.track, l.times }) {
+        const MediaLayout l = mediaLayout(153, both, QSize(300, 200), true, buttonHeight);
+        for (const QRect& r : { l.title, l.subtitle, l.art, l.track, l.times }) {
             QCOMPARE(r.left(), 6);
             QCOMPARE(r.right(), 153 - 1 - 6);
         }
         QCOMPARE(l.title.top(), 0);
-        QCOMPARE(l.artist.top(), l.title.bottom() + 1);
-        QCOMPARE(l.art.top(), l.artist.bottom() + 1 + 6);
+        QCOMPARE(l.subtitle.top(), l.title.bottom() + 1);
+        QCOMPARE(l.art.top(), l.subtitle.bottom() + 1 + 6);
         QCOMPARE(l.buttons.front().top(), l.art.bottom() + 1 + 6);
         QCOMPARE(l.track.top(), l.buttons.front().bottom() + 1 + 6);
         QCOMPARE(l.times.top(), l.track.bottom() + 1 + 2);
         QCOMPARE(l.height, l.times.bottom() + 1);
 
-        const MediaLayout bare = mediaLayout(153, QSize(), false, buttonHeight);
-        QCOMPARE(bare.buttons.front().top(), bare.artist.bottom() + 1 + 6);
+        const MediaLayout bare = mediaLayout(153, both, QSize(), false, buttonHeight);
+        QCOMPARE(bare.buttons.front().top(), bare.subtitle.bottom() + 1 + 6);
         QCOMPARE(bare.height, bare.buttons.front().bottom() + 1);
+    }
+
+    void lines_data()
+    {
+        QTest::addColumn<bool>("title");
+        QTest::addColumn<bool>("subtitle");
+        QTest::addColumn<int>("buttonsTop");
+        QTest::newRow("both") << true << true << 16 + 16 + 6;
+        QTest::newRow("title only") << true << false << 16 + 6;
+        QTest::newRow("subtitle only") << false << true << 16 + 6;
+        QTest::newRow("neither, nor the gap") << false << false << 0;
+    }
+
+    void lines()
+    {
+        QFETCH(bool, title);
+        QFETCH(bool, subtitle);
+        QFETCH(int, buttonsTop);
+        const MediaLayout l = mediaLayout(153, { title, subtitle }, QSize(), false, buttonHeight);
+        QCOMPARE(l.title.isNull(), !title);
+        QCOMPARE(l.subtitle.isNull(), !subtitle);
+        if (title != subtitle)
+            QCOMPARE((title ? l.title : l.subtitle).top(), 0);
+        QCOMPARE(l.buttons.front().top(), buttonsTop);
+        QCOMPARE(l.height, buttonsTop + buttonHeight);
     }
 
     void buttonsSpanTheLines()
     {
-        const MediaLayout l = mediaLayout(153, QSize(), false, buttonHeight);
+        const MediaLayout l = mediaLayout(153, both, QSize(), false, buttonHeight);
         QCOMPARE(l.buttons.front().left(), l.title.left());
         QCOMPARE(l.buttons.back().right(), l.title.right());
         for (const QRect& button : l.buttons)
@@ -77,11 +103,11 @@ private slots:
 
     void buttonsTakeTheirHeight()
     {
-        const MediaLayout l = mediaLayout(153, QSize(), true, 30);
+        const MediaLayout l = mediaLayout(153, both, QSize(), true, 30);
         for (const QRect& button : l.buttons)
             QCOMPARE(button.height(), 30);
-        QCOMPARE(
-            l.height, mediaLayout(153, QSize(), true, buttonHeight).height - buttonHeight + 30);
+        QCOMPARE(l.height,
+            mediaLayout(153, both, QSize(), true, buttonHeight).height - buttonHeight + 30);
     }
 
     void track()

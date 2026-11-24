@@ -13,8 +13,9 @@ constexpr int largestButton = 48;
 
 // Where each part of the media widget goes, top to bottom.
 struct MediaLayout {
+    // Null for a line without a row.
     QRect title;
-    QRect artist;
+    QRect subtitle;
     // Null when there is nothing for the well to show.
     QRect art;
     std::array<QRect, 4> buttons;
@@ -24,9 +25,10 @@ struct MediaLayout {
     int height = 0;
 };
 
-// The layout `width` wide, with a well in the proportions of `art` if it is not empty, and
-// buttons `buttonHeight` tall.
-MediaLayout mediaLayout(int width, QSize art, bool track, int buttonHeight);
+// The layout `width` wide, with a row for the title and for the subtitle as `lines` says, a well
+// in the proportions of `art` if it is not empty, and buttons `buttonHeight` tall.
+MediaLayout mediaLayout(
+    int width, std::array<bool, 2> lines, QSize art, bool track, int buttonHeight);
 
 // What a full trackbar's fill counts.
 constexpr int trackRange = 1000;

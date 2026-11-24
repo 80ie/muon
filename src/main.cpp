@@ -101,6 +101,8 @@ void keepSettings(ShelfWidget* widget, Config& config, const QString& path)
         QObject::connect(
             media, &Media::settingsChosen, media, [&config, path](const MediaSettings& settings) {
                 config.mediaSource = settings.source;
+                config.mediaTitle = settings.title;
+                config.mediaSubtitle = settings.subtitle;
                 config.mediaButtonHeight = settings.buttonHeight;
                 saveConfig(config, path);
             });

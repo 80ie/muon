@@ -47,6 +47,8 @@ private slots:
         changed.tasksPinnedAtBottom = true;
         changed.tasksMinimizedAtBottom = true;
         changed.mediaSource = "vlc";
+        changed.mediaTitle = "%artist% - %title%";
+        changed.mediaSubtitle = "%album% (%year%)";
         changed.mediaButtonHeight = 30;
         changed.soundOutputs
             = { { "alsa_output.usb-0d8c_USB_Sound_Device-00.iec958-stereo", { "", "Desk, left" } },
@@ -57,6 +59,10 @@ private slots:
         Config empty;
         empty.widgets.clear();
         QTest::newRow("no widgets") << empty;
+        Config noLines;
+        noLines.mediaTitle.clear();
+        noLines.mediaSubtitle.clear();
+        QTest::newRow("no media lines") << noLines;
     }
 
     void roundTrip()

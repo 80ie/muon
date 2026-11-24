@@ -43,6 +43,9 @@ struct Config {
     // The key of the player the media controls keep to; empty follows whichever started playing
     // last.
     QString mediaSource;
+    // Formats for the media widget's two lines, %field% for the track's metadata.
+    QString mediaTitle = QStringLiteral("%title%");
+    QString mediaSubtitle = QStringLiteral("%artist%");
     int mediaButtonHeight = 22;
     // By sink name.
     std::map<QString, OutputLook> soundOutputs;

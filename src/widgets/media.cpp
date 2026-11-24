@@ -2,15 +2,19 @@
 #include "media/coverart.h"
 #include "media/mpris.h"
 #include "palette/palette.h"
+#include "widgets/mediaformat.h"
 
 #include <QComboBox>
 #include <QContextMenuEvent>
 #include <QDBusConnection>
 #include <QFormLayout>
+#include <QHBoxLayout>
+#include <QLineEdit>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QSpinBox>
+#include <QToolButton>
 
 #include <algorithm>
 #include <utility>
@@ -52,16 +56,16 @@ Media::Media(
 {
     m_marquee.setInterval(marqueeMs);
     connect(&m_marquee, &QTimer::timeout, this, [this] {
-        for (Marquee* line : { &m_title, &m_artist })
+        for (Marquee* line : { &m_title, &m_subtitle })
             line->scroll = marqueeStep(line->scroll, line->span);
-        const MediaLayout l = layout();
-        update(l.title.united(l.artist));
+        const MediaLayout l = layout(width());
+        update(l.title.united(l.subtitle));
     });
     m_progress.setSingleShot(true);
     // A coarse timer may fire up to 5% early, before the second has turned.
     m_progress.setTimerType(Qt::PreciseTimer);
     connect(&m_progress, &QTimer::timeout, this, [this] {
-        const MediaLayout l = layout();
+        const MediaLayout l = layout(width());
         update(l.track.united(l.times));
         restartTimers();
     });
@@ -81,10 +85,7 @@ Media::Media(
 
 QString Media::id() const { return u"media"_s; }
 
-int Media::heightForWidth(int width) const
-{
-    return mediaLayout(width, m_art.size(), showsTrack(), m_settings.buttonHeight).height;
-}
+int Media::heightForWidth(int width) const { return layout(width).height; }
 
 void Media::setPlayers(const std::vector<Player>& players)
 {
@@ -102,14 +103,14 @@ void Media::setArt(const QImage& art)
 
 void Media::paintEvent(QPaintEvent* event)
 {
-    const MediaLayout l = layout();
+    const MediaLayout l = layout(width());
     const Player* current = player();
     QPainter p(this);
     p.fillRect(rect(), m_palette.tone(0));
 
     const bool track = current && !current->title.isEmpty();
     drawLine(p, l.title, track ? m_palette.ink : m_palette.tone(-4), m_title);
-    drawLine(p, l.artist, m_palette.ink, m_artist);
+    drawLine(p, l.subtitle, m_palette.ink, m_subtitle);
     // The marquee repaints the lines many times a second, and scaling the art is not free.
     if (!l.art.isNull() && event->rect().intersects(l.art))
         drawArt(p, l.art, m_palette, light(), m_art);
@@ -135,7 +136,7 @@ void Media::mousePressEvent(QMouseEvent* event)
     if (event->button() != Qt::LeftButton)
         return;
     const QPoint pos = event->position().toPoint();
-    const MediaLayout l = layout();
+    const MediaLayout l = layout(width());
     for (int i = 0; i < 4; ++i) {
         if (l.buttons[i].contains(pos)) {
             m_pressed = Transport(i);
@@ -153,7 +154,7 @@ void Media::mousePressEvent(QMouseEvent* event)
 void Media::mouseMoveEvent(QMouseEvent* event)
 {
     const QPoint pos = event->position().toPoint();
-    const MediaLayout l = layout();
+    const MediaLayout l = layout(width());
     if (m_seek && showsTrack()) {
         m_seek = trackPosition(trackContents(*m_trackStyle, l.track), pos.x(), *player()->length);
         update(l.track.united(l.times));
@@ -165,7 +166,7 @@ void Media::mouseMoveEvent(QMouseEvent* event)
 
 void Media::mouseReleaseEvent(QMouseEvent* event)
 {
-    const MediaLayout l = layout();
+    const MediaLayout l = layout(width());
     if (m_seek) {
         if (const Player* current = player(); m_mpris && current && showsTrack())
             m_mpris->setPosition(current->owner, *m_seek);
@@ -188,18 +189,20 @@ bool Media::showsTrack() const
     return current && current->canSeek && current->length;
 }
 
-MediaLayout Media::layout() const
+MediaLayout Media::layout(int width) const
 {
-    return mediaLayout(width(), m_art.size(), showsTrack(), m_settings.buttonHeight);
+    return mediaLayout(width, { !m_settings.title.isEmpty(), !m_settings.subtitle.isEmpty() },
+        m_art.size(), showsTrack(), m_settings.buttonHeight);
 }
 
-// A title of "—" stands for no track.
+// A title of "—" stands for no track. A line without a row has no text, so it never scrolls.
 void Media::setLines()
 {
     const Player* current = player();
     const bool track = current && !current->title.isEmpty();
-    setText(m_title, track ? current->title : u"—"_s);
-    setText(m_artist, track ? current->artist : QString());
+    const QString none = m_settings.title.isEmpty() ? QString() : u"—"_s;
+    setText(m_title, track ? formatLine(m_settings.title, *current) : none);
+    setText(m_subtitle, track ? formatLine(m_settings.subtitle, *current) : QString());
 }
 
 void Media::refresh(int heightBefore)
@@ -220,10 +223,10 @@ void Media::refresh(int heightBefore)
 // while hidden.
 void Media::restartTimers()
 {
-    const MediaLayout l = layout();
+    const MediaLayout l = layout(width());
     measure(m_title, fontMetrics(), l.title.width());
-    measure(m_artist, fontMetrics(), l.artist.width());
-    if ((m_title.span == 0 && m_artist.span == 0) || !isVisible())
+    measure(m_subtitle, fontMetrics(), l.subtitle.width());
+    if ((m_title.span == 0 && m_subtitle.span == 0) || !isVisible())
         m_marquee.stop();
     else if (!m_marquee.isActive())
         m_marquee.start();
@@ -263,8 +266,11 @@ void Media::contextMenuEvent(QContextMenuEvent* event)
     auto* menu = new QMenu(this);
     menu->setAttribute(Qt::WA_DeleteOnClose);
     for (const auto& [label, key] : sources()) {
-        QAction* action = menu->addAction(
-            label, this, [this, key] { setSettings({ key, m_settings.buttonHeight }); });
+        QAction* action = menu->addAction(label, this, [this, key] {
+            MediaSettings settings = m_settings;
+            settings.source = key;
+            setSettings(settings);
+        });
         action->setCheckable(true);
         action->setChecked(key == m_settings.source);
         if (key.isEmpty())
@@ -288,15 +294,46 @@ QWidget* Media::settingsPage()
     height->setValue(m_settings.buttonHeight);
     height->setSuffix(u" px"_s);
     auto* form = new QFormLayout(page);
-    form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
+    form->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
     form->addRow(u"Player"_s, source);
+    form->addRow(u"Title"_s, formatField(&MediaSettings::title, page));
+    form->addRow(u"Subtitle"_s, formatField(&MediaSettings::subtitle, page));
     form->addRow(u"Button height"_s, height);
     connect(source, &QComboBox::activated, this, [this, source] {
-        setSettings({ source->currentData().toString(), m_settings.buttonHeight });
+        MediaSettings settings = m_settings;
+        settings.source = source->currentData().toString();
+        setSettings(settings);
     });
-    connect(height, &QSpinBox::valueChanged, this,
-        [this](int value) { setSettings({ m_settings.source, value }); });
+    connect(height, &QSpinBox::valueChanged, this, [this](int value) {
+        MediaSettings settings = m_settings;
+        settings.buttonHeight = value;
+        setSettings(settings);
+    });
     return page;
+}
+
+QLayout* Media::formatField(QString MediaSettings::* format, QWidget* page)
+{
+    auto* edit = new QLineEdit(m_settings.*format, page);
+    auto* insert = new QToolButton(page);
+    insert->setIcon(QIcon::fromTheme(u"list-add"_s));
+    insert->setToolTip(u"Insert"_s);
+    insert->setPopupMode(QToolButton::InstantPopup);
+    auto* tokens = new QMenu(insert);
+    for (const QString& field : mediaFields()) {
+        const QString token = u'%' + field + u'%';
+        tokens->addAction(token, edit, [edit, token] { edit->insert(token); });
+    }
+    insert->setMenu(tokens);
+    auto* row = new QHBoxLayout;
+    row->addWidget(edit);
+    row->addWidget(insert);
+    connect(edit, &QLineEdit::textChanged, this, [this, format](const QString& text) {
+        MediaSettings settings = m_settings;
+        settings.*format = text;
+        setSettings(settings);
+    });
+    return row;
 }
 
 void Media::act(Transport which)

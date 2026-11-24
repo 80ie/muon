@@ -15,6 +15,7 @@
 
 class CoverArt;
 class Mpris;
+class QLayout;
 class WindowModel;
 struct Palette;
 
@@ -22,6 +23,9 @@ struct MediaSettings {
     // The key of the player the controls keep to, or empty to follow whichever started playing
     // last.
     QString source;
+    // Formats for the two lines; an empty one takes no row.
+    QString title = QStringLiteral("%title%");
+    QString subtitle = QStringLiteral("%artist%");
     int buttonHeight = 22;
 };
 
@@ -35,7 +39,8 @@ public:
 
     QString id() const override;
     int heightForWidth(int width) const override;
-    // The source, as the widget's own context menu chooses it, and the buttons' height.
+    // The source, as the widget's own context menu chooses it, the lines' formats and the
+    // buttons' height.
     QWidget* settingsPage() override;
     void setPlayers(const std::vector<Player>& players);
     void setArt(const QImage& art);
@@ -56,7 +61,7 @@ protected:
 private:
     const Player* player() const;
     bool showsTrack() const;
-    MediaLayout layout() const;
+    MediaLayout layout(int width) const;
     void setLines();
     void refresh(int heightBefore);
     void restartTimers();
@@ -67,6 +72,7 @@ private:
     // Automatic, each player by its key, and the chosen one if it is not running.
     std::vector<Source> sources() const;
     void setSettings(const MediaSettings& settings);
+    QLayout* formatField(QString MediaSettings::* format, QWidget* page);
     void act(Transport which);
 
     const Palette& m_palette;
@@ -80,7 +86,7 @@ private:
     std::optional<Transport> m_pressed;
     std::optional<std::chrono::microseconds> m_seek;
     Marquee m_title;
-    Marquee m_artist;
+    Marquee m_subtitle;
     QTimer m_marquee;
     QTimer m_progress;
 };
