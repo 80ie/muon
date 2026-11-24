@@ -135,10 +135,16 @@ void drawTimes(QPainter& p, const QRect& rect, const Palette& palette,
 }
 
 void drawTrack(
-    QPainter& p, const QStyle& style, const QRect& track, const QPalette& palette, int fill)
+    QPainter& p, const QStyle& style, const QRect& track, const Palette& palette, int fill)
 {
     QStyleOptionProgressBar option = trackOption(track);
-    option.palette = palette;
+    // The roles the Windows style reads for a progress bar.
+    option.palette.setColor(QPalette::Window, palette.tone(0));
+    option.palette.setColor(QPalette::Light, palette.tone(4));
+    option.palette.setColor(QPalette::Midlight, palette.tone(3));
+    option.palette.setColor(QPalette::Dark, palette.tone(-4));
+    option.palette.setColor(QPalette::Shadow, palette.ink);
+    option.palette.setColor(QPalette::Highlight, palette.fill);
     option.maximum = trackRange;
     option.progress = fill;
     style.drawControl(QStyle::CE_ProgressBar, &option, &p);

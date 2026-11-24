@@ -15,7 +15,6 @@
 class QFont;
 class QPaintDevice;
 class QPainter;
-class QPalette;
 class QStyle;
 struct Palette;
 
@@ -45,7 +44,7 @@ void drawTimes(QPainter& p, const QRect& rect, const Palette& palette,
     std::chrono::microseconds played, std::chrono::microseconds length);
 // The trackbar is a progress bar as `style` draws one, `fill` out of trackRange.
 void drawTrack(
-    QPainter& p, const QStyle& style, const QRect& track, const QPalette& palette, int fill);
+    QPainter& p, const QStyle& style, const QRect& track, const Palette& palette, int fill);
 // Where `style` puts a progress bar's chunks in `track`.
 QRect trackContents(const QStyle& style, const QRect& track);
 // The buttons' marks keep the reference's sizes whatever the buttons': a 7-pixel square, and
