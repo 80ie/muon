@@ -41,6 +41,8 @@ private slots:
         changed.clockDate = "MM.dd.yyyy\ndddd";
         changed.clockTimeSize = 150;
         changed.clockDateSize = 80;
+        changed.worldviewCurrentDesk = true;
+        changed.worldviewDeskHeight = 100;
         changed.tasksTile = 60;
         changed.tasksThumbnailHeight = 100;
         changed.tasksThumbnailFloor = 40;
@@ -124,6 +126,8 @@ private slots:
         QTest::newRow("minimized at bottom") << QByteArray("[tasks]\nminimizedAtBottom=1\n");
         QTest::newRow("time size") << QByteArray("[clock]\ntimeSize=big\n");
         QTest::newRow("date size") << QByteArray("[clock]\ndateSize=0\n");
+        QTest::newRow("current desk") << QByteArray("[worldview]\ncurrentDesk=yes\n");
+        QTest::newRow("desk height") << QByteArray("[worldview]\ndeskHeight=0\n");
         QTest::newRow("button height") << QByteArray("[media]\nbuttonHeight=0\n");
         QTest::newRow("title size") << QByteArray("[media]\ntitleSize=big\n");
         QTest::newRow("subtitle size") << QByteArray("[media]\nsubtitleSize=0\n");
@@ -134,7 +138,7 @@ private slots:
     {
         QFETCH(QByteArray, text);
         QTest::ignoreMessage(
-            QtWarningMsg, QRegularExpression("bad (panel|tasks|popout|clock|media)/"));
+            QtWarningMsg, QRegularExpression("bad (panel|tasks|popout|clock|worldview|media)/"));
         QVERIFY(!loadText(text));
     }
 
@@ -152,6 +156,20 @@ private slots:
         const QByteArray text = file.readAll();
         QVERIFY(!text.contains("separator"));
         QVERIFY(text.contains("spacing=10"));
+    }
+
+    void unsetDeskHeightIsDropped()
+    {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("config.ini");
+        Config config;
+        config.worldviewDeskHeight = 100;
+        QVERIFY(saveConfig(config, path));
+        config.worldviewDeskHeight.reset();
+        QVERIFY(saveConfig(config, path));
+        const std::optional<Config> loaded = loadConfig(path);
+        QVERIFY(loaded);
+        QVERIFY(!loaded->worldviewDeskHeight);
     }
 
     void soundFollowsMedia_data()

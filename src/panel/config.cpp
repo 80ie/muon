@@ -80,6 +80,15 @@ std::optional<Config> loadConfig(const QString& path)
     config.clockDateSize = ini.value("clock/dateSize", config.clockDateSize).toInt(&ok);
     if (!ok || config.clockDateSize < 1)
         return bad("clock/dateSize");
+    config.worldviewCurrentDesk
+        = toFlag(ini.value("worldview/currentDesk", config.worldviewCurrentDesk), &ok);
+    if (!ok)
+        return bad("worldview/currentDesk");
+    if (ini.contains("worldview/deskHeight")) {
+        config.worldviewDeskHeight = ini.value("worldview/deskHeight").toInt(&ok);
+        if (!ok || *config.worldviewDeskHeight < 1)
+            return bad("worldview/deskHeight");
+    }
     config.tasksTile = ini.value("tasks/tile", config.tasksTile).toInt(&ok);
     if (!ok || config.tasksTile < 1)
         return bad("tasks/tile");
@@ -141,6 +150,11 @@ bool saveConfig(const Config& config, const QString& path)
     ini.setValue("clock/date", config.clockDate);
     ini.setValue("clock/timeSize", config.clockTimeSize);
     ini.setValue("clock/dateSize", config.clockDateSize);
+    ini.setValue("worldview/currentDesk", config.worldviewCurrentDesk);
+    if (config.worldviewDeskHeight)
+        ini.setValue("worldview/deskHeight", *config.worldviewDeskHeight);
+    else
+        ini.remove("worldview/deskHeight");
     ini.setValue("tasks/tile", config.tasksTile);
     ini.setValue("tasks/thumbnail", config.tasksThumbnailHeight);
     ini.setValue("tasks/floor", config.tasksThumbnailFloor);

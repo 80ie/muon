@@ -20,11 +20,24 @@ private slots:
         QTest::addColumn<int>("width");
         QTest::addColumn<QSize>("screen");
         QTest::addColumn<int>("label");
+        QTest::addColumn<WorldViewSettings>("settings");
         QTest::addColumn<QSize>("size");
+        const QSize landscape(1600, 900);
+        const QSize portrait(900, 1600);
+        const WorldViewSettings both;
+        const WorldViewSettings current { .currentDesk = true, .deskHeight = std::nullopt };
         // Measured in fvwm-rig: FvwmPager drew 19-pixel labels over 95-pixel desks.
-        QTest::newRow("rig") << 169 << QSize(1600, 900) << 19 << QSize(169, 228);
-        QTest::newRow("rounded page") << 149 << QSize(1600, 900) << 19 << QSize(149, 206);
-        QTest::newRow("portrait") << 90 << QSize(900, 1600) << 10 << QSize(90, 340);
+        QTest::newRow("rig") << 169 << landscape << 19 << both << QSize(169, 228);
+        QTest::newRow("rounded page") << 149 << landscape << 19 << both << QSize(149, 206);
+        QTest::newRow("portrait") << 90 << portrait << 10 << both << QSize(90, 340);
+        QTest::newRow("current desk") << 169 << landscape << 19 << current << QSize(169, 114);
+        QTest::newRow("square") << 169 << landscape << 19 << WorldViewSettings { .deskHeight = 100 }
+                                << QSize(169, 376);
+        QTest::newRow("rounded desk height")
+            << 149 << landscape << 19 << WorldViewSettings { .deskHeight = 75 } << QSize(149, 262);
+        QTest::newRow("square current desk")
+            << 90 << portrait << 10 << WorldViewSettings { .currentDesk = true, .deskHeight = 100 }
+            << QSize(90, 100);
     }
 
     void size()
@@ -32,8 +45,9 @@ private slots:
         QFETCH(int, width);
         QFETCH(QSize, screen);
         QFETCH(int, label);
+        QFETCH(WorldViewSettings, settings);
         QFETCH(QSize, size);
-        QCOMPARE(pagerSize(width, screen, label), size);
+        QCOMPARE(pagerSize(width, screen, label, settings), size);
     }
 
     // The pager of the rig's size fills the well of a widget 20 pixels wider and 8 taller.
@@ -53,7 +67,8 @@ private slots:
     // reads already sent.
     void launchOrder()
     {
-        const QStringList commands = pagerLaunch(Palette(), u"xft:Sans"_s, QSize(149, 206));
+        const QStringList commands
+            = pagerLaunch(Palette(), u"xft:Sans"_s, QSize(149, 206), WorldViewSettings());
         QVERIFY(commands.first().startsWith(u"KillModule FvwmPager "_s));
         QVERIFY(commands.last().startsWith(u"Module FvwmPager "_s));
         QCOMPARE(std::ranges::count_if(commands,
@@ -61,6 +76,30 @@ private slots:
             1);
         QVERIFY(commands.contains(u"*JianWorldView: Geometry 149x206"_s));
         QVERIFY(commands.contains(u"*JianWorldView: Font xft:Sans"_s));
+    }
+
+    void desksShown_data()
+    {
+        QTest::addColumn<bool>("currentDesk");
+        QTest::addColumn<QString>("rows");
+        QTest::addColumn<QString>("module");
+        QTest::newRow("both") << false << u"*JianWorldView: Rows 2"_s
+                              << u"Module FvwmPager JianWorldView 0 1"_s;
+        QTest::newRow("current") << true << u"*JianWorldView: Rows 1"_s
+                                 << u"Module FvwmPager JianWorldView *"_s;
+    }
+
+    void desksShown()
+    {
+        QFETCH(bool, currentDesk);
+        QFETCH(QString, rows);
+        QFETCH(QString, module);
+        WorldViewSettings settings;
+        settings.currentDesk = currentDesk;
+        const QStringList commands
+            = pagerLaunch(Palette(), u"xft:Sans"_s, QSize(149, 206), settings);
+        QVERIFY(commands.contains(rows));
+        QCOMPARE(commands.last(), module);
     }
 
     void offeredBeforeFvwmMflSetsItsSocket()
@@ -83,7 +122,8 @@ private slots:
         const QStringList colorsets = pagerColorsets(Palette());
         const QRegularExpression named(u"^\\*JianWorldView: \\w*Colorset (\\d+)$"_s);
         int count = 0;
-        for (const QString& command : pagerLaunch(Palette(), u"xft:Sans"_s, QSize(149, 206))) {
+        for (const QString& command :
+            pagerLaunch(Palette(), u"xft:Sans"_s, QSize(149, 206), WorldViewSettings())) {
             const QRegularExpressionMatch match = named.match(command);
             if (!match.hasMatch())
                 continue;

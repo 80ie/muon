@@ -14,6 +14,7 @@
 #include "widgets/shelfwidget.h"
 #include "widgets/sound.h"
 #include "widgets/tasks.h"
+#include "widgets/worldview.h"
 #include "x11/connection.h"
 #include "x11/thumbnails.h"
 #include "x11/trace.h"
@@ -87,6 +88,13 @@ void keepSettings(ShelfWidget* widget, Config& config, const QString& path)
                 saveConfig(config, path);
             });
     }
+    if (auto* worldView = qobject_cast<WorldView*>(widget))
+        QObject::connect(worldView, &WorldView::settingsChosen, worldView,
+            [&config, path](const WorldViewSettings& settings) {
+                config.worldviewCurrentDesk = settings.currentDesk;
+                config.worldviewDeskHeight = settings.deskHeight;
+                saveConfig(config, path);
+            });
     if (auto* tasks = qobject_cast<Tasks*>(widget))
         QObject::connect(
             tasks, &Tasks::settingsChosen, tasks, [&config, path](const TaskSettings& settings) {

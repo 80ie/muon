@@ -3,11 +3,14 @@
 #include "palette/palette.h"
 #include "widgets/foreignslot.h"
 
+#include <QComboBox>
 #include <QFontInfo>
 #include <QFontMetrics>
+#include <QFormLayout>
 #include <QGuiApplication>
 #include <QPainter>
 #include <QScreen>
+#include <QSpinBox>
 #include <QStandardPaths>
 
 #include <algorithm>
@@ -18,7 +21,6 @@ using namespace Qt::StringLiterals;
 namespace {
 
 constexpr QLatin1StringView alias = "JianWorldView"_L1;
-constexpr int desks = 2;
 // Far above the numbers configs give their own colorsets.
 constexpr int deskColorset = 300;
 constexpr int hilightColorset = 301;
@@ -43,6 +45,8 @@ QFont atPixelSize(const QFont& font)
     return sized;
 }
 
+int deskCount(const WorldViewSettings& settings) { return settings.currentDesk ? 1 : 2; }
+
 } // namespace
 
 // FvwmMFL hands fvwm FVWMMFL_SOCKET only after StartFunction has run, so a panel started there
@@ -53,10 +57,11 @@ bool fvwmReachable()
         && !QStandardPaths::findExecutable(u"FvwmCommand"_s).isEmpty();
 }
 
-QSize pagerSize(int width, QSize screen, int labelHeight)
+QSize pagerSize(int width, QSize screen, int labelHeight, const WorldViewSettings& settings)
 {
-    const int page = qRound(double(width) * screen.height() / screen.width());
-    return QSize(width, desks * (labelHeight + page));
+    const int page = settings.deskHeight ? qRound(double(width) * *settings.deskHeight / 100.0)
+                                         : qRound(double(width) * screen.height() / screen.width());
+    return QSize(width, deskCount(settings) * (labelHeight + page));
 }
 
 QRect pagerArea(QSize widget)
@@ -89,25 +94,29 @@ QStringList pagerColorsets(const Palette& palette)
         colorset(focusColorset, palette.tone(-6), palette.tone(2)) };
 }
 
-QStringList pagerLaunch(const Palette& palette, const QString& font, QSize size)
+QStringList pagerLaunch(
+    const Palette& palette, const QString& font, QSize size, const WorldViewSettings& settings)
 {
     QStringList commands { u"KillModule FvwmPager "_s + alias,
         u"DestroyModuleConfig "_s + alias + u":*"_s };
     for (const QString& option :
         { u"Colorset %1"_s.arg(deskColorset), u"HilightColorset %1"_s.arg(hilightColorset),
             u"WindowColorset %1"_s.arg(windowColorset), u"FocusColorset %1"_s.arg(focusColorset),
-            u"Font "_s + font, u"Rows %1"_s.arg(desks), u"MiniIcons"_s, u"SolidSeparators"_s,
-            u"HideSmallWindows"_s, u"UseSkipList"_s,
+            u"Font "_s + font, u"Rows %1"_s.arg(deskCount(settings)), u"MiniIcons"_s,
+            u"SolidSeparators"_s, u"HideSmallWindows"_s, u"UseSkipList"_s,
             u"Geometry %1x%2"_s.arg(size.width()).arg(size.height()) })
         commands.append(u"*"_s + alias + u": "_s + option);
     commands.append(pagerColorsets(palette));
-    commands.append(u"Module FvwmPager %1 0 %2"_s.arg(alias).arg(desks - 1));
+    // FvwmPager takes * for the first desk to mean whichever desk is current.
+    commands.append(u"Module FvwmPager "_s + alias + (settings.currentDesk ? u" *"_s : u" 0 1"_s));
     return commands;
 }
 
-WorldView::WorldView(const Palette& palette, WindowModel* windows, QWidget* parent)
+WorldView::WorldView(const Palette& palette, const WorldViewSettings& settings,
+    WindowModel* windows, QWidget* parent)
     : ShelfWidget(parent)
     , m_palette(palette)
+    , m_settings(settings)
     , m_screen(QGuiApplication::primaryScreen()->virtualSize())
 {
     connect(QGuiApplication::primaryScreen(), &QScreen::virtualGeometryChanged, this,
@@ -160,7 +169,49 @@ int WorldView::heightForWidth(int width) const
 {
     const int label = QFontMetrics(atPixelSize(font())).height() + labelPadding;
     const int inside = width - 2 * (wellMargin + wellInset);
-    return pagerSize(inside, m_screen, label).height() + 2 * wellInset;
+    return pagerSize(inside, m_screen, label, m_settings).height() + 2 * wellInset;
+}
+
+QWidget* WorldView::settingsPage()
+{
+    auto* page = new QWidget;
+    auto* desks = new QComboBox(page);
+    desks->addItems({ u"All"_s, u"Current"_s });
+    desks->setCurrentIndex(m_settings.currentDesk ? 1 : 0);
+    auto* height = new QSpinBox(page);
+    height->setRange(0, 400);
+    height->setSingleStep(5);
+    height->setSuffix(u" %"_s);
+    height->setSpecialValueText(u"Screen"_s);
+    height->setToolTip(u"Percent of the desk's width"_s);
+    height->setValue(m_settings.deskHeight.value_or(0));
+    auto* form = new QFormLayout(page);
+    form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
+    form->addRow(u"Desks"_s, desks);
+    form->addRow(u"Desk height"_s, height);
+    connect(desks, &QComboBox::currentIndexChanged, this, [this](int index) {
+        WorldViewSettings settings = m_settings;
+        settings.currentDesk = index == 1;
+        setSettings(settings);
+    });
+    connect(height, &QSpinBox::valueChanged, this, [this](int value) {
+        WorldViewSettings settings = m_settings;
+        settings.deskHeight = value > 0 ? std::optional(value) : std::nullopt;
+        setSettings(settings);
+    });
+    return page;
+}
+
+// Settings that leave the slot's size as it was still need a new pager.
+void WorldView::setSettings(const WorldViewSettings& settings)
+{
+    m_settings = settings;
+    emit heightChanged();
+    emit settingsChosen(settings);
+    if (!m_slot)
+        return;
+    m_launched = QSize();
+    m_settle.start();
 }
 
 void WorldView::setScreen(QSize size)
@@ -201,7 +252,7 @@ void WorldView::launch()
     m_launching = true;
     m_deadline.start();
     m_slot->find(alias);
-    send(pagerLaunch(m_palette, xftName(atPixelSize(font())), size));
+    send(pagerLaunch(m_palette, xftName(atPixelSize(font())), size, m_settings));
 }
 
 // A launch comes to nothing while fvwm restarts, which is also when it kills the pager.

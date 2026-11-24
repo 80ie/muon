@@ -65,7 +65,8 @@ ShelfWidget* createWidget(QStringView id, const Palette& palette, const Config& 
         return new Clock(palette, config.clockTime, config.clockDate,
             { config.clockTimeSize, config.clockDateSize }, parent);
     if (id == u"worldview")
-        return new WorldView(palette, windows, parent);
+        return new WorldView(
+            palette, { config.worldviewCurrentDesk, config.worldviewDeskHeight }, windows, parent);
     if (id == u"media")
         return new Media(palette,
             { config.mediaSource, config.mediaTitle, config.mediaSubtitle, config.mediaTitleSize,

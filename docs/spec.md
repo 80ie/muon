@@ -461,33 +461,46 @@ the taller side, and each side is centred in it.
 ### 7.2 World View
 
 FvwmPager in a `ForeignSlot`, under the module alias `JianWorldView`,
-showing desks 0 and 1 stacked. The widget is offered only under fvwm:
-`FVWM_IS_FVWM3` is set, as fvwm sets it for everything it starts, and
-`FvwmCommand` is on the path. `FVWMMFL_SOCKET` cannot be the test: FvwmMFL
-hands it to fvwm only after `StartFunction` has run, so a panel started
-there never has it, and `FvwmCommand` finds the socket without it.
+showing desks 0 and 1 stacked, or the current desk alone. The widget is
+offered only under fvwm: `FVWM_IS_FVWM3` is set, as fvwm sets it for
+everything it starts, and `FvwmCommand` is on the path. `FVWMMFL_SOCKET`
+cannot be the test: FvwmMFL hands it to fvwm only after `StartFunction` has
+run, so a panel started there never has it, and `FvwmCommand` finds the
+socket without it.
 
 The widget owns everything fvwm needs for it and sends it over `FvwmCommand
 -c`, a batch to a process and one process at a time, so that fvwm runs the
 commands in order; in `fvwm-rig` FvwmMFL ran every line of a single write,
 forty lines included. A launch is `KillModule`, `DestroyModuleConfig
 JianWorldView:*`, the module configuration, the four colorsets, then
-`Module FvwmPager JianWorldView 0 1`. The configuration is the old
-`*ShelfPager:` block less the lines that set defaults: the colorsets,
-`Font`, `Rows 2`, `MiniIcons`, `SolidSeparators`, `HideSmallWindows`,
-`UseSkipList` and `Geometry`.
+`Module FvwmPager JianWorldView 0 1`, or `Module FvwmPager JianWorldView *`
+for the current desk alone: FvwmPager takes an asterisk in place of the
+first desk to mean that it always shows the current desk, even as the user
+switches desks. The configuration is the old `*ShelfPager:` block less the
+lines that set defaults: the colorsets, `Font`, `Rows 2` (`Rows 1` for the
+current desk), `MiniIcons`, `SolidSeparators`, `HideSmallWindows`,
+`UseSkipList` and `Geometry`. **VERIFY** in `fvwm-rig`: that a pager
+started with `*` follows the desk as it changes, at the geometry it was
+given.
 
-FvwmPager lays out its grid when it starts, so each new size of the slot,
-once it has held for 50 ms, starts a new pager. One launch is in flight at
-a time, and a size that changed meanwhile is taken up when the window
-arrives. A pager lost any other way means fvwm restarted or the module
-died, and the widget starts it again after half a second. While fvwm
-restarts, `FvwmCommand` fails or its commands go nowhere, so a launch whose
-`FvwmCommand` failed, or whose window has not come within five seconds, is
-tried again every half second, twenty times. Three `Restart`s in `fvwm-rig`
-each brought the pager back at the first try. The widget kills the pager
-when it goes; when the panel is killed instead, the pager's window dies with
-the panel's and FvwmPager exits.
+Two settings choose what it shows. `config.ini` `[worldview]` `currentDesk`
+(default false) shows the current desk alone instead of desks 0 and 1.
+`deskHeight` makes each desk's page that percent of its width tall, 100 for
+square desks; unset, as it is by default, the pages take the screen's
+proportions. As a share of the width, the shape holds when the panel's
+width changes. The labels keep their own height either way.
+
+FvwmPager lays out its grid when it starts, so each new size of the slot or
+change of settings, once it has held for 50 ms, starts a new pager. One
+launch is in flight at a time, and a size or settings that changed meanwhile
+are taken up when the window arrives. A pager lost any other way means fvwm
+restarted or the module died, and the widget starts it again after half a
+second. While fvwm restarts, `FvwmCommand` fails or its commands go nowhere,
+so a launch whose `FvwmCommand` failed, or whose window has not come within
+five seconds, is tried again every half second, twenty times. Three
+`Restart`s in `fvwm-rig` each brought the pager back at the first try. The
+widget kills the pager when it goes; when the panel is killed instead, the
+pager's window dies with the panel's and FvwmPager exits.
 
 The pager colorsets are fixed at 300 to 303, far above the numbers configs
 give their own. They carry the colors colorsets 21, 20, 36 and 37 had,
@@ -513,9 +526,10 @@ The labels are in the widget's font, sent as an Xft name at its whole pixel
 size (`xft:Family:pixelsize=N:weight=W`), so that the widget knows their
 height: FvwmPager's label bar is the font's height plus 2. In `fvwm-rig` a
 169x228 pager drew 19-pixel labels over 95-pixel desks for a 17-pixel font,
-as computed. The natural height is two labels and two pages in the
-proportions of the screen's virtual geometry, and the pager fills a sunk
-well 6 pixels in from each side (5), whose edge adds to that height.
+as computed. The natural height is a label and a page for each desk shown,
+each page in the proportions of the screen's virtual geometry or as tall as
+`deskHeight` makes it, and the pager fills a sunk well 6 pixels in from each
+side (5), whose edge adds to that height.
 
 Verified in `fvwm-rig` (fvwm3 1.1.5): module configuration sent at runtime
 behaves as configuration read from `config` does. A pager started after
@@ -1086,15 +1100,15 @@ write is left alone, so it is not copied either.
 
 One window, opened from the panel's context menu ("Settings…") or `jian
 --settings`. Pages: Layout (side, width, spacing, widget order, edit mode
-toggle), Palette (8.2), From image (8.3), Presets and History (8.4), Exports (9),
-then one page per widget that returns a `settingsPage()`: Clock (its two
-formats, each with its size beside it and a preview of the time in it, and a
-sheet of the format tokens, each beside what it gives at the moment), Tasks (the tile
-size, the thumbnail height and floor, and whether pinned and minimized
-windows sit at the bottom), Media (the source, as its context menu
-chooses it, the title and subtitle formats, each with its size and a menu
-that inserts a field, and the button height) and Sound (each output's icon
-and name).
+toggle), Palette (8.2), From image (8.3), Presets and History (8.4), Exports
+(9), then one page per widget that returns a `settingsPage()`: Clock (its
+two formats, each with its size beside it and a preview of the time in it,
+and a sheet of the format tokens, each beside what it gives at the moment),
+World View (its desks and the desk height), Tasks (the tile size, the
+thumbnail height and floor, and whether pinned and minimized windows sit at
+the bottom), Media (the source, as its context menu chooses it, the title
+and subtitle formats, each with its size and a menu that inserts a field,
+and the button height) and Sound (each output's icon and name).
 It is part of the same process and edits the same objects the panel draws
 from: the Layout page calls the panel's setters and writes `config.ini`, as
 dragging the width does.
