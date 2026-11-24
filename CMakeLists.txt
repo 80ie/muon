@@ -51,6 +51,7 @@ add_library(jiancore STATIC
     src/widgets/foreignslot.cpp
     src/widgets/media.cpp
     src/widgets/mediaformat.cpp
+    src/widgets/mediapage.cpp
     src/widgets/medialayout.cpp
     src/widgets/mediapaint.cpp
     src/widgets/shelfwidget.h
