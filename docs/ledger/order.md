@@ -62,7 +62,7 @@ Media's trackbar; each gets a setting that gives back Photon's look.
        add a New Item, whose page lists the types that fit; Remove on every
        item's page. Unavailable items greyed, cut-off ones marked. The
        Layout page's list goes.
-    4. Cancel and Done in place of Revert and Save, for the config and the
+    4. Done: Cancel and Done in place of Revert and Save, for the config and the
        palette; closing the window or quitting with changes asks.
     5. Edit mode goes. An item's menu: Settings…, Pop out or Dock, Remove,
        then its own entries; the shelf's: Settings…, Quit.
