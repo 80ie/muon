@@ -14,6 +14,7 @@ struct ItemContext;
 struct ItemType {
     QString id;
     QString name;
+    QString description;
     // Loads the plug-in when asked for its instance.
     std::unique_ptr<QPluginLoader> loader;
 };
@@ -34,6 +35,8 @@ public:
     QStringList offered(const Services& services) const;
     // What edit mode calls the type `id`.
     QString name(QStringView id) const;
+    // The one sentence on what the type `id` does, empty where there is no such type.
+    QString description(QStringView id) const;
     // A new item of the type `type`, or nullptr if there is none or it cannot run here.
     ShelfWidget* create(QStringView type, const ItemContext& context) const;
 

@@ -130,7 +130,7 @@ int runPanel(const QDir& dir, Config config, bool imported, const Catalog& catal
     const auto create = [&](const QString& id, QWidget* parent) {
         return createItem(id, palette, config, configPath, catalog, services, parent);
     };
-    Panel panel(palette, catalog, catalog.offered(services), create);
+    Panel panel(palette, catalog, config, catalog.offered(services), create);
     const auto apply = [&] {
         panel.setSide(config.side);
         panel.setWidth(config.width);

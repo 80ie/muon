@@ -164,6 +164,11 @@ Outside in: etch, outline, bevel.
   Group names are bold. The config stores the alias, so changing a desktop
   font moves every item that uses it.
 - **Icons.**
+  - `icons/plug.png`, the plain plug that stands for a type with no icon of its
+    own, is `qnx-vm/usr/share/icons/topics/plug.gif` (24×18) converted with
+    `magick plug.gif plug.png`; `magick compare -metric AE` between the two
+    gives 0 differing pixels, and the corners stay transparent. The item page
+    shows it unscaled in a 32×32 cell.
   - The settings tree uses eight 18×17 icons, and each page has a 34×48 or
     41×46 picture.
   - Launchers and task buttons show each program's own icon, 24×18 or

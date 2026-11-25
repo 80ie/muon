@@ -15,9 +15,12 @@ constexpr int largestScale = 4;
 struct ItemConfig {
     // The item's type, empty where it is the item's key.
     QString type;
+    // What the user calls the item, empty where it is its type's name.
+    QString name;
     // The plug-in's settings, kept for it to read and write.
     QVariantMap settings;
 
+    bool empty() const { return type.isEmpty() && name.isEmpty() && settings.isEmpty(); }
     bool operator==(const ItemConfig&) const = default;
 };
 
@@ -45,6 +48,9 @@ struct Config {
     // The settings of the item `key`, empty where the config has none.
     QVariantMap settings(const QString& key) const;
     void setSettings(const QString& key, const QVariantMap& values);
+    // The name the config gives the item `key`, empty where it gives none.
+    QString name(const QString& key) const;
+    void setName(const QString& key, const QString& name);
 
     bool operator==(const Config&) const = default;
 };

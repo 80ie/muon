@@ -196,11 +196,13 @@ void readItem(const Reader& read, const QString& key, const toml::table& table, 
         item.type = *type == key ? QString() : *type;
     if (read.flag(table, "window", name + u".window"_s).value_or(false))
         windowed.append(key);
+    if (const std::optional<QString> label = read.text(table, "name", name + u".name"_s))
+        item.name = *label;
     if (const std::optional<QPoint> at = read.point(table, "position", name + u".position"_s))
         config.windowPositions[key] = *at;
     if (const toml::table* settings = read.table(table, "settings", name + u".settings"_s))
         item.settings = read.settings(*settings, name + u".settings"_s);
-    if (!item.type.isEmpty() || !item.settings.isEmpty())
+    if (!item.empty())
         config.items[key] = item;
 }
 
@@ -255,6 +257,8 @@ toml::table itemTables(const Config& config)
     for (const auto& [key, item] : config.items) {
         if (!item.type.isEmpty() && item.type != key)
             tables[key].insert_or_assign("type", item.type.toStdString());
+        if (!item.name.isEmpty())
+            tables[key].insert_or_assign("name", item.name.toStdString());
         if (item.settings.isEmpty())
             continue;
         toml::table settings;
@@ -349,6 +353,20 @@ void Config::setSettings(const QString& key, const QVariantMap& values)
 {
     ItemConfig& item = items[key];
     item.settings = values;
-    if (item.type.isEmpty() && values.isEmpty())
+    if (item.empty())
+        items.erase(key);
+}
+
+QString Config::name(const QString& key) const
+{
+    const auto found = items.find(key);
+    return found == items.end() ? QString() : found->second.name;
+}
+
+void Config::setName(const QString& key, const QString& name)
+{
+    ItemConfig& item = items[key];
+    item.name = name;
+    if (item.empty())
         items.erase(key);
 }

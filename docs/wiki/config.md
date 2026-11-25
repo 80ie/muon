@@ -22,6 +22,7 @@ toml++ writes tables and keys in alphabetical order, as here:
 onsave = true
 
 [items.clock2]
+name = "Berlin"
 type = "clock"
 
 [items.media]
@@ -50,14 +51,17 @@ width = 179
 - `[items.<key>]` is one table per item that has anything to say, on the
   shelf or not: a removed item keeps its settings. `type` is only there where
   it differs from the key (an item's type is its key otherwise, so
-  `clock2` above is a second clock); `window = true` puts the item in a window
+  `clock2` above is a second clock); `name` is what the user calls the item, written
+  only when set (an empty name, or one equal to the type's, is never kept: the item
+  is then called its type's name); `window = true` puts the item in a window
   of its own; `position = [x, y]` is where that window was last; `settings`
   is the plug-in's. An item with none of these has no table, and no table is
   written empty.
 - A key of the settings stays flat: `<sink>/icon` is one quoted key, not a
   nested table.
-- `Config` keeps each item's type and settings in `Config::items`, by key,
-  and gives `typeOf(key)`, `settings(key)` and `setSettings(key, values)`.
+- `Config` keeps each item's type, name and settings in `Config::items`, by key,
+  and gives `typeOf(key)`, `settings(key)`, `setSettings(key, values)`, `name(key)` and
+  `setName(key, name)`; an `ItemConfig` with nothing in it is dropped.
   A save writes every item from `Config::items`, `poppedOut` and
   `windowPositions`, so an item that is missing, cannot run here or is unknown
   keeps its settings.

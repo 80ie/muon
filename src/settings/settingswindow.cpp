@@ -5,6 +5,7 @@
 #include "settings/exportspage.h"
 #include "settings/historypage.h"
 #include "settings/imagepage.h"
+#include "settings/itempage.h"
 #include "settings/layoutpage.h"
 #include "settings/paletteeditor.h"
 #include "settings/palettepage.h"
@@ -36,6 +37,8 @@ QWidget* pageOf(const QTreeWidgetItem* node) { return node->data(0, pageRole).va
 
 SettingsWindow::SettingsWindow(Panel& panel, Config& config, PaletteEditor& palette)
     : m_panel(panel)
+    , m_config(config)
+    , m_configPath(palette.dir().filePath(u"config.toml"_s))
     , m_palette(palette)
     , m_tree(new QTreeWidget(this))
     , m_stack(new QStackedWidget(this))
@@ -45,19 +48,18 @@ SettingsWindow::SettingsWindow(Panel& panel, Config& config, PaletteEditor& pale
     , m_save(new QPushButton(u"Save"_s, this))
 {
     setWindowTitle(u"Jian settings[*]"_s);
-    const QString configPath = palette.dir().filePath(u"config.toml"_s);
     m_tree->setColumnCount(2);
     m_tree->setHeaderHidden(true);
     QTreeWidgetItem* all = addNode(nullptr, u"All Shelves"_s, m_empty);
     QTreeWidgetItem* workspace = addNode(all, u"Workspace"_s, m_empty);
     workspace->setText(1, QGuiApplication::primaryScreen()->name());
-    auto* layoutPage = new LayoutPage(panel, config, configPath, m_stack);
+    auto* layoutPage = new LayoutPage(panel, config, m_configPath, m_stack);
     m_shelf = addNode(workspace, u"Shelf"_s, layoutPage);
     QTreeWidgetItem* palettes = addNode(nullptr, u"Palette"_s, new PalettePage(palette, m_stack));
     addNode(palettes, u"From image"_s, new ImagePage(palette, m_stack));
     addNode(palettes, u"Presets"_s, new PresetsPage(palette, m_stack));
     addNode(palettes, u"History"_s, new HistoryPage(palette, m_stack));
-    addNode(palettes, u"Exports"_s, new ExportsPage(palette, config, configPath, m_stack));
+    addNode(palettes, u"Exports"_s, new ExportsPage(palette, config, m_configPath, m_stack));
     m_tree->expandAll();
     makeWidgetPages();
     m_tree->setFixedWidth(treeWidth);
@@ -81,6 +83,7 @@ SettingsWindow::SettingsWindow(Panel& panel, Config& config, PaletteEditor& pale
     });
     connect(&m_palette, &PaletteEditor::changed, this, &SettingsWindow::refreshState);
     connect(&m_panel, &Panel::widgetsChanged, this, &SettingsWindow::makeWidgetPages);
+    connect(&m_panel, &Panel::renamed, this, &SettingsWindow::showName);
     connect(&m_panel, &Panel::sideSwitched, this, &SettingsWindow::showEdge);
     connect(layoutPage, &LayoutPage::sideChanged, this, &SettingsWindow::showEdge);
     refreshState();
@@ -121,14 +124,14 @@ void SettingsWindow::makeWidgetPages()
     {
         const QSignalBlocker blocker(m_tree);
         while (const QTreeWidgetItem* node = m_shelf->takeChild(0)) {
-            if (pageOf(node) != m_empty)
-                delete pageOf(node);
+            delete pageOf(node);
             delete node;
         }
         for (const QString& key : m_panel.order()) {
             ShelfWidget* widget = m_panel.widget(key);
-            QWidget* page = widget ? widget->settingsPage() : nullptr;
-            QTreeWidgetItem* node = addNode(m_shelf, m_panel.name(key), page ? page : m_empty);
+            QWidget* own = widget ? widget->settingsPage() : nullptr;
+            auto* page = new ItemPage(m_panel, m_config, m_configPath, key, own, m_stack);
+            QTreeWidgetItem* node = addNode(m_shelf, m_panel.name(key), page);
             node->setData(0, keyRole, key);
             if (key == shown)
                 target = node;
@@ -139,6 +142,15 @@ void SettingsWindow::makeWidgetPages()
     m_tree->resizeColumnToContents(0);
     m_tree->resizeColumnToContents(1);
     showPage();
+}
+
+void SettingsWindow::showName(const QString& key)
+{
+    for (int i = 0; i < m_shelf->childCount(); ++i)
+        if (QTreeWidgetItem* node = m_shelf->child(i); node->data(0, keyRole).toString() == key) {
+            node->setText(0, m_panel.name(key));
+            m_tree->resizeColumnToContents(0);
+        }
 }
 
 void SettingsWindow::showPage()

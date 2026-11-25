@@ -82,7 +82,8 @@ file.
 if it can, and `create(const ItemContext&)`, which makes the item from the
 palette, its `ItemStore`, the services and its parent. The JSON holds `id`
 (the type's id, which an item names in `type`, or by its key where it has none; the
-item's key is separate), `name`, `description`, `fits` (`["side"]`) and `single`.
+item's key is separate), `name`, `description`, `fits` (`["side"]`) and `single`. `Catalog` keeps
+`name` and `description` in each `ItemType`, read from the metadata without loading the plug-in.
 
 `src/sdk/services.h` is what the program runs once: the window list (null without
 X), and `pulse()` and `mpris()`, each made on the first request, shared by every
@@ -143,8 +144,14 @@ order and then by id. `Catalog` owns the loaders and answers `types()`, `offered
 `pluginDirectories()`, `<program's dir>/../lib/jian/plugins` and `~/.local/lib/jian/plugins`
 in that order, and hands it by const reference to `Panel`, `renderPanel` and the functions
 of `main.cpp`; the names are read once, with no static, though the edit overlay asks for
-them as it paints. Only `Panel` keeps it: the settings window and the layout page ask
-`Panel::name()`, the overlay is given a name function, and a pop-out its title.
+them as it paints. Only `Panel` keeps it, and gives it out as `Panel::catalog()` for a type's
+name and description. An item's own name is `Panel::name(key)`: the `name` the config holds
+for the item, else its type's name from the catalog (the type being `Config::typeOf(key)`, so a
+second clock is "Clock" and not "clock2"). `Panel` takes the `Config` by const reference and reads
+it each time, so it holds no copy of a name; the settings window and the layout page ask
+`Panel::name()`, the overlay is given a name function, and a pop-out its title, which
+`Panel::retitle(key)` sets again after a rename and announces with `renamed(key)`, as the
+tree and the layout page follow it.
 `unavailable()` and `create()` need the plug-in's code, so `offered` loads every module at
 start; the name is from the metadata alone. An id with no plug-in, or a plug-in that will
 not load, makes `create` warn and give null, as for any item that cannot run, so the panel
@@ -187,10 +194,25 @@ wins. `panel_test` renders through the modules of that directory and compares th
 - The dev build, run on an `Xvfb` for 6 s, loads every module, makes the panel and
   reports no sanitizer error (the warnings are the missing fvwm and sound server).
 
+## The item page
+
+Built (14.2): `src/settings/itempage.cpp`, the page of every item node under the shelf, which
+the settings window makes in `makeWidgetPages()` for each placed item, with or without a
+widget that can run. It holds, top to bottom, `Name` and `Type: <type's name>`, the icon and
+the type's description, a `Window` box, and under them `ShelfWidget::settingsPage()` where the
+plug-in has one (the page becomes the item page's child, so deleting the node's page deletes
+it too; there is no shared empty page for an item any more). Typing in the name goes at once
+to `Config::setName`, `config.toml` and `Panel::retitle`; an emptied field, or the type's own
+name typed in, keeps no name, and the field takes the displayed name when editing ends. `Window`
+calls `Panel::popOut` or `Panel::dock` and follows `Panel::arranged`, which also covers a
+pop-out closed on its own and the end of edit mode; it is disabled for an item that cannot run
+here. Tested in `tests/settingswindow_test.cpp`.
+
 ## To check
 
 - Why `render` sets canned data by name: with a copy of a class in the program and another in
   its module, `qobject_cast` would compare the program's meta object and fail, and ASan's
   ODR check would object to the doubled globals. Reasoned, not run.
-- Browse… ("anywhere") is not built; nor is a plug-in's own icon.
+- Browse… ("anywhere") is not built; nor is a plug-in's own icon: every type shows the
+  plain plug (`icons/plug.png`).
 - A plug-in author writes `CMAKE_AUTOMOC ON` and the IID literal; no CMake helper does it.

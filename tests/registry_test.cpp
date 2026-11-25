@@ -52,6 +52,7 @@ private slots:
             const QString id = found.id;
             QVERIFY2(!type.value("name"_L1).toString().isEmpty(), qPrintable(id));
             QVERIFY2(type.value("description"_L1).toString().endsWith(u'.'), qPrintable(id));
+            QCOMPARE(catalog.description(id), type.value("description"_L1).toString());
             const QJsonArray fits = type.value("fits"_L1).toArray();
             QVERIFY2(!fits.isEmpty(), qPrintable(id));
             for (const QJsonValue& shelf : fits)

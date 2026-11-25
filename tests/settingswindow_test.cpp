@@ -7,7 +7,10 @@
 #include "widgets/catalog.h"
 #include "widgets/shelfwidget.h"
 
+#include <QCheckBox>
+#include <QLineEdit>
 #include <QRadioButton>
+#include <QStackedWidget>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTreeWidget>
@@ -22,19 +25,33 @@ public:
 
     QString id() const override { return u"plain"_s; }
     int heightForWidth(int) const override { return 10; }
-    QWidget* settingsPage() override { return new QWidget; }
+    QWidget* settingsPage() override
+    {
+        auto* page = new QWidget;
+        page->setObjectName(u"own"_s);
+        return page;
+    }
 };
 
-// Items called "gone" cannot run.
+class Bare : public Plain {
+public:
+    using Plain::Plain;
+
+    QWidget* settingsPage() override { return nullptr; }
+};
+
+// Items called "gone" cannot run, and "bare" has no page of its own.
 ShelfWidget* create(const QString& id, QWidget* parent)
 {
+    if (id == u"bare"_s)
+        return new Bare(parent);
     return id == u"gone"_s ? nullptr : new Plain(parent);
 }
 
 struct Window {
     Window()
         : catalog(QStringList { })
-        , panel(live, catalog, { }, create)
+        , panel(live, catalog, config, { }, create)
         , editor(live, QDir(dir.path()))
         , window(panel, config, editor)
         , tree(window.findChild<QTreeWidget*>())
@@ -45,6 +62,13 @@ struct Window {
     QTreeWidgetItem* node(const QString& name) const
     {
         return tree->findItems(name, Qt::MatchExactly | Qt::MatchRecursive).value(0);
+    }
+
+    // The page of the item node `name`.
+    QWidget* page(const QString& name) const
+    {
+        tree->setCurrentItem(node(name));
+        return window.findChild<QStackedWidget*>()->currentWidget();
     }
 
     QStringList items() const
@@ -108,6 +132,63 @@ private slots:
         w.tree->setCurrentItem(w.node(u"b"_s));
         w.panel.arrange({ u"a"_s }, { });
         QCOMPARE(w.tree->currentItem(), w.node(u"Shelf"_s));
+    }
+
+    void everyItemPageHasTheStrip()
+    {
+        Window w;
+        w.panel.arrange({ u"a"_s, u"bare"_s, u"gone"_s }, { });
+        for (const QString& name : { u"a"_s, u"bare"_s, u"gone"_s }) {
+            QWidget* page = w.page(name);
+            QVERIFY(page->findChild<QLineEdit*>());
+            QCOMPARE(page->findChild<QLineEdit*>()->text(), name);
+            QVERIFY(page->findChild<QCheckBox*>());
+        }
+        QVERIFY(w.page(u"a"_s)->findChild<QWidget*>(u"own"_s));
+        QVERIFY(!w.page(u"bare"_s)->findChild<QWidget*>(u"own"_s));
+        QVERIFY(!w.page(u"gone"_s)->findChild<QCheckBox*>()->isEnabled());
+    }
+
+    void renamingFollowsInTheTreeTheWindowAndTheConfig()
+    {
+        Window w;
+        w.panel.popOut(u"a"_s);
+        QLineEdit* name = w.page(u"a"_s)->findChild<QLineEdit*>();
+        name->selectAll();
+        QTest::keyClicks(name, u"Desk"_s);
+        QVERIFY(w.node(u"Desk"_s));
+        QCOMPARE(w.node(u"Desk"_s), w.tree->currentItem());
+        QCOMPARE(w.panel.widget(u"a"_s)->window()->windowTitle(), u"Desk"_s);
+        QCOMPARE(w.config.name(u"a"_s), u"Desk"_s);
+        QCOMPARE(loadConfig(w.dir.filePath(u"config.toml"_s))->name(u"a"_s), u"Desk"_s);
+    }
+
+    void aClearedNameIsTheTypesOwn()
+    {
+        Window w;
+        w.config.setName(u"a"_s, u"Desk"_s);
+        w.panel.arrange({ u"a"_s }, { });
+        QLineEdit* name = w.page(u"Desk"_s)->findChild<QLineEdit*>();
+        name->selectAll();
+        QTest::keyClick(name, Qt::Key_Delete);
+        QCOMPARE(w.config.name(u"a"_s), QString());
+        QVERIFY(w.config.items.empty());
+        QCOMPARE(w.node(u"a"_s), w.tree->currentItem());
+    }
+
+    void theWindowBoxFollowsTheItem()
+    {
+        Window w;
+        QCheckBox* box = w.page(u"a"_s)->findChild<QCheckBox*>();
+        QVERIFY(!box->isChecked());
+        box->click();
+        QCOMPARE(w.panel.poppedOut(), (QStringList { u"a"_s }));
+        box->click();
+        QVERIFY(w.panel.poppedOut().isEmpty());
+        w.panel.popOut(u"b"_s);
+        QVERIFY(w.page(u"b"_s)->findChild<QCheckBox*>()->isChecked());
+        w.panel.dock(u"b"_s);
+        QVERIFY(!w.page(u"b"_s)->findChild<QCheckBox*>()->isChecked());
     }
 
     void shelfShowsItsEdge()

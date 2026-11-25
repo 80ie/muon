@@ -55,7 +55,8 @@ private slots:
         const Palette palette;
         Counting* counting = nullptr;
         const Catalog none(QStringList { });
-        Panel panel(palette, none, { }, [&counting](const QString&, QWidget* parent) {
+        const Config config;
+        Panel panel(palette, none, config, { }, [&counting](const QString&, QWidget* parent) {
             counting = new Counting(parent);
             return counting;
         });

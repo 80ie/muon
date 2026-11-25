@@ -41,10 +41,12 @@ void freeze(ShelfWidget& widget, bool frozen)
 
 } // namespace
 
-Panel::Panel(const Palette& palette, const Catalog& catalog, QStringList offered, Create create)
+Panel::Panel(const Palette& palette, const Catalog& catalog, const Config& config,
+    QStringList offered, Create create)
     : QWidget(nullptr, Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus)
     , m_palette(palette)
     , m_catalog(catalog)
+    , m_config(config)
     , m_offered(std::move(offered))
     , m_create(std::move(create))
     , m_dock(winId())
@@ -66,7 +68,12 @@ Panel::Panel(const Palette& palette, const Catalog& catalog, QStringList offered
 // A window takes its widget with it; the docked ones go with the panel.
 Panel::~Panel() = default;
 
-QString Panel::name(QStringView id) const { return m_catalog.name(id); }
+QString Panel::name(QStringView id) const
+{
+    const QString key = id.toString();
+    const QString named = m_config.name(key);
+    return named.isEmpty() ? m_catalog.name(m_config.typeOf(key)) : named;
+}
 
 void Panel::arrange(const QStringList& order, const QStringList& poppedOut)
 {
@@ -148,6 +155,19 @@ void Panel::popOut(const QString& id)
         lift(*slot);
         emit arranged();
     }
+}
+
+void Panel::dock(const QString& id)
+{
+    if (Slot* slot = find(id); slot && slot->window)
+        dock(*slot);
+}
+
+void Panel::retitle(const QString& id)
+{
+    if (const Slot* slot = find(id); slot && slot->window)
+        slot->window->setWindowTitle(name(id));
+    emit renamed(id);
 }
 
 void Panel::setEditing(bool editing)
@@ -345,13 +365,7 @@ void Panel::lift(Slot& slot)
     PopOut& window = *slot.window;
     const QString id = slot.id;
     // Queued, so that the window is not deleted inside its own close event.
-    connect(
-        &window, &PopOut::closing, this,
-        [this, id] {
-            if (Slot* slot = find(id); slot && slot->window)
-                dock(*slot);
-        },
-        Qt::QueuedConnection);
+    connect(&window, &PopOut::closing, this, [this, id] { dock(id); }, Qt::QueuedConnection);
     connect(&window, &PopOut::settled, this, [this, id](QPoint at) {
         m_windowPositions[id] = at;
         emit arranged();

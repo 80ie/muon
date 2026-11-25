@@ -31,9 +31,10 @@ public:
     // Makes the item the config calls `id`, or gives null for one that cannot run here.
     using Create = std::function<ShelfWidget*(const QString& id, QWidget* parent)>;
 
-    // `offered` names the widgets that can run here, which edit mode offers to add; `catalog` gives
-    // their names.
-    Panel(const Palette& palette, const Catalog& catalog, QStringList offered, Create create);
+    // `offered` names the widgets that can run here, which edit mode offers to add. `catalog` gives
+    // the names of their types, and `config` the names the user gave the items.
+    Panel(const Palette& palette, const Catalog& catalog, const Config& config, QStringList offered,
+        Create create);
     ~Panel() override;
 
     // Replaces the widgets with those `order` names, `poppedOut` of them in windows of their own.
@@ -51,7 +52,8 @@ public:
 
     Qt::Edge side() const { return m_side; }
     const QStringList& offered() const { return m_offered; }
-    // What the user calls the widget `id`.
+    const Catalog& catalog() const { return m_catalog; }
+    // What the user calls the widget `id`: its name in the config, or else its type's.
     QString name(QStringView id) const;
     QStringList order() const;
     QStringList poppedOut() const;
@@ -65,6 +67,11 @@ public:
     void remove(const QString& id);
     // Moves the widget `id` into a window of its own.
     void popOut(const QString& id);
+    // Brings the widget `id` back from its window to its place.
+    void dock(const QString& id);
+    // The config has a new name for the widget `id`: its window, if it has one, takes it as its
+    // title.
+    void retitle(const QString& id);
     bool editing() const { return m_overlay; }
     void setEditing(bool editing);
 
@@ -77,6 +84,8 @@ signals:
     void arranged();
     // A widget was made or deleted.
     void widgetsChanged();
+    // A widget took its new name.
+    void renamed(const QString& id);
     void editingChanged(bool editing);
     void settingsRequested();
     void quitRequested();
@@ -123,6 +132,7 @@ private:
 
     const Palette& m_palette;
     const Catalog& m_catalog;
+    const Config& m_config;
     QStringList m_offered;
     Create m_create;
     Qt::Edge m_side = Qt::RightEdge;

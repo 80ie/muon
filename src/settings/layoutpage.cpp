@@ -102,6 +102,7 @@ LayoutPage::LayoutPage(Panel& panel, Config& config, QString configPath, QWidget
     connect(m_edit, &QPushButton::toggled, &m_panel, &Panel::setEditing);
     connect(&m_panel, &Panel::arranged, this, &LayoutPage::refresh);
     connect(&m_panel, &Panel::widgetsChanged, this, &LayoutPage::refresh);
+    connect(&m_panel, &Panel::renamed, this, &LayoutPage::refresh);
     connect(&m_panel, &Panel::widthDragged, this, &LayoutPage::refresh);
     connect(&m_panel, &Panel::sideSwitched, this, &LayoutPage::refresh);
     connect(&m_panel, &Panel::editingChanged, this, &LayoutPage::refresh);

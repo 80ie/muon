@@ -52,25 +52,26 @@ private slots:
             { "gone", QPoint(8, 9) } };
         changed.items = {
             { "clock",
-                { { },
+                { { }, { },
                     { { "formats",
                         QStringList { "HH:mm:ss", "MM.dd.yyyy\ndddd", "dddd, MMM d" } } } } },
-            { "clock2", { "clock", { } } },
-            { "a.b c", { "clock", { { "formats", QStringList { "HH:mm" } } } } },
-            { "tasks", { { }, { { "tile", qlonglong(60) }, { "floor", qlonglong(40) } } } },
+            { "clock2", { "clock", "Berlin \"city\" é", { } } },
+            { "named", { { }, "Desk", { } } },
+            { "a.b c", { "clock", { }, { { "formats", QStringList { "HH:mm" } } } } },
+            { "tasks", { { }, { }, { { "tile", qlonglong(60) }, { "floor", qlonglong(40) } } } },
             { "media",
-                { { },
+                { { }, { },
                     { { "title", "%artist% - %title%" }, { "subtitle", "" }, { "trackbar", true },
                         { "ratio", 1.5 }, { "whole", 2.0 }, { "none", QStringList() },
                         { "one", QStringList { "a" } } } } },
             { "sound",
-                { { },
+                { { }, { },
                     { { "iconSize", qlonglong(32) },
                         { "alsa_output.usb-0d8c_USB_Sound_Device-00.iec958-stereo/name",
                             "Desk, left" },
                         { "alsa_output.pci-0000_00_1f.3.analog-stereo/icon",
                             "/usr/share/icons/x y/audio.png" } } } },
-            { "future", { "separator", { { "kept", "as is" } } } },
+            { "future", { "separator", { }, { { "kept", "as is" } } } },
         };
         changed.exportOnSave = true;
         QTest::newRow("changed") << changed;
@@ -95,8 +96,8 @@ private slots:
     {
         Config config;
         config.windowPositions = { { "media", QPoint(1, 2) } };
-        config.items = { { "clock", { { }, { { "formats", QStringList { "HH:mm" } } } } },
-            { "tasks", { "tasks", { } } }, { "empty", { { }, { } } } };
+        config.items = { { "clock", { { }, { }, { { "formats", QStringList { "HH:mm" } } } } },
+            { "tasks", { "tasks", { }, { } } }, { "empty", { { }, { }, { } } } };
         const QTemporaryDir dir;
         const QString path = dir.filePath("config.toml");
         QVERIFY(saveConfig(config, path));
@@ -106,6 +107,24 @@ private slots:
         QVERIFY(text.contains("[items.media]"));
         QVERIFY(!text.contains("tasks]"));
         QVERIFY(!text.contains("empty"));
+    }
+
+    void aNameIsKeptOnlyWhereSet()
+    {
+        Config config;
+        config.setName("clock", "Berlin");
+        config.setName("tasks", "");
+        QCOMPARE(config.name("clock"), QString("Berlin"));
+        QCOMPARE(config.name("tasks"), QString());
+        QCOMPARE(config.items.size(), 1u);
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("config.toml");
+        QVERIFY(saveConfig(config, path));
+        QVERIFY(readText(path).contains("[items.clock]\nname = \"Berlin\""));
+        config.setName("clock", "");
+        QVERIFY(config.items.empty());
+        QVERIFY(saveConfig(config, path));
+        QVERIFY(!readText(path).contains("name"));
     }
 
     void aFileThatCannotBeWrittenWarns()
@@ -171,6 +190,8 @@ private slots:
         QTest::newRow("items table") << QByteArray("items = 3\n") << "items" << Config();
         QTest::newRow("item") << QByteArray("[items]\nclock = 3\n") << "items.clock" << Config();
         QTest::newRow("type") << QByteArray("[items.clock]\ntype = 3\n") << "items.clock.type"
+                              << Config();
+        QTest::newRow("name") << QByteArray("[items.clock]\nname = 3\n") << "items.clock.name"
                               << Config();
         QTest::newRow("window") << QByteArray("[items.clock]\nwindow = \"yes\"\n")
                                 << "items.clock.window" << Config();

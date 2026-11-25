@@ -70,7 +70,8 @@ Catalog::Catalog(const QStringList& directories)
             const QJsonObject item = loader->metaData().value("MetaData"_L1).toObject();
             const QString id = item.value("id"_L1).toString();
             if (std::ranges::find(m_types, id, &ItemType::id) == m_types.end())
-                m_types.push_back({ id, item.value("name"_L1).toString(), std::move(loader) });
+                m_types.push_back({ id, item.value("name"_L1).toString(),
+                    item.value("description"_L1).toString(), std::move(loader) });
         }
     }
     const auto rank = [](const ItemType& type) {
@@ -93,6 +94,12 @@ QString Catalog::name(QStringView id) const
 {
     const auto type = std::ranges::find(m_types, id, &ItemType::id);
     return type == m_types.end() ? id.toString() : type->name;
+}
+
+QString Catalog::description(QStringView id) const
+{
+    const auto type = std::ranges::find(m_types, id, &ItemType::id);
+    return type == m_types.end() ? QString() : type->description;
 }
 
 ShelfWidget* Catalog::create(QStringView type, const ItemContext& context) const
