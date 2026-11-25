@@ -12,24 +12,22 @@ namespace paint {
 constexpr int frameWidth = 7;
 constexpr int ruleHeight = 3;
 
-// Each painter takes the rect it occupies, its bevel included. One whose sides differ takes
-// `light`, the side the light comes from: Qt::LeftEdge or Qt::RightEdge.
-void raised(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge light);
-// The last row and the column away from the light are a light lip outside the outline.
-void sunken(
-    QPainter& p, const QRect& r, const Palette& palette, const QColor& floor, Qt::Edge light);
-void trough(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge light);
-void bar(QPainter& p, const QRect& r, const QColor& color, Qt::Edge light);
+// Each painter takes the rect it occupies, its bevel included, and is lit from the upper left.
+void raised(QPainter& p, const QRect& r, const Palette& palette);
+// The last row and the right column are a light lip outside the outline.
+void sunken(QPainter& p, const QRect& r, const Palette& palette, const QColor& floor);
+void trough(QPainter& p, const QRect& r, const Palette& palette);
+void bar(QPainter& p, const QRect& r, const QColor& color);
 // Five rows tall.
 void groove(QPainter& p, const QRect& r, const Palette& palette);
-void button(QPainter& p, const QRect& r, const Palette& palette, bool down, Qt::Edge light);
-// The inner edge of a panel docked to `side`: two nested bevels around a face channel.
-void frame(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge side);
-// A dark outline over a light one a pixel down and away from the light, as Photon's task buttons.
-void etched(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge light);
+void button(QPainter& p, const QRect& r, const Palette& palette, bool down);
+// The inner edge of a panel: two nested bevels around a face channel.
+void frame(QPainter& p, const QRect& r, const Palette& palette);
+// A dark outline over a light one a pixel down and right, as Photon's task buttons.
+void etched(QPainter& p, const QRect& r, const Palette& palette);
 // `ruleHeight` rows tall.
 void rule(QPainter& p, const QRect& r, const Palette& palette);
 // One 2x2 mark of a scale.
-void tick(QPainter& p, QPoint at, const Palette& palette, Qt::Edge light);
+void tick(QPainter& p, QPoint at, const Palette& palette);
 
 } // namespace paint

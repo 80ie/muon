@@ -87,10 +87,9 @@ QStyleOptionProgressBar trackOption(const QRect& track)
 
 } // namespace
 
-void drawArt(
-    QPainter& p, const QRect& well, const Palette& palette, Qt::Edge light, const QImage& art)
+void drawArt(QPainter& p, const QRect& well, const Palette& palette, const QImage& art)
 {
-    paint::trough(p, well, palette, light);
+    paint::trough(p, well, palette);
     const QRect box = well.adjusted(artInset, artInset, -artInset, -artInset);
     const QImage scaled = art.scaled(box.size(), Qt::KeepAspectRatio, Qt::SmoothTransformation);
     p.drawImage(box.left() + (box.width() - scaled.width()) / 2,
@@ -157,20 +156,19 @@ QRect trackContents(const QStyle& style, const QRect& track)
 }
 
 void drawTransport(QPainter& p, const std::array<QRect, 4>& buttons, const Palette& palette,
-    Qt::Edge light, const std::array<bool, 4>& enabled, std::optional<Transport> down, bool playing)
+    const std::array<bool, 4>& enabled, std::optional<Transport> down, bool playing)
 {
     for (int i = 0; i < 4; ++i) {
         const auto which = Transport(i);
         const bool pressed = down == which;
-        paint::button(p, buttons[i], palette, pressed, light);
+        paint::button(p, buttons[i], palette, pressed);
         p.save();
         p.setRenderHint(QPainter::Antialiasing, false);
         p.setPen(Qt::NoPen);
         p.setBrush(enabled[i] ? palette.ink : palette.tone(-4));
-        // Photon's whole press animation: the mark moves a pixel down and away from the light.
-        const QPoint shift(light == Qt::LeftEdge ? 1 : -1, 1);
+        // Photon's whole press animation: the mark moves a pixel down and right.
         const int half = qRound(buttons[i].height() * markScale);
-        glyph(p, buttons[i].center() + (pressed ? shift : QPoint()), half, which, playing);
+        glyph(p, buttons[i].center() + (pressed ? QPoint(1, 1) : QPoint()), half, which, playing);
         p.restore();
     }
 }

@@ -34,8 +34,7 @@ struct Marquee {
 // How wide `runs` are on `device`, each in `font` styled as the run says.
 int lineWidth(const std::vector<Run>& runs, const QFont& font, const QPaintDevice* device);
 
-void drawArt(
-    QPainter& p, const QRect& well, const Palette& palette, Qt::Edge light, const QImage& art);
+void drawArt(QPainter& p, const QRect& well, const Palette& palette, const QImage& art);
 // Each run in `font` styled as it says; the baseline and the gap are in `font` itself.
 void drawLine(
     QPainter& p, const QRect& rect, const QColor& color, const QFont& font, const Marquee& line);
@@ -50,5 +49,4 @@ QRect trackContents(const QStyle& style, const QRect& track);
 // The buttons' marks keep the reference's sizes whatever the buttons': a 7-pixel square, and
 // triangles 5 wide by 7 tall. While `playing`, play is drawn as pause.
 void drawTransport(QPainter& p, const std::array<QRect, 4>& buttons, const Palette& palette,
-    Qt::Edge light, const std::array<bool, 4>& enabled, std::optional<Transport> down,
-    bool playing);
+    const std::array<bool, 4>& enabled, std::optional<Transport> down, bool playing);

@@ -8,7 +8,7 @@ go once the next is under way.
 The target is `docs/wiki/photon-look.md`. jian's additions stay on, except
 Media's trackbar; each gets a setting that gives back Photon's look.
 
-1. **One light.** Light from the upper left on every shelf; the light
+1. Done: **One light.** Light from the upper left on every shelf; the light
    parameter leaves the painters and widgets.
 2. **Palette as bases.** Named base colors with Photon's defaults (face,
    sunk, outline, ink, field, active task, balloon, glyph, pager colors),

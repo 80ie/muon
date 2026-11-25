@@ -29,8 +29,6 @@ public:
     // between them, and the room above the strip: a slot that runs past its bottom is flagged.
     void setDocked(std::vector<EditSlot> docked, std::vector<int> rules, const QRect& room);
     void setUnplaced(const QStringList& ids);
-    // The side the light comes from.
-    void setLight(Qt::Edge light);
 
 signals:
     // `before` is the id of the widget to go in front of, or empty to go last.
@@ -69,7 +67,6 @@ private:
     std::vector<int> m_rules;
     QRect m_room;
     QStringList m_unplaced;
-    Qt::Edge m_light = Qt::LeftEdge;
     std::optional<Press> m_press;
     QPoint m_mouse;
 };

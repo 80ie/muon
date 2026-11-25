@@ -33,17 +33,6 @@ public:
     // The caller owns it.
     virtual QWidget* settingsPage() { return nullptr; }
 
-    // The side the light comes from, which the panel sets.
-    Qt::Edge light() const { return m_light; }
-    void setLight(Qt::Edge light)
-    {
-        m_light = light;
-        update();
-    }
-
 signals:
     void heightChanged();
-
-private:
-    Qt::Edge m_light = Qt::LeftEdge;
 };

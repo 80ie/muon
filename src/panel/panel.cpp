@@ -85,11 +85,6 @@ void Panel::setWindowPositions(const std::map<QString, QPoint>& positions)
 void Panel::setSide(Qt::Edge side)
 {
     m_side = side;
-    for (const Slot& slot : m_slots)
-        if (slot.widget)
-            slot.widget->setLight(light());
-    if (m_overlay)
-        m_overlay->setLight(light());
     place(width());
     m_grip.setGeometry(frameRect());
     relayout();
@@ -153,7 +148,6 @@ void Panel::setEditing(bool editing)
         return;
     if (editing) {
         m_overlay = new EditOverlay(m_palette, this);
-        m_overlay->setLight(light());
         connect(m_overlay, &EditOverlay::placeRequested, this, &Panel::put);
         connect(m_overlay, &EditOverlay::popOutRequested, this, &Panel::popOut);
         connect(m_overlay, &EditOverlay::removeRequested, this, &Panel::remove);
@@ -174,7 +168,7 @@ void Panel::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
     p.fillRect(rect(), m_palette.tone(0));
-    paint::frame(p, frameRect(), m_palette, m_side);
+    paint::frame(p, frameRect(), m_palette);
     const Slot* above = nullptr;
     for (const Slot& slot : m_slots) {
         if (!slot.docked())
@@ -241,8 +235,6 @@ QRect Panel::slotArea() const
     return rect().adjusted(m_side == Qt::RightEdge ? paint::frameWidth : 0, 0,
         m_side == Qt::LeftEdge ? -paint::frameWidth : 0, 0);
 }
-
-Qt::Edge Panel::light() const { return m_side == Qt::LeftEdge ? Qt::RightEdge : Qt::LeftEdge; }
 
 QRect Panel::frameRect() const
 {
@@ -316,7 +308,6 @@ Panel::Slot Panel::make(const QString& id)
     slot.id = id;
     slot.widget = m_create(id, this);
     if (slot.widget) {
-        slot.widget->setLight(light());
         connect(slot.widget, &ShelfWidget::heightChanged, this, &Panel::relayout);
         freeze(*slot.widget, editing());
         slot.widget->show();

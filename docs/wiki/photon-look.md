@@ -41,8 +41,9 @@ Outside in: etch, outline, bevel.
 ## The shelf
 
 - **Ridge.** On the inner side, 6 px, the same on every edge: outline `4b`,
-  face+50 (`ff`), face, face, face−50 (`a6`), outline `4b`, from the content
-  outward. The light never changes side.
+  face+50 (`ff`), face, face, face−50 (`a6`), outline `4b`, left to right
+  (top to bottom on a horizontal shelf), on a left shelf and a right one
+  alike. The light never changes side.
 - **No inset, no rule.** Content runs from the screen edge to the ridge:
   129 px in a 135 px shelf. Items abut. Each draws its own raised 1 px box,
   its base ±50, so between two items the upper one's dark row sits on the

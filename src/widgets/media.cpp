@@ -113,9 +113,9 @@ void Media::paintEvent(QPaintEvent* event)
     drawLine(p, l.subtitle, m_palette.ink, sized(font(), m_settings.subtitleSize), m_subtitle);
     // The marquee repaints the lines many times a second, and scaling the art is not free.
     if (!l.art.isNull() && event->rect().intersects(l.art))
-        drawArt(p, l.art, m_palette, light(), m_art);
+        drawArt(p, l.art, m_palette, m_art);
     const bool live = current && current->canControl;
-    drawTransport(p, l.buttons, m_palette, light(),
+    drawTransport(p, l.buttons, m_palette,
         { live && current->canGoPrevious, live, live, live && current->canGoNext }, m_pressed,
         current && current->playback == Playback::Playing);
     if (!l.track.isNull()) {

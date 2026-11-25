@@ -230,7 +230,7 @@ void WorldView::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
     p.fillRect(rect(), m_palette.tone(0));
-    paint::trough(p, rect().adjusted(wellMargin, 0, -wellMargin, 0), m_palette, light());
+    paint::trough(p, rect().adjusted(wellMargin, 0, -wellMargin, 0), m_palette);
 }
 
 void WorldView::resizeEvent(QResizeEvent*)

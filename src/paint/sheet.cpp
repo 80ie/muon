@@ -31,35 +31,34 @@ int rowHeight(const Sample& sample) { return std::max(sample.size.height(), line
 
 void well(QPainter& p, const QRect& r, const Palette& palette)
 {
-    paint::sunken(p, r, palette, palette.tone(-1), Qt::LeftEdge);
+    paint::sunken(p, r, palette, palette.tone(-1));
 }
 
 void meter(QPainter& p, const QRect& r, const Palette& palette)
 {
-    paint::trough(p, r, palette, Qt::LeftEdge);
-    paint::bar(p, QRect(r.left() + 1, r.top() + 1, (r.width() - 2) * 3 / 5, r.height() - 3),
-        palette.fill, Qt::LeftEdge);
+    paint::trough(p, r, palette);
+    paint::bar(
+        p, QRect(r.left() + 1, r.top() + 1, (r.width() - 2) * 3 / 5, r.height() - 3), palette.fill);
 }
 
 void buttons(QPainter& p, const QRect& r, const Palette& palette)
 {
     const int width = (r.width() - 2) / 2;
-    paint::button(p, QRect(r.left(), r.top(), width, r.height()), palette, false, Qt::LeftEdge);
-    paint::button(
-        p, QRect(r.right() + 1 - width, r.top(), width, r.height()), palette, true, Qt::LeftEdge);
+    paint::button(p, QRect(r.left(), r.top(), width, r.height()), palette, false);
+    paint::button(p, QRect(r.right() + 1 - width, r.top(), width, r.height()), palette, true);
 }
 
 void scale(QPainter& p, const QRect& r, const Palette& palette)
 {
     for (int i = 0; i < 5; ++i)
-        paint::tick(p, { r.left() + i * (r.width() - 2) / 4, r.top() }, palette, Qt::LeftEdge);
+        paint::tick(p, { r.left() + i * (r.width() - 2) / 4, r.top() }, palette);
 }
 
 void ramp(QPainter& p, int y, const Palette& palette)
 {
     const QRect swatches(
         labelX + 2, y + 2, swatchWidth * (lightestTone - darkestTone + 1), swatchHeight);
-    paint::sunken(p, swatches.adjusted(-2, -2, 2, 2), palette, palette.tone(0), Qt::LeftEdge);
+    paint::sunken(p, swatches.adjusted(-2, -2, 2, 2), palette, palette.tone(0));
     p.setPen(palette.ink);
     for (int tone = darkestTone; tone <= lightestTone; ++tone) {
         const int x = swatches.left() + (tone - darkestTone) * swatchWidth;
@@ -74,21 +73,15 @@ void ramp(QPainter& p, int y, const Palette& palette)
 QImage paint::sheet(const Palette& palette)
 {
     const Sample samples[] {
-        { u"raised"_s, { sampleWidth, 20 },
-            [](QPainter& p, const QRect& r, const Palette& palette) {
-                raised(p, r, palette, Qt::LeftEdge);
-            } },
+        { u"raised"_s, { sampleWidth, 20 }, raised },
         { u"sunken"_s, { sampleWidth, 20 }, well },
-        { u"trough"_s, { sampleWidth, 16 },
-            [](QPainter& p, const QRect& r, const Palette& palette) {
-                trough(p, r, palette, Qt::LeftEdge);
-            } },
+        { u"trough"_s, { sampleWidth, 16 }, trough },
         { u"bar"_s, { sampleWidth, 16 }, meter },
         { u"groove"_s, { sampleWidth, 5 }, groove },
         { u"button"_s, { sampleWidth, 22 }, buttons },
         { u"thumb"_s, { 10, 17 },
             [](QPainter& p, const QRect& r, const Palette& palette) {
-                button(p, r, palette, false, Qt::LeftEdge);
+                button(p, r, palette, false);
             } },
         { u"rule"_s, { sampleWidth, ruleHeight }, rule },
         { u"tick"_s, { sampleWidth, 2 }, scale },
@@ -100,7 +93,7 @@ QImage paint::sheet(const Palette& palette)
     QImage image(sheetWidth, height, QImage::Format_RGB32);
     QPainter p(&image);
     p.fillRect(image.rect(), palette.tone(0));
-    frame(p, QRect(0, 0, frameWidth, height), palette, Qt::RightEdge);
+    frame(p, QRect(0, 0, frameWidth, height), palette);
 
     // Spelled out in full, or the golden image would follow the desktop's font settings.
     QFont font(u"DejaVu Sans"_s);

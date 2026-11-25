@@ -48,7 +48,6 @@ What `ShelfWidget` asks of a widget today carries over:
 - `settingsPage`; becomes titled groups. A page changes its item through the
   item's own setters, so a change shows at once, and the item signals so the
   config is written.
-- `setLight`; the side the light comes from.
 
 New: orientation, icon form for collapsed mode, menu entries, a settings
 store, access to the shared services (window list, PulseAudio, MPRIS).

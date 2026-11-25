@@ -53,8 +53,7 @@ void drawIcon(QPainter& p, const SoundLayout& l, const QPixmap& icon, bool muted
 }
 
 // The groove with its scale, and the thumb at `volume`.
-void drawVolume(
-    QPainter& p, const SoundLayout& l, const Palette& palette, Qt::Edge light, double volume)
+void drawVolume(QPainter& p, const SoundLayout& l, const Palette& palette, double volume)
 {
     paint::groove(p, l.groove, palette);
     // Five marks, ends included, spaced by the groove's width rather than a fixed pitch.
@@ -63,9 +62,9 @@ void drawVolume(
         paint::tick(p,
             { l.groove.left() + thumbSize.width() / 2 + qRound(travel * i / 4.0),
                 l.thumbTop + thumbSize.height() - 1 },
-            palette, light);
-    paint::button(p, QRect(QPoint(thumbLeft(l.groove, volume), l.thumbTop), thumbSize), palette,
-        false, light);
+            palette);
+    paint::button(
+        p, QRect(QPoint(thumbLeft(l.groove, volume), l.thumbTop), thumbSize), palette, false);
 }
 
 } // namespace
@@ -194,8 +193,7 @@ void Sound::paintEvent(QPaintEvent*)
     p.fillRect(rect(), m_palette.tone(0));
     const Output* output = m_sinks.current();
     drawIcon(p, l, m_icon, !output || output->muted);
-    drawVolume(
-        p, l, m_palette, light(), std::min(1.0, m_volume.value_or(output ? output->volume : 0)));
+    drawVolume(p, l, m_palette, std::min(1.0, m_volume.value_or(output ? output->volume : 0)));
 }
 
 void Sound::mousePressEvent(QMouseEvent* event)
