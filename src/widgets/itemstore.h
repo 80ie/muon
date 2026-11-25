@@ -8,8 +8,9 @@
 #include <limits>
 #include <optional>
 
-// One item's settings, the keys of its group in config.ini as text or a list of text. The item
-// reads them when it is made and writes them as the user changes them; the program saves them.
+// One item's settings, keys to the forms the config file keeps: text, a number, a flag or a list
+// of text. The item reads them when it is made and writes them as the user changes them; the
+// program saves them.
 class ItemStore : public QObject {
     Q_OBJECT
 

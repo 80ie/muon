@@ -56,18 +56,19 @@ shared services (window list, PulseAudio, MPRIS).
 
 ## Settings store
 
-Built: `src/widgets/itemstore.h`. `ItemStore` is one item's group of
-`config.ini`: keys to text, or a list of text where there are two or more
-values, exactly as `QSettings` reads them. `value()`, `integer(key, least,
-most)` and `flag(key)` read (the last two give none for a missing key and
-warn `group/key: bad value` for a wrong one), `set()` and `remove()` write,
-and `changed()` follows a write that changed something. The program makes one
-in `createItem` (main.cpp) from `Config::item(id)`, connects `changed` to
-`Config::setItem` and `saveConfig`, hands it to the item's constructor and
-gives it to the item as a child. An item takes the settings it uses in its
-constructor, drops the keys it no longer uses, and writes a whole group
-through `set()` when its page changes one, so a change is one signal and one
-save. `--render` and `--only` make a store the same way and connect nothing.
+Built: `src/widgets/itemstore.h`. `ItemStore` is one item's group of `config.ini`: keys to
+the forms the config file keeps, so that a value reads back as it was written. A list of
+text of any length (a `QVariantList` becomes one), a flag, a number (`qlonglong`, whatever
+integral type was set), a real, or text. `value()`, `integer(key, least, most)` and
+`flag(key)` read (the last two give none for a missing key and warn `group/key: bad value`
+for a wrong one, and take the number or flag in either its own form or as text), `set()` and
+`remove()` write, and `changed()` follows a write that changed something, a value of
+another form included. The program makes one in `createItem` (main.cpp) from
+`Config::settings(key)`, connects `changed` to `Config::setSettings` and `saveConfig`, hands
+it to the item's constructor and gives it to the item as a child. An item takes the
+settings it uses in its constructor, drops the keys it no longer uses, and writes a whole
+group through `set()` when its page changes one, so a change is one signal and one save.
+`--render` and `--only` make a store the same way and connect nothing.
 
 Plug-ins will see `ItemStore` as it is: nothing in it names `Config`.
 Tested in `tests/itemstore_test.cpp`, and each item's reading in its own test

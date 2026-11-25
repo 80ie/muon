@@ -4,13 +4,32 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-// The form QSettings reads back: text, or a list of two or more.
+// The form the config file round-trips: a list of text, a flag, a number or text.
 QVariant stored(const QVariant& value)
 {
-    if (value.metaType() != QMetaType::fromType<QStringList>())
+    switch (value.metaType().id()) {
+    case QMetaType::QStringList:
+    case QMetaType::QVariantList:
+        return value.toStringList();
+    case QMetaType::Bool:
+        return value;
+    case QMetaType::Int:
+    case QMetaType::UInt:
+    case QMetaType::Long:
+    case QMetaType::ULong:
+    case QMetaType::LongLong:
+    case QMetaType::ULongLong:
+    case QMetaType::Short:
+    case QMetaType::UShort:
+    case QMetaType::SChar:
+    case QMetaType::UChar:
+        return value.toLongLong();
+    case QMetaType::Double:
+    case QMetaType::Float:
+        return value.toDouble();
+    default:
         return value.toString();
-    const QStringList list = value.toStringList();
-    return list.size() < 2 ? QVariant(list.value(0)) : QVariant(list);
+    }
 }
 
 } // namespace
@@ -56,11 +75,11 @@ void ItemStore::set(const QVariantMap& values)
 {
     bool differs = false;
     for (const auto& [key, value] : values.asKeyValueRange()) {
-        const QVariant text = stored(value);
+        const QVariant kept = stored(value);
         const auto found = m_values.constFind(key);
-        if (found != m_values.cend() && *found == text)
+        if (found != m_values.cend() && found->metaType() == kept.metaType() && *found == kept)
             continue;
-        m_values.insert(key, text);
+        m_values.insert(key, kept);
         differs = true;
     }
     if (differs)

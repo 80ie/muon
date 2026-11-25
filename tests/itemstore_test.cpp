@@ -9,30 +9,38 @@ class ItemStoreTest : public QObject {
     Q_OBJECT
 
 private slots:
-    void setKeepsTextOrAListOfTwo_data()
+    void setKeepsNumbersFlagsAndLists_data()
     {
         QTest::addColumn<QVariant>("set");
         QTest::addColumn<QVariant>("kept");
-        QTest::newRow("number") << QVariant(48) << QVariant(u"48"_s);
-        QTest::newRow("flag") << QVariant(true) << QVariant(u"true"_s);
+        QTest::newRow("number") << QVariant(48) << QVariant(qlonglong(48));
+        QTest::newRow("unsigned") << QVariant(48u) << QVariant(qlonglong(48));
+        QTest::newRow("big number") << QVariant(qlonglong(1) << 40) << QVariant(qlonglong(1) << 40);
+        QTest::newRow("real") << QVariant(1.5) << QVariant(1.5);
+        QTest::newRow("flag") << QVariant(true) << QVariant(true);
+        QTest::newRow("text") << QVariant(u"48"_s) << QVariant(u"48"_s);
         QTest::newRow("list") << QVariant(QStringList { u"a"_s, u"b"_s })
                               << QVariant(QStringList { u"a"_s, u"b"_s });
-        QTest::newRow("one in a list") << QVariant(QStringList { u"a"_s }) << QVariant(u"a"_s);
-        QTest::newRow("none in a list") << QVariant(QStringList()) << QVariant(QString());
+        QTest::newRow("one in a list")
+            << QVariant(QStringList { u"a"_s }) << QVariant(QStringList { u"a"_s });
+        QTest::newRow("none in a list") << QVariant(QStringList()) << QVariant(QStringList());
+        QTest::newRow("variant list") << QVariant(QVariantList { u"a"_s, u"b"_s })
+                                      << QVariant(QStringList { u"a"_s, u"b"_s });
     }
 
-    void setKeepsTextOrAListOfTwo()
+    void setKeepsNumbersFlagsAndLists()
     {
         QFETCH(QVariant, set);
         QFETCH(QVariant, kept);
         ItemStore store(u"x"_s, { });
         store.set({ { u"key"_s, set } });
+        QCOMPARE(store.value(u"key"_s).metaType(), kept.metaType());
         QCOMPARE(store.value(u"key"_s), kept);
     }
 
     void changedFollowsAChange()
     {
-        ItemStore store(u"x"_s, { { u"a"_s, u"1"_s } });
+        ItemStore store(u"x"_s, { { u"a"_s, qlonglong(1) } });
         QSignalSpy changed(&store, &ItemStore::changed);
         store.set({ { u"a"_s, 1 } });
         store.remove({ u"b"_s });
@@ -75,6 +83,20 @@ private slots:
         if (warns)
             QTest::ignoreMessage(QtWarningMsg, "tasks/tile: bad value");
         QCOMPARE(store.integer(u"tile"_s, 10, 30), number);
+    }
+
+    void numbersAndFlagsAreReadAsKept()
+    {
+        ItemStore store(u"x"_s, { });
+        store.set({ { u"number"_s, 28 }, { u"flag"_s, true }, { u"real"_s, 1.5 } });
+        QCOMPARE(store.integer(u"number"_s, 1), std::optional(28));
+        QCOMPARE(store.flag(u"flag"_s), std::optional(true));
+        QTest::ignoreMessage(QtWarningMsg, "x/flag: bad value");
+        QVERIFY(!store.integer(u"flag"_s, 0));
+        QTest::ignoreMessage(QtWarningMsg, "x/number: bad value");
+        QVERIFY(!store.flag(u"number"_s));
+        QTest::ignoreMessage(QtWarningMsg, "x/real: bad value");
+        QVERIFY(!store.integer(u"real"_s, 0));
     }
 
     void absentIsNotBad()
