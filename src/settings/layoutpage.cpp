@@ -160,6 +160,7 @@ void LayoutPage::setSide(Qt::Edge side)
     m_config.side = side;
     m_panel.setSide(side);
     save();
+    emit sideChanged();
 }
 
 // Moving down is moving the next widget in front of this one.

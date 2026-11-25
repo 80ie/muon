@@ -15,43 +15,55 @@
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QListWidget>
 #include <QPushButton>
+#include <QScreen>
+#include <QSignalBlocker>
 #include <QStackedWidget>
+#include <QTreeWidget>
 #include <QVBoxLayout>
 
 using namespace Qt::StringLiterals;
 
 namespace {
 
-constexpr int pageListWidth = 140;
+constexpr int treeWidth = 240;
+constexpr int keyRole = Qt::UserRole;
+constexpr int pageRole = Qt::UserRole + 1;
+
+QWidget* pageOf(const QTreeWidgetItem* node) { return node->data(0, pageRole).value<QWidget*>(); }
 
 } // namespace
 
 SettingsWindow::SettingsWindow(Panel& panel, Config& config, PaletteEditor& palette)
     : m_panel(panel)
     , m_palette(palette)
-    , m_pages(new QListWidget(this))
+    , m_tree(new QTreeWidget(this))
     , m_stack(new QStackedWidget(this))
+    , m_empty(new QWidget(m_stack))
     , m_state(new QLabel(this))
     , m_revert(new QPushButton(u"Revert"_s, this))
     , m_save(new QPushButton(u"Save"_s, this))
 {
     setWindowTitle(u"Jian settings[*]"_s);
-    addPage(u"Layout"_s,
-        new LayoutPage(panel, config, palette.dir().filePath(u"config.toml"_s), m_stack));
-    addPage(u"Palette"_s, new PalettePage(palette, m_stack));
-    addPage(u"From image"_s, new ImagePage(palette, m_stack));
-    addPage(u"Presets"_s, new PresetsPage(palette, m_stack));
-    addPage(u"History"_s, new HistoryPage(palette, m_stack));
-    addPage(u"Exports"_s,
-        new ExportsPage(palette, config, palette.dir().filePath(u"config.toml"_s), m_stack));
-    m_ownPages = m_pages->count();
+    const QString configPath = palette.dir().filePath(u"config.toml"_s);
+    m_tree->setColumnCount(2);
+    m_tree->setHeaderHidden(true);
+    QTreeWidgetItem* all = addNode(nullptr, u"All Shelves"_s, m_empty);
+    QTreeWidgetItem* workspace = addNode(all, u"Workspace"_s, m_empty);
+    workspace->setText(1, QGuiApplication::primaryScreen()->name());
+    auto* layoutPage = new LayoutPage(panel, config, configPath, m_stack);
+    m_shelf = addNode(workspace, u"Shelf"_s, layoutPage);
+    QTreeWidgetItem* palettes = addNode(nullptr, u"Palette"_s, new PalettePage(palette, m_stack));
+    addNode(palettes, u"From image"_s, new ImagePage(palette, m_stack));
+    addNode(palettes, u"Presets"_s, new PresetsPage(palette, m_stack));
+    addNode(palettes, u"History"_s, new HistoryPage(palette, m_stack));
+    addNode(palettes, u"Exports"_s, new ExportsPage(palette, config, configPath, m_stack));
+    m_tree->expandAll();
     makeWidgetPages();
-    m_pages->setFixedWidth(pageListWidth);
+    m_tree->setFixedWidth(treeWidth);
 
     auto* pages = new QHBoxLayout;
-    pages->addWidget(m_pages);
+    pages->addWidget(m_tree);
     pages->addWidget(m_stack, 1);
     auto* footer = new QHBoxLayout;
     footer->addWidget(m_state, 1);
@@ -61,7 +73,7 @@ SettingsWindow::SettingsWindow(Panel& panel, Config& config, PaletteEditor& pale
     layout->addLayout(pages, 1);
     layout->addLayout(footer);
 
-    connect(m_pages, &QListWidget::currentRowChanged, m_stack, &QStackedWidget::setCurrentIndex);
+    connect(m_tree, &QTreeWidget::currentItemChanged, this, &SettingsWindow::showPage);
     connect(m_revert, &QPushButton::clicked, &m_palette, &PaletteEditor::revert);
     connect(m_save, &QPushButton::clicked, this, [this] {
         if (!m_palette.save())
@@ -69,7 +81,8 @@ SettingsWindow::SettingsWindow(Panel& panel, Config& config, PaletteEditor& pale
     });
     connect(&m_palette, &PaletteEditor::changed, this, &SettingsWindow::refreshState);
     connect(&m_panel, &Panel::widgetsChanged, this, &SettingsWindow::makeWidgetPages);
-    m_pages->setCurrentRow(0);
+    connect(&m_panel, &Panel::sideSwitched, this, &SettingsWindow::showEdge);
+    connect(layoutPage, &LayoutPage::sideChanged, this, &SettingsWindow::showEdge);
     refreshState();
 }
 
@@ -88,26 +101,55 @@ void SettingsWindow::closeEvent(QCloseEvent* event)
     askToSave(this, m_palette, [this] { close(); });
 }
 
-void SettingsWindow::addPage(const QString& title, QWidget* page)
+QTreeWidgetItem* SettingsWindow::addNode(
+    QTreeWidgetItem* parent, const QString& name, QWidget* page)
 {
-    m_pages->addItem(title);
-    m_stack->addWidget(page);
+    auto* node = parent ? new QTreeWidgetItem(parent) : new QTreeWidgetItem(m_tree);
+    node->setText(0, name);
+    node->setData(0, pageRole, QVariant::fromValue(page));
+    if (m_stack->indexOf(page) < 0)
+        m_stack->addWidget(page);
+    return node;
 }
 
 void SettingsWindow::makeWidgetPages()
 {
-    const QListWidgetItem* current = m_pages->currentItem();
-    const QString shown = current ? current->text() : QString();
-    while (m_pages->count() > m_ownPages) {
-        delete m_pages->takeItem(m_ownPages);
-        delete m_stack->widget(m_ownPages);
+    QTreeWidgetItem* current = m_tree->currentItem();
+    const bool onItem = current && current->parent() == m_shelf;
+    const QString shown = onItem ? current->data(0, keyRole).toString() : QString();
+    QTreeWidgetItem* target = onItem ? nullptr : current;
+    {
+        const QSignalBlocker blocker(m_tree);
+        while (const QTreeWidgetItem* node = m_shelf->takeChild(0)) {
+            if (pageOf(node) != m_empty)
+                delete pageOf(node);
+            delete node;
+        }
+        for (const QString& key : m_panel.order()) {
+            ShelfWidget* widget = m_panel.widget(key);
+            QWidget* page = widget ? widget->settingsPage() : nullptr;
+            QTreeWidgetItem* node = addNode(m_shelf, m_panel.name(key), page ? page : m_empty);
+            node->setData(0, keyRole, key);
+            if (key == shown)
+                target = node;
+        }
+        m_tree->setCurrentItem(target ? target : m_shelf);
     }
-    for (const QString& id : m_panel.order())
-        if (ShelfWidget* widget = m_panel.widget(id))
-            if (QWidget* page = widget->settingsPage())
-                addPage(m_panel.name(id), page);
-    const QList<QListWidgetItem*> found = m_pages->findItems(shown, Qt::MatchExactly);
-    m_pages->setCurrentRow(found.isEmpty() ? 0 : m_pages->row(found.front()));
+    showEdge();
+    m_tree->resizeColumnToContents(0);
+    m_tree->resizeColumnToContents(1);
+    showPage();
+}
+
+void SettingsWindow::showPage()
+{
+    if (const QTreeWidgetItem* current = m_tree->currentItem())
+        m_stack->setCurrentWidget(pageOf(current));
+}
+
+void SettingsWindow::showEdge()
+{
+    m_shelf->setText(1, m_panel.side() == Qt::LeftEdge ? u"left"_s : u"right"_s);
 }
 
 void SettingsWindow::refreshState()

@@ -5,14 +5,15 @@
 class Panel;
 class PaletteEditor;
 class QLabel;
-class QListWidget;
 class QPushButton;
 class QStackedWidget;
+class QTreeWidget;
+class QTreeWidgetItem;
 struct Config;
 
-// The settings window: the pages listed beside the one shown, and under them whether
-// the palette has unsaved changes, with Revert and Save. The pages edit the objects the panel
-// draws from.
+// The settings window: the tree of shelves and palette beside the page of the selected node, and
+// under them whether the palette has unsaved changes, with Revert and Save. The pages edit the
+// objects the panel draws from.
 class SettingsWindow : public QWidget {
     Q_OBJECT
 
@@ -24,17 +25,20 @@ protected:
     void closeEvent(QCloseEvent* event) override;
 
 private:
-    void addPage(const QString& title, QWidget* page);
-    // One page for each placed widget that has settings, after the window's own.
+    QTreeWidgetItem* addNode(QTreeWidgetItem* parent, const QString& name, QWidget* page);
+    // One node under the shelf for each placed item, with its page if it has one.
     void makeWidgetPages();
+    void showPage();
+    void showEdge();
     void refreshState();
 
     Panel& m_panel;
     PaletteEditor& m_palette;
-    QListWidget* m_pages;
+    QTreeWidget* m_tree;
     QStackedWidget* m_stack;
+    QWidget* m_empty;
+    QTreeWidgetItem* m_shelf = nullptr;
     QLabel* m_state;
     QPushButton* m_revert;
     QPushButton* m_save;
-    int m_ownPages = 0;
 };
