@@ -178,11 +178,9 @@ void etchedButton(QPainter& p, const QRect& r, const Palette& palette, bool down
         std::swap(top, bottom);
     }
     const QRect face = inside.adjusted(1, 1, -1, -1);
-    // The first and last rows, at their centres, are the end colors.
-    QLinearGradient gradient(0, face.top() + 0.5, 0, face.bottom() + 0.5);
-    gradient.setColorAt(0, top);
-    gradient.setColorAt(1, bottom);
-    p.fillRect(face, gradient);
+    for (int row = 0; row < face.height(); ++row)
+        p.fillRect(face.left(), face.top() + row, face.width(), 1,
+            gradientRow(top, bottom, row, face.height()));
     p.setPen(palette.outline);
     p.drawRect(outline.adjusted(0, 0, -1, -1));
     bevel(p, inside, lit, shaded);

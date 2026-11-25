@@ -133,9 +133,9 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
     disabled, it is tone -4.
   - Checked against `plugin_cdplayer-sound.png` at width 127 (a 135 px
     shelf): every pixel of the box, field, buttons and glyphs equals the
-    screenshot after 5-6-5 rounding, bar the buttons' first three and last
-    face rows, which Qt's linear ramp gets one step off. Photon's gradient
-    (photon-look.md) is exact there: to switch to it. In the text, `r` and `.` sit 1 and 2 px
+    screenshot after 5-6-5 rounding; the buttons' face takes Photon's
+    gradient (photon-look.md), as Qt's linear ramp was a step off on four
+    rows. In the text, `r` and `.` sit 1 and 2 px
     further right than in Photon; the other glyphs and the advance of 7
     match. The screenshot is at rotation 32 of `CD Player`, so it shows
     `CD Player ...  CD`. To check: whether Photon's TrueType hinting moves
