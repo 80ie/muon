@@ -119,7 +119,9 @@ private slots:
     {
         QFETCH(int, tone);
         QFETCH(QColor, role);
-        const QColor chrome = Palette().chromeTone(tone);
+        Palette palette;
+        palette.chrome = QColor(0x78, 0x34, 0x0a);
+        const QColor chrome = palette.chromeTone(tone);
         for (const auto channel : { &QColor::red, &QColor::green, &QColor::blue })
             QVERIFY2(
                 std::abs((chrome.*channel)() - (role.*channel)()) <= 6, qPrintable(chrome.name()));
@@ -276,6 +278,65 @@ private slots:
         QVERIFY(!loadPalette(path));
     }
 
+    void fileWithoutBasesHasTheDefaults()
+    {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("palette.ini");
+        QVERIFY(savePalette(Palette(), path));
+        QSettings ini(path, QSettings::IniFormat);
+        for (const char* key : { "sunk", "outline", "glyph", "field", "active", "balloon", "desk",
+                 "current_desk", "window", "lattice", "edge", "button" })
+            ini.remove(QString("palette/") + key);
+        ini.sync();
+        const std::optional<Palette> loaded = loadPalette(path);
+        QVERIFY(loaded);
+        QVERIFY(*loaded == Palette());
+    }
+
+    void deskComesFromAnOlderFile()
+    {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("palette.ini");
+        QVERIFY(savePalette(Palette(), path));
+        QSettings ini(path, QSettings::IniFormat);
+        ini.remove("palette/desk");
+        ini.setValue("palette/pager_desk", "#5c300e");
+        ini.sync();
+        const std::optional<Palette> loaded = loadPalette(path);
+        QVERIFY(loaded);
+        QCOMPARE(loaded->desk, QColor(0x5c, 0x30, 0x0e));
+    }
+
+    void shadeOffTheScaleIsBad_data()
+    {
+        QTest::addColumn<QString>("key");
+        QTest::addColumn<int>("amount");
+        QTest::newRow("negative edge") << u"edge"_s << -1;
+        QTest::newRow("huge button") << u"button"_s << mostShade + 1;
+    }
+
+    void shadeOffTheScaleIsBad()
+    {
+        QFETCH(QString, key);
+        QFETCH(int, amount);
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("palette.ini");
+        QVERIFY(savePalette(Palette(), path));
+        QSettings(path, QSettings::IniFormat).setValue("palette/" + key, amount);
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression("bad or missing palette/" + key));
+        QVERIFY(!loadPalette(path));
+    }
+
+    void shadeMovesEveryChannelAndStopsAtTheEnds()
+    {
+        const QColor base(0xd8, 0x20, 0x80);
+        QCOMPARE(shade(base, 0x20), QColor(0xf8, 0x40, 0xa0));
+        QCOMPARE(shade(base, -0x30), QColor(0xa8, 0x00, 0x50));
+        QCOMPARE(shade(base, 50), QColor(0xff, 0x52, 0xb2));
+        QCOMPARE(shade(base, -50), QColor(0xa6, 0x00, 0x4e));
+        QCOMPARE(shade(base, 0), base);
+    }
+
     void iniRoundTrip()
     {
         Palette palette;
@@ -287,8 +348,19 @@ private slots:
         palette.ink = QColor(0x10, 0x10, 0x10);
         palette.fill = QColor(0x20, 0x40, 0x60);
         palette.selection = QColor(0xc0, 0x30, 0x30);
-        palette.pagerDesk = QColor(0x40, 0x20, 0x10);
+        palette.sunk = QColor(0x01, 0x02, 0x03);
+        palette.outline = QColor(0x11, 0x12, 0x13);
+        palette.glyph = QColor(0x21, 0x22, 0x23);
+        palette.field = QColor(0x31, 0x32, 0x33);
+        palette.active = QColor(0x41, 0x42, 0x43);
+        palette.balloon = QColor(0x51, 0x52, 0x53);
+        palette.desk = QColor(0x40, 0x20, 0x10);
+        palette.currentDesk = QColor(0x61, 0x62, 0x63);
+        palette.window = QColor(0x71, 0x72, 0x73);
+        palette.lattice = QColor(0x81, 0x82, 0x83);
         palette.chrome = QColor(0x50, 0x30, 0x60);
+        palette.edge = 33;
+        palette.button = 7;
         palette.dim = 0.3;
         palette.overrides = { { -2, QColor(0x8c, 0x80, 0x78) }, { 3, QColor(0xfe, 0xfe, 0xfe) } };
 

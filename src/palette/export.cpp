@@ -12,12 +12,22 @@ namespace {
 
 constexpr QLatin1StringView timeFormat = "yyyyMMdd-HHmmss"_L1;
 
-constexpr std::pair<QLatin1StringView, QColor Palette::*> namedColors[] {
+// Colors a placeholder names, and may shade: {sunk-50}. The chrome has tones of its own.
+constexpr std::pair<QLatin1StringView, QColor Palette::*> bases[] {
+    { "face"_L1, &Palette::face },
+    { "sunk"_L1, &Palette::sunk },
+    { "outline"_L1, &Palette::outline },
     { "ink"_L1, &Palette::ink },
+    { "glyph"_L1, &Palette::glyph },
+    { "field"_L1, &Palette::field },
+    { "active"_L1, &Palette::active },
+    { "balloon"_L1, &Palette::balloon },
+    { "desk"_L1, &Palette::desk },
+    { "current_desk"_L1, &Palette::currentDesk },
+    { "window"_L1, &Palette::window },
+    { "lattice"_L1, &Palette::lattice },
     { "fill"_L1, &Palette::fill },
     { "selection"_L1, &Palette::selection },
-    { "pager_desk"_L1, &Palette::pagerDesk },
-    { "chrome"_L1, &Palette::chrome },
 };
 
 std::optional<int> numberAfter(
@@ -44,14 +54,21 @@ std::optional<QColor> colorNamed(QStringView name, const Palette& palette)
         return palette.dimInk();
     if (name == u"selection_ink")
         return palette.selectionInk();
-    for (const auto& [key, member] : namedColors)
-        if (name == key)
-            return palette.*member;
+    if (name == u"chrome")
+        return palette.chrome;
+    if (name == u"pager_desk")
+        return palette.desk;
     if (const std::optional<int> tone = numberAfter(name, "tone"_L1, darkestTone, lightestTone))
         return palette.tone(*tone);
     if (const std::optional<int> tone
         = numberAfter(name, "chrome"_L1, darkestChrome, lightestChrome))
         return palette.chromeTone(*tone);
+    for (const auto& [key, member] : bases) {
+        if (name == key)
+            return palette.*member;
+        if (const std::optional<int> amount = numberAfter(name, key, -mostShade, mostShade))
+            return shade(palette.*member, *amount);
+    }
     return std::nullopt;
 }
 

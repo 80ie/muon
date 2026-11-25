@@ -271,7 +271,7 @@ Oklab best(std::vector<Source>& sources, std::vector<Oklab>& mine, std::vector<O
 }
 
 // Selection and fill are the colors most unlike the face in hue and chroma, the chrome the
-// strongest, the pager desk the most common of the rest, and ink the darkest, darkened until text
+// strongest, the desk the most common of the rest, and ink the darkest, darkened until text
 // in it reads.
 void nameColors(
     Palette& palette, const Oklab& face, std::vector<Source>& others, EarlierPicks& earlier)
@@ -292,7 +292,7 @@ void nameColors(
     palette.chrome = fromOklab(chrome);
     palette.fill = fromOklab(
         apartFrom(best(others, mine, earlier.fill, colorfulness, true), face, fillApart));
-    palette.pagerDesk = fromOklab(
+    palette.desk = fromOklab(
         apartFrom(best(others, mine, earlier.desk, &Source::share, false), face, deskApart));
     const auto darkest = std::ranges::min_element(
         others, { }, [](const Source& source) { return source.lab.lightness; });

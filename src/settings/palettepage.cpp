@@ -12,6 +12,7 @@
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSlider>
+#include <QSpinBox>
 #include <QVBoxLayout>
 
 using namespace Qt::StringLiterals;
@@ -73,13 +74,22 @@ PalettePage::PalettePage(PaletteEditor& editor, QWidget* parent)
     addNamed(*form, u"Fill"_s, &Palette::fill);
     addNamed(*form, u"Selection"_s, &Palette::selection);
     form->addRow(u"Selection ink"_s, derivedSwatch(&Palette::selectionInk));
-    addNamed(*form, u"Pager desk"_s, &Palette::pagerDesk);
     addNamed(*form, u"Chrome"_s, &Palette::chrome);
 
+    auto* left = new QVBoxLayout;
+    left->addWidget(buttonTones());
+    left->addWidget(shades());
+    left->addWidget(named);
+    left->addStretch();
+    auto* right = new QVBoxLayout;
+    right->addWidget(bases());
+    right->addStretch();
+    auto* columns = new QHBoxLayout;
+    columns->addLayout(left);
+    columns->addLayout(right);
     auto* layout = new QVBoxLayout(this);
     layout->addWidget(ramp);
-    layout->addWidget(buttonTones());
-    layout->addWidget(named);
+    layout->addLayout(columns);
     layout->addStretch();
 
     connect(m_strip, &RampStrip::clicked, this, &PalettePage::chooseTone);
@@ -151,6 +161,51 @@ QGroupBox* PalettePage::buttonTones()
     return group;
 }
 
+QGroupBox* PalettePage::bases()
+{
+    auto* group = new QGroupBox(u"Bases"_s, this);
+    auto* form = new QFormLayout(group);
+    form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
+    const std::pair<QString, QColor Palette::*> rows[] {
+        { u"Sunk"_s, &Palette::sunk },
+        { u"Outline"_s, &Palette::outline },
+        { u"Glyph"_s, &Palette::glyph },
+        { u"Field"_s, &Palette::field },
+        { u"Active"_s, &Palette::active },
+        { u"Balloon"_s, &Palette::balloon },
+        { u"Desk"_s, &Palette::desk },
+        { u"Current desk"_s, &Palette::currentDesk },
+        { u"Window"_s, &Palette::window },
+        { u"Lattice"_s, &Palette::lattice },
+    };
+    for (const auto& [label, member] : rows)
+        addNamed(*form, label, member);
+    return group;
+}
+
+QGroupBox* PalettePage::shades()
+{
+    auto* group = new QGroupBox(u"Shades"_s, this);
+    auto* form = new QFormLayout(group);
+    form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
+    const std::pair<QString, int Palette::*> rows[] {
+        { u"Edge"_s, &Palette::edge },
+        { u"Button"_s, &Palette::button },
+    };
+    for (const auto& [label, member] : rows) {
+        auto* box = new QSpinBox(group);
+        box->setRange(0, mostShade);
+        connect(box, &QSpinBox::valueChanged, this, [this, member](int value) {
+            Palette palette = m_editor.edited();
+            palette.*member = value;
+            m_editor.edit(palette);
+        });
+        form->addRow(label, box);
+        m_shades.push_back({ member, box });
+    }
+    return group;
+}
+
 void PalettePage::refresh()
 {
     const Palette& palette = m_editor.edited();
@@ -165,6 +220,10 @@ void PalettePage::refresh()
         box->setCurrentIndex(box->findData(palette.*member));
         for (int i = 0; i < box->count(); ++i)
             box->setItemIcon(i, swatch(palette.tone(box->itemData(i).toInt())));
+    }
+    for (const auto& [member, box] : m_shades) {
+        const QSignalBlocker blocker(box);
+        box->setValue(palette.*member);
     }
     for (const auto& [member, button] : m_named)
         button->setIcon(swatch(palette.*member));

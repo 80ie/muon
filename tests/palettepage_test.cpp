@@ -6,6 +6,7 @@
 #include <QComboBox>
 #include <QPushButton>
 #include <QSlider>
+#include <QSpinBox>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -19,8 +20,9 @@ private slots:
         Palette live;
         PaletteEditor editor(live, QDir(dir.path()));
         PalettePage page(editor, nullptr);
-        const QColor expected[] { live.ink, live.fill, live.selection, live.pagerDesk,
-            live.chrome };
+        const QColor expected[] { live.ink, live.fill, live.selection, live.chrome, live.sunk,
+            live.outline, live.glyph, live.field, live.active, live.balloon, live.desk,
+            live.currentDesk, live.window, live.lattice };
         std::vector<QPushButton*> swatches;
         for (auto* button : page.findChildren<QPushButton*>())
             if (button->text().isEmpty())
@@ -57,6 +59,29 @@ private slots:
         editor.edit(palette);
         QCOMPARE(top->currentData().toInt(), -1);
         QCOMPARE(bottom->currentData().toInt(), 4);
+    }
+
+    void shadesFollowTheirSpinBoxes()
+    {
+        const QTemporaryDir dir;
+        Palette live;
+        PaletteEditor editor(live, QDir(dir.path()));
+        PalettePage page(editor, nullptr);
+        const auto boxes = page.findChildren<QSpinBox*>();
+        QCOMPARE(boxes.size(), 2);
+        QCOMPARE(boxes[0]->value(), 50);
+        QCOMPARE(boxes[1]->value(), 20);
+        boxes[0]->setValue(40);
+        boxes[1]->setValue(10);
+        QCOMPARE(editor.edited().edge, 40);
+        QCOMPARE(editor.edited().button, 10);
+
+        Palette palette = editor.edited();
+        palette.edge = 60;
+        palette.button = 30;
+        editor.edit(palette);
+        QCOMPARE(boxes[0]->value(), 60);
+        QCOMPARE(boxes[1]->value(), 30);
     }
 
     void dimFollowsItsSlider()

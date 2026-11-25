@@ -23,7 +23,8 @@ struct Rendering {
 };
 
 // `text` with each placeholder replaced by its color: {name}, {name:rgb} or {name:noHash}, where
-// a name is a named color, tone-6 to tone+5, or chrome-2 to chrome+1.
+// a name is a named color, a named color shaded by up to 255 (sunk-50, face+20), tone-6 to
+// tone+5, or chrome-2 to chrome+1.
 Rendering render(QStringView text, const Palette& palette);
 
 std::optional<ExportTarget> loadTarget(const QDir& dir, const QString& name);

@@ -4,17 +4,9 @@
 #include <QLinearGradient>
 #include <QPainter>
 
-#include <algorithm>
 #include <utility>
 
 namespace {
-
-// Photon shades by moving every channel the same amount, not by mixing in white or black.
-QColor shifted(const QColor& color, int delta)
-{
-    const auto channel = [delta](int value) { return std::clamp(value + delta, 0, 255); };
-    return QColor(channel(color.red()), channel(color.green()), channel(color.blue()));
-}
 
 // The top row of `r` and its left column.
 void nearEdges(QPainter& p, const QRect& r)
@@ -75,7 +67,7 @@ void bar(QPainter& p, const QRect& r, const QColor& color)
     if (r.isEmpty())
         return;
     p.fillRect(r, color);
-    bevel(p, r, shifted(color, 40), shifted(color, -40));
+    bevel(p, r, shade(color, 40), shade(color, -40));
 }
 
 void groove(QPainter& p, const QRect& r, const Palette& palette)

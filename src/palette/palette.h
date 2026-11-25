@@ -10,22 +10,51 @@ constexpr int darkestTone = -6;
 constexpr int lightestTone = 5;
 constexpr int darkestChrome = -2;
 constexpr int lightestChrome = 1;
+// A shade moves every channel by at most this much.
+constexpr int mostShade = 255;
 
 // How far the OKLab lightness of `tone` lies from the face's at contrast 1.
 double lightnessOffset(int tone);
 
 struct Palette {
-    QColor face { 0xa2, 0x94, 0x8a };
+    // Each part has a base of its own, shaded by `edge` and `button`.
+    // The face is items, buttons and the shelf, and tone 0 of the ramp.
+    QColor face { 0xd8, 0xd8, 0xd8 };
     double contrast = 1;
     double chroma = 1;
     // The tones a button's face runs from at its top to its bottom.
     int buttonTop = 1;
     int buttonBottom = 1;
-    QColor ink { 0x02, 0x02, 0x00 };
+    // Separators and World View's pane.
+    QColor sunk { 0xc0, 0xc0, 0xc0 };
+    // Every box's outline.
+    QColor outline { 0x4b, 0x4b, 0x4b };
+    // Text.
+    QColor ink { 0x00, 0x00, 0x00 };
+    // The header's + and −.
+    QColor glyph { 0x60, 0x60, 0x60 };
+    // Text fields.
+    QColor field { 0xf4, 0xf4, 0xf4 };
+    // The focused task's fill.
+    QColor active { 0xf9, 0xf4, 0xe4 };
+    // Balloon help.
+    QColor balloon { 0xfe, 0xff, 0xb1 };
+    // World View's desks.
+    QColor desk { 0xc4, 0xc5, 0xb0 };
+    // World View's current desk.
+    QColor currentDesk { 0xe4, 0xe0, 0xda };
+    // World View's focused window rim.
+    QColor window { 0x8c, 0x8c, 0xff };
+    // World View's grid lines.
+    QColor lattice { 0xff, 0xff, 0xff };
     QColor fill { 0x58, 0x4a, 0x0c };
     QColor selection { 0x7a, 0x11, 0x0f };
-    QColor pagerDesk { 0x5c, 0x30, 0x0e };
-    QColor chrome { 0x78, 0x34, 0x0a };
+    // The window manager's active titlebar.
+    QColor chrome { 0x5c, 0x8b, 0xdf };
+    // How far an item's box and the shelf's ridge lie from their base, in each channel.
+    int edge = 50;
+    // A button's face runs from face+button to face-button, and its bevel is twice as far out.
+    int button = 20;
     // How far dim ink lies from the ink toward the face, from 0 to 1.
     double dim = 0.5;
     std::map<int, QColor> overrides;
@@ -39,6 +68,10 @@ struct Palette {
 
     bool operator==(const Palette&) const = default;
 };
+
+// `base` with `amount` added to each channel, kept within 0 to 255, as Photon shades: not by
+// mixing in white or black. Negative darkens.
+QColor shade(const QColor& base, int amount);
 
 std::optional<Palette> loadPalette(const QString& path);
 bool savePalette(const Palette& palette, const QString& path);

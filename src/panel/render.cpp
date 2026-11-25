@@ -42,7 +42,7 @@ std::vector<Client> cannedTasks(const Palette& palette)
     std::vector<Client> tasks { task(1, u"Mail — Inbox (3)"_s, palette.selection),
         task(2, u"Terminal"_s, palette.tone(-6)), task(3, u"Music"_s, palette.fill),
         task(4, u"notes.txt — Editor"_s, palette.tone(4)),
-        task(5, u"A title long enough to run out of room"_s, palette.pagerDesk),
+        task(5, u"A title long enough to run out of room"_s, palette.desk),
         task(6, u"Calculator"_s, palette.tone(-2)), task(7, u"Downloads"_s, palette.fill) };
     const QSize capture(320, 200);
     tasks[0].pinned = true;
@@ -84,7 +84,7 @@ QImage cannedArt(const Palette& palette)
 {
     QImage image(300, 300, QImage::Format_RGB32);
     QPainter p(&image);
-    const QColor rings[] { palette.pagerDesk, palette.tone(-6), palette.fill, palette.pagerDesk };
+    const QColor rings[] { palette.desk, palette.tone(-6), palette.fill, palette.desk };
     for (int i = 0; i < 4; ++i)
         p.fillRect(image.rect().adjusted(i * 38, i * 38, -i * 38, -i * 38), rings[i]);
     return image;

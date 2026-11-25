@@ -43,9 +43,37 @@ constexpr std::pair<QLatin1StringView, QColor Palette::*> colorKeys[] {
     { "palette/ink"_L1, &Palette::ink },
     { "palette/fill"_L1, &Palette::fill },
     { "palette/selection"_L1, &Palette::selection },
-    { "palette/pager_desk"_L1, &Palette::pagerDesk },
     { "palette/chrome"_L1, &Palette::chrome },
 };
+
+// Missing from older files, which keep the defaults.
+constexpr std::pair<QLatin1StringView, QColor Palette::*> baseKeys[] {
+    { "palette/sunk"_L1, &Palette::sunk },
+    { "palette/outline"_L1, &Palette::outline },
+    { "palette/glyph"_L1, &Palette::glyph },
+    { "palette/field"_L1, &Palette::field },
+    { "palette/active"_L1, &Palette::active },
+    { "palette/balloon"_L1, &Palette::balloon },
+    { "palette/desk"_L1, &Palette::desk },
+    { "palette/current_desk"_L1, &Palette::currentDesk },
+    { "palette/window"_L1, &Palette::window },
+    { "palette/lattice"_L1, &Palette::lattice },
+};
+
+constexpr std::pair<QLatin1StringView, int Palette::*> shadeKeys[] {
+    { "palette/edge"_L1, &Palette::edge },
+    { "palette/button"_L1, &Palette::button },
+};
+
+// Leaves `color` alone when the file has no `key`.
+bool readColor(const QSettings& ini, QLatin1StringView key, QColor& color)
+{
+    const QVariant value = ini.value(key);
+    if (!value.isValid())
+        return true;
+    color = QColor::fromString(value.toString());
+    return color.isValid();
+}
 
 constexpr std::pair<QLatin1StringView, int Palette::*> toneKeys[] {
     { "palette/button_top"_L1, &Palette::buttonTop },
@@ -55,6 +83,12 @@ constexpr std::pair<QLatin1StringView, int Palette::*> toneKeys[] {
 } // namespace
 
 double lightnessOffset(int tone) { return lightnessOffsets[tone - darkestTone]; }
+
+QColor shade(const QColor& base, int amount)
+{
+    const auto channel = [amount](int value) { return std::clamp(value + amount, 0, 255); };
+    return QColor(channel(base.red()), channel(base.green()), channel(base.blue()));
+}
 
 QColor Palette::tone(int number) const
 {
@@ -105,6 +139,12 @@ std::optional<Palette> loadPalette(const QString& path)
         if (!(palette.*member).isValid())
             return bad(key);
     }
+    // Older files keep the desk under pager_desk.
+    if (!readColor(ini, "palette/pager_desk"_L1, palette.desk))
+        return bad(u"palette/pager_desk");
+    for (const auto& [key, member] : baseKeys)
+        if (!readColor(ini, key, palette.*member))
+            return bad(key);
     bool ok = false;
     palette.contrast = ini.value("palette/contrast").toDouble(&ok);
     if (!ok)
@@ -119,6 +159,12 @@ std::optional<Palette> loadPalette(const QString& path)
     for (const auto& [key, member] : toneKeys) {
         palette.*member = ini.value(key, 1).toInt(&ok);
         if (!ok || palette.*member < darkestTone || palette.*member > lightestTone)
+            return bad(key);
+    }
+
+    for (const auto& [key, member] : shadeKeys) {
+        palette.*member = ini.value(key, palette.*member).toInt(&ok);
+        if (!ok || palette.*member < 0 || palette.*member > mostShade)
             return bad(key);
     }
 
@@ -140,10 +186,14 @@ bool savePalette(const Palette& palette, const QString& path)
     ini.clear();
     for (const auto& [key, member] : colorKeys)
         ini.setValue(key, (palette.*member).name());
+    for (const auto& [key, member] : baseKeys)
+        ini.setValue(key, (palette.*member).name());
     ini.setValue("palette/contrast", palette.contrast);
     ini.setValue("palette/chroma", palette.chroma);
     ini.setValue("palette/dim", palette.dim);
     for (const auto& [key, member] : toneKeys)
+        ini.setValue(key, palette.*member);
+    for (const auto& [key, member] : shadeKeys)
         ini.setValue(key, palette.*member);
     for (const auto& [number, color] : palette.overrides)
         ini.setValue(u"override/tone"_s + QString::number(number), color.name());

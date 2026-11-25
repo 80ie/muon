@@ -44,14 +44,22 @@ private slots:
         QTest::addColumn<QString>("rendered");
         Palette palette;
         QTest::newRow("plain") << u"no colors, $[x] (y)"_s << u"no colors, $[x] (y)"_s;
-        QTest::newRow("named") << u"bg {face};"_s << u"bg #a2948a;"_s;
-        QTest::newRow("rgb") << u"{ink:rgb}"_s << u"2,2,0"_s;
+        QTest::newRow("named") << u"bg {face};"_s << u"bg #d8d8d8;"_s;
+        QTest::newRow("rgb") << u"{ink:rgb}"_s << u"0,0,0"_s;
         QTest::newRow("no hash") << u"#ff{selection:noHash}"_s << u"#ff7a110f"_s;
         QTest::newRow("tones") << u"{tone-6} {tone+5}"_s
                                << palette.tone(-6).name() + u' ' + palette.tone(5).name();
         QTest::newRow("chrome") << u"{chrome} {chrome+1}"_s
-                                << u"#78340a "_s + palette.chromeTone(1).name();
-        QTest::newRow("pager desk") << u"{pager_desk}{fill}"_s << u"#5c300e#584a0c"_s;
+                                << u"#5c8bdf "_s + palette.chromeTone(1).name();
+        QTest::newRow("pager desk") << u"{pager_desk}{fill}"_s << u"#c4c5b0#584a0c"_s;
+        QTest::newRow("bases") << u"{sunk} {outline} {glyph} {field} {active} {balloon}"_s
+                               << u"#c0c0c0 #4b4b4b #606060 #f4f4f4 #f9f4e4 #feffb1"_s;
+        QTest::newRow("world view") << u"{desk} {current_desk} {window} {lattice}"_s
+                                    << u"#c4c5b0 #e4e0da #8c8cff #ffffff"_s;
+        QTest::newRow("shades") << u"{face+50} {sunk-50} {desk+20:rgb} {face-20:noHash}"_s
+                                << u"#ffffff #8e8e8e 216,217,196 c4c4c4"_s;
+        QTest::newRow("shade stops at white") << u"{lattice+50}"_s << u"#ffffff"_s;
+        QTest::newRow("shade of the base") << u"{face+20}"_s << shade(palette.face, 20).name();
         QTest::newRow("dim") << u"{dim}"_s << palette.dimInk().name();
         QTest::newRow("selection ink") << u"{selection_ink}"_s << palette.selectionInk().name();
     }
@@ -63,6 +71,14 @@ private slots:
         const Rendering rendering = render(text, Palette());
         QCOMPARE(rendering.unknown, QString());
         QCOMPARE(rendering.text, rendered);
+    }
+
+    void shadesFollowTheBaseNotTheRamp()
+    {
+        Palette palette;
+        palette.chroma = 0.5;
+        palette.face = QColor(0x80, 0x90, 0xa0);
+        QCOMPARE(render(u"{face+10}"_s, palette).text, u"#8a9aaa"_s);
     }
 
     void faceIsAsDrawn()
@@ -79,6 +95,10 @@ private slots:
         QTest::newRow("name") << u"a {face} {paper} {ink}"_s << u"{paper}"_s;
         QTest::newRow("past the ramp") << u"{tone+6}"_s << u"{tone+6}"_s;
         QTest::newRow("tone 0") << u"{tone0}"_s << u"{tone0}"_s;
+        QTest::newRow("shade 0") << u"{face+0}"_s << u"{face+0}"_s;
+        QTest::newRow("past the shade") << u"{face+256}"_s << u"{face+256}"_s;
+        QTest::newRow("derived") << u"{dim+5}"_s << u"{dim+5}"_s;
+        QTest::newRow("chrome past its tones") << u"{chrome+50}"_s << u"{chrome+50}"_s;
         QTest::newRow("unsigned") << u"{tone2}"_s << u"{tone2}"_s;
         QTest::newRow("format") << u"{face:hsl}"_s << u"{face:hsl}"_s;
         QTest::newRow("empty format") << u"{face:}"_s << u"{face:}"_s;
@@ -123,7 +143,7 @@ private slots:
         QVERIFY(writeFile(out, "mine\n"));
 
         QVERIFY(exportTarget(Palette(), dir, u"qt6ct"_s, first));
-        QCOMPARE(readFile(out), "Window=#a2948a\n");
+        QCOMPARE(readFile(out), "Window=#d8d8d8\n");
         const QString backup = dir.filePath(u"history/qt6ct/20261115-090000-qt6ct"_s);
         QCOMPARE(readFile(backup), "mine\n");
 
@@ -137,7 +157,7 @@ private slots:
         const QDir dir(temporary.path());
         QVERIFY(makeTarget(dir, u"gtk4"_s, "{ink}"));
         QVERIFY(exportTarget(Palette(), dir, u"gtk4"_s, first));
-        QCOMPARE(readFile(dir.filePath(u"out/gtk4"_s)), "#020200");
+        QCOMPARE(readFile(dir.filePath(u"out/gtk4"_s)), "#000000");
         QVERIFY(!dir.exists(u"history"_s));
     }
 

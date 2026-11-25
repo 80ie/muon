@@ -16,6 +16,34 @@ lightness stepped, chroma tapered toward the ends.
 Which tone an edge uses belongs to the painter, not the palette; only the
 button face's tones are the user's.
 
+## Bases
+
+Photon's way (`photon-look.md`): each part has a base of its own, and its
+light and dark are the base moved by n in every channel, clamped to 0..255.
+`shade(base, n)` does it; negative n darkens. The defaults are Photon's:
+
+- face `d8d8d8` (items, buttons, the shelf, the ramp's tone 0), sunk `c0c0c0`
+  (separators, World View's pane), outline `4b4b4b`, ink `000000`, glyph
+  `606060` (the header's + and −), field `f4f4f4`, active `f9f4e4` (the
+  focused task's fill), balloon `feffb1`;
+- World View: desk `c4c5b0`, current desk `e4e0da`, window `8c8cff` (the
+  focused window's rim), lattice `ffffff`;
+- chrome `5c8bdf`, Photon's active titlebar; selection and fill as before.
+
+Two amounts, whole numbers from 0 to 255: `edge` 50 is the ±n of every item's
+box and the shelf's ridge; `button` 20 runs a button's gradient from
+face+button to face−button and sets its bevel at ±2·button.
+
+Nothing draws from the bases yet: every painter still asks the ramp, which
+runs off the face, so the default panel is grey. Each part moves to its base
+in the step that redraws it.
+
+In `palette.ini` the keys are `sunk`, `outline`, `glyph`, `field`, `active`,
+`balloon`, `desk`, `current_desk`, `window`, `lattice`, `edge` and `button`
+under `[palette]`. A file without them loads with the defaults, as every
+preset and history entry does. The desk was `pager_desk`: an older file's
+value is the desk, and new files write `desk`. Covered by `palette_test`.
+
 ## Derived colors
 
 - Dim ink: mixed in OKLab from the ink toward the face by an amount 0 to 1.
@@ -39,10 +67,10 @@ button face's tones are the user's.
    0.035·tanh(C/0.035).
 4. Named colors from the image's other colors (at least 1%): selection most
    unlike the face (a/b distance plus its chroma), chrome the strongest, fill
-   the most unlike the face of the rest, pager desk the most common of the
+   the most unlike the face of the rest, desk the most common of the
    rest, ink the darkest, brought to L 0.2 and chroma at most 0.03. Not grey
    while a non-grey exists. Selection kept 0.25 darker than the face; chrome
-   L 0.3 to 0.42; fill and pager desk moved 0.15 from the face's L.
+   L 0.3 to 0.42; fill and desk moved 0.15 from the face's L.
 5. Spread named colors over candidates: a color's score is divided by one
    more than the colors of its hue (within 30°, or both under chroma 0.04)
    already taken by that candidate or given the same role by earlier ones.
@@ -53,17 +81,24 @@ under 1 ms, so it runs on the GUI thread.
 
 `jian --import-scheme` maps a wallust scheme as `roles.j2` did: face color7,
 ink color0 with each channel scaled by 0.1, fill color10, selection color4,
-pager desk color14, chrome color1. `tang-beige.json` imports as the stock
-palette exactly.
+desk color14, chrome color1. `tang-beige.json` imported as the stock palette
+exactly until the stock became Photon's bases.
 
 ## Exports
 
 A target is `exports/<name>/target.ini` (`destination`, `command`, `enabled`
 under `[target]`) and `template`. Placeholders: `{tone-6}` to `{tone+5}`,
 `{face}`, `{ink}`, `{dim}`, `{fill}`, `{selection}`, `{selection_ink}`,
-`{pager_desk}`, `{chrome}`, `{chrome-2}` to `{chrome+1}`, with `:rgb` and
-`:noHash` suffixes. Any other brace stops the export before anything is
-written; there is no escape.
+`{chrome}`, `{chrome-2}` to `{chrome+1}`, and the bases `{sunk}`, `{outline}`,
+`{glyph}`, `{field}`, `{active}`, `{balloon}`, `{desk}`, `{current_desk}`,
+`{window}`, `{lattice}`, with `:rgb` and `:noHash` suffixes. `{pager_desk}`
+is `{desk}` under its old name.
+
+A base takes a shade of 1 to 255 either way: `{face+50}`, `{sunk-50:rgb}`.
+Chrome, dim and selection ink take none; chrome keeps its four tones. A shade
+is of the base, while `{face}` is the ramp's face with its chroma scaled, so
+the two part when chroma is not 1. Any other brace stops the export before
+anything is written; there is no escape.
 
 Shipped targets are copied from resources when `exports/` is missing, all
 disabled. The previous file goes to `history/<target>/` first, unless it
@@ -78,6 +113,6 @@ already holds what would be written.
 - GTK 3: `~/.themes/Redmond97 Deer/gtk-3.0/gtk.css`; GTK 4:
   `~/.config/gtk-4.0/gtk.css`.
 - Roles without a color take the nearest: CPU meter fill is fill, tooltip
-  +5, visited link pager desk; KDE negative, positive, neutral text are
+  +5, visited link desk; KDE negative, positive, neutral text are
   chrome, fill, ink.
 - Xresources deferred: no sixteen terminal colors without wallust.

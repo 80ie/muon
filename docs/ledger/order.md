@@ -10,7 +10,7 @@ Media's trackbar; each gets a setting that gives back Photon's look.
 
 1. Done: **One light.** Light from the upper left on every shelf; the light
    parameter leaves the painters and widgets.
-2. **Palette as bases.** Named base colors with Photon's defaults (face,
+2. Done: **Palette as bases.** Named base colors with Photon's defaults (face,
    sunk, outline, ink, field, active task, balloon, glyph, pager colors),
    each part's light and dark derived as base ±n per sRGB channel, n a
    palette setting (edge 50, button 20). The OKLCH ramp stays only behind
