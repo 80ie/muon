@@ -28,8 +28,8 @@ add_library(jiancore STATIC
     src/panel/order.cpp
     src/panel/panel.cpp
     src/panel/popout.cpp
-    src/panel/render.cpp
     src/panel/windowclass.cpp
+    src/sdk/services.cpp
     src/settings/asktosave.cpp
     src/settings/exportspage.cpp
     src/settings/historypage.cpp
@@ -47,26 +47,9 @@ add_library(jiancore STATIC
     src/palette/palette.cpp
     src/palette/scheme.cpp
     src/widgets/catalog.cpp
-    src/widgets/clock.cpp
-    src/widgets/clocklayout.cpp
     src/widgets/foreignslot.cpp
     src/widgets/itemstore.cpp
-    src/widgets/media.cpp
-    src/widgets/mediaformat.cpp
-    src/widgets/mediapage.cpp
-    src/widgets/medialayout.cpp
-    src/widgets/mediapaint.cpp
-    src/widgets/separator.cpp
     src/widgets/shelfwidget.h
-    src/widgets/sound.cpp
-    src/widgets/soundlayout.cpp
-    src/widgets/tasklayout.cpp
-    src/widgets/tasks.cpp
-    src/widgets/trackstyle.cpp
-    src/widgets/tray.cpp
-    src/widgets/worldlayout.cpp
-    src/widgets/worldpaint.cpp
-    src/widgets/worldview.cpp
     src/x11/atoms.cpp
     src/x11/client.cpp
     src/x11/connection.cpp
@@ -91,8 +74,36 @@ qt_add_resources(jiancore fonts PREFIX / FILES
 target_link_libraries(jiancore PUBLIC Qt6::Widgets Qt6::DBus Qt6::Network PkgConfig::XCB
     KF6::IconWidgets)
 
+# Each type of item is a static plug-in; the program and the tests that need one link it in.
+qt_add_plugin(clock STATIC CLASS_NAME ClockPlugin
+    src/widgets/clock.cpp src/widgets/clocklayout.cpp src/widgets/clockplugin.cpp)
+qt_add_plugin(worldview STATIC CLASS_NAME WorldViewPlugin
+    src/widgets/worldlayout.cpp src/widgets/worldpaint.cpp src/widgets/worldview.cpp
+    src/widgets/worldviewplugin.cpp)
+qt_add_plugin(tasks STATIC CLASS_NAME TasksPlugin
+    src/widgets/tasklayout.cpp src/widgets/tasks.cpp src/widgets/tasksplugin.cpp)
+qt_add_plugin(separator STATIC CLASS_NAME SeparatorPlugin
+    src/widgets/separator.cpp src/widgets/separatorplugin.cpp)
+qt_add_plugin(media STATIC CLASS_NAME MediaPlugin
+    src/widgets/media.cpp src/widgets/mediaformat.cpp src/widgets/medialayout.cpp
+    src/widgets/mediapage.cpp src/widgets/mediapaint.cpp src/widgets/mediaplugin.cpp
+    src/widgets/trackstyle.cpp)
+qt_add_plugin(sound STATIC CLASS_NAME SoundPlugin
+    src/widgets/sound.cpp src/widgets/soundlayout.cpp src/widgets/soundplugin.cpp)
+qt_add_plugin(tray STATIC CLASS_NAME TrayPlugin src/widgets/tray.cpp src/widgets/trayplugin.cpp)
+set(itemTypes clock worldview tasks separator media sound tray)
+foreach(type ${itemTypes})
+    target_link_libraries(${type} PRIVATE jiancore)
+endforeach()
+add_library(builtins INTERFACE)
+target_link_libraries(builtins INTERFACE ${itemTypes})
+
+# Draws the panel with canned data, and so needs every item.
+add_library(render STATIC src/panel/render.cpp)
+target_link_libraries(render PUBLIC jiancore builtins)
+
 add_executable(jian src/main.cpp)
-target_link_libraries(jian PRIVATE jiancore)
+target_link_libraries(jian PRIVATE jiancore render builtins)
 include(GNUInstallDirs)
 install(TARGETS jian)
 install(FILES jian.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)

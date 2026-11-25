@@ -1,0 +1,7 @@
+{
+  "id": "media",
+  "name": "Media",
+  "description": "The playing track, with buttons to control it.",
+  "fits": ["side"],
+  "single": false
+}

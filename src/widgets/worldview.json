@@ -1,0 +1,7 @@
+{
+  "id": "worldview",
+  "name": "World View",
+  "description": "The pages of the desk, with the windows on them.",
+  "fits": ["side"],
+  "single": false
+}

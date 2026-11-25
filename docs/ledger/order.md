@@ -43,8 +43,8 @@ Media's trackbar; each gets a setting that gives back Photon's look.
     on screen. In three steps, each green:
     1. Done: each item keeps its settings through a store the program gives it
        (same keys, same file); `Config` keeps only the shelf's own.
-    2. The item interface, a services struct (window list, PulseAudio,
-       MPRIS, fvwm) and the catalog as a registry of plug-in factories with
+    2. Done: the item interface, a services struct (window list,
+       PulseAudio, MPRIS) and the catalog as a registry of plug-in factories with
        their metadata, still linked in.
     3. A shared SDK library with headers and a CMake package; the built-ins
        become modules found by `QPluginLoader` in the plug-in directories.

@@ -1,0 +1,7 @@
+{
+  "id": "separator",
+  "name": "Separator",
+  "description": "The room the shelf has left over.",
+  "fits": ["side"],
+  "single": false
+}

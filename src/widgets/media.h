@@ -17,7 +17,6 @@ class CoverArt;
 class ItemStore;
 class Mpris;
 class QLayout;
-class WindowModel;
 struct Palette;
 
 struct MediaSettings {
@@ -38,12 +37,12 @@ struct MediaSettings {
 // widget wrote.
 MediaSettings readMediaSettings(ItemStore& store);
 
-// Without a window model it shows what its setters give it and talks to nothing.
+// Without MPRIS it shows what its setters give it and talks to nothing.
 class Media : public ShelfWidget {
     Q_OBJECT
 
 public:
-    Media(const Palette& palette, ItemStore* store, WindowModel* windows, QWidget* parent);
+    Media(const Palette& palette, ItemStore* store, Mpris* mpris, QWidget* parent);
 
     QString id() const override;
     int heightForWidth(int width) const override;
@@ -85,7 +84,7 @@ private:
     std::unique_ptr<TrackStyle> m_trackStyle;
     std::vector<Player> m_players;
     QImage m_art;
-    Mpris* m_mpris = nullptr;
+    Mpris* m_mpris;
     CoverArt* m_cover = nullptr;
     // What the mouse holds: a transport button or a place on the trackbar.
     std::optional<Transport> m_pressed;

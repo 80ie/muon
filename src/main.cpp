@@ -6,6 +6,8 @@
 #include "panel/config.h"
 #include "panel/panel.h"
 #include "panel/render.h"
+#include "sdk/itemplugin.h"
+#include "sdk/services.h"
 #include "settings/asktosave.h"
 #include "settings/paletteeditor.h"
 #include "settings/settingswindow.h"
@@ -55,10 +57,11 @@ int saveImage(const QImage& image, const QString& path)
     return 1;
 }
 
-int runWidget(QStringView id, const Palette& palette, const Config& config, WindowModel* windows)
+int runWidget(QStringView id, const Palette& palette, const Config& config, Services& services)
 {
     ItemStore store(id.toString(), config.item(id.toString()));
-    const std::unique_ptr<ShelfWidget> widget(createWidget(id, palette, &store, windows, nullptr));
+    const std::unique_ptr<ShelfWidget> widget(
+        createWidget(id, { palette, &store, services, nullptr }));
     if (!widget)
         return 1;
     const int width = config.width - paint::frameWidth - 2 * paint::boxEdge;
@@ -71,7 +74,7 @@ int runWidget(QStringView id, const Palette& palette, const Config& config, Wind
 
 // A new item, whose settings go into config.ini as it changes them. The store goes with the item.
 ShelfWidget* createItem(const QString& id, const Palette& palette, Config& config,
-    const QString& path, WindowModel* windows, QWidget* parent)
+    const QString& path, Services& services, QWidget* parent)
 {
     auto store = std::make_unique<ItemStore>(id, config.item(id));
     QObject::connect(
@@ -79,7 +82,7 @@ ShelfWidget* createItem(const QString& id, const Palette& palette, Config& confi
             config.setItem(id, kept.values());
             saveConfig(config, path);
         });
-    ShelfWidget* widget = createWidget(id, palette, store.get(), windows, parent);
+    ShelfWidget* widget = createWidget(id, { palette, store.get(), services, parent });
     if (widget)
         store.release()->setParent(widget);
     return widget;
@@ -103,16 +106,16 @@ void listen(QLocalServer& server, const QString& socket)
 }
 
 int runPanel(
-    const QDir& dir, Config config, WindowModel* windows, const QString& socket, bool openSettings)
+    const QDir& dir, Config config, Services& services, const QString& socket, bool openSettings)
 {
     const QString configPath = dir.filePath(u"config.ini"_s);
     const QString palettePath = dir.filePath(u"palette.ini"_s);
     Palette palette = readPalette(palettePath).value_or(Palette());
 
     const auto create = [&](const QString& id, QWidget* parent) {
-        return createItem(id, palette, config, configPath, windows, parent);
+        return createItem(id, palette, config, configPath, services, parent);
     };
-    Panel panel(palette, offeredWidgets(windows), create);
+    Panel panel(palette, offeredWidgets(services), create);
     const auto apply = [&] {
         panel.setSide(config.side);
         panel.setWidth(config.width);
@@ -271,10 +274,11 @@ int main(int argc, char* argv[])
     const std::unique_ptr<XConnection> x = XConnection::open();
     const std::unique_ptr<WindowModel> windows = x ? std::make_unique<WindowModel>(*x) : nullptr;
     const std::unique_ptr<Thumbnails> thumbnails = x ? Thumbnails::open(*x, *windows) : nullptr;
+    Services services(windows.get());
     if (parser.isSet(onlyOption))
         return runWidget(parser.value(onlyOption),
             readPalette(dir.filePath(u"palette.ini"_s)).value_or(Palette()),
-            readConfig(dir.filePath(u"config.ini"_s)).value_or(Config()), windows.get());
+            readConfig(dir.filePath(u"config.ini"_s)).value_or(Config()), services);
 
     QLockFile lock(runtime.filePath(u"jian.lock"_s));
     if (!lock.tryLock()) {
@@ -285,5 +289,5 @@ int main(int argc, char* argv[])
         qWarning("%s: cannot create", qUtf8Printable(dir.path()));
         return 1;
     }
-    return runPanel(dir, config, windows.get(), socket, parser.isSet(settingsOption));
+    return runPanel(dir, config, services, socket, parser.isSet(settingsOption));
 }

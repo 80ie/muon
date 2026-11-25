@@ -1,0 +1,7 @@
+{
+  "id": "clock",
+  "name": "Clock",
+  "description": "The time, in the first of your formats that fits.",
+  "fits": ["side"],
+  "single": false
+}

@@ -2,6 +2,8 @@
 #include "palette/palette.h"
 #include "panel/config.h"
 #include "panel/panel.h"
+#include "sdk/itemplugin.h"
+#include "sdk/services.h"
 #include "widgets/catalog.h"
 #include "widgets/clock.h"
 #include "widgets/itemstore.h"
@@ -109,9 +111,10 @@ QImage renderPanel(const Palette& palette, const Config& config)
 {
     const QDateTime time(QDate(2026, 11, 13), QTime(9, 41));
 
+    Services offline(nullptr);
     Panel panel(palette, { }, [&](const QString& id, QWidget* parent) {
         auto* store = new ItemStore(id, config.item(id), parent);
-        ShelfWidget* widget = createWidget(id, palette, store, nullptr, parent);
+        ShelfWidget* widget = createWidget(id, { palette, store, offline, parent });
         if (!widget)
             return widget;
         if (auto* clock = qobject_cast<Clock*>(widget))

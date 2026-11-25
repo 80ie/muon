@@ -6,7 +6,6 @@
 #include "widgets/mediaformat.h"
 
 #include <QContextMenuEvent>
-#include <QDBusConnection>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
@@ -46,12 +45,13 @@ MediaSettings readMediaSettings(ItemStore& store)
     return settings;
 }
 
-Media::Media(const Palette& palette, ItemStore* store, WindowModel* windows, QWidget* parent)
+Media::Media(const Palette& palette, ItemStore* store, Mpris* mpris, QWidget* parent)
     : ShelfWidget(parent)
     , m_palette(palette)
     , m_store(store)
     , m_settings(readMediaSettings(*store))
     , m_trackStyle(std::make_unique<TrackStyle>())
+    , m_mpris(mpris)
 {
     m_marquee.setInterval(marqueeMs);
     connect(&m_marquee, &QTimer::timeout, this, [this] {
@@ -69,15 +69,11 @@ Media::Media(const Palette& palette, ItemStore* store, WindowModel* windows, QWi
         restartTimers();
     });
     setLines();
-    if (!windows)
+    if (!m_mpris)
         return;
 
-    if (const QDBusConnection bus = QDBusConnection::sessionBus(); bus.isConnected()) {
-        m_mpris = new Mpris(bus, this);
-        connect(m_mpris, &Mpris::changed, this, [this] { setPlayers(m_mpris->players()); });
-    } else {
-        qWarning("media: no session bus");
-    }
+    connect(m_mpris, &Mpris::changed, this, [this] { setPlayers(m_mpris->players()); });
+    setPlayers(m_mpris->players());
     m_cover = new CoverArt(this);
     connect(m_cover, &CoverArt::changed, this, [this] { setArt(m_cover->image()); });
 }

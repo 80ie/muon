@@ -1,80 +1,84 @@
 #include "widgets/catalog.h"
-#include "widgets/clock.h"
-#include "widgets/media.h"
-#include "widgets/separator.h"
-#include "widgets/sound.h"
-#include "widgets/tasks.h"
-#include "widgets/tray.h"
-#include "widgets/worldview.h"
+#include "sdk/itemplugin.h"
 
-#include <QStandardPaths>
+#include <QJsonObject>
+#include <QPluginLoader>
 
 #include <algorithm>
 #include <array>
+#include <utility>
+#include <vector>
 
 using namespace Qt::StringLiterals;
 
 namespace {
 
-struct Entry {
-    QStringView id;
-    QStringView name;
+// The built-ins' order; the static plug-ins come in no order of their own.
+constexpr std::array<QStringView, 7> order { u"clock", u"worldview", u"tasks", u"separator",
+    u"media", u"sound", u"tray" };
+
+struct Type {
+    QString id;
+    QString name;
+    QStaticPlugin plugin;
 };
 
-constexpr std::array<Entry, 7> entries { { { u"clock", u"Clock" }, { u"worldview", u"World View" },
-    { u"tasks", u"Tasks" }, { u"separator", u"Separator" }, { u"media", u"Media" },
-    { u"sound", u"Sound" }, { u"tray", u"Tray" } } };
-
-// Why the widget `id` cannot run here, or null if it can.
-const char* missing(QStringView id, const WindowModel* windows)
+// The item types linked in, from their metadata.
+std::vector<Type> itemTypes()
 {
-    if (!windows)
-        return nullptr;
-    if (id == u"worldview" && !fvwmReachable())
-        return "no fvwm to reach through FvwmCommand";
-    if (id == u"tray" && QStandardPaths::findExecutable(u"stalonetray"_s).isEmpty())
-        return "stalonetray is not installed";
-    return nullptr;
+    const QLatin1StringView iid(qobject_interface_iid<ItemPlugin*>());
+    std::vector<Type> types;
+    for (const QStaticPlugin& plugin : QPluginLoader::staticPlugins()) {
+        const QJsonObject metaData = plugin.metaData();
+        if (metaData.value("IID"_L1).toString() != iid)
+            continue;
+        const QJsonObject item = metaData.value("MetaData"_L1).toObject();
+        types.push_back(
+            { item.value("id"_L1).toString(), item.value("name"_L1).toString(), plugin });
+    }
+    return types;
+}
+
+const ItemPlugin* pluginOf(const Type& type)
+{
+    return qobject_cast<ItemPlugin*>(type.plugin.instance());
 }
 
 } // namespace
 
-QStringList offeredWidgets(const WindowModel* windows)
+QStringList offeredWidgets(const Services& services)
 {
+    std::vector<Type> types = itemTypes();
+    const auto rank = [](const Type& type) {
+        return std::pair(std::ranges::find(order, type.id) - order.begin(), type.id);
+    };
+    std::ranges::sort(types, { }, rank);
     QStringList offered;
-    for (const Entry& entry : entries)
-        if (!missing(entry.id, windows))
-            offered.append(entry.id.toString());
+    for (const Type& type : types)
+        if (pluginOf(type)->unavailable(services).isEmpty())
+            offered.append(type.id);
     return offered;
 }
 
 QString widgetName(QStringView id)
 {
-    const auto entry = std::ranges::find(entries, id, &Entry::id);
-    return entry == entries.end() ? id.toString() : entry->name.toString();
+    const std::vector<Type> types = itemTypes();
+    const auto type = std::ranges::find(types, id, &Type::id);
+    return type == types.end() ? id.toString() : type->name;
 }
 
-ShelfWidget* createWidget(
-    QStringView id, const Palette& palette, ItemStore* store, WindowModel* windows, QWidget* parent)
+ShelfWidget* createWidget(QStringView id, const ItemContext& context)
 {
-    if (const char* why = missing(id, windows)) {
-        qWarning("%s: %s", qUtf8Printable(id.toString()), why);
+    const std::vector<Type> types = itemTypes();
+    const auto type = std::ranges::find(types, id, &Type::id);
+    if (type == types.end()) {
+        qWarning("no widget called %s", qUtf8Printable(id.toString()));
         return nullptr;
     }
-    if (id == u"clock")
-        return new Clock(palette, store, parent);
-    if (id == u"worldview")
-        return new WorldView(palette, store, windows, parent);
-    if (id == u"media")
-        return new Media(palette, store, windows, parent);
-    if (id == u"sound")
-        return new Sound(palette, store, windows, parent);
-    if (id == u"tasks")
-        return new Tasks(palette, store, windows, parent);
-    if (id == u"separator")
-        return new Separator(palette, parent);
-    if (id == u"tray")
-        return new Tray(palette, windows, parent);
-    qWarning("no widget called %s", qUtf8Printable(id.toString()));
-    return nullptr;
+    const ItemPlugin* plugin = pluginOf(*type);
+    if (const QString why = plugin->unavailable(context.services); !why.isEmpty()) {
+        qWarning("%s: %s", qUtf8Printable(id.toString()), qUtf8Printable(why));
+        return nullptr;
+    }
+    return plugin->create(context);
 }

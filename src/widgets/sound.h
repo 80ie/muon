@@ -10,7 +10,6 @@
 #include <optional>
 
 class ItemStore;
-class WindowModel;
 struct Palette;
 
 constexpr int smallestSoundIcon = 16;
@@ -29,13 +28,13 @@ int readIconSize(const ItemStore& store);
 // The outputs' looks by sink name; one that says nothing is left out.
 std::map<QString, OutputLook> readOutputLooks(const ItemStore& store);
 
-// The default sink's volume and the choice of output. Without a window model it shows what
+// The default sink's volume and the choice of output. Without the sound server it shows what
 // setSinks gives it and talks to nothing.
 class Sound : public ShelfWidget {
     Q_OBJECT
 
 public:
-    Sound(const Palette& palette, ItemStore* store, WindowModel* windows, QWidget* parent);
+    Sound(const Palette& palette, ItemStore* store, Pulse* pulse, QWidget* parent);
 
     QString id() const override;
     int heightForWidth(int width) const override;
@@ -70,7 +69,7 @@ private:
     Sinks m_sinks;
     // The default sink's own icon; null draws the speaker.
     QPixmap m_icon;
-    Pulse* m_pulse = nullptr;
+    Pulse* m_pulse;
     // The volume under the held thumb.
     std::optional<double> m_volume;
 };

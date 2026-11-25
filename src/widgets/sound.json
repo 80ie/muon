@@ -1,0 +1,7 @@
+{
+  "id": "sound",
+  "name": "Sound",
+  "description": "The volume of the default output, and the choice of output.",
+  "fits": ["side"],
+  "single": false
+}

@@ -99,17 +99,18 @@ std::map<QString, OutputLook> readOutputLooks(const ItemStore& store)
     return looks;
 }
 
-Sound::Sound(const Palette& palette, ItemStore* store, WindowModel* windows, QWidget* parent)
+Sound::Sound(const Palette& palette, ItemStore* store, Pulse* pulse, QWidget* parent)
     : ShelfWidget(parent)
     , m_palette(palette)
     , m_store(store)
     , m_looks(readOutputLooks(*store))
     , m_iconSize(readIconSize(*store))
+    , m_pulse(pulse)
 {
-    if (!windows)
+    if (!m_pulse)
         return;
-    m_pulse = new Pulse(this);
     connect(m_pulse, &Pulse::changed, this, [this] { setSinks(m_pulse->sinks()); });
+    setSinks(m_pulse->sinks());
 }
 
 QString Sound::id() const { return u"sound"_s; }

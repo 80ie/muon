@@ -2,18 +2,14 @@
 
 #include <QStringList>
 
-class ItemStore;
-class QWidget;
+class Services;
 class ShelfWidget;
-class WindowModel;
-struct Palette;
+struct ItemContext;
 
-// The widgets that can run here, in the panel's default order. World View needs fvwm and the tray
-// stalonetray, when there is X to run them on.
-QStringList offeredWidgets(const WindowModel* windows);
-// What edit mode calls the widget `id`.
+// The item types that can run here, in the panel's default order. World View needs fvwm and the
+// tray stalonetray, when there is X to run them on.
+QStringList offeredWidgets(const Services& services);
+// What edit mode calls the type `id`.
 QString widgetName(QStringView id);
-// A new widget of the kind config.ini calls `id`, or nullptr if there is none. It reads its
-// settings from `store` and writes them back to it. `windows` is null without X.
-ShelfWidget* createWidget(QStringView id, const Palette& palette, ItemStore* store,
-    WindowModel* windows, QWidget* parent);
+// A new item of the type config.ini calls `id`, or nullptr if there is none or it cannot run here.
+ShelfWidget* createWidget(QStringView id, const ItemContext& context);

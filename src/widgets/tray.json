@@ -1,0 +1,7 @@
+{
+  "id": "tray",
+  "name": "Tray",
+  "description": "The system tray's icons.",
+  "fits": ["side"],
+  "single": true
+}
