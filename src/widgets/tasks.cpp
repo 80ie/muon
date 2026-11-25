@@ -42,7 +42,7 @@ QString titleOf(const Client& client)
 
 bool showsTitle(const QRect& tile) { return tile.width() >= 2 * tile.height(); }
 
-Parts rowParts(const QRect& button)
+Parts rowParts(const QRect& button, int buttonHeight)
 {
     const int left = button.left() + titleLeft;
     return { iconSlot.translated(button.topLeft()),
@@ -65,9 +65,9 @@ Parts tileParts(const QRect& button)
         QRect(left, button.top(), button.right() + 1 - titleRight - left, button.height()) };
 }
 
-Parts partsOf(const QRect& button, bool tile)
+Parts partsOf(const QRect& button, bool tile, int buttonHeight)
 {
-    return tile ? tileParts(button) : rowParts(button);
+    return tile ? tileParts(button) : rowParts(button, buttonHeight);
 }
 
 void drawButton(QPainter& p, const QRect& r, const Client& client, const Palette& palette)
@@ -121,8 +121,9 @@ void drawCropped(QPainter& p, const QImage& image, const QRect& box, int height)
 void drawThumbnail(QPainter& p, const QRect& button, const Client& client, int height, int full,
     const Palette& palette)
 {
-    const QRect box(button.left() + thumbnailSide, button.top() + thumbnailTop,
-        button.width() - 2 * thumbnailSide, height + 2);
+    const QRect box(button.left() + thumbnailSide,
+        button.bottom() + 1 - thumbnailBelow - height - 2, button.width() - 2 * thumbnailSide,
+        height + 2);
     p.setPen(palette.outline);
     p.drawRect(box.adjusted(0, 0, -1, -1));
     drawCropped(p, client.thumbnail, box.adjusted(1, 1, -1, -1), full);
@@ -145,7 +146,10 @@ Tasks::Tasks(const Palette& palette, ItemStore* store, WindowModel* model, QWidg
 
 QString Tasks::id() const { return u"tasks"_s; }
 
-int Tasks::heightForWidth(int width) const { return naturalHeight(width, m_counts, m_settings); }
+int Tasks::heightForWidth(int width) const
+{
+    return naturalHeight(width, m_counts, m_settings, m_buttonHeight);
+}
 
 QWidget* Tasks::settingsPage()
 {
@@ -158,8 +162,9 @@ QWidget* Tasks::settingsPage()
         return box;
     };
     auto* tile = spinBox(m_settings.tile, smallestTile, largestTile);
-    auto* thumbnail = spinBox(m_settings.thumbnailHeight, rowHeight, largestCapture);
-    auto* floor = spinBox(m_settings.thumbnailFloor, rowHeight, largestCapture);
+    const int least = rowHeight(m_buttonHeight);
+    auto* thumbnail = spinBox(m_settings.thumbnailHeight, least, largestCapture);
+    auto* floor = spinBox(m_settings.thumbnailFloor, least, largestCapture);
     auto* form = new QFormLayout(page);
     form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
     form->addRow(u"Tile size"_s, tile);
@@ -184,7 +189,7 @@ void Tasks::setSettings(const TaskSettings& settings)
 
 int Tasks::minimumHeightForWidth(int width) const
 {
-    return ::minimumHeight(width, m_counts, m_settings);
+    return ::minimumHeight(width, m_counts, m_settings, m_buttonHeight);
 }
 
 void Tasks::setClients(const std::vector<Client>& clients)
@@ -267,7 +272,8 @@ void Tasks::wheelEvent(QWheelEvent* event)
         event->ignore();
         return;
     }
-    const int scroll = std::clamp(m_scroll, 0, range) - event->angleDelta().y() * rowHeight / 120;
+    const int scroll = std::clamp(m_scroll, 0, range)
+        - event->angleDelta().y() * rowHeight(m_buttonHeight) / 120;
     m_scroll = std::clamp(scroll, 0, range);
     update();
 }
@@ -275,7 +281,7 @@ void Tasks::wheelEvent(QWheelEvent* event)
 // Pinned tasks come first in m_tasks, so a task's index is also its place in the grid.
 Tasks::Layout Tasks::layout() const
 {
-    const TaskFit fit = fitTasks(size(), m_counts, m_settings);
+    const TaskFit fit = fitTasks(size(), m_counts, m_settings, m_buttonHeight);
     const TaskAreas areas = taskAreas(size(), m_counts, m_settings);
     const std::vector<QRect> tiles = tileRects(m_counts.pinned, width(), m_settings.tile);
     Layout l;
@@ -292,7 +298,7 @@ Tasks::Layout Tasks::layout() const
         }
         const bool shows = std::ranges::find(kept, m_tasks[i].window) != kept.end();
         const int thumbnail = shows ? fit.thumbnailHeight : 0;
-        const int height = buttonHeight + (shows ? thumbnailPadding + thumbnail : 0);
+        const int height = m_buttonHeight + (shows ? thumbnailPadding + thumbnail : 0);
         l.rects.emplace_back(1, y + 1, width() - 2, height);
         l.thumbnails.push_back(thumbnail);
         y += height + 1;
@@ -312,7 +318,7 @@ std::optional<std::size_t> Tasks::taskAt(const Layout& layout, QPoint pos) const
 // Whether the title is not all there to be read: cut, or not shown.
 bool Tasks::isCut(const QRect& button, const Client& client) const
 {
-    const QRect title = partsOf(button, client.pinned).title;
+    const QRect title = partsOf(button, client.pinned, m_buttonHeight).title;
     return title.isEmpty() || fontMetrics().horizontalAdvance(titleOf(client)) > title.width();
 }
 
@@ -320,7 +326,7 @@ void Tasks::paintTask(QPainter& p, const Layout& layout, std::size_t task) const
 {
     const Client& client = m_tasks[task];
     const QRect r = layout.rects[task];
-    const Parts parts = partsOf(r, client.pinned);
+    const Parts parts = partsOf(r, client.pinned, m_buttonHeight);
     drawButton(p, r, client, m_palette);
 
     const QRect icon = parts.icon.translated(client.focused ? 1 : 0, 0);

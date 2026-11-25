@@ -21,9 +21,9 @@ int gridHeight(int pinned, int width, int tile)
 
 int foot(const TaskCounts& counts) { return counts.pinned + counts.rows + counts.thumbnails > 0; }
 
-int listHeight(const TaskCounts& counts, int thumbnails, int thumbnailHeight)
+int listHeight(const TaskCounts& counts, int buttonHeight, int thumbnails, int thumbnailHeight)
 {
-    return (counts.rows + counts.thumbnails) * rowHeight
+    return (counts.rows + counts.thumbnails) * rowHeight(buttonHeight)
         + thumbnails * (thumbnailPadding + thumbnailHeight);
 }
 
@@ -81,29 +81,33 @@ TaskAreas taskAreas(QSize size, const TaskCounts& counts, const TaskSettings& se
     return { QRect(0, 0, size.width(), strip), QRect(0, strip, size.width(), rows) };
 }
 
-TaskFit fitTasks(QSize size, const TaskCounts& counts, const TaskSettings& settings)
+TaskFit fitTasks(
+    QSize size, const TaskCounts& counts, const TaskSettings& settings, int buttonHeight)
 {
     const int room = size.height() - foot(counts)
-        - gridHeight(counts.pinned, size.width(), settings.tile) - listHeight(counts, 0, 0);
+        - gridHeight(counts.pinned, size.width(), settings.tile)
+        - listHeight(counts, buttonHeight, 0, 0);
     const int floor = std::min(settings.thumbnailFloor, settings.thumbnailHeight);
     for (int kept = counts.thumbnails; kept > 0; --kept) {
         const int each = std::min(settings.thumbnailHeight, room / kept - thumbnailPadding);
         if (each >= floor)
-            return { each, kept, listHeight(counts, kept, each), false };
+            return { each, kept, listHeight(counts, buttonHeight, kept, each), false };
     }
-    return { 0, 0, listHeight(counts, 0, 0), room < 0 };
+    return { 0, 0, listHeight(counts, buttonHeight, 0, 0), room < 0 };
 }
 
-int naturalHeight(int width, const TaskCounts& counts, const TaskSettings& settings)
+int naturalHeight(
+    int width, const TaskCounts& counts, const TaskSettings& settings, int buttonHeight)
 {
     return foot(counts) + gridHeight(counts.pinned, width, settings.tile)
-        + listHeight(counts, counts.thumbnails, settings.thumbnailHeight);
+        + listHeight(counts, buttonHeight, counts.thumbnails, settings.thumbnailHeight);
 }
 
-int minimumHeight(int width, const TaskCounts& counts, const TaskSettings& settings)
+int minimumHeight(
+    int width, const TaskCounts& counts, const TaskSettings& settings, int buttonHeight)
 {
     return foot(counts) + gridHeight(counts.pinned, width, settings.tile)
-        + std::min(counts.rows + counts.thumbnails, 1) * rowHeight;
+        + std::min(counts.rows + counts.thumbnails, 1) * rowHeight(buttonHeight);
 }
 
 std::vector<quint32> keptThumbnails(const std::vector<Client>& tasks, int count)

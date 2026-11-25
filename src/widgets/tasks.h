@@ -54,5 +54,6 @@ private:
     WindowModel* m_model;
     std::vector<Client> m_tasks;
     TaskCounts m_counts;
+    int m_buttonHeight = 22;
     int m_scroll = 0;
 };

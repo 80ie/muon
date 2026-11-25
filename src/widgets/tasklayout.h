@@ -9,19 +9,17 @@
 
 class ItemStore;
 
-// Every height the tasks widget is built from, in pixels. Each button has a line of face above it
-// and the last has one below.
-constexpr int buttonHeight = 22;
-constexpr int rowHeight = buttonHeight + 1;
+// Every height the tasks widget is built from, in pixels, but a button's, which the widget chooses.
+// Each button has a line of face above it and the last has one below.
+constexpr int rowHeight(int buttonHeight) { return buttonHeight + 1; }
 constexpr int smallestTile = 32;
 constexpr int largestTile = 136;
-// A thumbnail's box in its button: its top below the button's, and its distance from the sides and
-// from the bottom, where the minimized mark sits. The box is 1 px of outline round the capture.
-constexpr int thumbnailTop = rowHeight;
+// A thumbnail's box in its button: its distance from the sides and from the bottom, where the
+// minimized mark sits. The box is 1 px of outline round the capture.
 constexpr int thumbnailSide = 5;
 constexpr int thumbnailBelow = 8;
-// What a thumbnail and its box add to its row.
-constexpr int thumbnailPadding = thumbnailTop - buttonHeight + 2 + thumbnailBelow;
+// What a thumbnail and its box add to its row: a pixel under the title, the outline, the margin.
+constexpr int thumbnailPadding = 1 + 2 + thumbnailBelow;
 
 struct TaskSettings {
     int tile = 48;
@@ -73,9 +71,13 @@ struct TaskAreas {
 // has no height when it holds nothing.
 TaskAreas taskAreas(QSize size, const TaskCounts& counts, const TaskSettings& settings);
 
-TaskFit fitTasks(QSize size, const TaskCounts& counts, const TaskSettings& settings);
-int naturalHeight(int width, const TaskCounts& counts, const TaskSettings& settings);
-int minimumHeight(int width, const TaskCounts& counts, const TaskSettings& settings);
+// The heights below are for buttons `buttonHeight` tall.
+TaskFit fitTasks(
+    QSize size, const TaskCounts& counts, const TaskSettings& settings, int buttonHeight);
+int naturalHeight(
+    int width, const TaskCounts& counts, const TaskSettings& settings, int buttonHeight);
+int minimumHeight(
+    int width, const TaskCounts& counts, const TaskSettings& settings, int buttonHeight);
 
 // The windows among `tasks` whose captures show when only `count` can.
 std::vector<quint32> keptThumbnails(const std::vector<Client>& tasks, int count);

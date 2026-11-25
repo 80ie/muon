@@ -29,6 +29,7 @@ Client captured(quint32 window, quint64 minimizedOrder)
 constexpr int width = 170;
 const TaskCounts counts { .pinned = 2, .rows = 3, .thumbnails = 2 };
 const TaskSettings settings { .tile = 48, .thumbnailHeight = 136, .thumbnailFloor = 64 };
+constexpr int button = 22;
 
 } // namespace
 
@@ -108,13 +109,13 @@ private slots:
 
     void naturalAndMinimum()
     {
-        QCOMPARE(naturalHeight(width, counts, settings), 49 + 115 + 2 * (11 + 136) + 1);
-        QCOMPARE(minimumHeight(width, counts, settings), 49 + 23 + 1);
-        QCOMPARE(naturalHeight(width, { }, settings), 0);
-        QCOMPARE(naturalHeight(width, { .pinned = 3 }, settings), 49 + 1);
-        QCOMPARE(naturalHeight(width, { .pinned = 4 }, settings), 2 * 49 + 1);
-        QCOMPARE(naturalHeight(width, { .rows = 1 }, settings), 24);
-        QCOMPARE(naturalHeight(width, { .rows = 3 }, settings), 70);
+        QCOMPARE(naturalHeight(width, counts, settings, button), 49 + 115 + 2 * (11 + 136) + 1);
+        QCOMPARE(minimumHeight(width, counts, settings, button), 49 + 23 + 1);
+        QCOMPARE(naturalHeight(width, { }, settings, button), 0);
+        QCOMPARE(naturalHeight(width, { .pinned = 3 }, settings, button), 49 + 1);
+        QCOMPARE(naturalHeight(width, { .pinned = 4 }, settings, button), 2 * 49 + 1);
+        QCOMPARE(naturalHeight(width, { .rows = 1 }, settings, button), 24);
+        QCOMPARE(naturalHeight(width, { .rows = 3 }, settings, button), 70);
     }
 
     void fit_data()
@@ -137,19 +138,32 @@ private slots:
     {
         QFETCH(int, height);
         QFETCH(TaskFit, fit);
-        QCOMPARE(fitTasks(QSize(width, height), counts, settings), fit);
+        QCOMPARE(fitTasks(QSize(width, height), counts, settings, button), fit);
     }
 
     void fitAtALowerHeight()
     {
         const TaskSettings lower { .tile = 48, .thumbnailHeight = 100, .thumbnailFloor = 64 };
-        QCOMPARE(naturalHeight(width, counts, lower), 49 + 115 + 2 * (11 + 100) + 1);
-        QCOMPARE(
-            fitTasks(QSize(width, 600), counts, lower), (TaskFit { 100, 2, 115 + 2 * 111, false }));
+        QCOMPARE(naturalHeight(width, counts, lower, button), 49 + 115 + 2 * (11 + 100) + 1);
+        QCOMPARE(fitTasks(QSize(width, 600), counts, lower, button),
+            (TaskFit { 100, 2, 115 + 2 * 111, false }));
         // A floor above the height acts as the height.
         const TaskSettings low { .tile = 48, .thumbnailHeight = 50, .thumbnailFloor = 64 };
-        QCOMPARE(
-            fitTasks(QSize(width, 600), counts, low), (TaskFit { 50, 2, 115 + 2 * 61, false }));
+        QCOMPARE(fitTasks(QSize(width, 600), counts, low, button),
+            (TaskFit { 50, 2, 115 + 2 * 61, false }));
+    }
+
+    void rowsTakeTheButtonsHeight()
+    {
+        constexpr int tall = 30;
+        QCOMPARE(naturalHeight(width, counts, settings, tall), 49 + 5 * 31 + 2 * (11 + 136) + 1);
+        QCOMPARE(minimumHeight(width, counts, settings, tall), 49 + 31 + 1);
+        const auto fit
+            = [](int height) { return fitTasks(QSize(width, height), counts, settings, tall); };
+        QCOMPARE(fit(600), (TaskFit { 136, 2, 5 * 31 + 2 * 147, false }));
+        QCOMPARE(fit(498), (TaskFit { 135, 2, 5 * 31 + 2 * 146, false }));
+        QCOMPARE(fit(205), (TaskFit { 0, 0, 5 * 31, false }));
+        QCOMPARE(fit(204), (TaskFit { 0, 0, 5 * 31, true }));
     }
 
     void keptAreTheMostRecentlyMinimized()
