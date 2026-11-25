@@ -37,6 +37,10 @@ FontChoice fixedChoice();
 QFont textFont();
 QFont fixedFont();
 
+// `height`, Photon's box for a line in `photon`, taller by as much as a line in `font` is, and
+// never shorter.
+int boxHeight(int height, const QFont& font, const QFont& photon);
+
 // `text` as it is, or cut to `width` and ended with three ASCII dots, as Photon's labels.
 QString elided(const QString& text, const QFontMetrics& metrics, int width);
 

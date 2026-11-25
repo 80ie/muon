@@ -3,6 +3,8 @@
 #include <QDir>
 #include <QFontDatabase>
 
+#include <algorithm>
+
 using namespace Qt::StringLiterals;
 
 namespace paint {
@@ -55,6 +57,11 @@ FontChoice fixedChoice() { return { u"PrimaSansMono BT"_s, u"Roman"_s, FontQuali
 QFont textFont() { return font(textChoice()); }
 
 QFont fixedFont() { return font(fixedChoice()); }
+
+int boxHeight(int height, const QFont& font, const QFont& photon)
+{
+    return height + std::max(0, QFontMetrics(font).height() - QFontMetrics(photon).height());
+}
 
 QString elided(const QString& text, const QFontMetrics& metrics, int width)
 {

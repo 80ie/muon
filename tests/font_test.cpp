@@ -48,6 +48,18 @@ private slots:
         QVERIFY(chosen.italic());
     }
 
+    void boxesGrowWithTheFont()
+    {
+        paint::addFonts();
+        const QFont photon = paint::textFont();
+        QCOMPARE(paint::boxHeight(22, photon, photon), 22);
+        QCOMPARE(paint::boxHeight(22, paint::font({ u"PrimaSans BT"_s, { }, { }, 6 }), photon), 22);
+        const QFont big = paint::font({ u"PrimaSans BT"_s, { }, { }, 16 });
+        QVERIFY(QFontMetrics(big).height() > QFontMetrics(photon).height());
+        QCOMPARE(paint::boxHeight(22, big, photon),
+            22 + QFontMetrics(big).height() - QFontMetrics(photon).height());
+    }
+
     void qualityIsHowGlyphsAreDrawn()
     {
         const QFont plain = fontOf(u"Text"_s, paint::FontQuality::Plain);
