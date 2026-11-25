@@ -70,8 +70,9 @@ Outside in: etch, outline, bevel.
   the item. Two rings: outer sunk, inner raised, both ±50; fill flat `d9`.
   - Focused: the inner ring becomes a black outline plus face−50 on top and
     left only; fill `f9f4e4`; the icon moves 1 px right; text stays regular.
-  - Minimized: as unfocused, plus a 4×4 ◢ in `404040`, 4 px in from the
-    lower-right corner. No other sign; the order stays the opening order.
+  - Minimized: as unfocused, plus a 4×4 ◢ in `404040`, its corner pixel 4 px
+    from the button's last row and column (measured on `task_thumbnailed.png`).
+    No other sign; the order stays the opening order.
   - The program's own icon at native size (up to 24×18) at (5,1); text 4 px
     after it, cut with three ASCII dots.
   - No hover look. A balloon shows the title only when it is cut.

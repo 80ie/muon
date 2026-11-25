@@ -22,7 +22,7 @@ Client captured(quint32 window, quint64 minimizedOrder)
 }
 
 // 170 wide holds three 48-pixel tiles across. Two pinned, three rows, two minimized with
-// captures: 48 of tiles, 4 between them and the rows, 125 of rows.
+// captures: 49 of tiles, 115 of rows, 1 of face below.
 constexpr int width = 170;
 const TaskCounts counts { .pinned = 2, .rows = 3, .thumbnails = 2 };
 const TaskSettings settings { .tile = 48, .thumbnailHeight = 136, .thumbnailFloor = 64 };
@@ -56,7 +56,8 @@ private slots:
     {
         QCOMPARE(tileColumns(width, 48), 3);
         QCOMPARE(tileColumns(width, 32), 5);
-        QCOMPARE(tileColumns(4 * 38 - 1, 38), 3);
+        QCOMPARE(tileColumns(4 * 39 + 1, 38), 4);
+        QCOMPARE(tileColumns(4 * 39, 38), 3);
         QCOMPARE(tileColumns(20, 32), 1);
     }
 
@@ -65,14 +66,15 @@ private slots:
         using Rows = std::vector<std::vector<int>>;
         QTest::addColumn<int>("pinned");
         QTest::addColumn<Rows>("rows");
-        QTest::newRow("1") << 1 << Rows { { 170 } };
-        QTest::newRow("2") << 2 << Rows { { 85, 85 } };
-        QTest::newRow("4") << 4 << Rows { { 85, 85 }, { 85, 85 } };
-        QTest::newRow("5") << 5 << Rows { { 56, 57, 57 }, { 85, 85 } };
-        QTest::newRow("7") << 7 << Rows { { 56, 57, 57 }, { 85, 85 }, { 85, 85 } };
+        QTest::newRow("1") << 1 << Rows { { 168 } };
+        QTest::newRow("2") << 2 << Rows { { 83, 84 } };
+        QTest::newRow("4") << 4 << Rows { { 83, 84 }, { 83, 84 } };
+        QTest::newRow("5") << 5 << Rows { { 55, 55, 56 }, { 83, 84 } };
+        QTest::newRow("7") << 7 << Rows { { 55, 55, 56 }, { 83, 84 }, { 83, 84 } };
     }
 
-    // Each row runs from the left edge to the right one, tiles touching.
+    // Each row runs from a pixel in from the left edge to a pixel short of the right one, a pixel
+    // between tiles and between rows.
     void tilesShareOutTheirRows()
     {
         using Rows = std::vector<std::vector<int>>;
@@ -83,11 +85,11 @@ private slots:
         for (const QRect& tile : tileRects(pinned, width, 48)) {
             if (x == width) {
                 widths.emplace_back();
-                x = 0;
+                x = 1;
             }
-            QCOMPARE(tile, QRect(x, int(widths.size() - 1) * 48, tile.width(), 48));
+            QCOMPARE(tile, QRect(x, 1 + int(widths.size() - 1) * 49, tile.width(), 48));
             widths.back().push_back(tile.width());
-            x += tile.width();
+            x += tile.width() + 1;
         }
         QCOMPARE(x, width);
         QCOMPARE(widths, rows);
@@ -97,34 +99,35 @@ private slots:
     {
         const QSize size(width, 400);
         const TaskAreas areas = taskAreas(size, counts, settings);
-        QCOMPARE(areas.tiles, QRect(0, 0, width, 48));
-        QCOMPARE(areas.rows, QRect(0, 52, width, 348));
+        QCOMPARE(areas.tiles, QRect(0, 0, width, 49));
+        QCOMPARE(areas.rows, QRect(0, 49, width, 350));
     }
 
     void naturalAndMinimum()
     {
-        QCOMPARE(naturalHeight(width, counts, settings), 48 + 4 + 125 + 2 * (18 + 136));
-        QCOMPARE(minimumHeight(width, counts, settings), 48 + 4 + 25);
+        QCOMPARE(naturalHeight(width, counts, settings), 49 + 115 + 2 * (11 + 136) + 1);
+        QCOMPARE(minimumHeight(width, counts, settings), 49 + 23 + 1);
         QCOMPARE(naturalHeight(width, { }, settings), 0);
-        QCOMPARE(naturalHeight(width, { .pinned = 3 }, settings), 48);
-        QCOMPARE(naturalHeight(width, { .pinned = 4 }, settings), 96);
-        QCOMPARE(naturalHeight(width, { .rows = 1 }, settings), 25);
+        QCOMPARE(naturalHeight(width, { .pinned = 3 }, settings), 49 + 1);
+        QCOMPARE(naturalHeight(width, { .pinned = 4 }, settings), 2 * 49 + 1);
+        QCOMPARE(naturalHeight(width, { .rows = 1 }, settings), 24);
+        QCOMPARE(naturalHeight(width, { .rows = 3 }, settings), 70);
     }
 
     void fit_data()
     {
         QTest::addColumn<int>("height");
         QTest::addColumn<TaskFit>("fit");
-        QTest::newRow("room to spare") << 600 << TaskFit { 136, 2, 125 + 2 * 154, false };
-        QTest::newRow("natural") << 485 << TaskFit { 136, 2, 125 + 2 * 154, false };
+        QTest::newRow("room to spare") << 600 << TaskFit { 136, 2, 115 + 2 * 147, false };
+        QTest::newRow("natural") << 459 << TaskFit { 136, 2, 115 + 2 * 147, false };
         QTest::newRow("thumbnails shrink together")
-            << 396 << TaskFit { 91, 2, 125 + 2 * 109, false };
+            << 365 << TaskFit { 89, 2, 115 + 2 * 100, false };
         QTest::newRow("one collapses below the floor")
-            << 340 << TaskFit { 136, 1, 125 + 154, false };
-        QTest::newRow("the last at the floor") << 259 << TaskFit { 64, 1, 125 + 82, false };
-        QTest::newRow("all collapsed") << 258 << TaskFit { 0, 0, 125, false };
-        QTest::newRow("rows and tiles just fit") << 177 << TaskFit { 0, 0, 125, false };
-        QTest::newRow("rows scroll") << 176 << TaskFit { 0, 0, 125, true };
+            << 313 << TaskFit { 136, 1, 115 + 147, false };
+        QTest::newRow("the last at the floor") << 240 << TaskFit { 64, 1, 115 + 75, false };
+        QTest::newRow("all collapsed") << 239 << TaskFit { 0, 0, 115, false };
+        QTest::newRow("rows and tiles just fit") << 165 << TaskFit { 0, 0, 115, false };
+        QTest::newRow("rows scroll") << 164 << TaskFit { 0, 0, 115, true };
     }
 
     void fit()
@@ -137,13 +140,13 @@ private slots:
     void fitAtALowerHeight()
     {
         const TaskSettings lower { .tile = 48, .thumbnailHeight = 100, .thumbnailFloor = 64 };
-        QCOMPARE(naturalHeight(width, counts, lower), 48 + 4 + 125 + 2 * (18 + 100));
+        QCOMPARE(naturalHeight(width, counts, lower), 49 + 115 + 2 * (11 + 100) + 1);
         QCOMPARE(
-            fitTasks(QSize(width, 600), counts, lower), (TaskFit { 100, 2, 125 + 2 * 118, false }));
+            fitTasks(QSize(width, 600), counts, lower), (TaskFit { 100, 2, 115 + 2 * 111, false }));
         // A floor above the height acts as the height.
         const TaskSettings low { .tile = 48, .thumbnailHeight = 50, .thumbnailFloor = 64 };
         QCOMPARE(
-            fitTasks(QSize(width, 600), counts, low), (TaskFit { 50, 2, 125 + 2 * 68, false }));
+            fitTasks(QSize(width, 600), counts, low), (TaskFit { 50, 2, 115 + 2 * 61, false }));
     }
 
     void keptAreTheMostRecentlyMinimized()

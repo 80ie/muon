@@ -11,8 +11,8 @@
 
 namespace {
 
-// Large enough that the biggest pinned tile scales an icon down rather than up.
-constexpr int iconSize = 128;
+// What a theme icon is drawn at, large enough to be scaled down to any task.
+constexpr int themeIconSize = 128;
 // A change of page or focus arrives as events spread over a millisecond or two, which one update
 // should take in together.
 constexpr int gatherMs = 5;
@@ -45,15 +45,15 @@ QString title(const PropertyReply& netName, const PropertyReply& name)
     return QString::fromUtf8(bytes(name));
 }
 
-QImage themeIcon(const Client& client)
+std::vector<QImage> themeIcon(const Client& client)
 {
     for (const QString& name : { client.windowClass, client.windowClass.toLower(), client.instance,
              client.instance.toLower() }) {
         const QIcon icon = QIcon::fromTheme(name);
         if (!name.isEmpty() && !icon.isNull())
-            return icon.pixmap(QSize(iconSize, iconSize), 1).toImage();
+            return { icon.pixmap(QSize(themeIconSize, themeIconSize), 1).toImage() };
     }
-    return QImage();
+    return { };
 }
 
 void selectEvents(xcb_connection_t* c, quint32 window, quint32 events)
@@ -281,9 +281,9 @@ void WindowModel::applyFields(const std::vector<FieldRequest>& requests)
             const QList<QByteArray> names = bytes(second).toByteArray().split('\0');
             client->instance = QString::fromLatin1(names.value(0));
             client->windowClass = QString::fromLatin1(names.value(1));
-            client->icon = decodeIcon(values(reply), iconSize);
-            if (client->icon.isNull())
-                client->icon = themeIcon(*client);
+            client->icons = decodeIcons(values(reply));
+            if (client->icons.empty())
+                client->icons = themeIcon(*client);
             break;
         }
         case Field::State: {

@@ -34,4 +34,22 @@ QFont textFont() { return photonFont(u"PrimaSans BT"_s); }
 
 QFont fixedFont() { return photonFont(u"PrimaSansMono BT"_s); }
 
+QString elided(const QString& text, const QFontMetrics& metrics, int width)
+{
+    if (metrics.horizontalAdvance(text) <= width)
+        return text;
+    const QString dots = u"..."_s;
+    // The longest prefix that fits with the dots, found between one that does and one that does
+    // not.
+    qsizetype fits = 0;
+    qsizetype over = text.size();
+    while (over - fits > 1) {
+        const qsizetype middle = (fits + over) / 2;
+        (metrics.horizontalAdvance(text.left(middle) + dots) <= width ? fits : over) = middle;
+    }
+    if (fits > 0 && text[fits - 1].isHighSurrogate())
+        --fits;
+    return text.left(fits) + dots;
+}
+
 } // namespace paint

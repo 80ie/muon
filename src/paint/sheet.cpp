@@ -48,6 +48,17 @@ void buttons(QPainter& p, const QRect& r, const Palette& palette)
     paint::button(p, QRect(r.right() + 1 - width, r.top(), width, r.height()), palette, true);
 }
 
+void tasks(QPainter& p, const QRect& r, const Palette& palette)
+{
+    const int width = (r.width() - 2) / 3;
+    const QRect plain(r.left(), r.top(), width, r.height());
+    paint::taskButton(p, plain, palette, false);
+    paint::taskButton(p, plain.translated(width + 1, 0), palette, true);
+    const QRect minimized = plain.translated(2 * (width + 1), 0);
+    paint::taskButton(p, minimized, palette, false);
+    paint::minimizedMark(p, minimized, palette);
+}
+
 void scale(QPainter& p, const QRect& r, const Palette& palette)
 {
     for (int i = 0; i < 5; ++i)
@@ -84,6 +95,7 @@ QImage paint::sheet(const Palette& palette)
             [](QPainter& p, const QRect& r, const Palette& palette) {
                 button(p, r, palette, false);
             } },
+        { u"task"_s, { sampleWidth, 22 }, tasks },
         { u"rule"_s, { sampleWidth, ruleHeight }, rule },
         { u"separator"_s, { sampleWidth, 12 }, separator },
         { u"tick"_s, { sampleWidth, 2 }, scale },

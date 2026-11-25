@@ -31,7 +31,7 @@ struct Palette {
     QColor outline { 0x4b, 0x4b, 0x4b };
     // Text.
     QColor ink { 0x00, 0x00, 0x00 };
-    // The header's + and −.
+    // The header's + and −, and a minimized task's mark.
     QColor glyph { 0x60, 0x60, 0x60 };
     // Text fields.
     QColor field { 0xf4, 0xf4, 0xf4 };

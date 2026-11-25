@@ -1,6 +1,8 @@
 #pragma once
 
 #include <QFont>
+#include <QFontMetrics>
+#include <QString>
 
 namespace paint {
 
@@ -13,6 +15,9 @@ void addFonts();
 // Photon draws them.
 QFont textFont();
 QFont fixedFont();
+
+// `text` as it is, or cut to `width` and ended with three ASCII dots, as Photon's labels.
+QString elided(const QString& text, const QFontMetrics& metrics, int width);
 
 inline QFont atPoints(QFont font, int points)
 {

@@ -27,8 +27,11 @@ void button(QPainter& p, const QRect& r, const Palette& palette, bool down);
 void box(QPainter& p, const QRect& r, const Palette& palette);
 // The inner edge of a panel, Photon's ridge: `frameWidth` columns, light toward the left.
 void frame(QPainter& p, const QRect& r, const Palette& palette);
-// A dark outline over a light one a pixel down and right, as Photon's task buttons.
-void etched(QPainter& p, const QRect& r, const Palette& palette);
+// Photon's task button: an outer ring sunk and an inner one raised, on a flat face. Focused, the
+// inner ring is an ink outline and a dark top and left, on the active color.
+void taskButton(QPainter& p, const QRect& r, const Palette& palette, bool focused);
+// The 4x4 triangle that marks a minimized task, in the lower right of the button `r`.
+void minimizedMark(QPainter& p, const QRect& r, const Palette& palette);
 // `ruleHeight` rows tall.
 void rule(QPainter& p, const QRect& r, const Palette& palette);
 // Photon's empty room: an outline above and below, a dark row and column inside, the sunk base

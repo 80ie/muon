@@ -1,6 +1,9 @@
 #include "x11/client.h"
 
+#include <algorithm>
 #include <cstring>
+#include <ranges>
+#include <utility>
 
 bool isShown(const Client& client, const QRect& screen, quint32 desktop)
 {
@@ -8,32 +11,32 @@ bool isShown(const Client& client, const QRect& screen, quint32 desktop)
         && client.geometry.intersects(screen);
 }
 
-QImage decodeIcon(std::span<const quint32> value, int size)
+std::vector<QImage> decodeIcons(std::span<const quint32> value)
 {
-    // Down to `size`, a narrower image is nearer; below it, a wider one.
-    const auto nearer = [size](quint32 width, quint32 than) {
-        return than < quint32(size) ? width > than : width >= quint32(size) && width < than;
-    };
-    std::span<const quint32> best;
-    quint32 bestWidth = 0;
+    std::vector<QImage> icons;
     while (value.size() >= 2) {
         const quint32 width = value[0];
         const quint32 height = value[1];
         value = value.subspan(2);
         if (width == 0 || height == 0 || quint64(width) * height > value.size())
             break;
-        if (best.empty() || nearer(width, bestWidth)) {
-            best = value.first(width * height);
-            bestWidth = width;
-        }
+        QImage image(int(width), int(height), QImage::Format_ARGB32);
+        for (quint32 y = 0; y < height; ++y)
+            std::memcpy(image.scanLine(int(y)), value.data() + y * width, width * sizeof(quint32));
+        icons.push_back(std::move(image));
         value = value.subspan(width * height);
     }
-    if (best.empty())
-        return QImage();
-    const int width = int(bestWidth);
-    const int height = int(best.size() / bestWidth);
-    QImage image(width, height, QImage::Format_ARGB32);
-    for (int y = 0; y < height; ++y)
-        std::memcpy(image.scanLine(y), best.data() + y * width, width * sizeof(quint32));
-    return image;
+    return icons;
+}
+
+QImage iconFor(const std::vector<QImage>& icons, QSize box)
+{
+    const auto fits = [box](const QImage& icon) {
+        return icon.width() <= box.width() && icon.height() <= box.height();
+    };
+    const auto area = [](const QImage& icon) { return icon.width() * icon.height(); };
+    auto fitting = icons | std::views::filter(fits);
+    if (!fitting.empty())
+        return *std::ranges::max_element(fitting, { }, area);
+    return icons.empty() ? QImage() : *std::ranges::min_element(icons, { }, area);
 }

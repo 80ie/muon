@@ -13,13 +13,10 @@ bool captured(const Client& client)
 int gridHeight(int pinned, int width, int tile)
 {
     const int columns = tileColumns(width, tile);
-    return pinned ? (pinned + columns - 1) / columns * tile : 0;
+    return pinned ? (pinned + columns - 1) / columns * (tile + 1) : 0;
 }
 
-int gap(const TaskCounts& counts)
-{
-    return counts.pinned > 0 && counts.rows + counts.thumbnails > 0 ? sectionGap : 0;
-}
+int foot(const TaskCounts& counts) { return counts.pinned + counts.rows + counts.thumbnails > 0; }
 
 int listHeight(const TaskCounts& counts, int thumbnails, int thumbnailHeight)
 {
@@ -45,7 +42,7 @@ TaskCounts countTasks(const std::vector<Client>& tasks)
     return counts;
 }
 
-int tileColumns(int width, int tile) { return std::max(1, width / tile); }
+int tileColumns(int width, int tile) { return std::max(1, (width - 1) / (tile + 1)); }
 
 std::vector<QRect> tileRects(int pinned, int width, int tile)
 {
@@ -54,9 +51,11 @@ std::vector<QRect> tileRects(int pinned, int width, int tile)
     std::vector<QRect> rects;
     for (int row = 0; row < rows; ++row) {
         const int across = pinned / rows + (row < pinned % rows ? 1 : 0);
+        const int room = width - 1 - across;
         for (int i = 0; i < across; ++i) {
-            const int left = i * width / across;
-            rects.emplace_back(left, row * tile, (i + 1) * width / across - left, tile);
+            const int left = i * room / across;
+            rects.emplace_back(
+                1 + i + left, 1 + row * (tile + 1), (i + 1) * room / across - left, tile);
         }
     }
     return rects;
@@ -65,13 +64,13 @@ std::vector<QRect> tileRects(int pinned, int width, int tile)
 TaskAreas taskAreas(QSize size, const TaskCounts& counts, const TaskSettings& settings)
 {
     const int strip = gridHeight(counts.pinned, size.width(), settings.tile);
-    const int rows = counts.rows + counts.thumbnails > 0 ? size.height() - strip - gap(counts) : 0;
-    return { QRect(0, 0, size.width(), strip), QRect(0, size.height() - rows, size.width(), rows) };
+    const int rows = counts.rows + counts.thumbnails > 0 ? size.height() - strip - foot(counts) : 0;
+    return { QRect(0, 0, size.width(), strip), QRect(0, strip, size.width(), rows) };
 }
 
 TaskFit fitTasks(QSize size, const TaskCounts& counts, const TaskSettings& settings)
 {
-    const int room = size.height() - gap(counts)
+    const int room = size.height() - foot(counts)
         - gridHeight(counts.pinned, size.width(), settings.tile) - listHeight(counts, 0, 0);
     const int floor = std::min(settings.thumbnailFloor, settings.thumbnailHeight);
     for (int kept = counts.thumbnails; kept > 0; --kept) {
@@ -84,13 +83,13 @@ TaskFit fitTasks(QSize size, const TaskCounts& counts, const TaskSettings& setti
 
 int naturalHeight(int width, const TaskCounts& counts, const TaskSettings& settings)
 {
-    return gap(counts) + gridHeight(counts.pinned, width, settings.tile)
+    return foot(counts) + gridHeight(counts.pinned, width, settings.tile)
         + listHeight(counts, counts.thumbnails, settings.thumbnailHeight);
 }
 
 int minimumHeight(int width, const TaskCounts& counts, const TaskSettings& settings)
 {
-    return gap(counts) + gridHeight(counts.pinned, width, settings.tile)
+    return foot(counts) + gridHeight(counts.pinned, width, settings.tile)
         + std::min(counts.rows + counts.thumbnails, 1) * rowHeight;
 }
 

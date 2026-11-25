@@ -7,19 +7,19 @@
 
 #include <vector>
 
-// Every height the tasks widget is built from, in pixels.
-constexpr int rowHeight = 25;
+// Every height the tasks widget is built from, in pixels. Each button has a line of face above it
+// and the last has one below.
+constexpr int buttonHeight = 22;
+constexpr int rowHeight = buttonHeight + 1;
 constexpr int smallestTile = 32;
 constexpr int largestTile = 136;
-// A trough in its row: its margin from the sides and from the slat's bottom, the gap under the
-// title, and the thumbnail's inset in it.
-constexpr int troughMargin = 6;
-constexpr int troughTop = 4;
-constexpr int troughInset = 4;
-// What a thumbnail's trough adds to its row.
-constexpr int thumbnailPadding = troughTop + 2 * troughInset + troughMargin;
-// Between the tiles and the rows: plain face.
-constexpr int sectionGap = 4;
+// A thumbnail's box in its button: its top below the button's, and its distance from the sides and
+// from the bottom, where the minimized mark sits. The box is 1 px of outline round the capture.
+constexpr int thumbnailTop = rowHeight;
+constexpr int thumbnailSide = 5;
+constexpr int thumbnailBelow = 8;
+// What a thumbnail and its box add to its row.
+constexpr int thumbnailPadding = thumbnailTop - buttonHeight + 2 + thumbnailBelow;
 
 struct TaskSettings {
     int tile = 48;
@@ -43,7 +43,7 @@ TaskCounts countTasks(const std::vector<Client>& tasks);
 int tileColumns(int width, int tile);
 // The pinned windows' tiles in a strip `width` wide, rows `tile` high from its top: as many rows
 // as tileColumns needs, earlier rows taking one more tile when they do not share evenly, and
-// each row's tiles splitting the width.
+// each row's tiles splitting the width less a pixel of face on each side and between them.
 std::vector<QRect> tileRects(int pinned, int width, int tile);
 
 struct TaskFit {
@@ -61,8 +61,8 @@ struct TaskAreas {
     QRect rows;
 };
 
-// Where the strip and the rows lie in a widget of `size`; either has no height when it holds
-// nothing.
+// Where the strip and the rows lie in a widget of `size`, the last line of face below both; either
+// has no height when it holds nothing.
 TaskAreas taskAreas(QSize size, const TaskCounts& counts, const TaskSettings& settings);
 
 TaskFit fitTasks(QSize size, const TaskCounts& counts, const TaskSettings& settings);

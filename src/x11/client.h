@@ -5,6 +5,7 @@
 #include <QString>
 
 #include <span>
+#include <vector>
 
 // The _NET_WM_DESKTOP of a window on every desktop.
 constexpr quint32 allDesktops = 0xffffffff;
@@ -17,7 +18,8 @@ struct Client {
     QString title;
     QString instance;
     QString windowClass;
-    QImage icon;
+    // Every size the window offers, as _NET_WM_ICON gives them.
+    std::vector<QImage> icons;
     QImage thumbnail;
     bool focused = false;
     bool minimized = false;
@@ -34,6 +36,8 @@ struct Client {
 // left out.
 bool isShown(const Client& client, const QRect& screen, quint32 desktop);
 
-// The image in a _NET_WM_ICON value nearest `size`: the smallest at least that wide, or else the
-// largest. A null image if the value holds none.
-QImage decodeIcon(std::span<const quint32> value, int size);
+// The images in a _NET_WM_ICON value, up to any that is cut short.
+std::vector<QImage> decodeIcons(std::span<const quint32> value);
+
+// The largest of `icons` that fits `box`, or else the smallest. Null if there are none.
+QImage iconFor(const std::vector<QImage>& icons, QSize box);

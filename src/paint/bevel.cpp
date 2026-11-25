@@ -118,15 +118,32 @@ void frame(QPainter& p, const QRect& r, const Palette& palette)
     }
 }
 
-void etched(QPainter& p, const QRect& r, const Palette& palette)
+void taskButton(QPainter& p, const QRect& r, const Palette& palette, bool focused)
 {
-    const QRect dark = r.adjusted(0, 0, -2, -2);
-    p.setPen(palette.tone(3));
-    p.drawRect(dark.translated(1, 1));
-    p.drawPoint(r.bottomLeft());
-    p.drawPoint(r.topRight());
-    p.setPen(palette.tone(-4));
-    p.drawRect(dark);
+    const QColor lit = shade(palette.face, palette.edge);
+    const QColor shaded = shade(palette.face, -palette.edge);
+    const QRect inner = r.adjusted(1, 1, -1, -1);
+    const QRect fill = r.adjusted(2, 2, -2, -2);
+    bevel(p, r, shaded, lit);
+    if (focused) {
+        p.setPen(palette.ink);
+        p.drawRect(inner.adjusted(0, 0, -1, -1));
+        p.fillRect(fill, palette.active);
+        p.setPen(shade(palette.active, -palette.edge));
+        nearEdges(p, fill);
+    } else {
+        p.fillRect(fill, palette.face);
+        bevel(p, inner, lit, shaded);
+    }
+}
+
+void minimizedMark(QPainter& p, const QRect& r, const Palette& palette)
+{
+    constexpr int size = 4;
+    constexpr int inset = 4;
+    const QColor color = shade(palette.glyph, -32);
+    for (int row = 0; row < size; ++row)
+        p.fillRect(r.right() - inset - row, r.bottom() - inset - size + 1 + row, row + 1, 1, color);
 }
 
 void rule(QPainter& p, const QRect& r, const Palette& palette)

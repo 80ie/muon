@@ -53,46 +53,60 @@ private slots:
         QCOMPARE(::isShown(client, screen, 0), shown);
     }
 
-    void decodeIconNearest_data()
+    void decodeIconsKeepsEverySize()
     {
-        QTest::addColumn<int>("size");
-        QTest::addColumn<int>("width");
-        QTest::newRow("exact") << 32 << 32;
-        QTest::newRow("between") << 24 << 32;
-        QTest::newRow("below the smallest") << 8 << 16;
-        QTest::newRow("above the largest") << 64 << 48;
-    }
-
-    void decodeIconNearest()
-    {
-        QFETCH(int, size);
-        QFETCH(int, width);
         std::vector<quint32> value;
-        for (quint32 s : { 48, 16, 32 })
-            appendIcon(value, s, 0xff000000 | s);
-        const QImage icon = decodeIcon(value, size);
-        QCOMPARE(icon.width(), width);
-        QCOMPARE(icon.pixel(0, 0), 0xff000000 | width);
+        for (quint32 size : { 48, 16, 32 })
+            appendIcon(value, size, 0xff000000 | size);
+        const std::vector<QImage> icons = decodeIcons(value);
+        QCOMPARE(icons.size(), std::size_t(3));
+        QCOMPARE(icons[1].size(), QSize(16, 16));
+        QCOMPARE(icons[1].pixel(0, 0), 0xff000010u);
     }
 
-    void decodeIconKeepsAlpha()
+    void decodeIconsKeepsAlpha()
     {
         std::vector<quint32> value { 2, 1, 0x80ff0000, 0x00000000 };
-        const QImage icon = decodeIcon(value, 16);
-        QCOMPARE(icon.size(), QSize(2, 1));
-        QCOMPARE(icon.pixel(0, 0), 0x80ff0000u);
-        QCOMPARE(qAlpha(icon.pixel(1, 0)), 0);
+        const std::vector<QImage> icons = decodeIcons(value);
+        QCOMPARE(icons.size(), std::size_t(1));
+        QCOMPARE(icons[0].size(), QSize(2, 1));
+        QCOMPARE(icons[0].pixel(0, 0), 0x80ff0000u);
+        QCOMPARE(qAlpha(icons[0].pixel(1, 0)), 0);
     }
 
-    void decodeIconStopsAtBadData()
+    void decodeIconsStopsAtBadData()
     {
-        QVERIFY(decodeIcon({ }, 16).isNull());
-        QVERIFY(decodeIcon(std::vector<quint32> { 4, 4, 1, 2, 3 }, 16).isNull());
-        QVERIFY(decodeIcon(std::vector<quint32> { 0, 4 }, 16).isNull());
+        QVERIFY(decodeIcons({ }).empty());
+        QVERIFY(decodeIcons(std::vector<quint32> { 4, 4, 1, 2, 3 }).empty());
+        QVERIFY(decodeIcons(std::vector<quint32> { 0, 4 }).empty());
         std::vector<quint32> value;
         appendIcon(value, 16, 1);
         value.insert(value.end(), { 32, 32, 7 });
-        QCOMPARE(decodeIcon(value, 32).width(), 16);
+        const std::vector<QImage> icons = decodeIcons(value);
+        QCOMPARE(icons.size(), std::size_t(1));
+        QCOMPARE(icons[0].width(), 16);
+    }
+
+    void iconForTakesTheLargestThatFits_data()
+    {
+        QTest::addColumn<QSize>("box");
+        QTest::addColumn<int>("width");
+        QTest::newRow("exact") << QSize(32, 32) << 32;
+        QTest::newRow("between") << QSize(40, 40) << 32;
+        QTest::newRow("too short") << QSize(48, 20) << 16;
+        QTest::newRow("none fits") << QSize(8, 8) << 16;
+        QTest::newRow("all fit") << QSize(100, 100) << 48;
+    }
+
+    void iconForTakesTheLargestThatFits()
+    {
+        QFETCH(QSize, box);
+        QFETCH(int, width);
+        std::vector<QImage> icons;
+        for (int size : { 48, 16, 32 })
+            icons.emplace_back(size, size, QImage::Format_ARGB32);
+        QCOMPARE(iconFor(icons, box).width(), width);
+        QVERIFY(iconFor({ }, box).isNull());
     }
 };
 

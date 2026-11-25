@@ -22,7 +22,7 @@ Media's trackbar; each gets a setting that gives back Photon's look.
    every slot a raised 1 px box, its base ±50, so items abut on a seam.
 5. Done: **Separator.** The sunk `c0` panel takes the spare room; tasks stop
    taking it.
-6. **Tasks** as Photon's buttons: two rings, focused cream with a black
+6. Done: **Tasks** as Photon's buttons: two rings, focused cream with a black
    inner ring, the minimized triangle, native icons, three-dot elision.
    Pinned tiles, thumbnails and minimized-last restyled to match.
 7. **Clock.** One line, centred, an ordered list of formats where the first
