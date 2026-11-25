@@ -18,6 +18,7 @@ using namespace std::chrono;
 namespace {
 
 constexpr int marqueeMs = 500;
+constexpr int fieldHeight = 21;
 
 QString labelOf(const Player& player)
 {
@@ -185,7 +186,7 @@ bool Media::showsTrack() const
 MediaLayout Media::layout(int width) const
 {
     return mediaLayout(width, { !m_title.text.empty(), !m_subtitle.text.empty() }, m_art.size(),
-        showsTrack(), m_settings.buttonHeight);
+        showsTrack(), m_settings.buttonHeight, fieldHeight);
 }
 
 // With no track the title is Photon's own, "CD Player", and there is no subtitle.

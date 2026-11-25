@@ -8,6 +8,7 @@ using namespace std::chrono;
 namespace {
 
 constexpr int buttonHeight = 17;
+constexpr int fieldHeight = 21;
 // The title's field, and both.
 using Fields = std::array<bool, 2>;
 constexpr Fields title { true, false };
@@ -28,7 +29,7 @@ private slots:
     void photonsItem()
     {
         // 129 pixels less the box: the field 123 wide, the buttons at 18 and 109 in.
-        const MediaLayout l = mediaLayout(127, title, QSize(), false, buttonHeight);
+        const MediaLayout l = mediaLayout(127, title, QSize(), false, buttonHeight, fieldHeight);
         QCOMPARE(l.height, 42);
         QCOMPARE(l.title, QRect(2, 1, 123, 21));
         QCOMPARE(l.buttons.front(), QRect(18, 23, 23, 17));
@@ -60,7 +61,7 @@ private slots:
         QFETCH(QSize, art);
         QFETCH(bool, track);
         QFETCH(int, height);
-        const MediaLayout l = mediaLayout(width, fields, art, track, buttonHeight);
+        const MediaLayout l = mediaLayout(width, fields, art, track, buttonHeight, fieldHeight);
         QCOMPARE(l.height, height);
         QCOMPARE(l.art.isNull(), art.isEmpty());
         QCOMPARE(l.track.isNull(), !track);
@@ -69,7 +70,8 @@ private slots:
 
     void rows()
     {
-        const MediaLayout l = mediaLayout(153, both, QSize(300, 200), true, buttonHeight);
+        const MediaLayout l
+            = mediaLayout(153, both, QSize(300, 200), true, buttonHeight, fieldHeight);
         for (const QRect& r : { l.title, l.subtitle, l.art }) {
             QCOMPARE(r.left(), 2);
             QCOMPARE(r.right(), 153 - 1 - 2);
@@ -87,7 +89,7 @@ private slots:
         QCOMPARE(l.times.top(), l.track.bottom() + 1 + 2);
         QCOMPARE(l.height, l.times.bottom() + 1 + 2);
 
-        const MediaLayout bare = mediaLayout(153, both, QSize(), false, buttonHeight);
+        const MediaLayout bare = mediaLayout(153, both, QSize(), false, buttonHeight, fieldHeight);
         QCOMPARE(bare.buttons.front().top(), bare.subtitle.bottom() + 1 + 1);
         QCOMPARE(bare.height, bare.buttons.front().bottom() + 1 + 2);
     }
@@ -106,7 +108,7 @@ private slots:
     {
         QFETCH(Fields, fields);
         QFETCH(int, buttonsTop);
-        const MediaLayout l = mediaLayout(153, fields, QSize(), false, buttonHeight);
+        const MediaLayout l = mediaLayout(153, fields, QSize(), false, buttonHeight, fieldHeight);
         QCOMPARE(l.title.isNull(), !fields[0]);
         QCOMPARE(l.subtitle.isNull(), !fields[1]);
         QCOMPARE(l.buttons.front().top(), buttonsTop);
@@ -116,7 +118,8 @@ private slots:
     void buttonsAreFixedAndCentred()
     {
         for (const int width : { 127, 128, 153 }) {
-            const MediaLayout l = mediaLayout(width, both, QSize(), false, buttonHeight);
+            const MediaLayout l
+                = mediaLayout(width, both, QSize(), false, buttonHeight, fieldHeight);
             for (int i = 0; i < 4; ++i) {
                 QCOMPARE(l.buttons[i].width(), 23);
                 QCOMPARE(l.buttons[i].left(), l.buttons.front().left() + 23 * i);
@@ -130,17 +133,27 @@ private slots:
 
     void narrowWidthKeepsTheButtonsOnTheWidget()
     {
-        const MediaLayout l = mediaLayout(60, both, QSize(), false, buttonHeight);
+        const MediaLayout l = mediaLayout(60, both, QSize(), false, buttonHeight, fieldHeight);
         QCOMPARE(l.buttons.front().left(), 0);
     }
 
     void buttonsTakeTheirHeight()
     {
-        const MediaLayout l = mediaLayout(153, both, QSize(), true, 30);
+        const MediaLayout l = mediaLayout(153, both, QSize(), true, 30, fieldHeight);
         for (const QRect& button : l.buttons)
             QCOMPARE(button.height(), 30);
         QCOMPARE(l.height,
-            mediaLayout(153, both, QSize(), true, buttonHeight).height - buttonHeight + 30);
+            mediaLayout(153, both, QSize(), true, buttonHeight, fieldHeight).height - buttonHeight
+                + 30);
+    }
+
+    void fieldsTakeTheirHeight()
+    {
+        const MediaLayout l = mediaLayout(153, both, QSize(), false, buttonHeight, 30);
+        QCOMPARE(l.title, QRect(2, 1, 149, 30));
+        QCOMPARE(l.subtitle, QRect(2, 32, 149, 30));
+        QCOMPARE(l.buttons.front().top(), 63);
+        QCOMPARE(l.height, 63 + buttonHeight + 2);
     }
 
     void track()

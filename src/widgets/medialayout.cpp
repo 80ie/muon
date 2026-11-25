@@ -12,7 +12,6 @@ namespace {
 // buttons, which are 2 px from the bottom.
 constexpr int margin = 2;
 constexpr int top = 1;
-constexpr int fieldHeight = 21;
 constexpr int gap = 1;
 constexpr int bottom = 2;
 constexpr int buttonWidth = 23;
@@ -25,7 +24,7 @@ constexpr int trackGap = 6;
 } // namespace
 
 MediaLayout mediaLayout(
-    int width, std::array<bool, 2> fields, QSize art, bool track, int buttonHeight)
+    int width, std::array<bool, 2> fields, QSize art, bool track, int buttonHeight, int fieldHeight)
 {
     MediaLayout l;
     int y = top;
