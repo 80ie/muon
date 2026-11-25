@@ -8,47 +8,49 @@ using namespace std::chrono;
 
 namespace {
 
-constexpr int inset = 6;
-// One line at defaultText.
-constexpr int lineHeight = 16;
-constexpr int buttonGap = 2;
+// Photon's CD Player, in its item's box: the field 2 px in and 1 below the top, 1 px above the
+// buttons, which are 2 px from the bottom.
+constexpr int margin = 2;
+constexpr int top = 1;
+constexpr int fieldHeight = 21;
+constexpr int gap = 1;
+constexpr int bottom = 2;
+constexpr int buttonWidth = 23;
+constexpr int trackInset = 6;
 constexpr int trackHeight = 16;
+constexpr int timesHeight = 16;
 constexpr int timesGap = 2;
-constexpr int gap = 6;
+constexpr int trackGap = 6;
 
 } // namespace
 
-int lineHeightAt(int points) { return qRound(double(lineHeight) * points / defaultText); }
-
 MediaLayout mediaLayout(
-    int width, std::array<int, 2> lines, QSize art, bool track, int buttonHeight)
+    int width, std::array<bool, 2> fields, QSize art, bool track, int buttonHeight)
 {
     MediaLayout l;
-    const int inner = width - 2 * inset;
-    int y = 0;
-    const auto row = [&](int height, int below) {
-        const QRect r(inset, y, inner, height);
+    int y = top;
+    const auto row = [&](int inset, int height, int below) {
+        const QRect r(inset, y, width - 2 * inset, height);
         y += height + below;
         return r;
     };
-    const auto [title, subtitle] = lines;
-    if (title > 0)
-        l.title = row(title, subtitle > 0 ? 0 : gap);
-    if (subtitle > 0)
-        l.subtitle = row(subtitle, gap);
-    if (!art.isEmpty())
-        l.art = row(std::min(inner, qRound(double(inner) * art.height() / art.width())), gap);
-    const QRect strip = row(buttonHeight, track ? gap : 0);
-    const int room = std::max(4, inner - 3 * buttonGap);
-    int x = inset;
-    for (int i = 0; i < 4; ++i) {
-        const int buttonWidth = room / 4 + (i < room % 4);
-        l.buttons[i] = QRect(x, strip.top(), buttonWidth, buttonHeight);
-        x += buttonWidth + buttonGap;
+    const auto [title, subtitle] = fields;
+    if (title)
+        l.title = row(margin, fieldHeight, gap);
+    if (subtitle)
+        l.subtitle = row(margin, fieldHeight, gap);
+    if (!art.isEmpty()) {
+        const int inner = width - 2 * margin;
+        l.art
+            = row(margin, std::min(inner, qRound(double(inner) * art.height() / art.width())), gap);
     }
+    const int left = std::max(0, (width - 4 * buttonWidth + 1) / 2);
+    for (int i = 0; i < 4; ++i)
+        l.buttons[i] = QRect(left + i * buttonWidth, y, buttonWidth, buttonHeight);
+    y += buttonHeight + (track ? trackGap : bottom);
     if (track) {
-        l.track = row(trackHeight, timesGap);
-        l.times = row(lineHeight, 0);
+        l.track = row(trackInset, trackHeight, timesGap);
+        l.times = row(trackInset, timesHeight, bottom);
     }
     l.height = y;
     return l;

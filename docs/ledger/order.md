@@ -29,8 +29,8 @@ Media's trackbar; each gets a setting that gives back Photon's look.
    the first that fits wins; Photon's chain by default.
 8. **World View** drawn by jian from the window list, Photon's grid and
    window rectangles; FvwmPager kept behind a setting.
-9. **Media** as the CD Player: display field, mono font, stepped scrolling,
-   four fixed bitmap buttons. Trackbar off by default; cover stays.
+9. Done: **Media** as the CD Player: display field, mono font, stepped
+   scrolling, four fixed bitmap buttons. Trackbar off by default; cover stays.
 10. **Sound** as Volume: Photon's speaker pair, thumb with its shadow,
     translucent groove with end caps, six ticks.
 

@@ -22,3 +22,10 @@ QStringList mediaFields();
 // track's value, empty where the track has none. Any other text, a lone % or < among it, stays as
 // written, and so does a value. Neighbouring runs of one style are joined and empty ones dropped.
 std::vector<Run> formatLine(QStringView format, const Player& player);
+
+// What a display scrolls through: `runs` and " ...   " three times over, the last with two spaces
+// after its dots, as Photon's CD Player builds it.
+std::vector<Run> scrollText(const std::vector<Run>& runs);
+qsizetype characters(const std::vector<Run>& runs);
+// `runs` with the first `by` characters moved to the end.
+std::vector<Run> rotated(const std::vector<Run>& runs, qsizetype by);

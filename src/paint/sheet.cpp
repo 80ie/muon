@@ -48,6 +48,13 @@ void buttons(QPainter& p, const QRect& r, const Palette& palette)
     paint::button(p, QRect(r.right() + 1 - width, r.top(), width, r.height()), palette, true);
 }
 
+void transport(QPainter& p, const QRect& r, const Palette& palette)
+{
+    constexpr int width = 23;
+    paint::etchedButton(p, QRect(r.left(), r.top(), width, r.height()), palette, false);
+    paint::etchedButton(p, QRect(r.left() + width, r.top(), width, r.height()), palette, true);
+}
+
 void tasks(QPainter& p, const QRect& r, const Palette& palette)
 {
     const int width = (r.width() - 2) / 3;
@@ -91,6 +98,8 @@ QImage paint::sheet(const Palette& palette)
         { u"bar"_s, { sampleWidth, 16 }, meter },
         { u"groove"_s, { sampleWidth, 5 }, groove },
         { u"button"_s, { sampleWidth, 22 }, buttons },
+        { u"transport"_s, { 2 * 23, 17 }, transport },
+        { u"field"_s, { sampleWidth, 21 }, textField },
         { u"thumb"_s, { 10, 17 },
             [](QPainter& p, const QRect& r, const Palette& palette) {
                 button(p, r, palette, false);

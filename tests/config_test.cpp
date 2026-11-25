@@ -47,9 +47,8 @@ private slots:
         changed.mediaSource = "vlc";
         changed.mediaTitle = "%artist% - %title%";
         changed.mediaSubtitle = "%album% (%year%)";
-        changed.mediaTitleSize = 12;
-        changed.mediaSubtitleSize = 8;
         changed.mediaButtonHeight = 30;
+        changed.mediaTrackbar = true;
         changed.soundOutputs
             = { { "alsa_output.usb-0d8c_USB_Sound_Device-00.iec958-stereo", { "", "Desk, left" } },
                   { "alsa_output.pci-0000_00_1f.3.analog-stereo",
@@ -124,8 +123,7 @@ private slots:
         QTest::newRow("current desk") << QByteArray("[worldview]\ncurrentDesk=yes\n");
         QTest::newRow("desk height") << QByteArray("[worldview]\ndeskHeight=0\n");
         QTest::newRow("button height") << QByteArray("[media]\nbuttonHeight=0\n");
-        QTest::newRow("title size") << QByteArray("[media]\ntitleSize=big\n");
-        QTest::newRow("subtitle size") << QByteArray("[media]\nsubtitleSize=0\n");
+        QTest::newRow("trackbar") << QByteArray("[media]\ntrackbar=yes\n");
         QTest::newRow("format") << QByteArray("[panel]\nformat=new\n");
     }
 
@@ -177,6 +175,23 @@ private slots:
         QVERIFY(!text.contains("timeSize"));
         QVERIFY(!text.contains("dateSize"));
         QVERIFY(text.contains("formats="));
+    }
+
+    void saveDropsTheMediaSizes()
+    {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("config.ini");
+        QVERIFY(writeText(path, "[media]\ntitleSize=12\nsubtitleSize=big\nbuttonHeight=22\n"));
+        const std::optional<Config> config = loadConfig(path);
+        QVERIFY(config);
+        QCOMPARE(config->mediaButtonHeight, 22);
+        QVERIFY(saveConfig(*config, path));
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QByteArray text = file.readAll();
+        QVERIFY(!text.contains("titleSize"));
+        QVERIFY(!text.contains("subtitleSize"));
+        QVERIFY(text.contains("buttonHeight=22"));
     }
 
     void saveDropsTheSeparatorKeys()

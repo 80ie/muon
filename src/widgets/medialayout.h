@@ -10,14 +10,10 @@
 // The range the transport buttons' height is chosen from.
 constexpr int smallestButton = 16;
 constexpr int largestButton = 48;
-// The range a line's size is chosen from, and its size unless chosen, in points.
-constexpr int smallestText = 6;
-constexpr int largestText = 48;
-constexpr int defaultText = 10;
 
 // Where each part of the media widget goes, top to bottom.
 struct MediaLayout {
-    // Null for a line without a row.
+    // The display fields, null for one that is not shown.
     QRect title;
     QRect subtitle;
     // Null when there is nothing for the well to show.
@@ -29,13 +25,10 @@ struct MediaLayout {
     int height = 0;
 };
 
-// The height of a row for a line of `points`: 16 pixels at defaultText, and in proportion.
-int lineHeightAt(int points);
-// The layout `width` wide, with rows for the title and the subtitle `lines` tall, 0 for a line
-// without a row, a well in the proportions of `art` if it is not empty, and buttons
-// `buttonHeight` tall.
+// The layout `width` wide, with a display field for each of the title and the subtitle that is
+// shown, a well in the proportions of `art` if it is not empty, and buttons `buttonHeight` tall.
 MediaLayout mediaLayout(
-    int width, std::array<int, 2> lines, QSize art, bool track, int buttonHeight);
+    int width, std::array<bool, 2> fields, QSize art, bool track, int buttonHeight);
 
 // What a full trackbar's fill counts.
 constexpr int trackRange = 1000;
@@ -49,6 +42,5 @@ QString trackTime(std::chrono::microseconds time);
 // How long playing at `rate` takes to carry `position` over its next whole second.
 std::chrono::milliseconds untilNextSecond(std::chrono::microseconds position, double rate);
 
-// A line too wide for its rect scrolls by a pixel a step and comes round again after a gap.
-// `span` is the width of the line and the gap, 0 for a line that fits and stands still.
+// A display scrolls by a character a step, round a text `span` characters long.
 int marqueeStep(int offset, int span);

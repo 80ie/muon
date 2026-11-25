@@ -17,7 +17,7 @@ constexpr int mostShade = 255;
 double lightnessOffset(int tone);
 
 struct Palette {
-    // Each part has a base of its own, shaded by `edge` and `button`.
+    // Each part has a base of its own, shaded by `edge`, `button` and `bevel`.
     // The face is items, buttons and the shelf, and tone 0 of the ramp.
     QColor face { 0xd8, 0xd8, 0xd8 };
     double contrast = 1;
@@ -53,8 +53,10 @@ struct Palette {
     QColor chrome { 0x5c, 0x8b, 0xdf };
     // How far an item's box and the shelf's ridge lie from their base, in each channel.
     int edge = 50;
-    // A button's face runs from face+button to face-button, and its bevel is twice as far out.
+    // A button's face runs from face+button to face-button.
     int button = 20;
+    // A button's bevel lies this far from its face.
+    int bevel = 40;
     // How far dim ink lies from the ink toward the face, from 0 to 1.
     double dim = 0.5;
     std::map<int, QColor> overrides;
@@ -72,6 +74,11 @@ struct Palette {
 // `base` with `amount` added to each channel, kept within 0 to 255, as Photon shades: not by
 // mixing in white or black. Negative darkens.
 QColor shade(const QColor& base, int amount);
+
+// Photon's etch, the same on any palette: black over the top and left, white under the bottom
+// and right.
+const QColor etchDark { 0, 0, 0, 20 };
+const QColor etchLight { 255, 255, 255, 40 };
 
 std::optional<Palette> loadPalette(const QString& path);
 bool savePalette(const Palette& palette, const QString& path);

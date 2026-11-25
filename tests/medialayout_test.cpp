@@ -7,12 +7,17 @@ using namespace std::chrono;
 
 namespace {
 
-constexpr int buttonHeight = 22;
-constexpr std::array<int, 2> both { 16, 16 };
-// Title and subtitle, the gap under them, and the buttons.
-constexpr int bare = 16 + 16 + 6 + buttonHeight;
-// The gap over the trackbar, the trackbar, and the times 2 under it.
-constexpr int trackbar = 6 + 16 + 2 + 16;
+constexpr int buttonHeight = 17;
+// The title's field, and both.
+using Fields = std::array<bool, 2>;
+constexpr Fields title { true, false };
+constexpr Fields both { true, true };
+// The CD Player's own: a row above, the field and a row under it, the buttons, 2 rows below.
+constexpr int bare = 1 + 21 + 1 + buttonHeight + 2;
+// The gap over the trackbar in place of the 2 rows below, the trackbar, 2 rows and the times.
+constexpr int trackbar = 6 - 2 + 16 + 2 + 16 + 2;
+// The well and the row under it.
+constexpr int well(int height) { return height + 1; }
 
 } // namespace
 
@@ -20,27 +25,42 @@ class MediaLayoutTest : public QObject {
     Q_OBJECT
 
 private slots:
+    void photonsItem()
+    {
+        // 129 pixels less the box: the field 123 wide, the buttons at 18 and 109 in.
+        const MediaLayout l = mediaLayout(127, title, QSize(), false, buttonHeight);
+        QCOMPARE(l.height, 42);
+        QCOMPARE(l.title, QRect(2, 1, 123, 21));
+        QCOMPARE(l.buttons.front(), QRect(18, 23, 23, 17));
+        QCOMPARE(l.buttons.back().right(), 109);
+    }
+
     void height_data()
     {
         QTest::addColumn<int>("width");
+        QTest::addColumn<Fields>("fields");
         QTest::addColumn<QSize>("art");
         QTest::addColumn<bool>("track");
         QTest::addColumn<int>("height");
-        QTest::newRow("bare") << 153 << QSize() << false << bare;
-        QTest::newRow("trackbar") << 153 << QSize() << true << bare + trackbar;
-        // The well is as wide as the lines, with a gap under it.
-        QTest::newRow("square art") << 153 << QSize(300, 300) << false << bare + 141 + 6;
-        QTest::newRow("wide art") << 150 << QSize(320, 180) << true << bare + 78 + 6 + trackbar;
-        QTest::newRow("tall art stays square") << 150 << QSize(100, 400) << false << bare + 138 + 6;
+        QTest::newRow("bare") << 153 << title << QSize() << false << bare;
+        QTest::newRow("subtitle") << 153 << both << QSize() << false << bare + 22;
+        QTest::newRow("trackbar") << 153 << title << QSize() << true << bare + trackbar;
+        // The well is as wide as the fields.
+        QTest::newRow("square art") << 153 << title << QSize(300, 300) << false << bare + well(149);
+        QTest::newRow("wide art") << 150 << title << QSize(320, 180) << true
+                                  << bare + well(82) + trackbar;
+        QTest::newRow("tall art stays square")
+            << 150 << title << QSize(100, 400) << false << bare + well(146);
     }
 
     void height()
     {
         QFETCH(int, width);
+        QFETCH(Fields, fields);
         QFETCH(QSize, art);
         QFETCH(bool, track);
         QFETCH(int, height);
-        const MediaLayout l = mediaLayout(width, both, art, track, buttonHeight);
+        const MediaLayout l = mediaLayout(width, fields, art, track, buttonHeight);
         QCOMPARE(l.height, height);
         QCOMPARE(l.art.isNull(), art.isEmpty());
         QCOMPARE(l.track.isNull(), !track);
@@ -50,78 +70,68 @@ private slots:
     void rows()
     {
         const MediaLayout l = mediaLayout(153, both, QSize(300, 200), true, buttonHeight);
-        for (const QRect& r : { l.title, l.subtitle, l.art, l.track, l.times }) {
+        for (const QRect& r : { l.title, l.subtitle, l.art }) {
+            QCOMPARE(r.left(), 2);
+            QCOMPARE(r.right(), 153 - 1 - 2);
+        }
+        for (const QRect& r : { l.track, l.times }) {
             QCOMPARE(r.left(), 6);
             QCOMPARE(r.right(), 153 - 1 - 6);
         }
-        QCOMPARE(l.title.top(), 0);
-        QCOMPARE(l.subtitle.top(), l.title.bottom() + 1);
-        QCOMPARE(l.art.top(), l.subtitle.bottom() + 1 + 6);
-        QCOMPARE(l.buttons.front().top(), l.art.bottom() + 1 + 6);
+        QCOMPARE(l.title.top(), 1);
+        QCOMPARE(l.title.height(), 21);
+        QCOMPARE(l.subtitle.top(), l.title.bottom() + 1 + 1);
+        QCOMPARE(l.art.top(), l.subtitle.bottom() + 1 + 1);
+        QCOMPARE(l.buttons.front().top(), l.art.bottom() + 1 + 1);
         QCOMPARE(l.track.top(), l.buttons.front().bottom() + 1 + 6);
         QCOMPARE(l.times.top(), l.track.bottom() + 1 + 2);
-        QCOMPARE(l.height, l.times.bottom() + 1);
+        QCOMPARE(l.height, l.times.bottom() + 1 + 2);
 
         const MediaLayout bare = mediaLayout(153, both, QSize(), false, buttonHeight);
-        QCOMPARE(bare.buttons.front().top(), bare.subtitle.bottom() + 1 + 6);
-        QCOMPARE(bare.height, bare.buttons.front().bottom() + 1);
+        QCOMPARE(bare.buttons.front().top(), bare.subtitle.bottom() + 1 + 1);
+        QCOMPARE(bare.height, bare.buttons.front().bottom() + 1 + 2);
     }
 
-    void lineHeight_data()
+    void shownFields_data()
     {
-        QTest::addColumn<int>("points");
-        QTest::addColumn<int>("height");
-        QTest::newRow("panel's size") << 10 << 16;
-        QTest::newRow("smallest") << 6 << 10;
-        QTest::newRow("rounded up") << 8 << 13;
-        QTest::newRow("rounded down") << 12 << 19;
-        QTest::newRow("largest") << 48 << 77;
-    }
-
-    void lineHeight()
-    {
-        QFETCH(int, points);
-        QFETCH(int, height);
-        QCOMPARE(lineHeightAt(points), height);
-    }
-
-    void lines_data()
-    {
-        QTest::addColumn<int>("title");
-        QTest::addColumn<int>("subtitle");
+        QTest::addColumn<Fields>("fields");
         QTest::addColumn<int>("buttonsTop");
-        QTest::newRow("both") << 16 << 16 << 16 + 16 + 6;
-        QTest::newRow("sized") << 19 << 13 << 19 + 13 + 6;
-        QTest::newRow("title only") << 16 << 0 << 16 + 6;
-        QTest::newRow("subtitle only") << 0 << 16 << 16 + 6;
-        QTest::newRow("neither, nor the gap") << 0 << 0 << 0;
+        QTest::newRow("both") << both << 1 + 22 + 22;
+        QTest::newRow("title only") << title << 1 + 22;
+        QTest::newRow("subtitle only") << Fields { false, true } << 1 + 22;
+        QTest::newRow("neither, nor the gap") << Fields { false, false } << 1;
     }
 
-    void lines()
+    void shownFields()
     {
-        QFETCH(int, title);
-        QFETCH(int, subtitle);
+        QFETCH(Fields, fields);
         QFETCH(int, buttonsTop);
-        const MediaLayout l = mediaLayout(153, { title, subtitle }, QSize(), false, buttonHeight);
-        QCOMPARE(l.title.isNull(), title == 0);
-        QCOMPARE(l.subtitle.isNull(), subtitle == 0);
-        QCOMPARE(l.title.height(), title);
-        QCOMPARE(l.subtitle.height(), subtitle);
-        if (title > 0)
-            QCOMPARE(l.title.top(), 0);
-        if (subtitle > 0)
-            QCOMPARE(l.subtitle.top(), title);
+        const MediaLayout l = mediaLayout(153, fields, QSize(), false, buttonHeight);
+        QCOMPARE(l.title.isNull(), !fields[0]);
+        QCOMPARE(l.subtitle.isNull(), !fields[1]);
         QCOMPARE(l.buttons.front().top(), buttonsTop);
-        QCOMPARE(l.height, buttonsTop + buttonHeight);
+        QCOMPARE(l.height, buttonsTop + buttonHeight + 2);
     }
 
-    void buttonsSpanTheLines()
+    void buttonsAreFixedAndCentred()
     {
-        const MediaLayout l = mediaLayout(153, both, QSize(), false, buttonHeight);
-        QCOMPARE(l.buttons.front().left(), l.title.left());
-        QCOMPARE(l.buttons.back().right(), l.title.right());
-        for (const QRect& button : l.buttons)
-            QVERIFY(std::abs(button.width() - l.buttons.front().width()) <= 1);
+        for (const int width : { 127, 128, 153 }) {
+            const MediaLayout l = mediaLayout(width, both, QSize(), false, buttonHeight);
+            for (int i = 0; i < 4; ++i) {
+                QCOMPARE(l.buttons[i].width(), 23);
+                QCOMPARE(l.buttons[i].left(), l.buttons.front().left() + 23 * i);
+            }
+            // The odd pixel goes to the left.
+            const int left = l.buttons.front().left();
+            const int right = width - l.buttons.back().right() - 1;
+            QVERIFY(left == right || left == right + 1);
+        }
+    }
+
+    void narrowWidthKeepsTheButtonsOnTheWidget()
+    {
+        const MediaLayout l = mediaLayout(60, both, QSize(), false, buttonHeight);
+        QCOMPARE(l.buttons.front().left(), 0);
     }
 
     void buttonsTakeTheirHeight()

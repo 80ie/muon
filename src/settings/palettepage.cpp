@@ -191,6 +191,7 @@ QGroupBox* PalettePage::shades()
     const std::pair<QString, int Palette::*> rows[] {
         { u"Edge"_s, &Palette::edge },
         { u"Button"_s, &Palette::button },
+        { u"Bevel"_s, &Palette::bevel },
     };
     for (const auto& [label, member] : rows) {
         auto* box = new QSpinBox(group);

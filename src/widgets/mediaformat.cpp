@@ -117,3 +117,40 @@ std::vector<Run> formatLine(QStringView format, const Player& player)
     append(runs, style);
     return runs;
 }
+
+std::vector<Run> scrollText(const std::vector<Run>& runs)
+{
+    std::vector<Run> text;
+    for (const QString& after : { u" ...   "_s, u" ...   "_s, u" ...  "_s }) {
+        for (const Run& run : runs)
+            append(text, run);
+        append(text, { after });
+    }
+    return text;
+}
+
+qsizetype characters(const std::vector<Run>& runs)
+{
+    qsizetype count = 0;
+    for (const Run& run : runs)
+        count += run.text.size();
+    return count;
+}
+
+std::vector<Run> rotated(const std::vector<Run>& runs, qsizetype by)
+{
+    std::vector<Run> head;
+    std::vector<Run> result;
+    for (const Run& run : runs) {
+        qsizetype cut = std::clamp<qsizetype>(by, 0, run.text.size());
+        // Not between the halves of a surrogate pair.
+        if (cut > 0 && cut < run.text.size() && run.text[cut - 1].isHighSurrogate())
+            ++cut;
+        append(head, { run.text.first(cut), run.bold, run.italic });
+        append(result, { run.text.sliced(cut), run.bold, run.italic });
+        by -= cut;
+    }
+    for (const Run& run : head)
+        append(result, run);
+    return result;
+}

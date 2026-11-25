@@ -1,6 +1,7 @@
 #include "widgets/media.h"
 #include "widgets/mediaformat.h"
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -58,10 +59,12 @@ QWidget* Media::settingsPage()
     auto* form = new QFormLayout(page);
     form->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
     form->addRow(u"Player"_s, source);
-    form->addRow(u"Title"_s, formatField(&MediaSettings::title, &MediaSettings::titleSize, page));
-    form->addRow(
-        u"Subtitle"_s, formatField(&MediaSettings::subtitle, &MediaSettings::subtitleSize, page));
+    auto* trackbar = new QCheckBox(page);
+    trackbar->setChecked(m_settings.trackbar);
+    form->addRow(u"Title"_s, formatField(&MediaSettings::title, page));
+    form->addRow(u"Subtitle"_s, formatField(&MediaSettings::subtitle, page));
     form->addRow(u"Button height"_s, height);
+    form->addRow(u"Trackbar"_s, trackbar);
     connect(source, &QComboBox::activated, this, [this, source] {
         MediaSettings settings = m_settings;
         settings.source = source->currentData().toString();
@@ -72,11 +75,15 @@ QWidget* Media::settingsPage()
         settings.buttonHeight = value;
         setSettings(settings);
     });
+    connect(trackbar, &QCheckBox::toggled, this, [this](bool on) {
+        MediaSettings settings = m_settings;
+        settings.trackbar = on;
+        setSettings(settings);
+    });
     return page;
 }
 
-QLayout* Media::formatField(
-    QString MediaSettings::* format, int MediaSettings::* size, QWidget* page)
+QLayout* Media::formatField(QString MediaSettings::* format, QWidget* page)
 {
     auto* edit = new QLineEdit(m_settings.*format, page);
     auto* insert = new QToolButton(page);
@@ -84,23 +91,12 @@ QLayout* Media::formatField(
     insert->setToolTip(u"Insert"_s);
     insert->setPopupMode(QToolButton::InstantPopup);
     insert->setMenu(insertMenu(edit, insert));
-    auto* points = new QSpinBox(page);
-    points->setToolTip(u"Size"_s);
-    points->setRange(smallestText, largestText);
-    points->setValue(m_settings.*size);
-    points->setSuffix(u" pt"_s);
     auto* row = new QHBoxLayout;
     row->addWidget(edit);
     row->addWidget(insert);
-    row->addWidget(points);
     connect(edit, &QLineEdit::textChanged, this, [this, format](const QString& text) {
         MediaSettings settings = m_settings;
         settings.*format = text;
-        setSettings(settings);
-    });
-    connect(points, &QSpinBox::valueChanged, this, [this, size](int value) {
-        MediaSettings settings = m_settings;
-        settings.*size = value;
         setSettings(settings);
     });
     return row;

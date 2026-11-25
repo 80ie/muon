@@ -68,20 +68,25 @@ private slots:
         PaletteEditor editor(live, QDir(dir.path()));
         PalettePage page(editor, nullptr);
         const auto boxes = page.findChildren<QSpinBox*>();
-        QCOMPARE(boxes.size(), 2);
+        QCOMPARE(boxes.size(), 3);
         QCOMPARE(boxes[0]->value(), 50);
         QCOMPARE(boxes[1]->value(), 20);
+        QCOMPARE(boxes[2]->value(), 40);
         boxes[0]->setValue(40);
         boxes[1]->setValue(10);
+        boxes[2]->setValue(30);
         QCOMPARE(editor.edited().edge, 40);
         QCOMPARE(editor.edited().button, 10);
+        QCOMPARE(editor.edited().bevel, 30);
 
         Palette palette = editor.edited();
         palette.edge = 60;
         palette.button = 30;
+        palette.bevel = 50;
         editor.edit(palette);
         QCOMPARE(boxes[0]->value(), 60);
         QCOMPARE(boxes[1]->value(), 30);
+        QCOMPARE(boxes[2]->value(), 50);
     }
 
     void dimFollowsItsSlider()

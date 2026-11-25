@@ -25,6 +25,11 @@ there is one of each.
   shelf started without fvwm does not drop World View.
 - `separator` and `separatorHeight` are no longer read and drop at the next
   save.
+- `[media]` keys: `source` (a player's key; empty follows whichever played
+  last), `title` (default `%title%`) and `subtitle` (default empty: no second
+  field) as formats, `buttonHeight` (default 17) and `trackbar` (`true` or
+  `false`, default `false`). `titleSize` and `subtitleSize` are no longer
+  read and drop at the next save.
 - `[clock]` `formats` is the clock's list of QDateTime formats, the first
   that fits shown (default `ddd-dd hh:mmAP`, `hh:mm AP`, `HH:mm`); empty
   strings are dropped, and an empty list gives the default. Written as a

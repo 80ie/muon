@@ -23,12 +23,12 @@ struct MediaSettings {
     // The key of the player the controls keep to, or empty to follow whichever started playing
     // last.
     QString source;
-    // Formats for the two lines; an empty one takes no row.
+    // Formats for the two display fields. The title's takes no field while it is empty, the
+    // subtitle's while it gives no text.
     QString title = QStringLiteral("%title%");
-    QString subtitle = QStringLiteral("%artist%");
-    int titleSize = defaultText;
-    int subtitleSize = defaultText;
-    int buttonHeight = 22;
+    QString subtitle;
+    int buttonHeight = 17;
+    bool trackbar = false;
 };
 
 // Without a window model it shows what its setters give it and talks to nothing.
@@ -41,8 +41,8 @@ public:
 
     QString id() const override;
     int heightForWidth(int width) const override;
-    // The source, as the widget's own context menu chooses it, the lines' formats and sizes, and
-    // the buttons' height.
+    // The source, as the widget's own context menu chooses it, the formats, the buttons' height and
+    // the trackbar.
     QWidget* settingsPage() override;
     void setPlayers(const std::vector<Player>& players);
     void setArt(const QImage& art);
@@ -52,7 +52,6 @@ signals:
 
 protected:
     void paintEvent(QPaintEvent* event) override;
-    void resizeEvent(QResizeEvent* event) override;
     void showEvent(QShowEvent* event) override;
     void hideEvent(QHideEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
@@ -74,7 +73,7 @@ private:
     // Automatic, each player by its key, and the chosen one if it is not running.
     std::vector<Source> sources() const;
     void setSettings(const MediaSettings& settings);
-    QLayout* formatField(QString MediaSettings::* format, int MediaSettings::* size, QWidget* page);
+    QLayout* formatField(QString MediaSettings::* format, QWidget* page);
     void act(Transport which);
 
     const Palette& m_palette;

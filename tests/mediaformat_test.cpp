@@ -133,6 +133,47 @@ private slots:
         QCOMPARE(formatLine(u"%length%%filename%", bare), Runs());
     }
 
+    void scrollTextRepeatsThreeTimes()
+    {
+        QCOMPARE(scrollText(plain(u"CD"_s)), plain(u"CD ...   CD ...   CD ...  "_s));
+        QCOMPARE(characters(scrollText(plain(u"CD"_s))), 3 * 2 + 7 + 7 + 6);
+    }
+
+    void scrollTextKeepsStyles()
+    {
+        const Run bold { u"a"_s, true, false };
+        QCOMPARE(scrollText({ bold }),
+            (Runs { bold, { u" ...   "_s }, bold, { u" ...   "_s }, bold, { u" ...  "_s } }));
+    }
+
+    void rotatedMovesTheFrontToTheBack_data()
+    {
+        QTest::addColumn<int>("by");
+        QTest::addColumn<Runs>("rotated");
+        const Run bold { u"ab"_s, true, false };
+        QTest::newRow("none") << 0 << Runs { bold, { u"cd"_s } };
+        QTest::newRow("into a run")
+            << 1 << Runs { { u"b"_s, true, false }, { u"cd"_s }, { u"a"_s, true, false } };
+        QTest::newRow("a run") << 2 << Runs { { u"cd"_s }, bold };
+        QTest::newRow("between") << 3 << Runs { { u"d"_s }, bold, { u"c"_s } };
+        QTest::newRow("all") << 4 << Runs { bold, { u"cd"_s } };
+    }
+
+    void rotatedMovesTheFrontToTheBack()
+    {
+        QFETCH(int, by);
+        QFETCH(Runs, rotated);
+        QCOMPARE(::rotated({ { u"ab"_s, true, false }, { u"cd"_s } }, by), rotated);
+    }
+
+    void rotatedKeepsSurrogatePairsWhole()
+    {
+        const Runs emoji = plain(u"a\U0001F600b"_s);
+        QCOMPARE(rotated(emoji, 1), plain(u"\U0001F600ba"_s));
+        QCOMPARE(rotated(emoji, 2), plain(u"ba\U0001F600"_s));
+        QCOMPARE(rotated(emoji, 3), plain(u"ba\U0001F600"_s));
+    }
+
     void titleFallsBackToTheFile()
     {
         const Player untitled = track({ { u"xesam:url"_s, u"file:///music/a%20b.ogg"_s } });

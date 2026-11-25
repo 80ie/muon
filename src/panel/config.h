@@ -1,7 +1,5 @@
 #pragma once
 
-#include "widgets/medialayout.h"
-
 #include <QPoint>
 #include <QString>
 #include <QStringList>
@@ -46,13 +44,11 @@ struct Config {
     // The key of the player the media controls keep to; empty follows whichever started playing
     // last.
     QString mediaSource;
-    // Formats for the media widget's two lines, %field% for the track's metadata.
+    // Formats for the media widget's two display fields, %field% for the track's metadata.
     QString mediaTitle = QStringLiteral("%title%");
-    QString mediaSubtitle = QStringLiteral("%artist%");
-    // In points.
-    int mediaTitleSize = defaultText;
-    int mediaSubtitleSize = defaultText;
-    int mediaButtonHeight = 22;
+    QString mediaSubtitle;
+    int mediaButtonHeight = 17;
+    bool mediaTrackbar = false;
     // By sink name.
     std::map<QString, OutputLook> soundOutputs;
     bool exportOnSave = false;

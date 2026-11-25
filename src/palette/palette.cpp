@@ -63,6 +63,7 @@ constexpr std::pair<QLatin1StringView, QColor Palette::*> baseKeys[] {
 constexpr std::pair<QLatin1StringView, int Palette::*> shadeKeys[] {
     { "palette/edge"_L1, &Palette::edge },
     { "palette/button"_L1, &Palette::button },
+    { "palette/bevel"_L1, &Palette::bevel },
 };
 
 // Leaves `color` alone when the file has no `key`.

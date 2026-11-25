@@ -30,19 +30,20 @@ light and dark are the base moved by n in every channel, clamped to 0..255.
   focused window's rim), lattice `ffffff`;
 - chrome `5c8bdf`, Photon's active titlebar; selection and fill as before.
 
-Two amounts, whole numbers from 0 to 255: `edge` 50 is the ±n of every item's
-box and the shelf's ridge; `button` 20 runs a button's gradient from
-face+button to face−button and sets its bevel at ±2·button.
+Three amounts, whole numbers from 0 to 255: `edge` 50 is the ±n of every
+item's box and the shelf's ridge; `button` 20 runs a button's gradient from
+face+button to face−button; `bevel` 40 sets a button's bevel at face±bevel.
 
 Nothing draws from the bases yet: every painter still asks the ramp, which
 runs off the face, so the default panel is grey. Each part moves to its base
 in the step that redraws it.
 
 In `palette.ini` the keys are `sunk`, `outline`, `glyph`, `field`, `active`,
-`balloon`, `desk`, `current_desk`, `window`, `lattice`, `edge` and `button`
-under `[palette]`. A file without them loads with the defaults, as every
-preset and history entry does. The desk was `pager_desk`: an older file's
-value is the desk, and new files write `desk`. Covered by `palette_test`.
+`balloon`, `desk`, `current_desk`, `window`, `lattice`, `edge`, `button` and
+`bevel` under `[palette]`. A file without them loads with the defaults, as
+every preset and history entry does. The desk was `pager_desk`: an older
+file's value is the desk, and new files write `desk`. Covered by
+`palette_test`.
 
 ## Derived colors
 

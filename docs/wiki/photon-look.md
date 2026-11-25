@@ -92,12 +92,19 @@ Outside in: etch, outline, bevel.
 
   FvwmPager can draw the grid, lattice, cell colors and a current-desk
   outline (a cell-sized colorset pixmap), but not the rims or title rows.
-- **CD Player.**
-  - A display field 123×21: etch, outline, fill `f7f7f7`, PrimaSans Mono
-    11 px. The title rotates one character every 500 ms, always, as
-    `title ...   title ...`.
-  - Below, four buttons 23×17 with no gap, centred, holding bitmap glyphs
-    (rewind and fast-forward 8×7, stop 6×6, play 4×7, pause 5×7).
+- **CD Player.** An item 129×44 in its box, so 127×42 inside it.
+  - A display field 123×21, 2 px in from the box's sides and 1 px under its
+    top: etch, outline, a bevel of `f4`−50 on top and left only, fill
+    `f7f7f7`, PrimaSans Mono 11 px. The text is black, its first glyph's ink
+    3 px in from the etch, capitals on the rows 6 to 13 of the field. The
+    title rotates one character every 500 ms, always, through
+    `title ...   title ...   title ...  ` (the last with two spaces); the
+    screenshot is at rotation 32, so it shows `CD Player ...  CD`.
+  - Below, 1 px under the field and 2 px above the box's bottom, four
+    buttons 23×17 with no gap, centred (18 px in on the left, 17 on the
+    right): etch, outline, a bevel of face ±40, an interior 17×11 running
+    from `ec` to `c4` down, holding bitmap glyphs (rewind and fast-forward
+    8×7, stop 6×6, play 4×7, pause 5×7), centred and floored in it.
 - **Volume.**
   - A speaker 14×16, with a waveless image for muted.
   - A slider from x 22: a thumb 10×17 with a 25% black shadow right and

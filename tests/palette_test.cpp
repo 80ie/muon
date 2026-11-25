@@ -285,7 +285,7 @@ private slots:
         QVERIFY(savePalette(Palette(), path));
         QSettings ini(path, QSettings::IniFormat);
         for (const char* key : { "sunk", "outline", "glyph", "field", "active", "balloon", "desk",
-                 "current_desk", "window", "lattice", "edge", "button" })
+                 "current_desk", "window", "lattice", "edge", "button", "bevel" })
             ini.remove(QString("palette/") + key);
         ini.sync();
         const std::optional<Palette> loaded = loadPalette(path);
@@ -313,6 +313,7 @@ private slots:
         QTest::addColumn<int>("amount");
         QTest::newRow("negative edge") << u"edge"_s << -1;
         QTest::newRow("huge button") << u"button"_s << mostShade + 1;
+        QTest::newRow("huge bevel") << u"bevel"_s << mostShade + 1;
     }
 
     void shadeOffTheScaleIsBad()
@@ -361,6 +362,7 @@ private slots:
         palette.chrome = QColor(0x50, 0x30, 0x60);
         palette.edge = 33;
         palette.button = 7;
+        palette.bevel = 29;
         palette.dim = 0.3;
         palette.overrides = { { -2, QColor(0x8c, 0x80, 0x78) }, { 3, QColor(0xfe, 0xfe, 0xfe) } };
 

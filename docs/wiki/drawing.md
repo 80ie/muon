@@ -70,9 +70,46 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
 - **Thumbnail**: a 1 px outline box 5 px in from each side and 1 px under
   the title row, 8 px above the button's bottom; the button grows to hold
   it, and the minimized mark sits below the box.
-- **Trackbar**: Qt's Windows-style progress bar whatever the desktop style,
-  chunks 5 px wide in fill, frame sunk in tones -4 and +4, lit from the top
-  left. At 16 px tall chunks are 10 tall.
+- **Text field** (`paint::textField`): Photon's display, outside in: an etch
+  (black 20/255 on top and left, white 40/255 on bottom and right, the
+  top-right and bottom-left pixels left alone), the outline, a bevel of
+  field -`edge` on top and left only, the field base as fill. Painters take
+  the whole rect, etch included.
+- **Etched button** (`paint::etchedButton`): the same etch and outline, a
+  bevel of face ±`bevel`, its top-right and bottom-left pixels dark, and a
+  face running from face +`button` on its first row to face -`button` on its
+  last. Pressed swaps bevel and face. `paint::button` stays for the thumb.
+- **Media**: Photon's CD Player, in 1 px of margin above, 2 px each side and
+  2 px below.
+  - Display: a text field `width - 4` wide and 21 tall; a second under it,
+    1 px apart, when the subtitle gives text. The text is the fixed font in
+    ink, its origin 2 px in (the first glyph's ink lands 3 in) and the
+    baseline at `(21 + capHeight) / 2` from the field's top, clipped to the
+    fill. It always scrolls, a character every 500 ms, through
+    `t ...   t ...   t ...  ` (the last with two spaces), t being the title
+    format's text, or `CD Player` with no track. Bold and italic runs
+    survive the rotation.
+  - Cover: when there is art, in its well as wide as the fields, 1 px under
+    them.
+  - Buttons: four 23 px wide, the setting's height (17), no gap, 1 px under
+    what is above, centred with the odd pixel on the left. Glyphs are
+    Photon's bitmaps (`#` is ink) centred in the face inside the bevel,
+    floored: rewind and fast-forward 8x7, stop 6x6, play 4x7, pause 5x7 with
+    its last row blank. Pressed, the glyph moves 1 px down and right;
+    disabled, it is tone -4.
+  - Checked against `plugin_cdplayer-sound.png` at width 127 (a 135 px
+    shelf): every pixel of the box, field, buttons and glyphs equals the
+    screenshot after 5-6-5 rounding. In the text, `r` and `.` sit 1 and 2 px
+    further right than in Photon; the other glyphs and the advance of 7
+    match. The screenshot is at rotation 32 of `CD Player`, so it shows
+    `CD Player ...  CD`. To check: whether Photon's TrueType hinting moves
+    those two glyphs; Qt's FreeType takes no interpreter setting from the
+    environment.
+- **Trackbar**: off unless the setting is on; then below the buttons, 6 px
+  under them, 6 px in from each side, the times 2 px under it. Qt's
+  Windows-style progress bar whatever the desktop style, chunks 5 px wide in
+  fill, frame sunk in tones -4 and +4, lit from the top left. At 16 px tall
+  chunks are 10 tall.
 - **Sound**: speaker at 6 px, groove from 28, running to 6 px from the far
   edge, a scale of five marks. Muted, the icon is drawn faded.
 - **Edit-mode bar** (going away): 20 px raised bar with a grip, the name,

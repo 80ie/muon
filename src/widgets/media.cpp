@@ -1,7 +1,6 @@
 #include "widgets/media.h"
 #include "media/coverart.h"
 #include "media/mpris.h"
-#include "paint/font.h"
 #include "palette/palette.h"
 #include "widgets/mediaformat.h"
 
@@ -19,24 +18,17 @@ using namespace std::chrono;
 
 namespace {
 
-constexpr int marqueeMs = 60;
+constexpr int marqueeMs = 500;
 
 QString labelOf(const Player& player)
 {
     return player.identity.isEmpty() ? playerKey(player.service) : player.identity;
 }
 
-void setRuns(Marquee& line, const std::vector<Run>& runs)
+void setText(Marquee& line, const std::vector<Run>& text)
 {
-    if (line.runs != runs)
-        line = { runs };
-}
-
-void measure(Marquee& line, const QFont& font, const QPaintDevice* device, int width)
-{
-    const int text = lineWidth(line.runs, font, device);
-    line.span = text > width ? text + QFontMetrics(font, device).horizontalAdvance(marqueeGap) : 0;
-    line.scroll = line.span > 0 ? line.scroll % line.span : 0;
+    if (line.text != text)
+        line = { text };
 }
 
 } // namespace
@@ -51,7 +43,7 @@ Media::Media(
     m_marquee.setInterval(marqueeMs);
     connect(&m_marquee, &QTimer::timeout, this, [this] {
         for (Marquee* line : { &m_title, &m_subtitle })
-            line->scroll = marqueeStep(line->scroll, line->span);
+            line->step = marqueeStep(line->step, int(characters(line->text)));
         const MediaLayout l = layout(width());
         update(l.title.united(l.subtitle));
     });
@@ -100,13 +92,12 @@ void Media::paintEvent(QPaintEvent* event)
     const MediaLayout l = layout(width());
     const Player* current = player();
     QPainter p(this);
-    p.fillRect(rect(), m_palette.tone(0));
+    p.fillRect(rect(), m_palette.face);
 
-    const bool track = current && !current->title.isEmpty();
-    drawLine(p, l.title, track ? m_palette.ink : m_palette.tone(-4),
-        paint::atPoints(font(), m_settings.titleSize), m_title);
-    drawLine(
-        p, l.subtitle, m_palette.ink, paint::atPoints(font(), m_settings.subtitleSize), m_subtitle);
+    if (!l.title.isNull())
+        drawDisplay(p, l.title, m_palette, m_title);
+    if (!l.subtitle.isNull())
+        drawDisplay(p, l.subtitle, m_palette, m_subtitle);
     // The marquee repaints the lines many times a second, and scaling the art is not free.
     if (!l.art.isNull() && event->rect().intersects(l.art))
         drawArt(p, l.art, m_palette, m_art);
@@ -120,8 +111,6 @@ void Media::paintEvent(QPaintEvent* event)
         drawTimes(p, l.times, m_palette, played, *current->length);
     }
 }
-
-void Media::resizeEvent(QResizeEvent*) { restartTimers(); }
 
 void Media::showEvent(QShowEvent*) { restartTimers(); }
 
@@ -182,30 +171,30 @@ const Player* Media::player() const { return choosePlayer(m_players, m_settings.
 bool Media::showsTrack() const
 {
     const Player* current = player();
-    return current && current->canSeek && current->length;
+    return m_settings.trackbar && current && current->canSeek && current->length;
 }
 
 MediaLayout Media::layout(int width) const
 {
-    const auto row = [](const QString& format, int points) {
-        return format.isEmpty() ? 0 : lineHeightAt(points);
-    };
-    return mediaLayout(width,
-        { row(m_settings.title, m_settings.titleSize),
-            row(m_settings.subtitle, m_settings.subtitleSize) },
-        m_art.size(), showsTrack(), m_settings.buttonHeight);
+    return mediaLayout(width, { !m_title.text.empty(), !m_subtitle.text.empty() }, m_art.size(),
+        showsTrack(), m_settings.buttonHeight);
 }
 
-// A title of "—" stands for no track. A line without a row has no text, so it never scrolls.
+// With no track the title is Photon's own, "CD Player", and there is no subtitle.
 void Media::setLines()
 {
     const Player* current = player();
     const bool track = current && !current->title.isEmpty();
-    std::vector<Run> none;
-    if (!m_settings.title.isEmpty())
-        none.push_back({ u"—"_s });
-    setRuns(m_title, track ? formatLine(m_settings.title, *current) : none);
-    setRuns(m_subtitle, track ? formatLine(m_settings.subtitle, *current) : std::vector<Run>());
+    std::vector<Run> title;
+    std::vector<Run> subtitle;
+    if (track) {
+        title = formatLine(m_settings.title, *current);
+        subtitle = formatLine(m_settings.subtitle, *current);
+    } else {
+        title = { { u"CD Player"_s } };
+    }
+    setText(m_title, m_settings.title.isEmpty() ? std::vector<Run>() : scrollText(title));
+    setText(m_subtitle, subtitle.empty() ? std::vector<Run>() : scrollText(subtitle));
 }
 
 void Media::refresh(int heightBefore)
@@ -222,14 +211,11 @@ void Media::refresh(int heightBefore)
     update();
 }
 
-// The marquee runs while a line overflows, the progress timer while the time moves; neither
+// The marquee runs while a display is shown, the progress timer while the time moves; neither
 // while hidden.
 void Media::restartTimers()
 {
-    const MediaLayout l = layout(width());
-    measure(m_title, paint::atPoints(font(), m_settings.titleSize), this, l.title.width());
-    measure(m_subtitle, paint::atPoints(font(), m_settings.subtitleSize), this, l.subtitle.width());
-    if ((m_title.span == 0 && m_subtitle.span == 0) || !isVisible())
+    if ((m_title.text.empty() && m_subtitle.text.empty()) || !isVisible())
         m_marquee.stop();
     else if (!m_marquee.isActive())
         m_marquee.start();

@@ -30,6 +30,16 @@ void bevel(QPainter& p, const QRect& r, const QColor& lit, const QColor& shaded)
     farEdges(p, r);
 }
 
+// Photon's etch: black on top and left, white on bottom and right, the other two corners left
+// alone.
+void etch(QPainter& p, const QRect& r)
+{
+    p.fillRect(r.left(), r.top(), r.width() - 1, 1, etchDark);
+    p.fillRect(r.left(), r.top() + 1, 1, r.height() - 2, etchDark);
+    p.fillRect(r.left() + 1, r.bottom(), r.width() - 1, 1, etchLight);
+    p.fillRect(r.right(), r.top() + 1, 1, r.height() - 2, etchLight);
+}
+
 } // namespace
 
 namespace paint {
@@ -98,6 +108,42 @@ void button(QPainter& p, const QRect& r, const Palette& palette, bool down)
     p.setPen(palette.tone(-6));
     p.drawRect(r.adjusted(0, 0, -1, -1));
     bevel(p, inner, lit, shaded);
+}
+
+void textField(QPainter& p, const QRect& r, const Palette& palette)
+{
+    etch(p, r);
+    const QRect outline = r.adjusted(1, 1, -1, -1);
+    const QRect inside = outline.adjusted(1, 1, -1, -1);
+    p.setPen(palette.outline);
+    p.drawRect(outline.adjusted(0, 0, -1, -1));
+    p.fillRect(inside, palette.field);
+    p.setPen(shade(palette.field, -palette.edge));
+    nearEdges(p, inside);
+}
+
+void etchedButton(QPainter& p, const QRect& r, const Palette& palette, bool down)
+{
+    etch(p, r);
+    const QRect outline = r.adjusted(1, 1, -1, -1);
+    const QRect inside = outline.adjusted(1, 1, -1, -1);
+    QColor lit = shade(palette.face, palette.bevel);
+    QColor shaded = shade(palette.face, -palette.bevel);
+    QColor top = shade(palette.face, palette.button);
+    QColor bottom = shade(palette.face, -palette.button);
+    if (down) {
+        std::swap(lit, shaded);
+        std::swap(top, bottom);
+    }
+    const QRect face = inside.adjusted(1, 1, -1, -1);
+    // The first and last rows, at their centres, are the end colors.
+    QLinearGradient gradient(0, face.top() + 0.5, 0, face.bottom() + 0.5);
+    gradient.setColorAt(0, top);
+    gradient.setColorAt(1, bottom);
+    p.fillRect(face, gradient);
+    p.setPen(palette.outline);
+    p.drawRect(outline.adjusted(0, 0, -1, -1));
+    bevel(p, inside, lit, shaded);
 }
 
 void box(QPainter& p, const QRect& r, const Palette& palette)

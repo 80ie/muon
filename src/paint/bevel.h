@@ -23,6 +23,12 @@ void bar(QPainter& p, const QRect& r, const QColor& color);
 // Five rows tall.
 void groove(QPainter& p, const QRect& r, const Palette& palette);
 void button(QPainter& p, const QRect& r, const Palette& palette, bool down);
+// Photon's text field, outside in: an etch, the outline, a bevel on the top and left only, and the
+// field's fill.
+void textField(QPainter& p, const QRect& r, const Palette& palette);
+// Photon's push button, outside in: an etch, the outline, a bevel and a face that runs from light
+// to dark. Down, both turn over.
+void etchedButton(QPainter& p, const QRect& r, const Palette& palette, bool down);
 // A 1 px box in the face's light and dark, with dark top-right and bottom-left corners.
 void box(QPainter& p, const QRect& r, const Palette& palette);
 // The inner edge of a panel, Photon's ridge: `frameWidth` columns, light toward the left.

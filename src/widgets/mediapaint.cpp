@@ -1,60 +1,50 @@
 #include "widgets/mediapaint.h"
 #include "paint/bevel.h"
+#include "paint/font.h"
 #include "palette/palette.h"
 #include "widgets/medialayout.h"
 
 #include <QPainter>
-#include <QPolygon>
 #include <QStyleOptionProgressBar>
+
+#include <span>
+#include <string_view>
 
 namespace {
 
 constexpr int artInset = 4;
-// A mark is 7 pixels tall, 3 either side of its centre row, in a 22-pixel button.
-constexpr double markScale = 3 / 22.0;
+// Where a display's text starts, from the field's left: its first glyph's ink is 3 px in.
+constexpr int textInset = 2;
+
+// Photon's transport glyphs, as cdplayer.so holds them. A # is ink.
+constexpr std::string_view rewindBits[] { "...#...#", "..##..##", ".###.###", "########",
+    ".###.###", "..##..##", "...#...#" };
+constexpr std::string_view stopBits[] { "######", "######", "######", "######", "######",
+    "######" };
+constexpr std::string_view playBits[] { "#...", "##..", "###.", "####", "###.", "##..", "#..." };
+constexpr std::string_view pauseBits[] { "##.##", "##.##", "##.##", "##.##", "##.##", "##.##",
+    "....." };
+constexpr std::string_view forwardBits[] { "#...#...", "##..##..", "###.###.", "########",
+    "###.###.", "##..##..", "#...#..." };
+
+std::span<const std::string_view> bitmap(Transport which, bool playing)
+{
+    switch (which) {
+    case Transport::Previous:
+        return rewindBits;
+    case Transport::Stop:
+        return stopBits;
+    case Transport::PlayPause:
+        return playing ? std::span<const std::string_view>(pauseBits) : playBits;
+    case Transport::Next:
+        return forwardBits;
+    }
+    return { };
+}
 
 int baseline(const QRect& r, const QFontMetrics& metrics)
 {
     return r.top() + (r.height() + metrics.capHeight()) / 2;
-}
-
-void triangle(QPainter& p, int x, int y, int half, int w, bool left)
-{
-    if (left)
-        p.drawPolygon(
-            QPolygon({ QPoint(x + w, y - half), QPoint(x + w, y + half + 1), QPoint(x, y) }));
-    else
-        p.drawPolygon(QPolygon({ QPoint(x, y - half), QPoint(x, y + half + 1), QPoint(x + w, y) }));
-}
-
-void glyph(QPainter& p, QPoint centre, int half, Transport which, bool playing)
-{
-    const int x = centre.x();
-    const int y = centre.y();
-    const int size = 2 * half + 1;
-    const int w = qRound(size * 5 / 7.0);
-    switch (which) {
-    case Transport::Previous:
-        triangle(p, x - (w + 1), y, half, w, true);
-        triangle(p, x - 1, y, half, w, true);
-        break;
-    case Transport::Stop:
-        p.drawRect(x - half, y - half, size, size);
-        break;
-    case Transport::PlayPause:
-        if (playing) {
-            const int b = qRound(size * 2 / 7.0);
-            p.drawRect(x - half, y - half, b, size);
-            p.drawRect(x - half + 2 * b, y - half, b, size);
-        } else {
-            triangle(p, x - w / 2, y, half, w, false);
-        }
-        break;
-    case Transport::Next:
-        triangle(p, x - (w - 1), y, half, w, false);
-        triangle(p, x + 1, y, half, w, false);
-        break;
-    }
 }
 
 QFont styled(QFont font, const Run& run)
@@ -64,16 +54,13 @@ QFont styled(QFont font, const Run& run)
     return font;
 }
 
-// Gives where the runs end.
-int drawRuns(QPainter& p, int x, int y, const QFont& font, const std::vector<Run>& runs)
+void drawRuns(QPainter& p, int x, int y, const QFont& font, const std::vector<Run>& runs)
 {
     for (const Run& run : runs) {
         p.setFont(styled(font, run));
         p.drawText(x, y, run.text);
         x += p.fontMetrics().horizontalAdvance(run.text);
     }
-    p.setFont(font);
-    return x;
 }
 
 QStyleOptionProgressBar trackOption(const QRect& track)
@@ -96,30 +83,17 @@ void drawArt(QPainter& p, const QRect& well, const Palette& palette, const QImag
         box.top() + (box.height() - scaled.height()) / 2, scaled);
 }
 
-int lineWidth(const std::vector<Run>& runs, const QFont& font, const QPaintDevice* device)
+void drawDisplay(QPainter& p, const QRect& rect, const Palette& palette, const Marquee& line)
 {
-    int width = 0;
-    for (const Run& run : runs)
-        width += QFontMetrics(styled(font, run), device).horizontalAdvance(run.text);
-    return width;
-}
-
-void drawLine(
-    QPainter& p, const QRect& rect, const QColor& color, const QFont& font, const Marquee& line)
-{
+    paint::textField(p, rect, palette);
+    const QFont font = paint::fixedFont();
     p.save();
     p.setFont(font);
-    const int y = baseline(rect, p.fontMetrics());
-    p.setClipRect(rect);
-    p.setPen(color);
-    if (line.span > 0) {
-        const int x = rect.left() - line.scroll;
-        for (const int start : { x, x + line.span })
-            p.drawText(drawRuns(p, start, y, font, line.runs), y, marqueeGap);
-    } else {
-        const int width = lineWidth(line.runs, font, p.device());
-        drawRuns(p, rect.left() + (rect.width() - width) / 2, y, font, line.runs);
-    }
+    p.setPen(palette.ink);
+    // The fill, which has the etch, the outline and the bevel on its left and top.
+    p.setClipRect(rect.adjusted(3, 3, -2, -2));
+    drawRuns(p, rect.left() + textInset, baseline(rect, p.fontMetrics()), font,
+        rotated(line.text, line.step));
     p.restore();
 }
 
@@ -159,16 +133,19 @@ void drawTransport(QPainter& p, const std::array<QRect, 4>& buttons, const Palet
     const std::array<bool, 4>& enabled, std::optional<Transport> down, bool playing)
 {
     for (int i = 0; i < 4; ++i) {
-        const auto which = Transport(i);
-        const bool pressed = down == which;
-        paint::button(p, buttons[i], palette, pressed);
-        p.save();
-        p.setRenderHint(QPainter::Antialiasing, false);
-        p.setPen(Qt::NoPen);
-        p.setBrush(enabled[i] ? palette.ink : palette.tone(-4));
-        // Photon's whole press animation: the mark moves a pixel down and right.
-        const int half = qRound(buttons[i].height() * markScale);
-        glyph(p, buttons[i].center() + (pressed ? QPoint(1, 1) : QPoint()), half, which, playing);
-        p.restore();
+        const bool pressed = down == Transport(i);
+        paint::etchedButton(p, buttons[i], palette, pressed);
+        const auto rows = bitmap(Transport(i), playing);
+        const QRect face = buttons[i].adjusted(3, 3, -3, -3);
+        // Photon's whole press animation: the glyph moves a pixel down and right.
+        const QPoint at = face.topLeft()
+            + QPoint((face.width() - int(rows.front().size())) / 2,
+                (face.height() - int(rows.size())) / 2)
+            + (pressed ? QPoint(1, 1) : QPoint());
+        const QColor color = enabled[i] ? palette.ink : palette.tone(-4);
+        for (int y = 0; y < int(rows.size()); ++y)
+            for (int x = 0; x < int(rows[y].size()); ++x)
+                if (rows[y][x] == '#')
+                    p.fillRect(at.x() + x, at.y() + y, 1, 1, color);
     }
 }
