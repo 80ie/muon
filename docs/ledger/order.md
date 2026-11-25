@@ -49,7 +49,7 @@ Media's trackbar; each gets a setting that gives back Photon's look.
     3. Done: a shared SDK library with headers and a CMake package; the
        built-ins become modules found by `QPluginLoader` in the plug-in
        directories.
-13. The config as TOML, keyed by item, importing `config.ini` once.
+13. Done: The config as TOML, keyed by item, importing `config.ini` once.
 14. The settings tree in place of the Layout page and edit mode: header
     strip, New Item, Cancel and Done.
 15. The Font group in clock, media and tasks.
