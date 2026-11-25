@@ -60,9 +60,9 @@ int saveImage(const QImage& image, const QString& path)
 int runWidget(QStringView id, const Palette& palette, const Config& config, const Catalog& catalog,
     Services& services)
 {
-    ItemStore store(id.toString(), config.item(id.toString()));
+    ItemStore store(id.toString(), config.settings(id.toString()));
     const std::unique_ptr<ShelfWidget> widget(
-        catalog.create(id, { palette, &store, services, nullptr }));
+        catalog.create(config.typeOf(id.toString()), { palette, &store, services, nullptr }));
     if (!widget)
         return 1;
     const int width = config.width - paint::frameWidth - 2 * paint::boxEdge;
@@ -77,13 +77,14 @@ int runWidget(QStringView id, const Palette& palette, const Config& config, cons
 ShelfWidget* createItem(const QString& id, const Palette& palette, Config& config,
     const QString& path, const Catalog& catalog, Services& services, QWidget* parent)
 {
-    auto store = std::make_unique<ItemStore>(id, config.item(id));
+    auto store = std::make_unique<ItemStore>(id, config.settings(id));
     QObject::connect(
         store.get(), &ItemStore::changed, store.get(), [&config, path, id, &kept = *store] {
-            config.setItem(id, kept.values());
+            config.setSettings(id, kept.values());
             saveConfig(config, path);
         });
-    ShelfWidget* widget = catalog.create(id, { palette, store.get(), services, parent });
+    ShelfWidget* widget
+        = catalog.create(config.typeOf(id), { palette, store.get(), services, parent });
     if (widget)
         store.release()->setParent(widget);
     return widget;

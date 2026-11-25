@@ -95,18 +95,18 @@ QString Catalog::name(QStringView id) const
     return type == m_types.end() ? id.toString() : type->name;
 }
 
-ShelfWidget* Catalog::create(QStringView id, const ItemContext& context) const
+ShelfWidget* Catalog::create(QStringView type, const ItemContext& context) const
 {
-    const auto type = std::ranges::find(m_types, id, &ItemType::id);
-    if (type == m_types.end()) {
-        qWarning("no widget called %s", qUtf8Printable(id.toString()));
+    const auto found = std::ranges::find(m_types, type, &ItemType::id);
+    if (found == m_types.end()) {
+        qWarning("no widget called %s", qUtf8Printable(type.toString()));
         return nullptr;
     }
-    const ItemPlugin* plugin = pluginOf(*type);
+    const ItemPlugin* plugin = pluginOf(*found);
     if (!plugin)
         return nullptr;
     if (const QString why = plugin->unavailable(context.services); !why.isEmpty()) {
-        qWarning("%s: %s", qUtf8Printable(id.toString()), qUtf8Printable(why));
+        qWarning("%s: %s", qUtf8Printable(type.toString()), qUtf8Printable(why));
         return nullptr;
     }
     return plugin->create(context);

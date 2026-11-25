@@ -11,6 +11,16 @@
 constexpr int tallestSpacing = 20;
 constexpr int largestScale = 4;
 
+// What the config keeps of one item, besides where its window was.
+struct ItemConfig {
+    // The item's type, empty where it is the item's key.
+    QString type;
+    // The plug-in's settings, kept for it to read and write.
+    QVariantMap settings;
+
+    bool operator==(const ItemConfig&) const = default;
+};
+
 struct Config {
     Qt::Edge side = Qt::RightEdge;
     int width = 160;
@@ -20,19 +30,21 @@ struct Config {
     QStringList widgets { QStringLiteral("clock"), QStringLiteral("worldview"),
         QStringLiteral("tasks"), QStringLiteral("separator"), QStringLiteral("media"),
         QStringLiteral("sound"), QStringLiteral("tray") };
-    // Widgets out of the panel in windows of their own. Each keeps its place in `widgets`, where
+    // Items out of the panel in windows of their own. Each keeps its place in `widgets`, where
     // it docks again.
     QStringList poppedOut;
     // Where each widget's window was last, kept once it docks for the next time it pops out.
     std::map<QString, QPoint> windowPositions;
-    // Each item's group, as the file holds it, kept for the item to read and write. A group whose
-    // item is missing or cannot run stays as it was.
-    std::map<QString, QVariantMap> items;
+    // Each item by its key, shelf or not. An item whose type is missing or cannot run stays as it
+    // was.
+    std::map<QString, ItemConfig> items;
     bool exportOnSave = false;
 
-    // The group `name`, empty where the file has none.
-    QVariantMap item(const QString& name) const;
-    void setItem(const QString& name, const QVariantMap& values);
+    // The type of the item `key`, which is the key where the config says nothing else.
+    QString typeOf(const QString& key) const;
+    // The settings of the item `key`, empty where the config has none.
+    QVariantMap settings(const QString& key) const;
+    void setSettings(const QString& key, const QVariantMap& values);
 
     bool operator==(const Config&) const = default;
 };

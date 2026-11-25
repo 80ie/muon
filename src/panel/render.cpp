@@ -114,8 +114,9 @@ QImage renderPanel(const Palette& palette, const Config& config, const Catalog& 
 
     Services offline(nullptr);
     Panel panel(palette, catalog, { }, [&](const QString& id, QWidget* parent) {
-        auto* store = new ItemStore(id, config.item(id), parent);
-        ShelfWidget* widget = catalog.create(id, { palette, store, offline, parent });
+        auto* store = new ItemStore(id, config.settings(id), parent);
+        const QString type = config.typeOf(id);
+        ShelfWidget* widget = catalog.create(type, { palette, store, offline, parent });
         if (!widget)
             return widget;
         // The items are plug-ins, so their setters are reached by name, not by type.
@@ -123,16 +124,16 @@ QImage renderPanel(const Palette& palette, const Config& config, const Catalog& 
             if (!QMetaObject::invokeMethod(widget, setter, data))
                 qWarning("%s: no %s", qUtf8Printable(id), setter);
         };
-        if (id == u"clock")
+        if (type == u"clock")
             set("setTime", time);
-        else if (id == u"tasks")
+        else if (type == u"tasks")
             set("setClients", cannedTasks(palette));
-        else if (id == u"worldview")
+        else if (type == u"worldview")
             set("setWorld", cannedWorld());
-        else if (id == u"media") {
+        else if (type == u"media") {
             set("setPlayers", cannedPlayers());
             set("setArt", cannedArt(palette));
-        } else if (id == u"sound")
+        } else if (type == u"sound")
             set("setSinks", cannedSinks());
         return widget;
     });

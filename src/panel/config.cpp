@@ -78,7 +78,7 @@ std::optional<Config> loadConfig(const QString& path)
             continue;
         ini.beginGroup(group);
         for (const QString& key : ini.allKeys())
-            config.items[group].insert(key, ini.value(key));
+            config.items[group].settings.insert(key, ini.value(key));
         ini.endGroup();
     }
     config.exportOnSave = ini.value("exports/onsave").toBool();
@@ -104,8 +104,8 @@ bool saveConfig(const Config& config, const QString& path)
     for (const QString& group : ini.childGroups())
         if (!isShelfGroup(group))
             ini.remove(group);
-    for (const auto& [group, values] : config.items)
-        for (const auto& [key, value] : values.asKeyValueRange())
+    for (const auto& [group, item] : config.items)
+        for (const auto& [key, value] : item.settings.asKeyValueRange())
             ini.setValue(group + u'/' + key, value);
     ini.setValue("exports/onsave", config.exportOnSave);
     ini.sync();
@@ -115,16 +115,22 @@ bool saveConfig(const Config& config, const QString& path)
     return false;
 }
 
-QVariantMap Config::item(const QString& name) const
+QString Config::typeOf(const QString& key) const
 {
-    const auto found = items.find(name);
-    return found == items.end() ? QVariantMap() : found->second;
+    const auto found = items.find(key);
+    return found == items.end() || found->second.type.isEmpty() ? key : found->second.type;
 }
 
-void Config::setItem(const QString& name, const QVariantMap& values)
+QVariantMap Config::settings(const QString& key) const
 {
-    if (values.isEmpty())
-        items.erase(name);
-    else
-        items[name] = values;
+    const auto found = items.find(key);
+    return found == items.end() ? QVariantMap() : found->second.settings;
+}
+
+void Config::setSettings(const QString& key, const QVariantMap& values)
+{
+    ItemConfig& item = items[key];
+    item.settings = values;
+    if (item.type.isEmpty() && values.isEmpty())
+        items.erase(key);
 }

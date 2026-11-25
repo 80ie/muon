@@ -40,15 +40,19 @@ private slots:
         changed.windowPositions = { { "media", QPoint(1220, 300) }, { "clock", QPoint(-4, 0) } };
         changed.items = {
             { "clock",
-                { { "formats", QStringList { "HH:mm:ss", "MM.dd.yyyy\ndddd", "dddd, MMM d" } } } },
-            { "tasks", { { "tile", "60" }, { "floor", "40" } } },
-            { "media", { { "title", "%artist% - %title%" }, { "subtitle", "" } } },
+                { { },
+                    { { "formats",
+                        QStringList { "HH:mm:ss", "MM.dd.yyyy\ndddd", "dddd, MMM d" } } } } },
+            { "tasks", { { }, { { "tile", "60" }, { "floor", "40" } } } },
+            { "media", { { }, { { "title", "%artist% - %title%" }, { "subtitle", "" } } } },
             { "sound",
-                { { "iconSize", "32" },
-                    { "alsa_output.usb-0d8c_USB_Sound_Device-00.iec958-stereo/name", "Desk, left" },
-                    { "alsa_output.pci-0000_00_1f.3.analog-stereo/icon",
-                        "/usr/share/icons/x y/audio.png" } } },
-            { "future", { { "kept", "as is" } } },
+                { { },
+                    { { "iconSize", "32" },
+                        { "alsa_output.usb-0d8c_USB_Sound_Device-00.iec958-stereo/name",
+                            "Desk, left" },
+                        { "alsa_output.pci-0000_00_1f.3.analog-stereo/icon",
+                            "/usr/share/icons/x y/audio.png" } } } },
+            { "future", { { }, { { "kept", "as is" } } } },
         };
         changed.exportOnSave = true;
         QTest::newRow("changed") << changed;
@@ -120,13 +124,13 @@ private slots:
                        "[sound]\na\\icon=\na\\name=Phones\niconSize=big\n");
         QVERIFY(loaded);
         QCOMPARE(loaded->items.size(), 2u);
-        QCOMPARE(
-            loaded->item("clock").value("formats"), QVariant(QStringList { "HH:mm", "hh:mm AP" }));
-        QCOMPARE(loaded->item("clock").value("time"), QVariant("old"));
-        QCOMPARE(loaded->item("sound").value("a/icon"), QVariant(""));
-        QCOMPARE(loaded->item("sound").value("a/name"), QVariant("Phones"));
-        QCOMPARE(loaded->item("sound").value("iconSize"), QVariant("big"));
-        QVERIFY(loaded->item("tasks").isEmpty());
+        QCOMPARE(loaded->settings("clock").value("formats"),
+            QVariant(QStringList { "HH:mm", "hh:mm AP" }));
+        QCOMPARE(loaded->settings("clock").value("time"), QVariant("old"));
+        QCOMPARE(loaded->settings("sound").value("a/icon"), QVariant(""));
+        QCOMPARE(loaded->settings("sound").value("a/name"), QVariant("Phones"));
+        QCOMPARE(loaded->settings("sound").value("iconSize"), QVariant("big"));
+        QVERIFY(loaded->settings("tasks").isEmpty());
     }
 
     void savedItemGroupsReplaceTheFiles()
@@ -136,8 +140,8 @@ private slots:
         QVERIFY(writeText(path, "[clock]\ntime=HH:mm\nformats=HH:mm\n[tasks]\ntile=60\n"));
         std::optional<Config> config = loadConfig(path);
         QVERIFY(config);
-        config->setItem("clock", { { "formats", "hh:mm AP" } });
-        config->setItem("tasks", { });
+        config->setSettings("clock", { { "formats", "hh:mm AP" } });
+        config->setSettings("tasks", { });
         QVERIFY(saveConfig(*config, path));
         QFile file(path);
         QVERIFY(file.open(QIODevice::ReadOnly));
@@ -146,6 +150,19 @@ private slots:
         QVERIFY(!text.contains("time="));
         QVERIFY(!text.contains("[tasks]"));
         QVERIFY(!text.contains("tile"));
+    }
+
+    void aTypeAppliesWhereTheConfigNamesOne()
+    {
+        Config config;
+        config.items["second"] = { "clock", { } };
+        QCOMPARE(config.typeOf("second"), QString("clock"));
+        QCOMPARE(config.typeOf("tasks"), QString("tasks"));
+        config.setSettings("second", { });
+        QVERIFY(config.items.contains("second"));
+        config.setSettings("tasks", { { "tile", "60" } });
+        config.setSettings("tasks", { });
+        QVERIFY(!config.items.contains("tasks"));
     }
 
     void saveDropsTheSeparatorKeys()

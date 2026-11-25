@@ -34,9 +34,8 @@ public:
     QStringList offered(const Services& services) const;
     // What edit mode calls the type `id`.
     QString name(QStringView id) const;
-    // A new item of the type config.ini calls `id`, or nullptr if there is none or it cannot run
-    // here.
-    ShelfWidget* create(QStringView id, const ItemContext& context) const;
+    // A new item of the type `type`, or nullptr if there is none or it cannot run here.
+    ShelfWidget* create(QStringView type, const ItemContext& context) const;
 
 private:
     std::vector<ItemType> m_types;
