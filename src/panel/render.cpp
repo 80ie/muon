@@ -1,17 +1,18 @@
 #include "panel/render.h"
+#include "media/player.h"
+#include "media/pulse.h"
 #include "palette/palette.h"
 #include "panel/config.h"
 #include "panel/panel.h"
 #include "sdk/itemplugin.h"
 #include "sdk/services.h"
 #include "widgets/catalog.h"
-#include "widgets/clock.h"
 #include "widgets/itemstore.h"
-#include "widgets/media.h"
-#include "widgets/sound.h"
-#include "widgets/tasks.h"
-#include "widgets/worldview.h"
+#include "widgets/shelfwidget.h"
+#include "x11/client.h"
+#include "x11/pages.h"
 
+#include <QDateTime>
 #include <QPainter>
 
 using namespace Qt::StringLiterals;
@@ -107,28 +108,32 @@ QImage cannedArt(const Palette& palette)
 
 } // namespace
 
-QImage renderPanel(const Palette& palette, const Config& config)
+QImage renderPanel(const Palette& palette, const Config& config, const Catalog& catalog)
 {
     const QDateTime time(QDate(2026, 11, 13), QTime(9, 41));
 
     Services offline(nullptr);
-    Panel panel(palette, { }, [&](const QString& id, QWidget* parent) {
+    Panel panel(palette, catalog, { }, [&](const QString& id, QWidget* parent) {
         auto* store = new ItemStore(id, config.item(id), parent);
-        ShelfWidget* widget = createWidget(id, { palette, store, offline, parent });
+        ShelfWidget* widget = catalog.create(id, { palette, store, offline, parent });
         if (!widget)
             return widget;
-        if (auto* clock = qobject_cast<Clock*>(widget))
-            clock->setTime(time);
-        if (auto* tasks = qobject_cast<Tasks*>(widget))
-            tasks->setClients(cannedTasks(palette));
-        if (auto* worldView = qobject_cast<WorldView*>(widget))
-            worldView->setWorld(cannedWorld());
-        if (auto* media = qobject_cast<Media*>(widget)) {
-            media->setPlayers(cannedPlayers());
-            media->setArt(cannedArt(palette));
-        }
-        if (auto* sound = qobject_cast<Sound*>(widget))
-            sound->setSinks(cannedSinks());
+        // The items are plug-ins, so their setters are reached by name, not by type.
+        const auto set = [widget, &id](const char* setter, const auto& data) {
+            if (!QMetaObject::invokeMethod(widget, setter, data))
+                qWarning("%s: no %s", qUtf8Printable(id), setter);
+        };
+        if (id == u"clock")
+            set("setTime", time);
+        else if (id == u"tasks")
+            set("setClients", cannedTasks(palette));
+        else if (id == u"worldview")
+            set("setWorld", cannedWorld());
+        else if (id == u"media") {
+            set("setPlayers", cannedPlayers());
+            set("setArt", cannedArt(palette));
+        } else if (id == u"sound")
+            set("setSinks", cannedSinks());
         return widget;
     });
     panel.setSide(config.side);

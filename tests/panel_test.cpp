@@ -3,6 +3,8 @@
 #include "panel/config.h"
 #include "panel/panel.h"
 #include "panel/render.h"
+#include "plugindir.h"
+#include "widgets/catalog.h"
 #include "widgets/shelfwidget.h"
 
 #include <QTest>
@@ -40,7 +42,9 @@ private slots:
         QVERIFY(palette);
         const QImage golden
             = QImage(QFINDTESTDATA("golden/panel.png")).convertToFormat(QImage::Format_RGB32);
-        const QImage panel = renderPanel(*palette, Config()).convertToFormat(QImage::Format_RGB32);
+        const Catalog catalog({ buildPluginDirectory() });
+        const QImage panel
+            = renderPanel(*palette, Config(), catalog).convertToFormat(QImage::Format_RGB32);
         if (panel != golden)
             panel.save("actual-panel.png");
         QVERIFY2(panel == golden, "differs from golden/panel.png, see actual-panel.png");
@@ -50,7 +54,8 @@ private slots:
     {
         const Palette palette;
         Counting* counting = nullptr;
-        Panel panel(palette, { }, [&counting](const QString&, QWidget* parent) {
+        const Catalog none(QStringList { });
+        Panel panel(palette, none, { }, [&counting](const QString&, QWidget* parent) {
             counting = new Counting(parent);
             return counting;
         });

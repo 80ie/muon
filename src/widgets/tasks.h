@@ -22,7 +22,7 @@ public:
     int minimumHeightForWidth(int width) const override;
     bool wantsSpacing() const override { return false; }
     QWidget* settingsPage() override;
-    void setClients(const std::vector<Client>& clients);
+    Q_INVOKABLE void setClients(const std::vector<Client>& clients);
     void setSettings(const TaskSettings& settings);
 
 protected:

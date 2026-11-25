@@ -1,7 +1,7 @@
 # Plug-ins: research
 
-For design/items.md. The settings store and the static plug-ins are built; loading
-from the plug-in directories and the SDK are not.
+For design/items.md. The settings store, the SDK library and the built-ins as modules
+found in the plug-in directories are built.
 
 ## Prior art
 
@@ -73,29 +73,13 @@ Plug-ins will see `ItemStore` as it is: nothing in it names `Config`.
 Tested in `tests/itemstore_test.cpp`, and each item's reading in its own test
 file.
 
-## Static plug-ins
-
-Built: each of the seven types is a Qt static plug-in, one CMake target per type
-(`qt_add_plugin(clock STATIC CLASS_NAME ClockPlugin …)`, in `CMakeLists.txt`).
-A target holds its widget's sources, a `src/widgets/<id>plugin.cpp` and a
-`src/widgets/<id>.json`; what two types use (`ShelfWidget`, `ItemStore`,
-`ForeignSlot`, the painters, `Pulse`, `Mpris`, `CoverArt`) stays in `jiancore`,
-which the plug-ins link and which links none of them. Linking a plug-in target
-links its `<target>_init` object, which registers it, so the program, `render`
-and the tests only link the targets; `builtins` is the interface target that
-names all seven. Checked with `tests/registry_test.cpp`, in both presets.
+## The item interface and services
 
 `src/sdk/itemplugin.h` is the interface, `Q_DECLARE_INTERFACE(ItemPlugin,
 "jian.Item/1")`: `unavailable(const Services&)`, why the type cannot run, empty
 if it can, and `create(const ItemContext&)`, which makes the item from the
 palette, its `ItemStore`, the services and its parent. The JSON holds `id`
 (config.ini's key), `name`, `description`, `fits` (`["side"]`) and `single`.
-
-`src/widgets/catalog.cpp` is the registry. It reads `QPluginLoader::staticPlugins()`,
-keeps those whose `IID` is the interface's, and takes the id and name from the
-`MetaData` object without making the plug-in's instance. Qt gives the static
-plug-ins in no order, so the catalog sorts them by a list of the built-ins' ids
-and then by id.
 
 `src/sdk/services.h` is what the program runs once: the window list (null without
 X), and `pulse()` and `mpris()`, each made on the first request, shared by every
@@ -107,16 +91,103 @@ already holds, since a second item meets a service that has been running.
 World View asks `fvwmReachable()` in its own `unavailable()`, and the tray looks for
 stalonetray in its own: nothing else uses fvwm, so there is no fvwm service.
 
-## What 12.3 needs
+## The SDK library and the modules
 
-- The SDK is `ItemPlugin` and `Services` so far. It needs `ShelfWidget`,
-  `ItemStore`, `Palette` and the painters too, which sit in `src/widgets`,
-  `src/paint` and `src/palette`, and a CMake package for them.
-- Modules found in the plug-in directories, with their metadata read before they
-  are loaded, beside the static ones.
+Built (12.3). `jiancore` is `libjian.so` (SOVERSION 0), a shared library holding what
+the program shares with plug-ins and with itself: palette, painters, fonts,
+`ItemStore`, `Services`, `ShelfWidget`, the window model and X code, `Pulse`, `Mpris`,
+`CoverArt`, `ForeignSlot`, the panel and the settings window. Everything is exported
+(default visibility, no export macro). Outside the tree its target is `jian::jian`, from the
+CMake package `jian` (`find_package(jian)`, installed in `lib/cmake/jian`); the package finds
+Qt (Widgets, DBus, Network) and xcb itself, so a plug-in links `jian::jian` and gets their
+include paths.
+
+The headers a plug-in can include are a file set of `jiancore` (`CMakeLists.txt`),
+installed under `include/jian/` with their relative paths (`#include "sdk/itemplugin.h"`
+works in the tree and out of it). The list is the closure of what the seven built-ins
+include that is not their own: `sdk/`, `widgets/{shelfwidget,itemstore,foreignslot}.h`,
+`palette/palette.h`, `paint/{bevel,font}.h`, `media/{pulse,mpris,player,coverart}.h` and
+`x11/*` the window model needs. A header a built-in starts to include must join the list.
+The interface id is `Q_DECLARE_INTERFACE(ItemPlugin, "jian.Item/1")` in
+`sdk/itemplugin.h`; a plug-in repeats the literal in its `Q_PLUGIN_METADATA`, since moc
+reads no constant, and one that does not match is refused when found.
+
+Each type is `add_item(<type> <widget sources>)`: a static library `<type>widget`
+(widget, layout and painting code) that the module and that type's tests both link, and
+the module `<type>.so` (`qt_add_plugin(... SHARED)`, `PREFIX ""`) made of that library and
+`src/widgets/<type>plugin.cpp`, with `<type>.json` for its metadata. The `builtins` target
+builds the seven; `jian`, `registry_test` and `panel_test` depend on it. Only `sound` links
+KF6, which `libjian.so` does not need.
+
+Layout. The build tree is laid out like an install: `build/<preset>/bin` holds `jian` and
+every test, `lib/libjian.so.0`, `lib/jian/plugins/*.so`. An install is `<prefix>/bin`,
+`lib` (the library), `lib/jian/plugins` (the modules), `include/jian`, `lib/cmake/jian`.
+`lib` is written out, not `CMAKE_INSTALL_LIBDIR`, which gives `lib64` under `/usr` here,
+because the program looks for `../lib/jian/plugins`. RPATH is the install's in the build
+tree too (`CMAKE_BUILD_WITH_INSTALL_RPATH`): executables `$ORIGIN/../lib`, modules
+`$ORIGIN/../..`, so nothing needs `LD_LIBRARY_PATH`.
+
+The catalog (`src/widgets/catalog.cpp`). `Catalog` is a value: `Catalog(directories)` lists
+each directory's `*.so` by name with a `QPluginLoader` and reads the metadata (`metaData()`,
+which parses the file's ELF note without `dlopen`). A plug-in is refused with one
+`qWarning` naming the file and the reason, and its type is not listed, when Qt gives no
+metadata or an error (another Qt: Qt keeps the metadata and gives the reason as the
+loader's error, so the check is that the error is the one a new loader has), when its IID
+is not `jian.Item/1`, or when it has no `id`. The first plug-in of an `id` wins, silently.
+The same directory twice (`~/.local` is both) is read once. Types are sorted by the built-ins'
+order and then by id. `Catalog` owns the loaders and answers `types()`, `offered(services)`,
+`name(id)` and `create(id, context)`. The program makes one in `main()` from
+`pluginDirectories()`, `<program's dir>/../lib/jian/plugins` and `~/.local/lib/jian/plugins`
+in that order, and hands it by const reference to `Panel`, `renderPanel` and the functions
+of `main.cpp`; the names are read once, with no static, though the edit overlay asks for
+them as it paints. Only `Panel` keeps it: the settings window and the layout page ask
+`Panel::name()`, the overlay is given a name function, and a pop-out its title.
+`unavailable()` and `create()` need the plug-in's code, so `offered` loads every module at
+start; the name is from the metadata alone. An id with no plug-in, or a plug-in that will
+not load, makes `create` warn and give null, as for any item that cannot run, so the panel
+keeps its place and settings.
+
+`render` (`--render`, `panel_test`) is not linked to any item: it makes the panel through the
+`Catalog` it is given and gives each item its canned data by name, `QMetaObject::invokeMethod(widget,
+"setTime", ...)`, so `Clock::setTime`, `Tasks::setClients`, `WorldView::setWorld`,
+`Media::setPlayers` and `setArt`, and `Sound::setSinks` are `Q_INVOKABLE`. A `qobject_cast`
+to the class would need the class linked into the program as well as the module, so two
+copies of it (see To check).
+
+Tested in `tests/registry_test.cpp`, which makes a `Catalog` of the build tree's plug-in
+directory alone (`tests/plugindir.h`; the tests never read `~/.local`) and, with `tests/oldiid.cpp` (a module of
+`jian.Item/0`, built into `lib/jian/refused` so the program never meets it), checks that
+a plug-in of another interface is refused with one warning and that the first of an id
+wins. `panel_test` renders through the modules of that directory and compares the golden.
+
+### Verified, 2026-11-25
+
+- `ctest --preset dev` (ASan, UBSan) and `--preset release`: 33 of 33; `tests/golden`
+  unchanged, and no test reads `~/.local`. `jian --render` from `build/dev/bin` is byte-identical to `panel.png`.
+- `cmake --install` of the release build into a fresh prefix, `bin/jian --render x.png
+  --palette tests/golden/palette.ini` run from another directory with no `LD_LIBRARY_PATH`:
+  identical to `panel.png`; `ldd` gives `libjian.so.0` from `<prefix>/lib` for `jian` and for
+  each module (`<prefix>/lib/jian/plugins/../../libjian.so.0`). Moving the plug-in
+  directory away gives `no widget called clock` and a different picture, so the render does
+  come from the modules. (Run in a directory under the worktree: the session's `/tmp` is
+  `noexec`, which refuses both the program and `dlopen`.)
+- An out-of-tree plug-in (a `ShelfWidget` drawing `paint::raised` and a word, its JSON,
+  `find_package(jian)` with `CMAKE_PREFIX_PATH` at the prefix, `qt_add_plugin(... SHARED)`)
+  built against the installed headers alone and, copied into `<prefix>/lib/jian/plugins`,
+  appeared in `offeredWidgets` after the built-ins, named by `widgetName`, and painted.
+- Refusals, each one warning with the program still rendering the same picture: the
+  plug-in rebuilt with `"jian.Item/0"` (`built for jian.Item/0, not jian.Item/1`); a copy of
+  a plug-in with the minor version in its ELF note raised to 12 (`uses incompatible Qt
+  library. (6.12.0) [release]`); a text file named `junk.so` (`not a valid ELF object`).
+- `LD_DEBUG=files` on `registry_test`: reading the metadata and the refusal do not
+  `dlopen` the modules; creating an item does.
+- The dev build, run on an `Xvfb` for 6 s, loads every module, makes the panel and
+  reports no sanitizer error (the warnings are the missing fvwm and sound server).
 
 ## To check
 
-- `QStaticPlugin::metaData()` parses its JSON on each call, and `widgetName` runs for
-  each entry of the edit overlay's paint. Unmeasured; cache in the registry if it
-  shows.
+- Why `render` sets canned data by name: with a copy of a class in the program and another in
+  its module, `qobject_cast` would compare the program's meta object and fail, and ASan's
+  ODR check would object to the doubled globals. Reasoned, not run.
+- Browse… ("anywhere") is not built; nor is a plug-in's own icon.
+- A plug-in author writes `CMAKE_AUTOMOC ON` and the IID literal; no CMake helper does it.

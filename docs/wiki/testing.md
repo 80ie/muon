@@ -2,9 +2,16 @@
 
 Build and test commands are in AGENTS.md.
 
+- The tests, like `jian`, run from `build/<preset>/bin`, and the build tree is laid out like
+  an install: `../lib/libjian.so.0` and `../lib/jian/plugins/*.so`. `registry_test` and
+  `panel_test` make their `Catalog` of that directory alone, so a build comes before `ctest`
+  (the `builtins` target is their dependency). The tests of one item link its `<type>widget`
+  library and load no module. `tests/oldiid.cpp` builds a module of an older interface into
+  `lib/jian/refused`, which only `registry_test` reads.
+
 - `jian --render out.png [--palette file.ini]` draws the default layout
-  offscreen with canned data: a fixed time (2026-11-13 09:41), the shipped
-  fonts, a 1600x900 screen, scale 1,
+  offscreen, through the built-in modules, with canned data: a fixed time
+  (2026-11-13 09:41), the shipped fonts, a 1600x900 screen, scale 1,
   foreign slots as empty wells, World View drawn from a canned 3x3 world with
   the screen on the middle page. `tests/golden/panel.png` is compared exactly; redraw it
   when a change is meant to change the picture.
@@ -15,8 +22,10 @@ Build and test commands are in AGENTS.md.
 - `fvwm-rig` (in `~/.fvwm/bin`) runs fvwm3 on Xvfb, for anything that needs a
   window manager: struts, embedding, page-switch timing. Notes:
   - Rigs from several worktrees at once need a `FVWM_RIG_DIR` each, under
-    the worktree (not `/tmp`, which is noexec), and a copy of the binary in
-    `$FVWM_RIG_DIR/home/.local/bin`.
+    the worktree (not `/tmp`, which is noexec), and an install of the
+    release build in `$FVWM_RIG_DIR/home/.local` (`cmake --install build/release --prefix
+    $FVWM_RIG_DIR/home/.local`): the binary wants `lib/libjian.so.0` and `lib/jian/plugins`
+    beside `bin`.
   - Start jian with `fvwm-rig cmd "Exec exec jian"`: `FVWM_IS_FVWM3` is
     only set for fvwm's children, and `fvwm-rig exec` leaves none of them.
   - `xterm` dies on a `chown` of its pty there; `xclock`, `xeyes` and

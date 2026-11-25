@@ -1,7 +1,6 @@
 #include "panel/popout.h"
 #include "palette/palette.h"
 #include "panel/windowclass.h"
-#include "widgets/catalog.h"
 #include "widgets/shelfwidget.h"
 
 #include <QCloseEvent>
@@ -15,11 +14,11 @@ constexpr int settleMs = 500;
 
 } // namespace
 
-PopOut::PopOut(ShelfWidget& widget, int width, const Palette& palette)
+PopOut::PopOut(ShelfWidget& widget, const QString& title, int width, const Palette& palette)
     : m_palette(palette)
     , m_widget(widget)
 {
-    setWindowTitle(widgetName(widget.id()));
+    setWindowTitle(title);
     widget.setParent(this);
     widget.show();
     connect(&widget, &ShelfWidget::heightChanged, this, &PopOut::fit);

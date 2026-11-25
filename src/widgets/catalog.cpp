@@ -1,81 +1,110 @@
 #include "widgets/catalog.h"
 #include "sdk/itemplugin.h"
 
+#include <QCoreApplication>
+#include <QDir>
 #include <QJsonObject>
 #include <QPluginLoader>
 
 #include <algorithm>
 #include <array>
+#include <memory>
 #include <utility>
-#include <vector>
 
 using namespace Qt::StringLiterals;
 
 namespace {
 
-// The built-ins' order; the static plug-ins come in no order of their own.
+// The built-ins' order; plug-ins come in no order of their own.
 constexpr std::array<QStringView, 7> order { u"clock", u"worldview", u"tasks", u"separator",
     u"media", u"sound", u"tray" };
 
-struct Type {
-    QString id;
-    QString name;
-    QStaticPlugin plugin;
-};
-
-// The item types linked in, from their metadata.
-std::vector<Type> itemTypes()
+// Why this jian cannot use the plug-in, or empty if it can. One for another Qt keeps its metadata
+// and has Qt's reason as its error; a good one has the error a new loader has.
+QString refusal(const QPluginLoader& loader)
 {
-    const QLatin1StringView iid(qobject_interface_iid<ItemPlugin*>());
-    std::vector<Type> types;
-    for (const QStaticPlugin& plugin : QPluginLoader::staticPlugins()) {
-        const QJsonObject metaData = plugin.metaData();
-        if (metaData.value("IID"_L1).toString() != iid)
-            continue;
-        const QJsonObject item = metaData.value("MetaData"_L1).toObject();
-        types.push_back(
-            { item.value("id"_L1).toString(), item.value("name"_L1).toString(), plugin });
-    }
-    return types;
+    const QJsonObject metaData = loader.metaData();
+    if (metaData.isEmpty() || loader.errorString() != QPluginLoader().errorString())
+        return loader.errorString();
+    const QLatin1StringView expected(qobject_interface_iid<ItemPlugin*>());
+    if (const QString iid = metaData.value("IID"_L1).toString(); iid != expected)
+        return u"built for %1, not %2"_s.arg(iid, expected);
+    if (metaData.value("MetaData"_L1).toObject().value("id"_L1).toString().isEmpty())
+        return u"no id"_s;
+    return { };
 }
 
-const ItemPlugin* pluginOf(const Type& type)
+const ItemPlugin* pluginOf(const ItemType& type)
 {
-    return qobject_cast<ItemPlugin*>(type.plugin.instance());
+    QObject* instance = type.loader->instance();
+    if (!instance)
+        qWarning("%s: %s", qUtf8Printable(type.loader->fileName()),
+            qUtf8Printable(type.loader->errorString()));
+    return qobject_cast<ItemPlugin*>(instance);
 }
 
 } // namespace
 
-QStringList offeredWidgets(const Services& services)
+QStringList pluginDirectories()
 {
-    std::vector<Type> types = itemTypes();
-    const auto rank = [](const Type& type) {
+    return { QCoreApplication::applicationDirPath() + u"/../lib/jian/plugins"_s,
+        QDir::homePath() + u"/.local/lib/jian/plugins"_s };
+}
+
+Catalog::Catalog(const QStringList& directories)
+{
+    QStringList seen;
+    for (const QString& directory : directories) {
+        const QDir dir(directory);
+        // The same directory twice, as with a program installed under ~/.local.
+        if (dir.canonicalPath().isEmpty() || seen.contains(dir.canonicalPath()))
+            continue;
+        seen.append(dir.canonicalPath());
+        for (const QString& file : dir.entryList({ u"*.so"_s }, QDir::Files, QDir::Name)) {
+            auto loader = std::make_unique<QPluginLoader>(dir.filePath(file));
+            if (const QString why = refusal(*loader); !why.isEmpty()) {
+                qWarning(
+                    "%s: refused: %s", qUtf8Printable(loader->fileName()), qUtf8Printable(why));
+                continue;
+            }
+            const QJsonObject item = loader->metaData().value("MetaData"_L1).toObject();
+            const QString id = item.value("id"_L1).toString();
+            if (std::ranges::find(m_types, id, &ItemType::id) == m_types.end())
+                m_types.push_back({ id, item.value("name"_L1).toString(), std::move(loader) });
+        }
+    }
+    const auto rank = [](const ItemType& type) {
         return std::pair(std::ranges::find(order, type.id) - order.begin(), type.id);
     };
-    std::ranges::sort(types, { }, rank);
+    std::ranges::sort(m_types, { }, rank);
+}
+
+QStringList Catalog::offered(const Services& services) const
+{
     QStringList offered;
-    for (const Type& type : types)
-        if (pluginOf(type)->unavailable(services).isEmpty())
+    for (const ItemType& type : m_types)
+        if (const ItemPlugin* plugin = pluginOf(type);
+            plugin && plugin->unavailable(services).isEmpty())
             offered.append(type.id);
     return offered;
 }
 
-QString widgetName(QStringView id)
+QString Catalog::name(QStringView id) const
 {
-    const std::vector<Type> types = itemTypes();
-    const auto type = std::ranges::find(types, id, &Type::id);
-    return type == types.end() ? id.toString() : type->name;
+    const auto type = std::ranges::find(m_types, id, &ItemType::id);
+    return type == m_types.end() ? id.toString() : type->name;
 }
 
-ShelfWidget* createWidget(QStringView id, const ItemContext& context)
+ShelfWidget* Catalog::create(QStringView id, const ItemContext& context) const
 {
-    const std::vector<Type> types = itemTypes();
-    const auto type = std::ranges::find(types, id, &Type::id);
-    if (type == types.end()) {
+    const auto type = std::ranges::find(m_types, id, &ItemType::id);
+    if (type == m_types.end()) {
         qWarning("no widget called %s", qUtf8Printable(id.toString()));
         return nullptr;
     }
     const ItemPlugin* plugin = pluginOf(*type);
+    if (!plugin)
+        return nullptr;
     if (const QString why = plugin->unavailable(context.services); !why.isEmpty()) {
         qWarning("%s: %s", qUtf8Printable(id.toString()), qUtf8Printable(why));
         return nullptr;

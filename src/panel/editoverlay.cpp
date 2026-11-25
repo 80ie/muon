@@ -2,7 +2,6 @@
 #include "paint/bevel.h"
 #include "palette/palette.h"
 #include "panel/order.h"
-#include "widgets/catalog.h"
 
 #include <QApplication>
 #include <QMouseEvent>
@@ -57,9 +56,10 @@ void removeGlyph(QPainter& p, QPoint centre)
 
 } // namespace
 
-EditOverlay::EditOverlay(const Palette& palette, QWidget* parent)
+EditOverlay::EditOverlay(const Palette& palette, Name name, QWidget* parent)
     : QWidget(parent)
     , m_palette(palette)
+    , m_name(std::move(name))
 {
     setMouseTracking(true);
 }
@@ -91,7 +91,7 @@ void EditOverlay::paintEvent(QPaintEvent*)
     QStringList unseen;
     for (const EditSlot& slot : m_docked) {
         if (slot.rect.top() > m_room.bottom() - barHeight) {
-            unseen.append(widgetName(slot.id));
+            unseen.append(m_name(slot.id));
             continue;
         }
         p.setOpacity(veil);
@@ -233,7 +233,7 @@ void EditOverlay::paintBar(QPainter& p, const QRect& bar, const QString& id, boo
     }
     const int left = bar.left() + nameLeft;
     const int right = buttonOf(bar, Button::PopOut).left() - 4;
-    QString name = widgetName(id);
+    QString name = m_name(id);
     if (clipped)
         name += u" (clipped)"_s;
     p.setPen(clipped ? m_palette.tone(5) : m_palette.ink);
@@ -270,6 +270,6 @@ void EditOverlay::paintStrip(QPainter& p) const
         p.setPen(m_palette.ink);
         p.drawText(entry.left() + nameLeft, baseline(entry, fontMetrics()),
             fontMetrics().elidedText(
-                widgetName(m_unplaced[i]), Qt::ElideRight, entry.width() - nameLeft - 4));
+                m_name(m_unplaced[i]), Qt::ElideRight, entry.width() - nameLeft - 4));
     }
 }

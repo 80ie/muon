@@ -13,8 +13,8 @@ class PopOut : public QWidget {
     Q_OBJECT
 
 public:
-    // Takes `widget` from wherever it is, to hold it `width` wide.
-    PopOut(ShelfWidget& widget, int width, const Palette& palette);
+    // Takes `widget` from wherever it is, to hold it `width` wide under the title `title`.
+    PopOut(ShelfWidget& widget, const QString& title, int width, const Palette& palette);
 
     ShelfWidget& widget() const { return m_widget; }
 

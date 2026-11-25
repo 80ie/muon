@@ -1,30 +1,31 @@
 #include "palette/palette.h"
+#include "plugindir.h"
 #include "sdk/itemplugin.h"
 #include "sdk/services.h"
 #include "widgets/catalog.h"
 #include "widgets/itemstore.h"
 #include "widgets/shelfwidget.h"
 
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonObject>
-#include <QPluginLoader>
+#include <QRegularExpression>
+#include <QTemporaryDir>
 #include <QTest>
 
+#include <algorithm>
 #include <memory>
 
 using namespace Qt::StringLiterals;
 
 namespace {
 
-// The metadata of every item type linked in.
-QList<QJsonObject> registered()
+QStringList ids(const Catalog& catalog)
 {
-    const QLatin1StringView iid(qobject_interface_iid<ItemPlugin*>());
-    QList<QJsonObject> types;
-    for (const QStaticPlugin& plugin : QPluginLoader::staticPlugins())
-        if (plugin.metaData().value("IID"_L1).toString() == iid)
-            types.append(plugin.metaData().value("MetaData"_L1).toObject());
-    return types;
+    QStringList ids;
+    for (const ItemType& type : catalog.types())
+        ids.append(type.id);
+    return ids;
 }
 
 } // namespace
@@ -35,19 +36,20 @@ class RegistryTest : public QObject {
 private slots:
     void everyBuiltInIsRegisteredOnce()
     {
-        QStringList ids;
-        for (const QJsonObject& type : registered())
-            ids.append(type.value("id"_L1).toString());
-        ids.sort();
-        QCOMPARE(ids,
+        const Catalog catalog({ buildPluginDirectory() });
+        QStringList found = ids(catalog);
+        found.sort();
+        QCOMPARE(found,
             (QStringList { u"clock"_s, u"media"_s, u"separator"_s, u"sound"_s, u"tasks"_s,
                 u"tray"_s, u"worldview"_s }));
     }
 
     void metadataIsWellFormed()
     {
-        for (const QJsonObject& type : registered()) {
-            const QString id = type.value("id"_L1).toString();
+        const Catalog catalog({ buildPluginDirectory() });
+        for (const ItemType& found : catalog.types()) {
+            const QJsonObject type = found.loader->metaData().value("MetaData"_L1).toObject();
+            const QString id = found.id;
             QVERIFY2(!type.value("name"_L1).toString().isEmpty(), qPrintable(id));
             QVERIFY2(type.value("description"_L1).toString().endsWith(u'.'), qPrintable(id));
             const QJsonArray fits = type.value("fits"_L1).toArray();
@@ -60,22 +62,46 @@ private slots:
 
     void offersTheTypesInTheDefaultOrder()
     {
+        const Catalog catalog({ buildPluginDirectory() });
         const Services offline(nullptr);
-        const QStringList offered = offeredWidgets(offline);
-        QCOMPARE(offered,
+        QCOMPARE(catalog.offered(offline),
             (QStringList { u"clock"_s, u"worldview"_s, u"tasks"_s, u"separator"_s, u"media"_s,
                 u"sound"_s, u"tray"_s }));
-        QCOMPARE(widgetName(u"worldview"), u"World View"_s);
+        QCOMPARE(catalog.name(u"worldview"), u"World View"_s);
+    }
+
+    void refusesAPluginForAnotherInterface()
+    {
+        QTest::failOnWarning();
+        QTest::ignoreMessage(QtWarningMsg,
+            QRegularExpression(
+                u"oldiid\\.so: refused: built for jian\\.Item/0, not jian\\.Item/1$"_s));
+        const Catalog catalog({ QCoreApplication::applicationDirPath() + u"/../lib/jian/refused"_s,
+            buildPluginDirectory() });
+        QVERIFY(!ids(catalog).contains(u"old"_s));
+        QCOMPARE(catalog.types().size(), 7);
+    }
+
+    void takesTheFirstPluginOfAnId()
+    {
+        const QTemporaryDir copy;
+        QVERIFY(QFile::copy(buildPluginDirectory() + u"/clock.so"_s, copy.filePath(u"clock.so"_s)));
+        const Catalog catalog({ copy.path(), buildPluginDirectory() });
+        QCOMPARE(catalog.types().size(), 7);
+        const auto clock = std::ranges::find(catalog.types(), u"clock"_s, &ItemType::id);
+        QCOMPARE(QFileInfo(clock->loader->fileName()).canonicalPath(),
+            QFileInfo(copy.path()).canonicalFilePath());
     }
 
     void createsTheTypeTheMetadataNames()
     {
+        const Catalog catalog({ buildPluginDirectory() });
         Services offline(nullptr);
         const Palette palette;
-        for (const QString& id : offeredWidgets(offline)) {
+        for (const QString& id : catalog.offered(offline)) {
             ItemStore store(id, { });
             const std::unique_ptr<ShelfWidget> item(
-                createWidget(id, { palette, &store, offline, nullptr }));
+                catalog.create(id, { palette, &store, offline, nullptr }));
             QVERIFY2(item, qPrintable(id));
             QCOMPARE(item->id(), id);
         }

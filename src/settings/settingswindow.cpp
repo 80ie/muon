@@ -9,7 +9,6 @@
 #include "settings/paletteeditor.h"
 #include "settings/palettepage.h"
 #include "settings/presetspage.h"
-#include "widgets/catalog.h"
 #include "widgets/shelfwidget.h"
 
 #include <QCloseEvent>
@@ -106,7 +105,7 @@ void SettingsWindow::makeWidgetPages()
     for (const QString& id : m_panel.order())
         if (ShelfWidget* widget = m_panel.widget(id))
             if (QWidget* page = widget->settingsPage())
-                addPage(widgetName(id), page);
+                addPage(m_panel.name(id), page);
     const QList<QListWidgetItem*> found = m_pages->findItems(shown, Qt::MatchExactly);
     m_pages->setCurrentRow(found.isEmpty() ? 0 : m_pages->row(found.front()));
 }

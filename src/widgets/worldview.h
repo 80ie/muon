@@ -62,7 +62,7 @@ public:
     void paletteSettled() override;
     QWidget* settingsPage() override;
     void setSettings(const WorldViewSettings& settings);
-    void setWorld(const World& world);
+    Q_INVOKABLE void setWorld(const World& world);
     // The screen whose proportions the pages take where the settings give no desk height. It
     // follows the primary screen's virtual geometry as that changes.
     void setScreen(QSize size);

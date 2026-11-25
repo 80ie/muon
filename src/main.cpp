@@ -57,11 +57,12 @@ int saveImage(const QImage& image, const QString& path)
     return 1;
 }
 
-int runWidget(QStringView id, const Palette& palette, const Config& config, Services& services)
+int runWidget(QStringView id, const Palette& palette, const Config& config, const Catalog& catalog,
+    Services& services)
 {
     ItemStore store(id.toString(), config.item(id.toString()));
     const std::unique_ptr<ShelfWidget> widget(
-        createWidget(id, { palette, &store, services, nullptr }));
+        catalog.create(id, { palette, &store, services, nullptr }));
     if (!widget)
         return 1;
     const int width = config.width - paint::frameWidth - 2 * paint::boxEdge;
@@ -74,7 +75,7 @@ int runWidget(QStringView id, const Palette& palette, const Config& config, Serv
 
 // A new item, whose settings go into config.ini as it changes them. The store goes with the item.
 ShelfWidget* createItem(const QString& id, const Palette& palette, Config& config,
-    const QString& path, Services& services, QWidget* parent)
+    const QString& path, const Catalog& catalog, Services& services, QWidget* parent)
 {
     auto store = std::make_unique<ItemStore>(id, config.item(id));
     QObject::connect(
@@ -82,7 +83,7 @@ ShelfWidget* createItem(const QString& id, const Palette& palette, Config& confi
             config.setItem(id, kept.values());
             saveConfig(config, path);
         });
-    ShelfWidget* widget = createWidget(id, { palette, store.get(), services, parent });
+    ShelfWidget* widget = catalog.create(id, { palette, store.get(), services, parent });
     if (widget)
         store.release()->setParent(widget);
     return widget;
@@ -105,17 +106,17 @@ void listen(QLocalServer& server, const QString& socket)
         qWarning("%s: %s", qUtf8Printable(socket), qUtf8Printable(server.errorString()));
 }
 
-int runPanel(
-    const QDir& dir, Config config, Services& services, const QString& socket, bool openSettings)
+int runPanel(const QDir& dir, Config config, const Catalog& catalog, Services& services,
+    const QString& socket, bool openSettings)
 {
     const QString configPath = dir.filePath(u"config.ini"_s);
     const QString palettePath = dir.filePath(u"palette.ini"_s);
     Palette palette = readPalette(palettePath).value_or(Palette());
 
     const auto create = [&](const QString& id, QWidget* parent) {
-        return createItem(id, palette, config, configPath, services, parent);
+        return createItem(id, palette, config, configPath, catalog, services, parent);
     };
-    Panel panel(palette, offeredWidgets(services), create);
+    Panel panel(palette, catalog, catalog.offered(services), create);
     const auto apply = [&] {
         panel.setSide(config.side);
         panel.setWidth(config.width);
@@ -255,13 +256,14 @@ int main(int argc, char* argv[])
         return 2;
     }
 
+    const Catalog catalog(pluginDirectories());
     if (rendering) {
         const std::optional<Palette> palette
             = parser.isSet(paletteOption) ? loadPalette(parser.value(paletteOption)) : Palette();
         if (!palette)
             return 1;
         if (parser.isSet(renderOption))
-            return saveImage(renderPanel(*palette, Config()), parser.value(renderOption));
+            return saveImage(renderPanel(*palette, Config(), catalog), parser.value(renderOption));
         return saveImage(paint::sheet(*palette), parser.value(sheetOption));
     }
 
@@ -278,7 +280,7 @@ int main(int argc, char* argv[])
     if (parser.isSet(onlyOption))
         return runWidget(parser.value(onlyOption),
             readPalette(dir.filePath(u"palette.ini"_s)).value_or(Palette()),
-            readConfig(dir.filePath(u"config.ini"_s)).value_or(Config()), services);
+            readConfig(dir.filePath(u"config.ini"_s)).value_or(Config()), catalog, services);
 
     QLockFile lock(runtime.filePath(u"jian.lock"_s));
     if (!lock.tryLock()) {
@@ -289,5 +291,5 @@ int main(int argc, char* argv[])
         qWarning("%s: cannot create", qUtf8Printable(dir.path()));
         return 1;
     }
-    return runPanel(dir, config, services, socket, parser.isSet(settingsOption));
+    return runPanel(dir, config, catalog, services, socket, parser.isSet(settingsOption));
 }

@@ -40,7 +40,7 @@ public:
     int heightForWidth(int width) const override;
     // The icon size, and each output's icon and name.
     QWidget* settingsPage() override;
-    void setSinks(const Sinks& sinks);
+    Q_INVOKABLE void setSinks(const Sinks& sinks);
 
 protected:
     void paintEvent(QPaintEvent* event) override;

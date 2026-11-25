@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(jian LANGUAGES CXX)
+project(jian VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -10,10 +10,21 @@ find_package(KF6IconThemes 6.0 REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(XCB REQUIRED IMPORTED_TARGET xcb xcb-composite xcb-xfixes)
 qt_standard_project_setup()
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
 
 add_compile_options(-Wall -Wextra -Wpedantic)
 
-add_library(jiancore STATIC
+# The build tree has the layout of an install, so that a program run from it finds its library
+# and plug-ins by the paths an installed one does.
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
+set(CMAKE_BUILD_WITH_INSTALL_RPATH ON)
+set(CMAKE_INSTALL_RPATH "$ORIGIN/../lib")
+
+# What the program shares with its plug-ins, the SDK, and with itself.
+add_library(jiancore SHARED
     src/media/coverart.cpp
     src/media/mpris.cpp
     src/media/player.cpp
@@ -59,7 +70,29 @@ add_library(jiancore STATIC
     src/x11/thumbnails.cpp
     src/x11/trace.cpp
     src/x11/windowmodel.cpp)
-target_include_directories(jiancore PUBLIC src)
+set_target_properties(jiancore PROPERTIES OUTPUT_NAME jian EXPORT_NAME jian SOVERSION 0)
+target_sources(jiancore PUBLIC FILE_SET HEADERS BASE_DIRS src FILES
+    src/media/coverart.h
+    src/media/mpris.h
+    src/media/player.h
+    src/media/pulse.h
+    src/paint/bevel.h
+    src/paint/font.h
+    src/palette/palette.h
+    src/sdk/itemplugin.h
+    src/sdk/services.h
+    src/widgets/foreignslot.h
+    src/widgets/itemstore.h
+    src/widgets/shelfwidget.h
+    src/x11/atoms.h
+    src/x11/client.h
+    src/x11/connection.h
+    src/x11/pages.h
+    src/x11/reply.h
+    src/x11/requests.h
+    src/x11/thumbnails.h
+    src/x11/trace.h
+    src/x11/windowmodel.h)
 qt_add_resources(jiancore exports PREFIX / FILES
     exports/fvwm/target.ini exports/fvwm/template
     exports/gtk3/target.ini exports/gtk3/template
@@ -71,42 +104,54 @@ qt_add_resources(jiancore icons PREFIX / FILES icons/speaker.png icons/speaker-m
 qt_add_resources(jiancore fonts PREFIX / FILES
     fonts/tt2001m_.ttf fonts/tt2002m_.ttf fonts/tt2003m_.ttf fonts/tt2004m_.ttf
     fonts/tt2009m_.ttf fonts/tt2011m_.ttf)
-target_link_libraries(jiancore PUBLIC Qt6::Widgets Qt6::DBus Qt6::Network PkgConfig::XCB
-    KF6::IconWidgets)
+target_link_libraries(jiancore PUBLIC Qt6::Widgets Qt6::DBus Qt6::Network
+    $<BUILD_INTERFACE:PkgConfig::XCB> $<INSTALL_INTERFACE:PkgConfig::XCB>)
 
-# Each type of item is a static plug-in; the program and the tests that need one link it in.
-qt_add_plugin(clock STATIC CLASS_NAME ClockPlugin
-    src/widgets/clock.cpp src/widgets/clocklayout.cpp src/widgets/clockplugin.cpp)
-qt_add_plugin(worldview STATIC CLASS_NAME WorldViewPlugin
-    src/widgets/worldlayout.cpp src/widgets/worldpaint.cpp src/widgets/worldview.cpp
-    src/widgets/worldviewplugin.cpp)
-qt_add_plugin(tasks STATIC CLASS_NAME TasksPlugin
-    src/widgets/tasklayout.cpp src/widgets/tasks.cpp src/widgets/tasksplugin.cpp)
-qt_add_plugin(separator STATIC CLASS_NAME SeparatorPlugin
-    src/widgets/separator.cpp src/widgets/separatorplugin.cpp)
-qt_add_plugin(media STATIC CLASS_NAME MediaPlugin
-    src/widgets/media.cpp src/widgets/mediaformat.cpp src/widgets/medialayout.cpp
-    src/widgets/mediapage.cpp src/widgets/mediapaint.cpp src/widgets/mediaplugin.cpp
-    src/widgets/trackstyle.cpp)
-qt_add_plugin(sound STATIC CLASS_NAME SoundPlugin
-    src/widgets/sound.cpp src/widgets/soundlayout.cpp src/widgets/soundplugin.cpp)
-qt_add_plugin(tray STATIC CLASS_NAME TrayPlugin src/widgets/tray.cpp src/widgets/trayplugin.cpp)
+# A type of item: its widget in a static library, which its tests link too, and its plug-in, a
+# module made of the library and the plug-in's own source.
+function(add_item type)
+    add_library(${type}widget STATIC ${ARGN})
+    target_link_libraries(${type}widget PUBLIC jiancore)
+    qt_add_plugin(${type} SHARED src/widgets/${type}plugin.cpp)
+    target_link_libraries(${type} PRIVATE ${type}widget)
+    set_target_properties(${type} PROPERTIES PREFIX ""
+        LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib/jian/plugins INSTALL_RPATH "$ORIGIN/../..")
+    install(TARGETS ${type} LIBRARY DESTINATION lib/jian/plugins)
+endfunction()
+
+add_item(clock src/widgets/clock.cpp src/widgets/clocklayout.cpp)
+add_item(worldview src/widgets/worldlayout.cpp src/widgets/worldpaint.cpp
+    src/widgets/worldview.cpp)
+add_item(tasks src/widgets/tasklayout.cpp src/widgets/tasks.cpp)
+add_item(separator src/widgets/separator.cpp)
+add_item(media src/widgets/media.cpp src/widgets/mediaformat.cpp src/widgets/medialayout.cpp
+    src/widgets/mediapage.cpp src/widgets/mediapaint.cpp src/widgets/trackstyle.cpp)
+add_item(sound src/widgets/sound.cpp src/widgets/soundlayout.cpp)
+target_link_libraries(soundwidget PRIVATE KF6::IconWidgets)
+add_item(tray src/widgets/tray.cpp)
 set(itemTypes clock worldview tasks separator media sound tray)
-foreach(type ${itemTypes})
-    target_link_libraries(${type} PRIVATE jiancore)
-endforeach()
-add_library(builtins INTERFACE)
-target_link_libraries(builtins INTERFACE ${itemTypes})
+# What a program that finds the built-ins needs built first.
+add_custom_target(builtins DEPENDS ${itemTypes})
 
-# Draws the panel with canned data, and so needs every item.
+# Draws the panel with canned data.
 add_library(render STATIC src/panel/render.cpp)
-target_link_libraries(render PUBLIC jiancore builtins)
+target_link_libraries(render PUBLIC jiancore)
 
 add_executable(jian src/main.cpp)
-target_link_libraries(jian PRIVATE jiancore render builtins)
-include(GNUInstallDirs)
+target_link_libraries(jian PRIVATE jiancore render)
+add_dependencies(jian builtins)
 install(TARGETS jian)
 install(FILES jian.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+
+# What a plug-in built elsewhere needs: the library, its headers and a CMake package for them.
+install(TARGETS jiancore EXPORT jianTargets LIBRARY DESTINATION lib
+    FILE_SET HEADERS DESTINATION include/jian INCLUDES DESTINATION include/jian)
+install(EXPORT jianTargets NAMESPACE jian:: DESTINATION lib/cmake/jian)
+configure_package_config_file(cmake/jianConfig.cmake.in jianConfig.cmake
+    INSTALL_DESTINATION lib/cmake/jian)
+write_basic_package_version_file(jianConfigVersion.cmake COMPATIBILITY SameMinorVersion)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/jianConfig.cmake
+    ${CMAKE_CURRENT_BINARY_DIR}/jianConfigVersion.cmake DESTINATION lib/cmake/jian)
 
 enable_testing()
 add_subdirectory(tests)

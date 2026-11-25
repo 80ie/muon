@@ -1,15 +1,43 @@
 #pragma once
 
+#include <QPluginLoader>
 #include <QStringList>
+
+#include <memory>
+#include <vector>
 
 class Services;
 class ShelfWidget;
 struct ItemContext;
 
-// The item types that can run here, in the panel's default order. World View needs fvwm and the
-// tray stalonetray, when there is X to run them on.
-QStringList offeredWidgets(const Services& services);
-// What edit mode calls the type `id`.
-QString widgetName(QStringView id);
-// A new item of the type config.ini calls `id`, or nullptr if there is none or it cannot run here.
-ShelfWidget* createWidget(QStringView id, const ItemContext& context);
+// A type of item some plug-in offers, from the plug-in's metadata.
+struct ItemType {
+    QString id;
+    QString name;
+    // Loads the plug-in when asked for its instance.
+    std::unique_ptr<QPluginLoader> loader;
+};
+
+// Where plug-ins are looked for: beside the program's `lib`, then the user's.
+QStringList pluginDirectories();
+
+// The item types the plug-ins in some directories offer, in the panel's default order. Each
+// plug-in's metadata is read without loading it, and the first of an id wins. A plug-in built for
+// another jian or Qt is refused with a warning.
+class Catalog {
+public:
+    explicit Catalog(const QStringList& directories);
+
+    const std::vector<ItemType>& types() const { return m_types; }
+    // The types that can run here. World View needs fvwm and the tray stalonetray, when there is
+    // X to run them on.
+    QStringList offered(const Services& services) const;
+    // What edit mode calls the type `id`.
+    QString name(QStringView id) const;
+    // A new item of the type config.ini calls `id`, or nullptr if there is none or it cannot run
+    // here.
+    ShelfWidget* create(QStringView id, const ItemContext& context) const;
+
+private:
+    std::vector<ItemType> m_types;
+};

@@ -6,6 +6,7 @@
 #include "panel/layout.h"
 #include "panel/order.h"
 #include "panel/popout.h"
+#include "widgets/catalog.h"
 #include "widgets/foreignslot.h"
 #include "widgets/shelfwidget.h"
 
@@ -40,9 +41,10 @@ void freeze(ShelfWidget& widget, bool frozen)
 
 } // namespace
 
-Panel::Panel(const Palette& palette, QStringList offered, Create create)
+Panel::Panel(const Palette& palette, const Catalog& catalog, QStringList offered, Create create)
     : QWidget(nullptr, Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus)
     , m_palette(palette)
+    , m_catalog(catalog)
     , m_offered(std::move(offered))
     , m_create(std::move(create))
     , m_dock(winId())
@@ -63,6 +65,8 @@ Panel::Panel(const Palette& palette, QStringList offered, Create create)
 
 // A window takes its widget with it; the docked ones go with the panel.
 Panel::~Panel() = default;
+
+QString Panel::name(QStringView id) const { return m_catalog.name(id); }
 
 void Panel::arrange(const QStringList& order, const QStringList& poppedOut)
 {
@@ -151,7 +155,7 @@ void Panel::setEditing(bool editing)
     if (editing == this->editing())
         return;
     if (editing) {
-        m_overlay = new EditOverlay(m_palette, this);
+        m_overlay = new EditOverlay(m_palette, [this](QStringView id) { return name(id); }, this);
         connect(m_overlay, &EditOverlay::placeRequested, this, &Panel::put);
         connect(m_overlay, &EditOverlay::popOutRequested, this, &Panel::popOut);
         connect(m_overlay, &EditOverlay::removeRequested, this, &Panel::remove);
@@ -337,7 +341,7 @@ Panel::Slot* Panel::find(const QString& id)
 void Panel::lift(Slot& slot)
 {
     const QRect docked(slot.widget->mapToGlobal(QPoint(0, 0)), slot.widget->size());
-    slot.window = std::make_unique<PopOut>(*slot.widget, docked.width(), m_palette);
+    slot.window = std::make_unique<PopOut>(*slot.widget, name(slot.id), docked.width(), m_palette);
     PopOut& window = *slot.window;
     const QString id = slot.id;
     // Queued, so that the window is not deleted inside its own close event.

@@ -12,6 +12,7 @@
 #include <optional>
 #include <vector>
 
+class Catalog;
 class EditOverlay;
 class PopOut;
 class ShelfWidget;
@@ -30,8 +31,9 @@ public:
     // Makes the widget config.ini calls `id`, or gives null for one that cannot run here.
     using Create = std::function<ShelfWidget*(const QString& id, QWidget* parent)>;
 
-    // `offered` names the widgets that can run here, which edit mode offers to add.
-    Panel(const Palette& palette, QStringList offered, Create create);
+    // `offered` names the widgets that can run here, which edit mode offers to add; `catalog` gives
+    // their names.
+    Panel(const Palette& palette, const Catalog& catalog, QStringList offered, Create create);
     ~Panel() override;
 
     // Replaces the widgets with those `order` names, `poppedOut` of them in windows of their own.
@@ -49,6 +51,8 @@ public:
 
     Qt::Edge side() const { return m_side; }
     const QStringList& offered() const { return m_offered; }
+    // What the user calls the widget `id`.
+    QString name(QStringView id) const;
     QStringList order() const;
     QStringList poppedOut() const;
     const std::map<QString, QPoint>& windowPositions() const { return m_windowPositions; }
@@ -118,6 +122,7 @@ private:
     void dock(Slot& slot);
 
     const Palette& m_palette;
+    const Catalog& m_catalog;
     QStringList m_offered;
     Create m_create;
     Qt::Edge m_side = Qt::RightEdge;

@@ -3,6 +3,7 @@
 #include <QStringList>
 #include <QWidget>
 
+#include <functional>
 #include <optional>
 #include <vector>
 
@@ -21,7 +22,10 @@ class EditOverlay : public QWidget {
     Q_OBJECT
 
 public:
-    EditOverlay(const Palette& palette, QWidget* parent);
+    // `name` gives what to call the widget an id stands for.
+    using Name = std::function<QString(QStringView id)>;
+
+    EditOverlay(const Palette& palette, Name name, QWidget* parent);
 
     // How tall the strip is with `count` widgets in it.
     static int stripHeight(int count);
@@ -63,6 +67,7 @@ private:
     void paintStrip(QPainter& p) const;
 
     const Palette& m_palette;
+    Name m_name;
     std::vector<EditSlot> m_docked;
     QRect m_room;
     QStringList m_unplaced;

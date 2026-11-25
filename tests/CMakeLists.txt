@@ -5,17 +5,19 @@ foreach(name asktosave font palette export extract library scheme paletteeditor 
 endforeach()
 set_tests_properties(asktosave font palettepage sheet clock worldview panel registry PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
-# The tests of an item's own code link the item.
-target_link_libraries(clock_test PRIVATE clock)
-target_link_libraries(tasklayout_test PRIVATE tasks)
-target_link_libraries(tray_test PRIVATE tray)
-target_link_libraries(worldlayout_test PRIVATE worldview)
-target_link_libraries(worldview_test PRIVATE worldview)
+# The tests of an item's own code link its widget library.
+target_link_libraries(clock_test PRIVATE clockwidget)
+target_link_libraries(tasklayout_test PRIVATE taskswidget)
+target_link_libraries(tray_test PRIVATE traywidget)
+target_link_libraries(worldlayout_test PRIVATE worldviewwidget)
+target_link_libraries(worldview_test PRIVATE worldviewwidget)
 target_link_libraries(panel_test PRIVATE render)
-target_link_libraries(mediaformat_test PRIVATE media)
-target_link_libraries(medialayout_test PRIVATE media)
-target_link_libraries(soundlayout_test PRIVATE sound)
-target_link_libraries(registry_test PRIVATE builtins)
+target_link_libraries(mediaformat_test PRIVATE mediawidget)
+target_link_libraries(medialayout_test PRIVATE mediawidget)
+target_link_libraries(soundlayout_test PRIVATE soundwidget)
+# These two load the built-ins from the build tree's plug-in directory.
+add_dependencies(panel_test builtins)
+add_dependencies(registry_test builtins)
 
 add_library(fakeplayer STATIC fakeplayer.cpp)
 target_link_libraries(fakeplayer PUBLIC Qt6::DBus)
@@ -29,3 +31,11 @@ add_test(NAME mpris COMMAND mpris_test)
 # The test starts its own bus; an address that leads nowhere catches anything that reaches for
 # the session's.
 set_tests_properties(mpris PROPERTIES ENVIRONMENT "DBUS_SESSION_BUS_ADDRESS=unix:path=/dev/null;DISPLAY=")
+
+# A plug-in for an interface this jian does not read, outside the plug-in directory so that the
+# program never meets it.
+qt_add_plugin(oldiid SHARED oldiid.cpp)
+set_target_properties(oldiid PROPERTIES PREFIX ""
+    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib/jian/refused)
+target_link_libraries(oldiid PRIVATE Qt6::Core)
+add_dependencies(registry_test oldiid)

@@ -2,7 +2,6 @@
 #include "panel/config.h"
 #include "panel/order.h"
 #include "panel/panel.h"
-#include "widgets/catalog.h"
 
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -125,7 +124,7 @@ void LayoutPage::refresh()
     m_widgets->clear();
     const QStringList popped = m_panel.poppedOut();
     for (const QString& id : order) {
-        QString text = widgetName(id);
+        QString text = m_panel.name(id);
         if (!m_panel.widget(id))
             text += u" (unavailable)"_s;
         else if (popped.contains(id))
@@ -138,7 +137,7 @@ void LayoutPage::refresh()
 
     m_add->menu()->clear();
     for (const QString& id : unplaced(m_panel.offered(), order))
-        m_add->menu()->addAction(widgetName(id))->setData(id);
+        m_add->menu()->addAction(m_panel.name(id))->setData(id);
     m_add->setEnabled(!m_add->menu()->isEmpty());
 }
 
