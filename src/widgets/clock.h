@@ -3,8 +3,11 @@
 #include "widgets/shelfwidget.h"
 
 #include <QDateTime>
+#include <QList>
 #include <QStringList>
 #include <QTimer>
+
+#include <utility>
 
 struct Palette;
 
@@ -16,7 +19,9 @@ QStringList formatsFromLines(const QString& lines);
 bool showsSeconds(QStringView format);
 // How long from `now` until a clock that shows seconds, or only minutes, next changes.
 int msecsToNextTick(const QTime& now, bool seconds);
-// The format tokens, each beside what it gives at `now`, in columns for a fixed-pitch font.
+// The format tokens, each with what it gives at `now`.
+QList<std::pair<QString, QString>> syntaxTokens(const QDateTime& now);
+// The tokens beside what they give, in columns for a fixed-pitch font.
 QString syntaxSheet(const QDateTime& now);
 
 // The time as the first of its formats that fits, centred on the panel face.

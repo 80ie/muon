@@ -85,6 +85,17 @@ private slots:
             QCOMPARE(starts.first(columnStarts(line).size()), columnStarts(line));
     }
 
+    void sheetListsTheTokens()
+    {
+        const QDateTime now(QDate(2026, 11, 18), QTime(9, 5));
+        const QList<std::pair<QString, QString>> tokens = syntaxTokens(now);
+        QVERIFY(tokens.contains({ u"mm"_s, u"05"_s }));
+        QVERIFY(tokens.contains({ u"\\n"_s, u"new line"_s }));
+        const QString sheet = syntaxSheet(now);
+        for (const auto& [token, gives] : tokens)
+            QVERIFY2(sheet.contains(token + u"  "_s), qPrintable(token));
+    }
+
     void formatLinesRoundTrip()
     {
         const QStringList formats { u"ddd-dd hh:mmAP"_s, u"hh:mm\nAP"_s, u"HH:mm"_s };

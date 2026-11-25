@@ -53,6 +53,11 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
   centred; none fits, nothing is drawn. One line is 21 px tall, capitals on
   rows 6 to 13; each line more adds the font's line spacing. Checked: ink
   on rows 7 to 14 of the box in the render and in `sidepanel-top.png`.
+  Settings page: the `Formats` edit with a `+` tool button beside it whose
+  menu lists the tokens of the Syntax sheet (`syntaxTokens`, the same list),
+  each as the token and what it gives now, tab-separated, so Qt sets the
+  second in a column of its own; a choice replaces the selection with the
+  token, `\n` written as a backslash and an n, as in the edit.
 - **World View** (not the pager): the whole slot, a pane as tall as its grid
   needs. Pane: a raised 1 px box in `sunk` ±`edge` (corners dark) on `sunk`.
   Inside it, from the top left: 2 px of `sunk`, the rim (face −`button` on

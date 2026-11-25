@@ -4,10 +4,13 @@
 
 #include <QFontDatabase>
 #include <QFormLayout>
+#include <QHBoxLayout>
 #include <QLocale>
+#include <QMenu>
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QTextDocument>
+#include <QToolButton>
 #include <QtMath>
 
 #include <algorithm>
@@ -36,6 +39,22 @@ QPlainTextEdit* formatEdit(const QStringList& formats, QWidget* parent)
     return edit;
 }
 
+QToolButton* insertButton(QPlainTextEdit* edit, const QDateTime& now, QWidget* parent)
+{
+    auto* button = new QToolButton(parent);
+    button->setText(u"+"_s);
+    button->setToolTip(u"Insert"_s);
+    button->setPopupMode(QToolButton::InstantPopup);
+    auto* menu = new QMenu(button);
+    for (const auto& cell : syntaxTokens(now))
+        menu->addAction(u"%1\t%2"_s.arg(cell.first, cell.second), edit, [edit, token = cell.first] {
+            edit->insertPlainText(token);
+            edit->setFocus();
+        });
+    button->setMenu(menu);
+    return button;
+}
+
 QPlainTextEdit* syntaxWell(QWidget* parent)
 {
     auto* well = new QPlainTextEdit(parent);
@@ -61,9 +80,8 @@ void showSyntax(QPlainTextEdit* well, const QDateTime& now)
 
 } // namespace
 
-QString syntaxSheet(const QDateTime& now)
+QList<std::pair<QString, QString>> syntaxTokens(const QDateTime& now)
 {
-    constexpr qsizetype rows = 8;
     const QStringList tokens { u"h AP"_s, u"hh AP"_s, u"H"_s, u"HH"_s, u"mm"_s, u"ss"_s, u"AP"_s,
         u"ap"_s, u"d"_s, u"dd"_s, u"ddd"_s, u"dddd"_s, u"M"_s, u"MM"_s, u"MMM"_s, u"MMMM"_s,
         u"yy"_s, u"yyyy"_s, u"'at'"_s };
@@ -71,6 +89,13 @@ QString syntaxSheet(const QDateTime& now)
     for (const QString& token : tokens)
         cells.emplace_back(token, QLocale::c().toString(now, token));
     cells.emplace_back(u"\\n"_s, u"new line"_s);
+    return cells;
+}
+
+QString syntaxSheet(const QDateTime& now)
+{
+    constexpr qsizetype rows = 8;
+    const QList<std::pair<QString, QString>> cells = syntaxTokens(now);
     QStringList lines(rows);
     qsizetype left = 0;
     for (qsizetype first = 0; first < cells.size(); first += rows) {
@@ -144,11 +169,15 @@ int Clock::heightForWidth(int width) const
 QWidget* Clock::settingsPage()
 {
     auto* page = new QWidget;
+    const QDateTime now = QDateTime::currentDateTime();
     auto* formats = formatEdit(m_formats, page);
     auto* syntax = syntaxWell(page);
-    showSyntax(syntax, QDateTime::currentDateTime());
+    showSyntax(syntax, now);
+    auto* row = new QHBoxLayout;
+    row->addWidget(formats);
+    row->addWidget(insertButton(formats, now, page), 0, Qt::AlignTop);
     auto* form = new QFormLayout(page);
-    form->addRow(u"Formats"_s, formats);
+    form->addRow(u"Formats"_s, row);
     form->addRow(u"Syntax"_s, syntax);
     connect(formats, &QPlainTextEdit::textChanged, this,
         [this, formats] { setFormats(formatsFromLines(formats->toPlainText())); });
