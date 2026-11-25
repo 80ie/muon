@@ -133,7 +133,8 @@ Settings, by the item's type:
   fits shown (default `ddd-dd hh:mmAP`, `hh:mm AP`, `HH:mm`), an array of
   text; empty strings are dropped, and an empty array gives the default.
   `time`, `date`, `timeSize` and `dateSize` are no longer read and drop when
-  the clock is made.
+  the clock is made. The font is `font`, `style`, `quality` and `points`,
+  with no prefix.
 - `tasks`: `tile`, `thumbnail` and `floor` (each at least 1). `pinnedAtBottom`
   and `minimizedAtBottom` are no longer read and drop when Tasks is made: the
   pinned strip stays on top, minimized rows in opening order.

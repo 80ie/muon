@@ -1,5 +1,6 @@
 #pragma once
 
+#include "paint/font.h"
 #include "widgets/shelfwidget.h"
 
 #include <QDateTime>
@@ -42,6 +43,7 @@ public:
     // Shows `time` until the next tick. Ticks follow the wall clock while the clock is visible.
     Q_INVOKABLE void setTime(const QDateTime& time);
     void setFormats(const QStringList& formats);
+    void setTextFont(const paint::FontChoice& choice);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -50,10 +52,12 @@ protected:
 
 private:
     void tick();
+    int lineHeight() const;
 
     const Palette& m_palette;
     ItemStore* m_store;
     QStringList m_formats;
+    paint::FontChoice m_font;
     bool m_seconds = false;
     // The time in each of the formats.
     QStringList m_texts;

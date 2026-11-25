@@ -1,5 +1,6 @@
 #include "paint/font.h"
 #include "palette/palette.h"
+#include "sdk/fontgroup.h"
 #include "widgets/clock.h"
 #include "widgets/clocklayout.h"
 #include "widgets/itemstore.h"
@@ -20,6 +21,8 @@ QList<qsizetype> columnStarts(const QString& line)
             starts.append(i);
     return starts;
 }
+
+constexpr int line = 21;
 
 // Photon's chain, longest first.
 const QStringList chain { u"Fri-13 09:41AM"_s, u"09:41 AM"_s, u"09:41"_s };
@@ -115,21 +118,22 @@ private slots:
     {
         const QFontMetrics metrics(paint::textFont());
         for (const QString& text : chain) {
-            const ClockLayout l = clockLayout(metrics.horizontalAdvance(text), metrics, chain);
+            const ClockLayout l
+                = clockLayout(metrics.horizontalAdvance(text), metrics, chain, line);
             QCOMPARE(l.lines.size(), 1u);
             QCOMPARE(l.lines.front().text, text);
         }
-        QCOMPARE(clockLayout(500, metrics, chain).lines.front().text, chain.front());
+        QCOMPARE(clockLayout(500, metrics, chain, line).lines.front().text, chain.front());
     }
 
     void noneFittingShowsNothing()
     {
         const QFontMetrics metrics(paint::textFont());
         const ClockLayout l
-            = clockLayout(metrics.horizontalAdvance(chain.back()) - 1, metrics, chain);
+            = clockLayout(metrics.horizontalAdvance(chain.back()) - 1, metrics, chain, line);
         QVERIFY(l.lines.empty());
         QCOMPARE(l.height, 21);
-        QVERIFY(clockLayout(500, metrics, { }).lines.empty());
+        QVERIFY(clockLayout(500, metrics, { }, line).lines.empty());
     }
 
     void everyLineMustFit()
@@ -137,7 +141,7 @@ private slots:
         const QFontMetrics metrics(paint::textFont());
         const QStringList texts { u"09:41AM\nFriday-13 November"_s, u"09:41 AM\nFri-13"_s };
         const int width = metrics.horizontalAdvance(u"09:41 AM"_s);
-        const ClockLayout l = clockLayout(width, metrics, texts);
+        const ClockLayout l = clockLayout(width, metrics, texts, line);
         QCOMPARE(l.lines.size(), 2u);
         QCOMPARE(l.lines.back().text, u"Fri-13"_s);
     }
@@ -146,7 +150,7 @@ private slots:
     {
         const QFontMetrics metrics(paint::textFont());
         const int width = 127;
-        const ClockLayout l = clockLayout(width, metrics, chain);
+        const ClockLayout l = clockLayout(width, metrics, chain, line);
         QCOMPARE(l.height, 21);
         QCOMPARE(metrics.capHeight(), 8);
         // Capitals on rows 6 to 13.
@@ -159,8 +163,8 @@ private slots:
     {
         const QFontMetrics metrics(paint::textFont());
         const int step = metrics.lineSpacing();
-        const ClockLayout one = clockLayout(127, metrics, { u"Fri-13"_s });
-        const ClockLayout three = clockLayout(127, metrics, { u"Fri\n13\n09:41"_s });
+        const ClockLayout one = clockLayout(127, metrics, { u"Fri-13"_s }, line);
+        const ClockLayout three = clockLayout(127, metrics, { u"Fri\n13\n09:41"_s }, line);
         QCOMPARE(three.height, one.height + 2 * step);
         QCOMPARE(three.lines.size(), 3u);
         QCOMPARE(three.lines[0].origin.y(), one.lines[0].origin.y());
@@ -204,6 +208,20 @@ private slots:
         QCOMPARE(readFormats(store), formats);
         clock.setFormats({ u"HH:mm"_s });
         QCOMPARE(readFormats(store), QStringList { u"HH:mm"_s });
+    }
+
+    void aBiggerFontMakesATallerClock()
+    {
+        paint::addFonts();
+        const Palette palette;
+        ItemStore store(u"clock"_s, { });
+        Clock clock(palette, &store, nullptr);
+        clock.setTime(QDateTime(QDate(2026, 11, 13), QTime(9, 41)));
+        QCOMPARE(clock.heightForWidth(500), 21);
+        clock.setTextFont({ u"PrimaSans BT"_s, u"Bold"_s, paint::FontQuality::Plain, 16 });
+        QVERIFY(clock.heightForWidth(500) > 21);
+        QCOMPARE(readFont(store, QString(), paint::textChoice()),
+            (paint::FontChoice { u"PrimaSans BT"_s, u"Bold"_s, paint::FontQuality::Plain, 16 }));
     }
 
     void theOldKeysAreDropped()

@@ -4,9 +4,6 @@
 
 namespace {
 
-// One line, inside the box: Photon's 23 less its two edges.
-constexpr int lineHeight = 21;
-
 bool fits(const QFontMetrics& metrics, const QStringList& lines, int width)
 {
     return std::ranges::all_of(
@@ -15,7 +12,8 @@ bool fits(const QFontMetrics& metrics, const QStringList& lines, int width)
 
 } // namespace
 
-ClockLayout clockLayout(int width, const QFontMetrics& metrics, const QStringList& texts)
+ClockLayout clockLayout(
+    int width, const QFontMetrics& metrics, const QStringList& texts, int lineHeight)
 {
     for (const QString& text : texts) {
         const QStringList lines = text.split(u'\n');

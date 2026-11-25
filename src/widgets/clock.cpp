@@ -1,5 +1,6 @@
 #include "widgets/clock.h"
 #include "palette/palette.h"
+#include "sdk/fontgroup.h"
 #include "widgets/clocklayout.h"
 #include "widgets/itemstore.h"
 
@@ -164,8 +165,10 @@ Clock::Clock(const Palette& palette, ItemStore* store, QWidget* parent)
     , m_palette(palette)
     , m_store(store)
     , m_formats(readFormats(*store))
+    , m_font(readFont(*store, QString(), paint::textChoice()))
     , m_seconds(std::ranges::any_of(m_formats, showsSeconds))
 {
+    setFont(paint::font(m_font));
     m_timer.setSingleShot(true);
     m_timer.setTimerType(Qt::PreciseTimer);
     connect(&m_timer, &QTimer::timeout, this, &Clock::tick);
@@ -175,8 +178,11 @@ QString Clock::id() const { return u"clock"_s; }
 
 int Clock::heightForWidth(int width) const
 {
-    return clockLayout(width, QFontMetrics(font()), m_texts).height;
+    return clockLayout(width, QFontMetrics(font()), m_texts, lineHeight()).height;
 }
+
+// Photon's box of 23 less its two edges, for a line in its font.
+int Clock::lineHeight() const { return paint::boxHeight(21, font(), paint::textFont()); }
 
 QWidget* Clock::settingsPage()
 {
@@ -191,8 +197,13 @@ QWidget* Clock::settingsPage()
     auto* form = new QFormLayout(page);
     form->addRow(u"Formats"_s, row);
     form->addRow(u"Syntax"_s, syntax);
+    auto* font = new FontGroup(u"Clock font"_s, page);
+    font->setChoice(m_font);
+    font->setPreview(m_texts.value(0));
+    form->addRow(font);
     connect(formats, &QPlainTextEdit::textChanged, this,
         [this, formats] { setFormats(formatsFromLines(formats->toPlainText())); });
+    connect(font, &FontGroup::chosen, this, &Clock::setTextFont);
     return page;
 }
 
@@ -205,6 +216,15 @@ void Clock::setFormats(const QStringList& formats)
     else
         setTime(QDateTime::currentDateTime());
     m_store->set({ { u"formats"_s, formats } });
+}
+
+void Clock::setTextFont(const paint::FontChoice& choice)
+{
+    m_font = choice;
+    setFont(paint::font(choice));
+    emit heightChanged();
+    update();
+    m_store->set(fontValues(QString(), choice));
 }
 
 void Clock::setTime(const QDateTime& time)
@@ -223,7 +243,8 @@ void Clock::paintEvent(QPaintEvent*)
     QPainter p(this);
     p.fillRect(rect(), m_palette.face);
     p.setPen(m_palette.ink);
-    for (const ClockLine& line : clockLayout(width(), QFontMetrics(font()), m_texts).lines)
+    for (const ClockLine& line :
+        clockLayout(width(), QFontMetrics(font()), m_texts, lineHeight()).lines)
         p.drawText(line.origin, line.text);
 }
 

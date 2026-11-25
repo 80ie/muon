@@ -20,5 +20,6 @@ struct ClockLayout {
 };
 
 // The first of `texts` whose lines, split at their newlines, are all at most `width` wide,
-// each line centred and the block centred in the height it makes.
-ClockLayout clockLayout(int width, const QFontMetrics& metrics, const QStringList& texts);
+// each line centred, the first in a box `lineHeight` tall, each more adding a line's spacing.
+ClockLayout clockLayout(
+    int width, const QFontMetrics& metrics, const QStringList& texts, int lineHeight);
