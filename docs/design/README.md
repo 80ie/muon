@@ -9,7 +9,7 @@ rewritten in the owner's voice. Lines marked **Open** are undecided.
 
 ## Words
 
-- **Workspace**: one monitor.
+- **Shelf set**: container for shelves and settings, like palette and monitor. The initial set is named "Workspace".
 - **Shelf**: a bar along one edge of a workspace.
 - **Item**: anything on a shelf.
 - **Plug-in**: a library that adds a type of item.
@@ -24,23 +24,3 @@ rewritten in the owner's voice. Lines marked **Open** are undecided.
 - [settings.md](settings.md): the settings window
 - [palette.md](palette.md): colors, and where else they go
 - [plugins/](plugins/): one doc per built-in plug-in
-
-## Order of work
-
-A proposal.
-
-1. Small changes that need nothing below: sound's icon size, clock's insert
-   menu.
-2. The plug-in interface and SDK, with every built-in moved behind it and
-   nothing changed on screen.
-3. The config as TOML, keyed by item instead of type, importing
-   `config.ini` once.
-4. The settings tree in place of the Layout page and edit mode: header
-   strip, New Item, Cancel and Done.
-5. Separator; tasks stop taking the spare room.
-6. The Font group, in clock, media and tasks.
-7. Groups, titlebars, collapsing.
-8. Drawers and flyouts.
-9. Workspaces, several shelves, horizontal shelves.
-10. Closing a shelf, auto-show, standard increments.
-11. Collapsed mode.

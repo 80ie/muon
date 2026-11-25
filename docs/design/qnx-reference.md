@@ -1,3 +1,6 @@
+![[double-taskbar2.png]]
+
+
 # Settings
 ### Components
 
@@ -32,5 +35,5 @@
 | ---------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Launcher Menu    | ![[plugin_launch-menu.png]]                                                                                      |
 | Resource monitor | ![[monitor_horizontal.png]]                                                                                      |
-| Taskbar          | ![[task_unfocused.png]]<br>![[task_focused.png]]<br>![[task_thumbnailed.png]]<br>![[taskbar_rightclick.png]]<br> |
+| Taskbar          | ![[task_unfocused.png]]<br>![[task_focused.png]]<br>![[task_thumbnailed.png]]<br>![[taskbar_rightclick.png]]![[double-taskbar2.png]]<br> |
 |                  | <br>                                                                                                             |
