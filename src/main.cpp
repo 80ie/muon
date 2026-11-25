@@ -102,8 +102,6 @@ void keepSettings(ShelfWidget* widget, Config& config, const QString& path)
                 config.tasksTile = settings.tile;
                 config.tasksThumbnailHeight = settings.thumbnailHeight;
                 config.tasksThumbnailFloor = settings.thumbnailFloor;
-                config.tasksPinnedAtBottom = settings.pinnedAtBottom;
-                config.tasksMinimizedAtBottom = settings.minimizedAtBottom;
                 saveConfig(config, path);
             });
     if (auto* media = qobject_cast<Media*>(widget))

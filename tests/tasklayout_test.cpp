@@ -93,19 +93,12 @@ private slots:
         QCOMPARE(widths, rows);
     }
 
-    void stripAtEitherEdge()
+    void stripAtTheTop()
     {
         const QSize size(width, 400);
-        const TaskAreas top = taskAreas(size, counts, settings);
-        QCOMPARE(top.tiles, QRect(0, 0, width, 48));
-        QCOMPARE(top.rows, QRect(0, 52, width, 348));
-        TaskSettings atBottom = settings;
-        atBottom.pinnedAtBottom = true;
-        const TaskAreas bottom = taskAreas(size, counts, atBottom);
-        QCOMPARE(bottom.tiles, QRect(0, 352, width, 48));
-        QCOMPARE(bottom.rows, QRect(0, 0, width, 348));
-        QCOMPARE(taskAreas(size, { .pinned = 4 }, atBottom).tiles, QRect(0, 304, width, 96));
-        QCOMPARE(taskAreas(size, { .rows = 1 }, atBottom).rows, QRect(0, 0, width, 400));
+        const TaskAreas areas = taskAreas(size, counts, settings);
+        QCOMPARE(areas.tiles, QRect(0, 0, width, 48));
+        QCOMPARE(areas.rows, QRect(0, 52, width, 348));
     }
 
     void naturalAndMinimum()

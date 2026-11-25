@@ -47,8 +47,6 @@ private slots:
         changed.tasksTile = 60;
         changed.tasksThumbnailHeight = 100;
         changed.tasksThumbnailFloor = 40;
-        changed.tasksPinnedAtBottom = true;
-        changed.tasksMinimizedAtBottom = true;
         changed.mediaSource = "vlc";
         changed.mediaTitle = "%artist% - %title%";
         changed.mediaSubtitle = "%album% (%year%)";
@@ -126,8 +124,6 @@ private slots:
         QTest::newRow("thumbnail") << QByteArray("[tasks]\nthumbnail=0\n");
         QTest::newRow("pop-out position") << QByteArray("[popout]\nmedia=12\n");
         QTest::newRow("floor") << QByteArray("[tasks]\nfloor=0\n");
-        QTest::newRow("pinned at bottom") << QByteArray("[tasks]\npinnedAtBottom=yes\n");
-        QTest::newRow("minimized at bottom") << QByteArray("[tasks]\nminimizedAtBottom=1\n");
         QTest::newRow("time size") << QByteArray("[clock]\ntimeSize=big\n");
         QTest::newRow("date size") << QByteArray("[clock]\ndateSize=0\n");
         QTest::newRow("current desk") << QByteArray("[worldview]\ncurrentDesk=yes\n");
@@ -161,6 +157,22 @@ private slots:
         QVERIFY(!text.contains("separator="));
         QVERIFY(!text.contains("separatorHeight"));
         QVERIFY(text.contains("spacing=0"));
+    }
+
+    void saveDropsTheBottomKeys()
+    {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("config.ini");
+        QVERIFY(writeText(path, "[tasks]\ntile=60\npinnedAtBottom=true\nminimizedAtBottom=yes\n"));
+        const std::optional<Config> config = loadConfig(path);
+        QVERIFY(config);
+        QCOMPARE(config->tasksTile, 60);
+        QVERIFY(saveConfig(*config, path));
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QByteArray text = file.readAll();
+        QVERIFY(!text.contains("AtBottom"));
+        QVERIFY(text.contains("tile=60"));
     }
 
     void unsetDeskHeightIsDropped()

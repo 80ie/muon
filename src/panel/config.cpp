@@ -102,14 +102,6 @@ std::optional<Config> loadConfig(const QString& path)
     config.tasksThumbnailFloor = ini.value("tasks/floor", config.tasksThumbnailFloor).toInt(&ok);
     if (!ok || config.tasksThumbnailFloor < 1)
         return bad("tasks/floor");
-    config.tasksPinnedAtBottom
-        = toFlag(ini.value("tasks/pinnedAtBottom", config.tasksPinnedAtBottom), &ok);
-    if (!ok)
-        return bad("tasks/pinnedAtBottom");
-    config.tasksMinimizedAtBottom
-        = toFlag(ini.value("tasks/minimizedAtBottom", config.tasksMinimizedAtBottom), &ok);
-    if (!ok)
-        return bad("tasks/minimizedAtBottom");
     config.mediaSource = ini.value("media/source").toString();
     config.mediaTitle = ini.value("media/title", config.mediaTitle).toString();
     config.mediaSubtitle = ini.value("media/subtitle", config.mediaSubtitle).toString();
@@ -162,8 +154,8 @@ bool saveConfig(const Config& config, const QString& path)
     ini.setValue("tasks/tile", config.tasksTile);
     ini.setValue("tasks/thumbnail", config.tasksThumbnailHeight);
     ini.setValue("tasks/floor", config.tasksThumbnailFloor);
-    ini.setValue("tasks/pinnedAtBottom", config.tasksPinnedAtBottom);
-    ini.setValue("tasks/minimizedAtBottom", config.tasksMinimizedAtBottom);
+    ini.remove("tasks/pinnedAtBottom");
+    ini.remove("tasks/minimizedAtBottom");
     ini.setValue("media/source", config.mediaSource);
     ini.setValue("media/title", config.mediaTitle);
     ini.setValue("media/subtitle", config.mediaSubtitle);

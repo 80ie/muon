@@ -77,9 +77,8 @@ ShelfWidget* createWidget(QStringView id, const Palette& palette, const Config& 
         return new Sound(palette, config.soundOutputs, windows, parent);
     if (id == u"tasks")
         return new Tasks(palette,
-            { config.tasksTile, config.tasksThumbnailHeight, config.tasksThumbnailFloor,
-                config.tasksPinnedAtBottom, config.tasksMinimizedAtBottom },
-            windows, parent);
+            { config.tasksTile, config.tasksThumbnailHeight, config.tasksThumbnailFloor }, windows,
+            parent);
     if (id == u"separator")
         return new Separator(palette, parent);
     if (id == u"tray")

@@ -46,8 +46,6 @@ struct Config {
     int tasksTile = 48;
     int tasksThumbnailHeight = 136;
     int tasksThumbnailFloor = 64;
-    bool tasksPinnedAtBottom = false;
-    bool tasksMinimizedAtBottom = false;
     // The key of the player the media controls keep to; empty follows whichever started playing
     // last.
     QString mediaSource;

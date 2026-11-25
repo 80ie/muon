@@ -25,6 +25,9 @@ there is one of each.
   shelf started without fvwm does not drop World View.
 - `separator` and `separatorHeight` are no longer read and drop at the next
   save.
+- `[tasks]` `pinnedAtBottom` and `minimizedAtBottom` are no longer read and
+  drop at the next save: the pinned strip stays on top, minimized rows in
+  opening order.
 - `[popout]` holds the frame's position, written once a move has settled for
   half a second and on close. Qt takes a position as the frame's only when
   set before the window exists; placed by its inside, a window came up 11 px

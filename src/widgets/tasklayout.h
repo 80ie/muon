@@ -25,8 +25,6 @@ struct TaskSettings {
     int tile = 48;
     int thumbnailHeight = 136;
     int thumbnailFloor = 64;
-    bool pinnedAtBottom = false;
-    bool minimizedAtBottom = false;
 };
 
 // Pinned windows, then the others, then minimized ones, each in the order given.

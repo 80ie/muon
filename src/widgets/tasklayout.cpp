@@ -66,9 +66,6 @@ TaskAreas taskAreas(QSize size, const TaskCounts& counts, const TaskSettings& se
 {
     const int strip = gridHeight(counts.pinned, size.width(), settings.tile);
     const int rows = counts.rows + counts.thumbnails > 0 ? size.height() - strip - gap(counts) : 0;
-    if (settings.pinnedAtBottom)
-        return { QRect(0, size.height() - strip, size.width(), strip),
-            QRect(0, 0, size.width(), rows) };
     return { QRect(0, 0, size.width(), strip), QRect(0, size.height() - rows, size.width(), rows) };
 }
 

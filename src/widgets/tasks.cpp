@@ -7,7 +7,6 @@
 #include "x11/trace.h"
 #include "x11/windowmodel.h"
 
-#include <QCheckBox>
 #include <QContextMenuEvent>
 #include <QFormLayout>
 #include <QHelpEvent>
@@ -139,25 +138,16 @@ QWidget* Tasks::settingsPage()
     auto* tile = spinBox(m_settings.tile, smallestTile, largestTile);
     auto* thumbnail = spinBox(m_settings.thumbnailHeight, rowHeight, largestCapture);
     auto* floor = spinBox(m_settings.thumbnailFloor, rowHeight, largestCapture);
-    auto* pinned = new QCheckBox(u"Pinned at bottom"_s, page);
-    pinned->setChecked(m_settings.pinnedAtBottom);
-    auto* minimized = new QCheckBox(u"Minimized at bottom"_s, page);
-    minimized->setChecked(m_settings.minimizedAtBottom);
     auto* form = new QFormLayout(page);
     form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
     form->addRow(u"Tile size"_s, tile);
     form->addRow(u"Thumbnail height"_s, thumbnail);
     form->addRow(u"Smallest thumbnail"_s, floor);
-    form->addRow(QString(), pinned);
-    form->addRow(QString(), minimized);
-    const auto chosen = [this, tile, thumbnail, floor, pinned, minimized] {
-        setSettings({ tile->value(), thumbnail->value(), floor->value(), pinned->isChecked(),
-            minimized->isChecked() });
+    const auto chosen = [this, tile, thumbnail, floor] {
+        setSettings({ tile->value(), thumbnail->value(), floor->value() });
     };
     for (QSpinBox* box : { tile, thumbnail, floor })
         connect(box, &QSpinBox::valueChanged, this, chosen);
-    for (QCheckBox* box : { pinned, minimized })
-        connect(box, &QCheckBox::toggled, this, chosen);
     return page;
 }
 
@@ -295,7 +285,6 @@ Tasks::Layout Tasks::layout() const
     l.tiles = areas.tiles;
     l.rows = areas.rows;
     l.scrollRange = std::max(0, fit.listHeight - l.rows.height());
-    int slack = m_settings.minimizedAtBottom ? std::max(0, l.rows.height() - fit.listHeight) : 0;
     const std::vector<quint32> kept = keptThumbnails(m_tasks, fit.thumbnails);
     int y = l.rows.top() - std::clamp(m_scroll, 0, l.scrollRange);
     for (std::size_t i = 0; i < m_tasks.size(); ++i) {
@@ -304,8 +293,6 @@ Tasks::Layout Tasks::layout() const
             l.thumbnails.push_back(0);
             continue;
         }
-        if (m_tasks[i].minimized)
-            y += std::exchange(slack, 0);
         const bool shows = std::ranges::find(kept, m_tasks[i].window) != kept.end();
         const int thumbnail = shows ? fit.thumbnailHeight : 0;
         const int height = rowHeight + (shows ? thumbnailPadding + thumbnail : 0);
