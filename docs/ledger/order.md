@@ -52,7 +52,7 @@ Media's trackbar; each gets a setting that gives back Photon's look.
 13. Done: The config as TOML, keyed by item, importing `config.ini` once.
 14. The settings tree in place of the Layout page and edit mode: header
     strip, New Item, Cancel and Done. In five steps, each green:
-    1. The page list becomes the tree as drawn: All Shelves, Workspace,
+    1. Done: The page list becomes the tree as drawn: All Shelves, Workspace,
        Shelf with its items, then Palette with its pages. The shelf's page
        is the Layout page; nothing else changes.
     2. The header strip on every item's page: name (kept in the config,
