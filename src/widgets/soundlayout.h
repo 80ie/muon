@@ -3,21 +3,28 @@
 #include <QRect>
 #include <QSize>
 
-// The volume slider's thumb.
+// The volume slider's thumb, and the handle that holds it with its shadow.
 constexpr QSize thumbSize(10, 17);
+constexpr QSize handleSize(11, 18);
+// A mark stands at each end of these divisions of the groove.
+constexpr int tickDivisions = 5;
 
 // Where each part of the sound widget goes.
 struct SoundLayout {
     QRect speaker;
+    // The room of the handle, from its place at 0 to its place at 1.
+    QRect slider;
+    // Five rows, the end caps included.
     QRect groove;
-    int thumbTop = 0;
     int height = 0;
 };
 
 // The layout `width` wide.
 SoundLayout soundLayout(int width);
 
-// The thumb's left edge on `groove` at `volume`, which runs from 0 to 1.
-int thumbLeft(const QRect& groove, double volume);
-// The volume a press at `x` on `groove` asks for.
-double volumeAt(const QRect& groove, int x);
+// The thumb's left edge on `slider` at `volume`, which runs from 0 to 1.
+int thumbLeft(const QRect& slider, double volume);
+// The volume a press at `x` on `slider` asks for.
+double volumeAt(const QRect& slider, int x);
+// The top left of the mark at `division`, from 0 to `tickDivisions`.
+QPoint tickAt(const SoundLayout& layout, int division);

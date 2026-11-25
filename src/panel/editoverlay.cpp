@@ -33,12 +33,12 @@ int baseline(const QRect& r, const QFontMetrics& metrics)
 }
 
 // Two columns of the scale's marks.
-void grip(QPainter& p, const QRect& r, const Palette& palette)
+void grip(QPainter& p, const QRect& r)
 {
     const int top = r.center().y() - 5;
     for (int row = 0; row < 4; ++row)
         for (int column = 0; column < 2; ++column)
-            paint::tick(p, { r.left() + gripLeft + 3 * column, top + 3 * row }, palette);
+            paint::tick(p, { r.left() + gripLeft + 3 * column, top + 3 * row });
 }
 
 void popOutGlyph(QPainter& p, QPoint centre)
@@ -220,7 +220,7 @@ void EditOverlay::paintBar(QPainter& p, const QRect& bar, const QString& id, boo
 {
     p.fillRect(bar, clipped ? m_palette.selection : m_palette.tone(0));
     paint::raised(p, bar, m_palette);
-    grip(p, bar, m_palette);
+    grip(p, bar);
     const bool pressed = m_press && m_press->id == id && m_press->button;
     for (Button button : { Button::PopOut, Button::Remove }) {
         const QRect r = buttonOf(bar, button);
@@ -266,7 +266,7 @@ void EditOverlay::paintStrip(QPainter& p) const
     for (int i = 0; i < m_unplaced.size(); ++i) {
         const QRect entry = entryOf(i);
         paint::button(p, entry, m_palette, false);
-        grip(p, entry, m_palette);
+        grip(p, entry);
         p.setPen(m_palette.ink);
         p.drawText(entry.left() + nameLeft, baseline(entry, fontMetrics()),
             fontMetrics().elidedText(

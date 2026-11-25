@@ -66,10 +66,10 @@ void tasks(QPainter& p, const QRect& r, const Palette& palette)
     paint::minimizedMark(p, minimized, palette);
 }
 
-void scale(QPainter& p, const QRect& r, const Palette& palette)
+void scale(QPainter& p, const QRect& r, const Palette&)
 {
     for (int i = 0; i < 5; ++i)
-        paint::tick(p, { r.left() + i * (r.width() - 2) / 4, r.top() }, palette);
+        paint::tick(p, { r.left() + i * (r.width() - 2) / 4, r.top() });
 }
 
 void ramp(QPainter& p, int y, const Palette& palette)
@@ -101,10 +101,7 @@ QImage paint::sheet(const Palette& palette)
         { u"button"_s, { sampleWidth, 22 }, buttons },
         { u"transport"_s, { 2 * 23, 17 }, transport },
         { u"field"_s, { sampleWidth, 21 }, textField },
-        { u"thumb"_s, { 10, 17 },
-            [](QPainter& p, const QRect& r, const Palette& palette) {
-                button(p, r, palette, false);
-            } },
+        { u"thumb"_s, { 11, 18 }, thumb },
         { u"task"_s, { sampleWidth, 22 }, tasks },
         { u"rule"_s, { sampleWidth, ruleHeight }, rule },
         { u"separator"_s, { sampleWidth, 12 }, separator },

@@ -31,7 +31,7 @@ Media's trackbar; each gets a setting that gives back Photon's look.
    window rectangles; FvwmPager kept behind a setting.
 9. Done: **Media** as the CD Player: display field, mono font, stepped
    scrolling, four fixed bitmap buttons. Trackbar off by default; cover stays.
-10. **Sound** as Volume: Photon's speaker pair, thumb with its shadow,
+10. Done: **Sound** as Volume: Photon's speaker pair, thumb with its shadow,
     translucent groove with end caps, six ticks.
 
 ## Then, from the design docs

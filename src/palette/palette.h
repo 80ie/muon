@@ -80,5 +80,18 @@ QColor shade(const QColor& base, int amount);
 const QColor etchDark { 0, 0, 0, 20 };
 const QColor etchLight { 255, 255, 255, 40 };
 
+// Photon's slider, the same on any palette: a groove's three shades from its top and its light
+// lower edge, a tick's three greys, and the thumb's shadow. Halves are 127, as Qt rounds a blend
+// up where Photon's rounds down.
+const QColor grooveShades[] { { 0xc0, 0xc0, 0xc0, 127 }, { 0x80, 0x80, 0x80, 127 },
+    { 0x40, 0x40, 0x40, 127 } };
+const QColor grooveLight { 255, 255, 255, 127 };
+const QColor tickLight { 255, 255, 255, 127 };
+const QColor tickMiddle { 0x88, 0x88, 0x88, 127 };
+const QColor tickDark { 0, 0, 0, 127 };
+const QColor thumbShadow { 0, 0, 0, 64 };
+// A thumb's base lies this far above the face, as Photon's slider color (dc) does.
+constexpr int thumbLift = 4;
+
 std::optional<Palette> loadPalette(const QString& path);
 bool savePalette(const Palette& palette, const QString& path);

@@ -20,8 +20,12 @@ void raised(QPainter& p, const QRect& r, const Palette& palette);
 void sunken(QPainter& p, const QRect& r, const Palette& palette, const QColor& floor);
 void trough(QPainter& p, const QRect& r, const Palette& palette);
 void bar(QPainter& p, const QRect& r, const QColor& color);
-// Five rows tall.
+// Photon's slider groove, five rows tall: three shades, the outline and a light edge, with a 2 px
+// cap in the first and last column.
 void groove(QPainter& p, const QRect& r, const Palette& palette);
+// Photon's slider thumb and its shadow: `r` is 1 px wider and taller than the thumb, which is
+// its upper left. An outline, a bevel and a face that runs from light to dark.
+void thumb(QPainter& p, const QRect& r, const Palette& palette);
 void button(QPainter& p, const QRect& r, const Palette& palette, bool down);
 // Photon's text field, outside in: an etch, the outline, a bevel on the top and left only, and the
 // field's fill.
@@ -49,6 +53,6 @@ void rule(QPainter& p, const QRect& r, const Palette& palette);
 // elsewhere. A rect too short for that keeps its top rows.
 void separator(QPainter& p, const QRect& r, const Palette& palette);
 // One 2x2 mark of a scale.
-void tick(QPainter& p, QPoint at, const Palette& palette);
+void tick(QPainter& p, QPoint at);
 
 } // namespace paint

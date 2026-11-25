@@ -83,7 +83,7 @@ qt_add_resources(jiancore exports PREFIX / FILES
     exports/kde/target.ini exports/kde/template
     exports/qt5ct/target.ini exports/qt5ct/template
     exports/qt6ct/target.ini exports/qt6ct/template)
-qt_add_resources(jiancore icons PREFIX / FILES icons/speaker.png)
+qt_add_resources(jiancore icons PREFIX / FILES icons/speaker.png icons/speaker-muted.png)
 qt_add_resources(jiancore fonts PREFIX / FILES
     fonts/tt2001m_.ttf fonts/tt2002m_.ttf fonts/tt2003m_.ttf fonts/tt2004m_.ttf
     fonts/tt2009m_.ttf fonts/tt2011m_.ttf)

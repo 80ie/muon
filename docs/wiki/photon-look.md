@@ -27,6 +27,18 @@ Researched 2026-11-24.
 - **Translucent lines.** Etches are black at 20/256 on top and left, white
   at 40/256 on bottom and right. The slider's groove and the thumb's shadow
   are translucent too.
+- **Gradients** (`PgDrawGradient`, drawn by `libphrender`): both ends are
+  first scaled by 255/256 and rounded down (`ec` becomes `eb`); the table has
+  as many colors as rows, a step being the difference over the *row count*
+  rather than one less, in 16.16 fixed point rounded down; the last row is
+  the scaled end itself. So 11 rows from `ec` to `c4` run `eb e7 e3 e0 dc d8
+  d5 d1 cd ca c3` and 13 rows from `f0` to `c8` run `ef eb e8 e5 e2 df dc d9
+  d6 d3 d0 cd c7`. Both reproduce every row of the CD Player's buttons and
+  the Volume thumb on the screenshot after 5-6-5 rounding. (Searching both
+  ends over the rows, 235/195 is the one pair that fits the buttons, and
+  239/199 fits the thumb: each the end less 1, as the 255/256 gives.) A
+  linear ramp from end to end does not fit: it leads by a row at the top and
+  has no drop at the end.
 
 ## Edges
 
@@ -110,12 +122,36 @@ Outside in: etch, outline, bevel.
     right): etch, outline, a bevel of face ±40, an interior 17×11 running
     from `ec` to `c4` down, holding bitmap glyphs (rewind and fast-forward
     8×7, stop 6×6, play 4×7, pause 5×7), centred and floored in it.
-- **Volume.**
-  - A speaker 14×16, with a waveless image for muted.
-  - A slider from x 22: a thumb 10×17 with a 25% black shadow right and
-    below.
-  - A five-row groove of translucent greys with 2 px end caps.
-  - Six 2×2 ticks.
+- **Volume.** An item 129×24 in its box, so 127×22 inside it, the content 3 px
+  in from each side and 2 above and below. Coordinates are the item's, the
+  box included. Drawn in this order: groove, ticks, handle.
+  - Speaker 14×16 at (4,3): the two images of `volume.so` (waves; none when
+    muted), true colors, no bevel and no fade.
+  - Slider x 22 to 124, y 3 to 20. The handle is 11×18, the thumb its
+    upper left 10×17; the thumb's left runs 22 to 114, travel 92.
+  - Thumb on the base `dc` (`d9` is the class default; the shelf's PhAB sets
+    it, 22020), both contrasts 20: outline `4b`; a 1 px bevel of `dc`±20 (`f0`, `c8`), light on top
+    and left, dark on bottom and right, the top-right and bottom-left pixels
+    light; the 6×13 face a gradient from `dc`+20 to `dc`−20 (rows below);
+    a shadow of black at 64/256 on the handle's right column (rows 4 to 19)
+    and bottom row (columns 23 to 32), the thumb's own pixels left alone.
+  - Groove, x 27 to 119 (the slider less 5 each side, half the handle's
+    thickness 11, which PhAB 22007 gives as 10 and Photon makes odd), rows 9
+    to 13: `c0`, `80`, `40` each at 50% over what is there, the outline, white
+    at 50%; a 2 px cap of `80` at 50% in rows 11 and 12 at x 26 and 120.
+  - Ticks, 2×2 at rows 18 and 19, on five divisions of the groove's 93
+    pixels: columns 27 + ⌊93k/5⌋ for k 0 to 5, the last held to 92 (27, 45,
+    64, 82, 101, 119). Pixels: white 50% top left, grey `88` 50% top right
+    and bottom left, black 50% bottom right. The first is under the thumb at
+    volume 0.
+  - Blends are made on the 16-bit screen's 5-6-5 components, not on 24-bit
+    colors: the shadow over the groove's `cc` shows a red of 18 in 5 bits
+    (25 × 192 >> 8) where a 24-bit blend gives 19, so the red and green of
+    those pixels (column 32, rows 9 to 13) have no grey. Five pixels of the
+    pane differ from jian's render for that reason, and no more.
+  - Read from the decompiled `slider_trough_draw`, `slider_slider_draw`,
+    `PtSliderNextMajorTick` and `rl_gradient_CreateGradient`, and checked
+    against the pane in `plugin_cdplayer-sound.png` at volume 0.
 - **CPU Load Monitor.** Meters are sunk troughs 16 px tall (outline, dark top
   and left, fill `bdbdbd`) holding a raised, tinted block.
 

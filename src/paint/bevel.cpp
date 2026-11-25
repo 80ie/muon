@@ -40,6 +40,24 @@ void etch(QPainter& p, const QRect& r)
     p.fillRect(r.right(), r.top() + 1, 1, r.height() - 2, etchLight);
 }
 
+// One channel of row `row` of `rows` in Photon's gradient: both ends are scaled by 255/256, a step
+// is their difference over `rows` rounded down, and the last row is the end.
+int gradientChannel(int from, int to, int row, int rows)
+{
+    from = from * 255 >> 8;
+    to = to * 255 >> 8;
+    if (row == rows - 1)
+        return to;
+    return from + (((to - from) * 65536 / rows * row) >> 16);
+}
+
+QColor gradientRow(const QColor& top, const QColor& bottom, int row, int rows)
+{
+    return { gradientChannel(top.red(), bottom.red(), row, rows),
+        gradientChannel(top.green(), bottom.green(), row, rows),
+        gradientChannel(top.blue(), bottom.blue(), row, rows) };
+}
+
 } // namespace
 
 namespace paint {
@@ -82,12 +100,36 @@ void bar(QPainter& p, const QRect& r, const QColor& color)
 
 void groove(QPainter& p, const QRect& r, const Palette& palette)
 {
+    const int x = r.left() + 1;
+    const int width = r.width() - 2;
     int y = r.top();
-    for (int tone : { -1, -3, -4, -6, 3 }) {
-        p.setPen(palette.tone(tone));
-        p.drawLine(r.left(), y, r.right(), y);
-        ++y;
-    }
+    for (const QColor& color : grooveShades)
+        p.fillRect(x, y++, width, 1, color);
+    p.fillRect(x, y++, width, 1, palette.outline);
+    p.fillRect(x, y, width, 1, grooveLight);
+    p.fillRect(r.left(), r.top() + 2, 1, 2, grooveShades[1]);
+    p.fillRect(r.right(), r.top() + 2, 1, 2, grooveShades[1]);
+}
+
+void thumb(QPainter& p, const QRect& r, const Palette& palette)
+{
+    const QRect body = r.adjusted(0, 0, -1, -1);
+    const QRect inner = body.adjusted(1, 1, -1, -1);
+    const QRect face = inner.adjusted(1, 1, -1, -1);
+    const QColor base = shade(palette.face, thumbLift);
+    const QColor lit = shade(base, palette.button);
+    const QColor shaded = shade(base, -palette.button);
+    p.fillRect(r.left() + 1, r.bottom(), r.width() - 1, 1, thumbShadow);
+    p.fillRect(r.right(), r.top() + 1, 1, r.height() - 2, thumbShadow);
+    p.setPen(palette.outline);
+    p.drawRect(body.adjusted(0, 0, -1, -1));
+    p.setPen(shaded);
+    farEdges(p, inner);
+    p.setPen(lit);
+    nearEdges(p, inner);
+    for (int row = 0; row < face.height(); ++row)
+        p.fillRect(face.left(), face.top() + row, face.width(), 1,
+            gradientRow(lit, shaded, row, face.height()));
 }
 
 void button(QPainter& p, const QRect& r, const Palette& palette, bool down)
@@ -222,10 +264,12 @@ void separator(QPainter& p, const QRect& r, const Palette& palette)
     p.restore();
 }
 
-void tick(QPainter& p, QPoint at, const Palette& palette)
+void tick(QPainter& p, QPoint at)
 {
-    p.fillRect(at.x(), at.y(), 1, 2, palette.tone(-3));
-    p.fillRect(at.x() + 1, at.y(), 1, 2, palette.tone(-5));
+    p.fillRect(at.x(), at.y(), 1, 1, tickLight);
+    p.fillRect(at.x() + 1, at.y(), 1, 1, tickMiddle);
+    p.fillRect(at.x(), at.y() + 1, 1, 1, tickMiddle);
+    p.fillRect(at.x() + 1, at.y() + 1, 1, 1, tickDark);
 }
 
 } // namespace paint

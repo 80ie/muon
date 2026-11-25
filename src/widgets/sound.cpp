@@ -36,19 +36,20 @@ QIcon namedIcon(const QString& icon)
     return QDir::isAbsolutePath(icon) ? QIcon(icon) : QIcon::fromTheme(icon);
 }
 
-// The speaker, or `icon` if there is one, faded when muted.
+// Photon's speaker, with no waves when muted, or `icon` if there is one, faded when muted.
 void drawIcon(QPainter& p, const SoundLayout& l, const QPixmap& icon, bool muted)
 {
+    if (icon.isNull()) {
+        p.drawPixmap(l.speaker.topLeft(),
+            QPixmap(muted ? u":/icons/speaker-muted.png"_s : u":/icons/speaker.png"_s));
+        return;
+    }
+    const QSize size = icon.deviceIndependentSize().toSize();
     p.save();
     if (muted)
         p.setOpacity(0.35);
-    if (icon.isNull()) {
-        p.drawPixmap(l.speaker.topLeft(), QPixmap(u":/icons/speaker.png"_s));
-    } else {
-        const QSize size = icon.deviceIndependentSize().toSize();
-        p.drawPixmap(l.speaker.left() + (iconSize.width() - size.width()) / 2,
-            l.thumbTop + (thumbSize.height() - size.height()) / 2, icon);
-    }
+    p.drawPixmap(l.speaker.left() + (l.speaker.width() - size.width()) / 2,
+        l.speaker.top() + (l.speaker.height() - size.height()) / 2, icon);
     p.restore();
 }
 
@@ -56,15 +57,10 @@ void drawIcon(QPainter& p, const SoundLayout& l, const QPixmap& icon, bool muted
 void drawVolume(QPainter& p, const SoundLayout& l, const Palette& palette, double volume)
 {
     paint::groove(p, l.groove, palette);
-    // Five marks, ends included, spaced by the groove's width rather than a fixed pitch.
-    const int travel = l.groove.width() - thumbSize.width();
-    for (int i = 0; i < 5; ++i)
-        paint::tick(p,
-            { l.groove.left() + thumbSize.width() / 2 + qRound(travel * i / 4.0),
-                l.thumbTop + thumbSize.height() - 1 },
-            palette);
-    paint::button(
-        p, QRect(QPoint(thumbLeft(l.groove, volume), l.thumbTop), thumbSize), palette, false);
+    for (int division = 0; division <= tickDivisions; ++division)
+        paint::tick(p, tickAt(l, division));
+    paint::thumb(
+        p, QRect(QPoint(thumbLeft(l.slider, volume), l.slider.top()), handleSize), palette);
 }
 
 } // namespace
@@ -202,8 +198,7 @@ void Sound::mousePressEvent(QMouseEvent* event)
         return;
     const QPoint pos = event->position().toPoint();
     const SoundLayout l = layout();
-    const QRect volumeBand(
-        l.groove.left() - 6, l.thumbTop - 2, l.groove.width() + 12, thumbSize.height() + 4);
+    const QRect volumeBand(l.slider.left(), 0, width() - l.slider.left(), l.height);
     if (l.speaker.contains(pos) && m_pulse) {
         m_pulse->toggleMute();
     } else if (volumeBand.contains(pos) && m_sinks.current()) {
@@ -257,7 +252,7 @@ void Sound::contextMenuEvent(QContextMenuEvent* event)
 
 void Sound::dragVolume(int x)
 {
-    const double volume = volumeAt(layout().groove, x);
+    const double volume = volumeAt(layout().slider, x);
     if (std::abs(volume - *m_volume) < volumeGrain)
         return;
     m_volume = volume;

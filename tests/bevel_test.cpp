@@ -40,6 +40,13 @@ QImage painted(const std::function<void(QPainter&, const QRect&, const Palette&)
     return image;
 }
 
+// What a 16-bit screen shows of an 8-bit channel with `bits` bits kept.
+int shown(int value, int bits)
+{
+    const int kept = value >> (8 - bits);
+    return kept << (8 - bits) | kept >> (2 * bits - 8);
+}
+
 } // namespace
 
 class BevelTest : public QObject {
@@ -102,6 +109,78 @@ private slots:
         QCOMPARE(QColor(raised.pixel(4, 3)), shade(palette.face, palette.button));
         QCOMPARE(QColor(raised.pixel(4, 5)), shade(palette.face, -palette.button));
         QCOMPARE(QColor(pressed.pixel(4, 3)), shade(palette.face, -palette.button));
+    }
+
+    // The red and green of Photon's Volume thumb, measured on its screenshot, so that the rows
+    // are those of its gradient, whose steps are not even.
+    void thumbFaceIsPhotonsGradient()
+    {
+        const Palette palette;
+        QImage image(11, 18, QImage::Format_RGB32);
+        image.fill(palette.face);
+        QPainter p(&image);
+        paint::thumb(p, image.rect(), palette);
+        p.end();
+        const int red[] { 0xef, 0xef, 0xef, 0xe7, 0xe7, 0xde, 0xde, 0xde, 0xd6, 0xd6, 0xd6, 0xce,
+            0xc6 };
+        const int green[] { 0xef, 0xeb, 0xeb, 0xe7, 0xe3, 0xdf, 0xdf, 0xdb, 0xd7, 0xd3, 0xd3, 0xcf,
+            0xc7 };
+        for (int row = 0; row < 13; ++row) {
+            const QColor face(image.pixel(5, 2 + row));
+            QCOMPARE(shown(face.red(), 5), red[row]);
+            QCOMPARE(shown(face.green(), 6), green[row]);
+        }
+    }
+
+    void thumbHasABevelAndAShadow()
+    {
+        const Palette palette;
+        const QColor ground = palette.face;
+        QImage image(11, 18, QImage::Format_RGB32);
+        image.fill(ground);
+        QPainter p(&image);
+        paint::thumb(p, image.rect(), palette);
+        p.end();
+        const auto at = [&image](int x, int y) { return QColor(image.pixel(x, y)); };
+        const QColor base = shade(palette.face, thumbLift);
+        QCOMPARE(at(0, 0), palette.outline);
+        QCOMPARE(at(9, 16), palette.outline);
+        // Light on the top and left, dark on the bottom and right, the corners between light.
+        QCOMPARE(at(1, 1), shade(base, palette.button));
+        QCOMPARE(at(8, 1), shade(base, palette.button));
+        QCOMPARE(at(1, 15), shade(base, palette.button));
+        QCOMPARE(at(8, 2), shade(base, -palette.button));
+        QCOMPARE(at(2, 15), shade(base, -palette.button));
+        // The shadow runs along the right and bottom, and not round the other two corners.
+        QCOMPARE(at(10, 0), ground);
+        QCOMPARE(at(0, 17), ground);
+        QVERIFY(at(10, 1).lightness() < ground.lightness());
+        QVERIFY(at(1, 17).lightness() < ground.lightness());
+        QVERIFY(at(10, 17).lightness() < ground.lightness());
+    }
+
+    void grooveHasCapsOnlyBesideItsMiddleRows()
+    {
+        const Palette palette;
+        const QColor ground = palette.face;
+        QImage image(9, 5, QImage::Format_RGB32);
+        image.fill(ground);
+        QPainter p(&image);
+        paint::groove(p, image.rect(), palette);
+        p.end();
+        const auto at = [&image](int x, int y) { return QColor(image.pixel(x, y)); };
+        for (int y : { 0, 1, 4 }) {
+            QCOMPARE(at(0, y), ground);
+            QCOMPARE(at(8, y), ground);
+        }
+        for (int y : { 2, 3 }) {
+            QVERIFY(at(0, y) != ground);
+            QCOMPARE(at(0, y), at(8, y));
+        }
+        QCOMPARE(at(4, 3), palette.outline);
+        // Dark above the outline, light below it.
+        QVERIFY(at(4, 2).lightness() < at(4, 0).lightness());
+        QVERIFY(at(4, 4).lightness() > ground.lightness());
     }
 
     void separatorKeepsToItsTopRows()

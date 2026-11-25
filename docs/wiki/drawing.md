@@ -112,7 +112,7 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
 - **Etched button** (`paint::etchedButton`): the same etch and outline, a
   bevel of face ±`bevel`, its top-right and bottom-left pixels dark, and a
   face running from face +`button` on its first row to face -`button` on its
-  last. Pressed swaps bevel and face. `paint::button` stays for the thumb.
+  last. Pressed swaps bevel and face. `paint::button` stays for the edit-mode bar.
 - **Media**: Photon's CD Player, in 1 px of margin above, 2 px each side and
   2 px below.
   - Display: a text field `width - 4` wide and 21 tall; a second under it,
@@ -133,7 +133,9 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
     disabled, it is tone -4.
   - Checked against `plugin_cdplayer-sound.png` at width 127 (a 135 px
     shelf): every pixel of the box, field, buttons and glyphs equals the
-    screenshot after 5-6-5 rounding. In the text, `r` and `.` sit 1 and 2 px
+    screenshot after 5-6-5 rounding, bar the buttons' first three and last
+    face rows, which Qt's linear ramp gets one step off. Photon's gradient
+    (photon-look.md) is exact there: to switch to it. In the text, `r` and `.` sit 1 and 2 px
     further right than in Photon; the other glyphs and the advance of 7
     match. The screenshot is at rotation 32 of `CD Player`, so it shows
     `CD Player ...  CD`. To check: whether Photon's TrueType hinting moves
@@ -144,8 +146,36 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
   Windows-style progress bar whatever the desktop style, chunks 5 px wide in
   fill, frame sunk in tones -4 and +4, lit from the top left. At 16 px tall
   chunks are 10 tall.
-- **Sound**: speaker at 6 px, groove from 28, running to 6 px from the far
-  edge, a scale of five marks. Muted, the icon is drawn faded.
+- **Sound**: Photon's Volume, 22 px tall: 2 px above and below the slider,
+  3 px in at the right.
+  - Speaker: Photon's 14×16 image at (3,2), the muted one without waves,
+    drawn at its pixels, so at a scale it is scaled sharp. An output's own
+    icon is centred in the same 14×16 and, having no muted image, drawn
+    faded when muted.
+  - Slider: from x 21 to 3 px short of the far edge (at least 40 wide), 18
+    tall: the handle is 11×18, the thumb (`paint::thumb`) its upper left
+    10×17 and the shadow the rest, so the thumb's left runs over the slider's
+    width less 11. The press that sets the volume is any in the widget at or right
+    of x 21.
+  - Thumb: on the base face +`thumbLift` (4; Photon's slider color is `dc`):
+    the outline, a bevel of base ±`button` with its top-right and
+    bottom-left pixels light, a face running from base +`button` to
+    base -`button` by Photon's gradient (photon-look.md), and a 64/256 black
+    shadow on the right and bottom of the handle.
+  - Groove (`paint::groove`): 95 wide at x 25, five rows from y 8: three
+    translucent greys, the outline, white; a 2 px cap in each end column on
+    rows 2 and 3. The groove proper is 93 wide, from the slider's left + 5.
+  - Ticks (`paint::tick`): six 2×2 marks at y 17 on five divisions of the
+    groove: ⌊93k/5⌋ in, the last held to 92 (`tickAt`). The same mark is
+    the edit-mode grip's.
+  - The translucent colors are `palette.h` constants, the same on every
+    palette; those at 50% are alpha 127, because Qt rounds a blend up where
+    Photon's rounds down.
+  - Checked against `plugin_cdplayer-sound.png` at width 127, volume 0, in
+    its box: 5 of 3096 pixels differ after 5-6-5 rounding, the shadow over
+    the groove (photon-look.md). The thumb's place is
+    round(travel × volume); Photon's is ⌊93 × volume⌋, held to 92, a pixel
+    off in places.
 - **Edit-mode bar** (going away): 20 px raised bar with a grip, the name,
   pop-out and remove buttons; the rest of the slot veiled with face at 60%.
 - **Python shelf's group header**, the model for titlebars: 20 px, a toggle
