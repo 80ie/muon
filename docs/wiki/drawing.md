@@ -23,10 +23,10 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
   into. A button's face runs from a top to a bottom tone the palette holds,
   both +1 by default; a +3 to -3 gradient under text read worse.
 - **Fonts.** Photon's own, shipped in `fonts/` whatever the desktop sets:
-  PrimaSans BT at 11 px (Photon's `TextFont08`), the clock in PrimaSansMono
-  BT, both unsmoothed and fully hinted. Text is regular; the time is
-  semibold, and a task's title never is. Sized in pixels, so a scale of 2
-  draws a real 22 px font rather than an 11 px one enlarged.
+  PrimaSans BT at 11 px (Photon's `TextFont08`), the clock's included;
+  PrimaSansMono BT is for the CD Player's display. Both are unsmoothed and
+  fully hinted. Text is regular, never semibold. Sized in pixels, so a scale
+  of 2 draws a real 22 px font rather than an 11 px one enlarged.
 - **Light.** From the upper left on every shelf, whichever side it is
   docked to, as Photon's (photon-look.md): top and left edges lit, bottom
   and right shaded. The side moves the frame to the shelf's inner edge;
@@ -47,6 +47,11 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
   the sunk base -`edge`; the rest is the sunk base. No light edge. Too short
   for that, it keeps its top rows: under 3 rows there is no bottom outline.
   With no separator the spare room is plain face at the shelf's end.
+- **Clock**: the text font, ink on face, in the C locale. The first format
+  of the list whose every line is no wider than the widget, each line
+  centred; none fits, nothing is drawn. One line is 21 px tall, capitals on
+  rows 6 to 13; each line more adds the font's line spacing. Checked: ink
+  on rows 7 to 14 of the box in the render and in `sidepanel-top.png`.
 - **Task button**: the widget's width less 2, 22 px tall, 1 px of face
   above each and below the last. Two rings, the outer sunk and the inner
   raised, face -`edge` and +`edge`, the top-right and bottom-left pixels in

@@ -1,14 +1,12 @@
 #include "widgets/clock.h"
-#include "paint/font.h"
 #include "palette/palette.h"
+#include "widgets/clocklayout.h"
 
 #include <QFontDatabase>
 #include <QFormLayout>
-#include <QHBoxLayout>
-#include <QLabel>
+#include <QLocale>
 #include <QPainter>
 #include <QPlainTextEdit>
-#include <QSpinBox>
 #include <QTextDocument>
 #include <QtMath>
 
@@ -28,9 +26,9 @@ QSize fitting(const QPlainTextEdit* edit, qreal width, int lines)
     return { qCeil(width) + 2 * margin + 1, lines * line + 2 * margin + 1 };
 }
 
-QPlainTextEdit* formatEdit(const QString& format, QWidget* parent)
+QPlainTextEdit* formatEdit(const QStringList& formats, QWidget* parent)
 {
-    auto* edit = new QPlainTextEdit(format, parent);
+    auto* edit = new QPlainTextEdit(formatLines(formats), parent);
     edit->setToolTip(u"QDateTime format"_s);
     edit->setTabChangesFocus(true);
     edit->setLineWrapMode(QPlainTextEdit::NoWrap);
@@ -61,25 +59,6 @@ void showSyntax(QPlainTextEdit* well, const QDateTime& now)
     well->setFixedSize(fitting(well, widest, int(lines.size())));
 }
 
-QHBoxLayout* withSize(QPlainTextEdit* edit, QSpinBox* size)
-{
-    auto* row = new QHBoxLayout;
-    row->addWidget(edit);
-    row->addWidget(size, 0, Qt::AlignTop);
-    return row;
-}
-
-QSpinBox* sizeBox(int percent, QWidget* parent)
-{
-    auto* box = new QSpinBox(parent);
-    box->setToolTip(u"Size"_s);
-    box->setRange(50, 300);
-    box->setSingleStep(10);
-    box->setSuffix(u" %"_s);
-    box->setValue(percent);
-    return box;
-}
-
 } // namespace
 
 QString syntaxSheet(const QDateTime& now)
@@ -90,8 +69,8 @@ QString syntaxSheet(const QDateTime& now)
         u"yy"_s, u"yyyy"_s, u"'at'"_s };
     QList<std::pair<QString, QString>> cells;
     for (const QString& token : tokens)
-        cells.emplace_back(token, now.toString(token));
-    cells.emplace_back(u"Enter"_s, u"new line"_s);
+        cells.emplace_back(token, QLocale::c().toString(now, token));
+    cells.emplace_back(u"\\n"_s, u"new line"_s);
     QStringList lines(rows);
     qsizetype left = 0;
     for (qsizetype first = 0; first < cells.size(); first += rows) {
@@ -108,6 +87,22 @@ QString syntaxSheet(const QDateTime& now)
         left += tokenWidth + 2 + givesWidth + 4;
     }
     return lines.join(u'\n');
+}
+
+QString formatLines(const QStringList& formats)
+{
+    QStringList lines;
+    for (QString format : formats)
+        lines.append(format.replace(u'\n', u"\\n"_s));
+    return lines.join(u'\n');
+}
+
+QStringList formatsFromLines(const QString& lines)
+{
+    QStringList formats;
+    for (QString line : lines.split(u'\n', Qt::SkipEmptyParts))
+        formats.append(line.replace(u"\\n"_s, u"\n"_s));
+    return formats;
 }
 
 bool showsSeconds(QStringView format)
@@ -128,16 +123,12 @@ int msecsToNextTick(const QTime& now, bool seconds)
     return period - now.msecsSinceStartOfDay() % period;
 }
 
-Clock::Clock(const Palette& palette, const QString& timeFormat, const QString& dateFormat,
-    const ClockSizes& sizes, QWidget* parent)
+Clock::Clock(const Palette& palette, const QStringList& formats, QWidget* parent)
     : ShelfWidget(parent)
     , m_palette(palette)
-    , m_timeFormat(timeFormat)
-    , m_dateFormat(dateFormat)
-    , m_sizes(sizes)
-    , m_seconds(showsSeconds(timeFormat) || showsSeconds(dateFormat))
+    , m_formats(formats)
+    , m_seconds(std::ranges::any_of(formats, showsSeconds))
 {
-    setFont(paint::fixedFont());
     m_timer.setSingleShot(true);
     m_timer.setTimerType(Qt::PreciseTimer);
     connect(&m_timer, &QTimer::timeout, this, &Clock::tick);
@@ -147,68 +138,40 @@ QString Clock::id() const { return u"clock"_s; }
 
 int Clock::heightForWidth(int width) const
 {
-    return clockLayout(width, font(), m_time, m_date, m_sizes).height;
+    return clockLayout(width, QFontMetrics(font()), m_texts).height;
 }
 
 QWidget* Clock::settingsPage()
 {
     auto* page = new QWidget;
-    auto* time = formatEdit(m_timeFormat, page);
-    auto* date = formatEdit(m_dateFormat, page);
-    auto* timeSize = sizeBox(m_sizes.time, page);
-    auto* dateSize = sizeBox(m_sizes.date, page);
-    auto* timePreview = new QLabel(page);
-    auto* datePreview = new QLabel(page);
+    auto* formats = formatEdit(m_formats, page);
     auto* syntax = syntaxWell(page);
+    showSyntax(syntax, QDateTime::currentDateTime());
     auto* form = new QFormLayout(page);
-    form->addRow(u"Time"_s, withSize(time, timeSize));
-    form->addRow(QString(), timePreview);
-    form->addRow(u"Date"_s, withSize(date, dateSize));
-    form->addRow(QString(), datePreview);
+    form->addRow(u"Formats"_s, formats);
     form->addRow(u"Syntax"_s, syntax);
-    const auto preview = [time, date, timePreview, datePreview, syntax] {
-        const QDateTime now = QDateTime::currentDateTime();
-        timePreview->setText(now.toString(time->toPlainText()));
-        datePreview->setText(now.toString(date->toPlainText()));
-        showSyntax(syntax, now);
-    };
-    for (QPlainTextEdit* edit : { time, date })
-        connect(edit, &QPlainTextEdit::textChanged, this, [this, time, date, preview] {
-            preview();
-            setFormats(time->toPlainText(), date->toPlainText());
-        });
-    for (QSpinBox* box : { timeSize, dateSize })
-        connect(box, &QSpinBox::valueChanged, this,
-            [this, timeSize, dateSize] { setSizes({ timeSize->value(), dateSize->value() }); });
-    preview();
+    connect(formats, &QPlainTextEdit::textChanged, this,
+        [this, formats] { setFormats(formatsFromLines(formats->toPlainText())); });
     return page;
 }
 
-void Clock::setFormats(const QString& timeFormat, const QString& dateFormat)
+void Clock::setFormats(const QStringList& formats)
 {
-    m_timeFormat = timeFormat;
-    m_dateFormat = dateFormat;
-    m_seconds = showsSeconds(timeFormat) || showsSeconds(dateFormat);
+    m_formats = formats;
+    m_seconds = std::ranges::any_of(formats, showsSeconds);
     if (isVisible())
         tick();
     else
         setTime(QDateTime::currentDateTime());
-    emit formatsChosen(timeFormat, dateFormat);
-}
-
-void Clock::setSizes(const ClockSizes& sizes)
-{
-    m_sizes = sizes;
-    emit heightChanged();
-    update();
-    emit sizesChosen(sizes);
+    emit formatsChosen(formats);
 }
 
 void Clock::setTime(const QDateTime& time)
 {
     const int before = heightForWidth(width());
-    m_time = time.toString(m_timeFormat);
-    m_date = time.toString(m_dateFormat);
+    m_texts.clear();
+    for (const QString& format : m_formats)
+        m_texts.append(QLocale::c().toString(time, format));
     if (heightForWidth(width()) != before)
         emit heightChanged();
     update();
@@ -216,15 +179,11 @@ void Clock::setTime(const QDateTime& time)
 
 void Clock::paintEvent(QPaintEvent*)
 {
-    const ClockLayout l = clockLayout(width(), font(), m_time, m_date, m_sizes);
     QPainter p(this);
-    p.fillRect(rect(), m_palette.tone(0));
+    p.fillRect(rect(), m_palette.face);
     p.setPen(m_palette.ink);
-    for (const ClockSide* side : { &l.time, &l.date }) {
-        p.setFont(side->font);
-        for (const ClockLine& line : side->lines)
-            p.drawText(line.origin, line.text);
-    }
+    for (const ClockLine& line : clockLayout(width(), QFontMetrics(font()), m_texts).lines)
+        p.drawText(line.origin, line.text);
 }
 
 void Clock::showEvent(QShowEvent*) { tick(); }

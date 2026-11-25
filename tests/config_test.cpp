@@ -38,10 +38,7 @@ private slots:
         changed.widgets = QStringList { "tasks", "clock", "media" };
         changed.poppedOut = QStringList { "media" };
         changed.windowPositions = { { "media", QPoint(1220, 300) }, { "clock", QPoint(-4, 0) } };
-        changed.clockTime = "HH:mm:ss";
-        changed.clockDate = "MM.dd.yyyy\ndddd";
-        changed.clockTimeSize = 150;
-        changed.clockDateSize = 80;
+        changed.clockFormats = QStringList { "HH:mm:ss", "MM.dd.yyyy\ndddd", "dddd, MMM d" };
         changed.worldviewCurrentDesk = true;
         changed.worldviewDeskHeight = 100;
         changed.tasksTile = 60;
@@ -124,8 +121,6 @@ private slots:
         QTest::newRow("thumbnail") << QByteArray("[tasks]\nthumbnail=0\n");
         QTest::newRow("pop-out position") << QByteArray("[popout]\nmedia=12\n");
         QTest::newRow("floor") << QByteArray("[tasks]\nfloor=0\n");
-        QTest::newRow("time size") << QByteArray("[clock]\ntimeSize=big\n");
-        QTest::newRow("date size") << QByteArray("[clock]\ndateSize=0\n");
         QTest::newRow("current desk") << QByteArray("[worldview]\ncurrentDesk=yes\n");
         QTest::newRow("desk height") << QByteArray("[worldview]\ndeskHeight=0\n");
         QTest::newRow("button height") << QByteArray("[media]\nbuttonHeight=0\n");
@@ -140,6 +135,48 @@ private slots:
         QTest::ignoreMessage(
             QtWarningMsg, QRegularExpression("bad (panel|tasks|popout|clock|worldview|media)/"));
         QVERIFY(!loadText(text));
+    }
+
+    void emptyFormatsFallBackToTheDefault_data()
+    {
+        QTest::addColumn<QByteArray>("text");
+        QTest::newRow("none") << QByteArray("[clock]\nformats=\n");
+        QTest::newRow("absent") << QByteArray("[panel]\nside=right\n");
+        QTest::newRow("empty strings") << QByteArray("[clock]\nformats=\"\", \"\"\n");
+    }
+
+    void emptyFormatsFallBackToTheDefault()
+    {
+        QFETCH(QByteArray, text);
+        const std::optional<Config> loaded = loadText(text);
+        QVERIFY(loaded);
+        QCOMPARE(loaded->clockFormats, Config().clockFormats);
+    }
+
+    void emptyFormatsAreDropped()
+    {
+        const std::optional<Config> loaded = loadText("[clock]\nformats=HH:mm, , hh:mm AP\n");
+        QVERIFY(loaded);
+        QCOMPARE(loaded->clockFormats, (QStringList { "HH:mm", "hh:mm AP" }));
+    }
+
+    void saveDropsTheOldClockKeys()
+    {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("config.ini");
+        QVERIFY(writeText(path, "[clock]\ntime=HH:mm\ndate=dddd\ntimeSize=big\ndateSize=0\n"));
+        const std::optional<Config> config = loadConfig(path);
+        QVERIFY(config);
+        QCOMPARE(config->clockFormats, Config().clockFormats);
+        QVERIFY(saveConfig(*config, path));
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QByteArray text = file.readAll();
+        QVERIFY(!text.contains("\ntime="));
+        QVERIFY(!text.contains("\ndate="));
+        QVERIFY(!text.contains("timeSize"));
+        QVERIFY(!text.contains("dateSize"));
+        QVERIFY(text.contains("formats="));
     }
 
     void saveDropsTheSeparatorKeys()

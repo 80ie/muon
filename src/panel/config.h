@@ -34,12 +34,9 @@ struct Config {
     QStringList poppedOut;
     // Where each widget's window was last, kept once it docks for the next time it pops out.
     std::map<QString, QPoint> windowPositions;
-    // QDateTime formats, drawn at the left and right ends of the clock.
-    QString clockTime = QStringLiteral("hh:mmAP");
-    QString clockDate = QStringLiteral("ddd MM.dd");
-    // Percentages of the size the clock's width gives.
-    int clockTimeSize = 100;
-    int clockDateSize = 100;
+    // QDateTime formats, of which the clock shows the first that fits.
+    QStringList clockFormats { QStringLiteral("ddd-dd hh:mmAP"), QStringLiteral("hh:mm AP"),
+        QStringLiteral("HH:mm") };
     bool worldviewCurrentDesk = false;
     // A percent of the desk's width; unset takes the screen's proportions.
     std::optional<int> worldviewDeskHeight;

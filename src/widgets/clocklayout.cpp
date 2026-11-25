@@ -1,114 +1,35 @@
 #include "widgets/clocklayout.h"
-#include "paint/font.h"
-
-#include <QFontMetrics>
-#include <QStringList>
-#include <QtMath>
 
 #include <algorithm>
 
 namespace {
 
-// At referenceWidth the text is referencePoints and the strip stripHeight tall; both scale with
-// the width.
-constexpr int referenceWidth = 200;
-constexpr int referencePoints = 11;
-constexpr int minimumPoints = 8;
-constexpr int stripHeight = 30;
-constexpr int inset = 6;
-constexpr int gap = 10;
+// One line, inside the box: Photon's 23 less its two edges.
+constexpr int lineHeight = 21;
 
-// Rounded up: QFontMetrics rounds each advance, but elidedText() compares the exact width.
-int widest(const QFont& font, const QStringList& lines)
+bool fits(const QFontMetrics& metrics, const QStringList& lines, int width)
 {
-    const QFontMetricsF metrics(font);
-    qreal widest = 0;
-    for (const QString& line : lines)
-        widest = std::max(widest, metrics.horizontalAdvance(line));
-    return qCeil(widest);
-}
-
-// From the top of the first line's capitals to the last baseline.
-int span(const QFontMetrics& metrics, qsizetype lines)
-{
-    return int(lines - 1) * metrics.lineSpacing() + metrics.capHeight();
-}
-
-QFont timeFontAt(const QFont& family, int points)
-{
-    return paint::semibold(paint::atPoints(family, points));
-}
-
-int sidePoints(int base, int percent)
-{
-    return std::max(minimumPoints, qRound(double(base) * percent / 100));
-}
-
-// Scaling with the text as well would blow a short format up to fill the strip, so the width
-// sets the size and the text can only step it down.
-int basePoints(int width, const QFont& family, const QStringList& time, const QStringList& date,
-    const ClockSizes& sizes)
-{
-    const auto fits = [&](int base) {
-        return widest(timeFontAt(family, sidePoints(base, sizes.time)), time)
-            + widest(paint::atPoints(family, sidePoints(base, sizes.date)), date)
-            <= width - 2 * inset - gap;
-    };
-    int base = qRound(double(referencePoints) * width / referenceWidth);
-    while (std::max(sidePoints(base, sizes.time), sidePoints(base, sizes.date)) > minimumPoints
-        && !fits(base))
-        --base;
-    return base;
-}
-
-// stripHeight tall at referencePoints and in proportion, and a line taller for each line past
-// the first.
-int sideHeight(const QFont& font, qsizetype lines)
-{
-    return qRound(double(stripHeight) * font.pointSize() / referencePoints)
-        + int(lines - 1) * QFontMetrics(font).lineSpacing();
-}
-
-QStringList elided(const QFontMetrics& metrics, QStringList lines, int room)
-{
-    for (QString& line : lines)
-        line = metrics.elidedText(line, Qt::ElideRight, room);
-    return lines;
-}
-
-// `lines` in `font` on baselines centered in `height`, each starting where `x` puts a line of
-// its advance.
-ClockSide stack(const QFont& font, const QStringList& lines, int height, const auto& x)
-{
-    const QFontMetrics metrics(font);
-    ClockSide side { font, { } };
-    int baseline = (height + span(metrics, lines.size())) / 2
-        - int(lines.size() - 1) * metrics.lineSpacing();
-    for (const QString& line : lines) {
-        side.lines.push_back({ line, QPoint(x(metrics.horizontalAdvance(line)), baseline) });
-        baseline += metrics.lineSpacing();
-    }
-    return side;
+    return std::ranges::all_of(
+        lines, [&](const QString& line) { return metrics.horizontalAdvance(line) <= width; });
 }
 
 } // namespace
 
-ClockLayout clockLayout(int width, const QFont& family, const QString& time, const QString& date,
-    const ClockSizes& sizes)
+ClockLayout clockLayout(int width, const QFontMetrics& metrics, const QStringList& texts)
 {
-    const QStringList timeLines = time.split(u'\n');
-    const QStringList dateLines = date.split(u'\n');
-    const int base = basePoints(width, family, timeLines, dateLines, sizes);
-    const QFont timeFont = timeFontAt(family, sidePoints(base, sizes.time));
-    const QFont dateFont = paint::atPoints(family, sidePoints(base, sizes.date));
-    const int height
-        = std::max(sideHeight(timeFont, timeLines.size()), sideHeight(dateFont, dateLines.size()));
-    const int room = width - 2 * inset;
-    const QStringList shownTime = elided(QFontMetrics(timeFont), timeLines, room);
-    const QStringList shownDate
-        = elided(QFontMetrics(dateFont), dateLines, room - gap - widest(timeFont, shownTime));
-    return { stack(timeFont, shownTime, height, [](int) { return inset; }),
-        stack(
-            dateFont, shownDate, height, [width](int advance) { return width - inset - advance; }),
-        height };
+    for (const QString& text : texts) {
+        const QStringList lines = text.split(u'\n');
+        if (!fits(metrics, lines, width))
+            continue;
+        const int step = metrics.lineSpacing();
+        ClockLayout layout { { }, lineHeight + int(lines.size() - 1) * step };
+        int baseline = (lineHeight + metrics.capHeight()) / 2;
+        for (const QString& line : lines) {
+            layout.lines.push_back(
+                { line, QPoint((width - metrics.horizontalAdvance(line)) / 2, baseline) });
+            baseline += step;
+        }
+        return layout;
+    }
+    return { { }, lineHeight };
 }

@@ -76,16 +76,9 @@ int runWidget(QStringView id, const Palette& palette, const Config& config, Wind
 void keepSettings(ShelfWidget* widget, Config& config, const QString& path)
 {
     if (auto* clock = qobject_cast<Clock*>(widget)) {
-        QObject::connect(clock, &Clock::formatsChosen, clock,
-            [&config, path](const QString& time, const QString& date) {
-                config.clockTime = time;
-                config.clockDate = date;
-                saveConfig(config, path);
-            });
         QObject::connect(
-            clock, &Clock::sizesChosen, clock, [&config, path](const ClockSizes& sizes) {
-                config.clockTimeSize = sizes.time;
-                config.clockDateSize = sizes.date;
+            clock, &Clock::formatsChosen, clock, [&config, path](const QStringList& formats) {
+                config.clockFormats = formats;
                 saveConfig(config, path);
             });
     }

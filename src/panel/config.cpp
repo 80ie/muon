@@ -75,14 +75,10 @@ std::optional<Config> loadConfig(const QString& path)
             return bad(qPrintable(u"popout/"_s + id));
     }
     ini.endGroup();
-    config.clockTime = ini.value("clock/time", config.clockTime).toString();
-    config.clockDate = ini.value("clock/date", config.clockDate).toString();
-    config.clockTimeSize = ini.value("clock/timeSize", config.clockTimeSize).toInt(&ok);
-    if (!ok || config.clockTimeSize < 1)
-        return bad("clock/timeSize");
-    config.clockDateSize = ini.value("clock/dateSize", config.clockDateSize).toInt(&ok);
-    if (!ok || config.clockDateSize < 1)
-        return bad("clock/dateSize");
+    QStringList clockFormats = ini.value("clock/formats").toStringList();
+    clockFormats.removeAll(QString());
+    if (!clockFormats.isEmpty())
+        config.clockFormats = clockFormats;
     config.worldviewCurrentDesk
         = toFlag(ini.value("worldview/currentDesk", config.worldviewCurrentDesk), &ok);
     if (!ok)
@@ -142,10 +138,11 @@ bool saveConfig(const Config& config, const QString& path)
     for (const auto& [id, at] : config.windowPositions)
         ini.setValue(
             u"popout/"_s + id, QStringList { QString::number(at.x()), QString::number(at.y()) });
-    ini.setValue("clock/time", config.clockTime);
-    ini.setValue("clock/date", config.clockDate);
-    ini.setValue("clock/timeSize", config.clockTimeSize);
-    ini.setValue("clock/dateSize", config.clockDateSize);
+    ini.remove("clock/time");
+    ini.remove("clock/date");
+    ini.remove("clock/timeSize");
+    ini.remove("clock/dateSize");
+    ini.setValue("clock/formats", listValue(config.clockFormats));
     ini.setValue("worldview/currentDesk", config.worldviewCurrentDesk);
     if (config.worldviewDeskHeight)
         ini.setValue("worldview/deskHeight", *config.worldviewDeskHeight);

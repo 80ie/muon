@@ -25,8 +25,8 @@ Media's trackbar; each gets a setting that gives back Photon's look.
 6. Done: **Tasks** as Photon's buttons: two rings, focused cream with a black
    inner ring, the minimized triangle, native icons, three-dot elision.
    Pinned tiles, thumbnails and minimized-last restyled to match.
-7. **Clock.** One line, centred, an ordered list of formats where the first
-   that fits wins; Photon's chain by default.
+7. Done: **Clock.** One line, centred, an ordered list of formats where
+   the first that fits wins; Photon's chain by default.
 8. **World View** drawn by jian from the window list, Photon's grid and
    window rectangles; FvwmPager kept behind a setting.
 9. **Media** as the CD Player: display field, mono font, stepped scrolling,

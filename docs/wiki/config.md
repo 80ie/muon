@@ -25,6 +25,11 @@ there is one of each.
   shelf started without fvwm does not drop World View.
 - `separator` and `separatorHeight` are no longer read and drop at the next
   save.
+- `[clock]` `formats` is the clock's list of QDateTime formats, the first
+  that fits shown (default `ddd-dd hh:mmAP`, `hh:mm AP`, `HH:mm`); empty
+  strings are dropped, and an empty list gives the default. Written as a
+  list, so a format with a comma is quoted. `time`, `date`, `timeSize` and
+  `dateSize` are no longer read and drop at the next save.
 - `[tasks]` `pinnedAtBottom` and `minimizedAtBottom` are no longer read and
   drop at the next save: the pinned strip stays on top, minimized rows in
   opening order.

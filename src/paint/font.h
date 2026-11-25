@@ -25,10 +25,4 @@ inline QFont atPoints(QFont font, int points)
     return font;
 }
 
-inline QFont semibold(QFont base)
-{
-    base.setWeight(QFont::DemiBold);
-    return base;
-}
-
 } // namespace paint

@@ -1,18 +1,13 @@
+#include "paint/font.h"
 #include "widgets/clock.h"
 #include "widgets/clocklayout.h"
 
 #include <QFontMetrics>
 #include <QTest>
 
-#include <algorithm>
-#include <cstdlib>
-
 using namespace Qt::StringLiterals;
 
 namespace {
-
-// The family the golden image draws the clock in.
-QFont mono() { return QFont(u"Linux Libertine Mono O"_s); }
 
 // Where each column starts in `line`: at its start and after each run of two spaces or more.
 QList<qsizetype> columnStarts(const QString& line)
@@ -24,30 +19,8 @@ QList<qsizetype> columnStarts(const QString& line)
     return starts;
 }
 
-// Every line on the strip, the time's lines clear of the date's, and each side centred.
-bool staysInside(const ClockLayout& l, int width)
-{
-    int timeRight = 0;
-    int dateLeft = width;
-    for (const ClockSide* side : { &l.time, &l.date }) {
-        const QFontMetrics metrics(side->font);
-        for (const ClockLine& line : side->lines) {
-            const int left = line.origin.x();
-            const int right = left + metrics.horizontalAdvance(line.text);
-            const int top = line.origin.y() - metrics.capHeight();
-            if (left < 0 || right > width || top < 0 || line.origin.y() > l.height)
-                return false;
-            if (side == &l.time)
-                timeRight = std::max(timeRight, right);
-            else if (!line.text.isEmpty())
-                dateLeft = std::min(dateLeft, left);
-        }
-        const int top = side->lines.front().origin.y() - metrics.capHeight();
-        if (std::abs(top + side->lines.back().origin.y() - l.height) > 1)
-            return false;
-    }
-    return timeRight < dateLeft;
-}
+// Photon's chain, longest first.
+const QStringList chain { u"Fri-13 09:41AM"_s, u"09:41 AM"_s, u"09:41"_s };
 
 } // namespace
 
@@ -55,6 +28,8 @@ class ClockTest : public QObject {
     Q_OBJECT
 
 private slots:
+    void initTestCase() { paint::addFonts(); }
+
     void showsSeconds_data()
     {
         QTest::addColumn<QString>("format");
@@ -110,120 +85,76 @@ private slots:
             QCOMPARE(starts.first(columnStarts(line).size()), columnStarts(line));
     }
 
-    void sizeFollowsWidth_data()
+    void formatLinesRoundTrip()
     {
-        QTest::addColumn<int>("width");
-        QTest::addColumn<int>("points");
-        QTest::addColumn<int>("height");
-        QTest::newRow("reference") << 200 << 11 << 30;
-        QTest::newRow("narrower") << 180 << 10 << 27;
-        QTest::newRow("at the floor") << 120 << 8 << 22;
+        const QStringList formats { u"ddd-dd hh:mmAP"_s, u"hh:mm\nAP"_s, u"HH:mm"_s };
+        QCOMPARE(formatLines(formats), u"ddd-dd hh:mmAP\nhh:mm\\nAP\nHH:mm"_s);
+        QCOMPARE(formatsFromLines(formatLines(formats)), formats);
     }
 
-    void sizeFollowsWidth()
+    void emptyLinesAreNoFormat()
     {
-        QFETCH(int, width);
-        QFETCH(int, points);
-        QFETCH(int, height);
-        const ClockLayout l = clockLayout(width, mono(), u"09:41AM"_s, u"Fri 11.13"_s, { });
-        QCOMPARE(l.time.font.pointSize(), points);
-        QCOMPARE(l.date.font.pointSize(), points);
-        QCOMPARE(l.height, height);
+        QCOMPARE(formatsFromLines(u"\nHH:mm\n\n"_s), QStringList { u"HH:mm"_s });
+        QVERIFY(formatsFromLines(QString()).isEmpty());
     }
 
-    void longFormatStepsDown()
+    void firstThatFitsWins()
     {
-        const ClockLayout l = clockLayout(180, mono(), u"09:41:07 AM"_s, u"Fri 11.13"_s, { });
-        QVERIFY(l.time.font.pointSize() < 10);
-        QCOMPARE(l.date.font.pointSize(), l.time.font.pointSize());
-        QVERIFY(l.height < 27);
-        QCOMPARE(l.time.lines.front().text, u"09:41:07 AM"_s);
-        QCOMPARE(l.date.lines.front().text, u"Fri 11.13"_s);
-    }
-
-    void timeAtOneAndAHalf()
-    {
-        const ClockLayout l = clockLayout(180, mono(), u"09:41AM"_s, u"11.16\nMon"_s, { 150, 100 });
-        QCOMPARE(l.time.font.pointSize(), 15);
-        QCOMPARE(l.date.font.pointSize(), 10);
-    }
-
-    void stepDownKeepsTheRatio()
-    {
-        const ClockLayout l
-            = clockLayout(260, mono(), u"Fri 09:41:07 AM"_s, u"11.16\nMon"_s, { 150, 100 });
-        QCOMPARE(l.time.font.pointSize(), 15);
-        QCOMPARE(l.date.font.pointSize(), 10);
-        QCOMPARE(l.time.lines.front().text, u"Fri 09:41:07 AM"_s);
-    }
-
-    void nothingBelowTheFloor()
-    {
-        const ClockLayout l
-            = clockLayout(120, mono(), u"Friday 09:41:07 AM"_s, u"11.16\nMon"_s, { 150, 50 });
-        QCOMPARE(l.time.font.pointSize(), 8);
-        QCOMPARE(l.date.font.pointSize(), 8);
-    }
-
-    void largerSideSetsHeight_data()
-    {
-        QTest::addColumn<QString>("date");
-        QTest::addColumn<int>("height");
-        QTest::newRow("time taller") << u"Mon"_s << 41;
-        QTest::newRow("date taller") << u"11.16\nMon"_s << 42;
-    }
-
-    void largerSideSetsHeight()
-    {
-        QFETCH(QString, date);
-        QFETCH(int, height);
-        QCOMPARE(clockLayout(180, mono(), u"09:41AM"_s, date, { 150, 100 }).height, height);
-    }
-
-    void largerTimeCutsNothing()
-    {
-        for (int width = 140; width <= 260; ++width) {
-            const ClockLayout l
-                = clockLayout(width, mono(), u"12:55PM"_s, u"11.16\nMon"_s, { 150, 100 });
-            QCOMPARE(l.time.lines.front().text, u"12:55PM"_s);
-            QCOMPARE(l.date.lines.front().text, u"11.16"_s);
+        const QFontMetrics metrics(paint::textFont());
+        for (const QString& text : chain) {
+            const ClockLayout l = clockLayout(metrics.horizontalAdvance(text), metrics, chain);
+            QCOMPARE(l.lines.size(), 1u);
+            QCOMPARE(l.lines.front().text, text);
         }
+        QCOMPARE(clockLayout(500, metrics, chain).lines.front().text, chain.front());
     }
 
-    void staysInside_data()
+    void noneFittingShowsNothing()
     {
-        QTest::addColumn<int>("width");
-        QTest::addColumn<QString>("time");
-        QTest::addColumn<QString>("date");
-        QTest::addColumn<ClockSizes>("sizes");
-        QTest::newRow("default") << 160 << u"09:41AM"_s << u"Fri 11.13"_s << ClockSizes();
-        QTest::newRow("stepped down") << 180 << u"09:41:07 AM"_s << u"Fri 11.13"_s << ClockSizes();
-        QTest::newRow("date elided")
-            << 120 << u"09:41AM"_s << u"Wednesday 11.16.2026"_s << ClockSizes();
-        QTest::newRow("time elided")
-            << 120 << u"Friday 09:41:07 AM 2026"_s << u"Fri"_s << ClockSizes();
-        QTest::newRow("empty") << 160 << QString() << QString() << ClockSizes();
-        QTest::newRow("stacked date")
-            << 180 << u"09:41AM"_s << u"11.16.2026\nMonday"_s << ClockSizes();
-        QTest::newRow("stacked time") << 180 << u"09:41\nAM"_s << u"Mon 11.16"_s << ClockSizes();
-        QTest::newRow("short time") << 180 << u"9"_s << u"11.16.2026\nMonday"_s << ClockSizes();
-        QTest::newRow("narrow") << 120 << u"09:41AM"_s << u"Monday 11.16.2026\nweek 47\nQ4"_s
-                                << ClockSizes();
-        QTest::newRow("larger time")
-            << 180 << u"09:41AM"_s << u"11.16\nMon"_s << ClockSizes { 150, 100 };
-        QTest::newRow("larger date")
-            << 180 << u"09:41\nAM"_s << u"Monday 11.16"_s << ClockSizes { 70, 200 };
-        QTest::newRow("both at the most")
-            << 220 << u"09:41AM"_s << u"Fri 11.13"_s << ClockSizes { 300, 300 };
+        const QFontMetrics metrics(paint::textFont());
+        const ClockLayout l
+            = clockLayout(metrics.horizontalAdvance(chain.back()) - 1, metrics, chain);
+        QVERIFY(l.lines.empty());
+        QCOMPARE(l.height, 21);
+        QVERIFY(clockLayout(500, metrics, { }).lines.empty());
     }
 
-    void staysInside()
+    void everyLineMustFit()
     {
-        QFETCH(int, width);
-        QFETCH(QString, time);
-        QFETCH(QString, date);
-        QFETCH(ClockSizes, sizes);
-        QVERIFY(::staysInside(clockLayout(width, mono(), time, date, sizes), width));
+        const QFontMetrics metrics(paint::textFont());
+        const QStringList texts { u"09:41AM\nFriday-13 November"_s, u"09:41 AM\nFri-13"_s };
+        const int width = metrics.horizontalAdvance(u"09:41 AM"_s);
+        const ClockLayout l = clockLayout(width, metrics, texts);
+        QCOMPARE(l.lines.size(), 2u);
+        QCOMPARE(l.lines.back().text, u"Fri-13"_s);
+    }
+
+    void oneLineSitsAsPhotons()
+    {
+        const QFontMetrics metrics(paint::textFont());
+        const int width = 127;
+        const ClockLayout l = clockLayout(width, metrics, chain);
+        QCOMPARE(l.height, 21);
+        QCOMPARE(metrics.capHeight(), 8);
+        // Capitals on rows 6 to 13.
+        QCOMPARE(l.lines.front().origin.y(), 14);
+        QCOMPARE(
+            l.lines.front().origin.x(), (width - metrics.horizontalAdvance(chain.front())) / 2);
+    }
+
+    void moreLinesAddTheLineSpacing()
+    {
+        const QFontMetrics metrics(paint::textFont());
+        const int step = metrics.lineSpacing();
+        const ClockLayout one = clockLayout(127, metrics, { u"Fri-13"_s });
+        const ClockLayout three = clockLayout(127, metrics, { u"Fri\n13\n09:41"_s });
+        QCOMPARE(three.height, one.height + 2 * step);
+        QCOMPARE(three.lines.size(), 3u);
+        QCOMPARE(three.lines[0].origin.y(), one.lines[0].origin.y());
+        QCOMPARE(three.lines[1].origin.y() - three.lines[0].origin.y(), step);
+        QCOMPARE(three.lines[2].origin.y() - three.lines[1].origin.y(), step);
+        const int centred = (127 - metrics.horizontalAdvance(u"09:41"_s)) / 2;
+        QCOMPARE(three.lines[2].origin.x(), centred);
     }
 };
 

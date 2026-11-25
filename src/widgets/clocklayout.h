@@ -1,8 +1,9 @@
 #pragma once
 
-#include <QFont>
+#include <QFontMetrics>
 #include <QPoint>
 #include <QString>
+#include <QStringList>
 
 #include <vector>
 
@@ -12,27 +13,12 @@ struct ClockLine {
     QPoint origin;
 };
 
-// One end of the clock, in one font.
-struct ClockSide {
-    QFont font;
-    std::vector<ClockLine> lines;
-};
-
 struct ClockLayout {
-    ClockSide time;
-    ClockSide date;
+    // Empty when no text fits.
+    std::vector<ClockLine> lines;
     int height = 0;
 };
 
-// Each end's size, as a percentage of the size the width gives.
-struct ClockSizes {
-    int time = 100;
-    int date = 100;
-
-    bool operator==(const ClockSizes&) const = default;
-};
-
-// The clock `width` wide with `time` at the left end and `date` at the right, each broken into
-// lines at its newlines and sized by `sizes`, in the family of `family`, the time semibold.
-ClockLayout clockLayout(int width, const QFont& family, const QString& time, const QString& date,
-    const ClockSizes& sizes);
+// The first of `texts` whose lines, split at their newlines, are all at most `width` wide,
+// each line centred and the block centred in the height it makes.
+ClockLayout clockLayout(int width, const QFontMetrics& metrics, const QStringList& texts);
