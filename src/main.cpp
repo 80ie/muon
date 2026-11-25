@@ -142,10 +142,6 @@ int runPanel(const QDir& dir, Config config, bool imported, const Catalog& catal
         config.width = width;
         saveConfig(config, configPath);
     });
-    QObject::connect(&panel, &Panel::sideSwitched, &panel, [&](Qt::Edge side) {
-        config.side = side;
-        saveConfig(config, configPath);
-    });
     QObject::connect(&panel, &Panel::arranged, &panel, [&] {
         config.widgets = panel.order();
         config.poppedOut = panel.poppedOut();
@@ -156,12 +152,14 @@ int runPanel(const QDir& dir, Config config, bool imported, const Catalog& catal
     PaletteEditor editor(palette, dir);
     QObject::connect(&editor, &PaletteEditor::liveChanged, &panel, &Panel::paletteChanged);
     std::unique_ptr<SettingsWindow> settings;
-    const auto showSettings = [&] {
+    // `item` is the item whose page to show, if any.
+    const auto showSettings = [&](const QString& item = QString()) {
         if (!settings) {
             settings = std::make_unique<SettingsWindow>(panel, config, editor);
             QObject::connect(settings.get(), &SettingsWindow::configRestored, &panel, apply);
         }
         settings->show();
+        settings->select(item);
         settings->raise();
         settings->activateWindow();
     };

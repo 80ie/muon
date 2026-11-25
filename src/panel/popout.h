@@ -23,10 +23,14 @@ signals:
     void closing();
     // The window's frame has stayed at `at` for a moment after moving.
     void settled(QPoint at);
+    // A right click that the widget left alone: `at` in the widget's coordinates, `global` on
+    // the screen.
+    void menuRequested(QPoint at, QPoint global);
 
 protected:
     void showEvent(QShowEvent* event) override;
     void closeEvent(QCloseEvent* event) override;
+    void contextMenuEvent(QContextMenuEvent* event) override;
     void moveEvent(QMoveEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
     void paintEvent(QPaintEvent* event) override;

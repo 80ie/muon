@@ -8,8 +8,10 @@ Options tried or weighed, and why they lost. Newest first within a topic.
   buttons, a strip of widgets to add) gave way to the settings tree
   (2026-11-24), which also handles groups, nesting and new items. It was
   deleted on 2026-11-25, with the freeze of foreign slots it needed (a
-  foreign window sits above anything Qt paints). Window and Remove are on
-  an item's page.
+  foreign window sits above anything Qt paints). An item's menu and its
+  page do what the bars did: Pop out or Dock, Remove.
+- **Dock left and right** on the shelf's menu was dropped (2026-11-25):
+  the side is switched in the settings window only.
 - **Group headers and collapsing** were removed in the rewrite in favor of
   edit mode, and come back as titlebars (2026-11-24).
 - **Hiding** the shelf by key was dropped; closing a shelf and collapsed

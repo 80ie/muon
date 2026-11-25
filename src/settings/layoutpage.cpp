@@ -64,7 +64,6 @@ LayoutPage::LayoutPage(Panel& panel, Config& config, QString configPath, QWidget
     // A config read again from disk arranges the panel anew, with its width and spacing.
     connect(&m_panel, &Panel::widgetsChanged, this, &LayoutPage::refresh);
     connect(&m_panel, &Panel::widthDragged, this, &LayoutPage::refresh);
-    connect(&m_panel, &Panel::sideSwitched, this, &LayoutPage::refresh);
     refresh();
 }
 

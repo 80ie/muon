@@ -4,6 +4,8 @@
 
 #include <QWidget>
 
+class QMenu;
+
 // What the panel asks of the widget in each slot. A widget paints only its own rectangle and
 // does not know whether it is docked.
 class ShelfWidget : public QWidget {
@@ -34,6 +36,9 @@ public:
     // A page for the settings window that changes this widget's settings, or null if it has none.
     // The caller owns it.
     virtual QWidget* settingsPage() { return nullptr; }
+    // Adds the widget's own entries to the menu the panel builds for a right click at `at`, in
+    // this widget's coordinates.
+    virtual void addMenuEntries(QMenu&, QPoint) { }
 
 signals:
     void heightChanged();

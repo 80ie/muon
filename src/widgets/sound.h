@@ -40,6 +40,8 @@ public:
     int heightForWidth(int width) const override;
     // The icon size, and each output's icon and name.
     QWidget* settingsPage() override;
+    // The outputs.
+    void addMenuEntries(QMenu& menu, QPoint at) override;
     Q_INVOKABLE void setSinks(const Sinks& sinks);
 
 protected:
@@ -48,7 +50,6 @@ protected:
     void mouseMoveEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;
-    void contextMenuEvent(QContextMenuEvent* event) override;
 
 private:
     SoundLayout layout() const;

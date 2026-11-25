@@ -106,12 +106,10 @@ SettingsWindow::SettingsWindow(Panel& panel, Config& config, PaletteEditor& pale
     connect(&m_palette, &PaletteEditor::changed, this, &SettingsWindow::refreshState);
     connect(&m_panel, &Panel::arranged, this, &SettingsWindow::refreshState);
     connect(&m_panel, &Panel::renamed, this, &SettingsWindow::refreshState);
-    connect(&m_panel, &Panel::sideSwitched, this, &SettingsWindow::refreshState);
     connect(&m_panel, &Panel::widthDragged, this, &SettingsWindow::refreshState);
     connect(&m_panel, &Panel::widgetsChanged, this, &SettingsWindow::makeWidgetPages);
     connect(&m_panel, &Panel::renamed, this, &SettingsWindow::showName);
     connect(&m_panel, &Panel::cutOffChanged, this, &SettingsWindow::showCutOff);
-    connect(&m_panel, &Panel::sideSwitched, this, &SettingsWindow::showEdge);
     connect(layoutPage, &LayoutPage::sideChanged, this, &SettingsWindow::showEdge);
     refreshState();
 }
@@ -159,6 +157,12 @@ void SettingsWindow::closeEvent(QCloseEvent* event)
         return;
     event->ignore();
     leave([this] { close(); });
+}
+
+void SettingsWindow::select(const QString& key)
+{
+    if (QTreeWidgetItem* node = key.isEmpty() ? nullptr : nodeOf(key))
+        m_tree->setCurrentItem(node);
 }
 
 void SettingsWindow::leave(std::function<void()> then)

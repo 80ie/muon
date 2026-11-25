@@ -22,6 +22,8 @@ public:
     int minimumHeightForWidth(int width) const override;
     bool wantsSpacing() const override { return false; }
     QWidget* settingsPage() override;
+    // Over a task: pin, minimize and the like.
+    void addMenuEntries(QMenu& menu, QPoint at) override;
     Q_INVOKABLE void setClients(const std::vector<Client>& clients);
     void setSettings(const TaskSettings& settings);
 
@@ -29,7 +31,6 @@ protected:
     bool event(QEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
-    void contextMenuEvent(QContextMenuEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;
 
 private:

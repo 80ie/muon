@@ -95,7 +95,7 @@ private slots:
         QTest::failOnWarning();
         QTest::ignoreMessage(QtWarningMsg,
             QRegularExpression(
-                u"oldiid\\.so: refused: built for jian\\.Item/0, not jian\\.Item/1$"_s));
+                u"oldiid\\.so: refused: built for jian\\.Item/0, not jian\\.Item/2$"_s));
         const Catalog catalog({ QCoreApplication::applicationDirPath() + u"/../lib/jian/refused"_s,
             buildPluginDirectory() });
         QVERIFY(!ids(catalog).contains(u"old"_s));

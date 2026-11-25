@@ -25,6 +25,8 @@ class SettingsWindow : public QWidget {
 public:
     SettingsWindow(Panel& panel, Config& config, PaletteEditor& palette);
 
+    // Shows the page of the item `key`, if it has one.
+    void select(const QString& key);
     // Calls `then` once nothing is unsettled: at once where the window is closed or has no
     // changes, else after asking whether to keep them.
     void leave(std::function<void()> then);

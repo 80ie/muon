@@ -194,6 +194,23 @@ private slots:
         QCOMPARE(w.items(), (QStringList { u"a"_s, u"b"_s, u"gone"_s }));
     }
 
+    void selectShowsTheItemsPage()
+    {
+        Window w;
+        w.window.select(u"b"_s);
+        QCOMPARE(w.tree->currentItem(), w.node(u"b"_s));
+        w.window.select(u"nowhere"_s);
+        QCOMPARE(w.tree->currentItem(), w.node(u"b"_s));
+    }
+
+    void selectingNoItemLeavesTheNewItemAlone()
+    {
+        Window w;
+        Window::button(&w.window, u"Before"_s)->click();
+        w.window.select(QString());
+        QCOMPARE(w.tree->currentItem(), w.node(u"New Item"_s));
+    }
+
     void rebuildKeepsTheSelectedItem()
     {
         Window w;

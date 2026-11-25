@@ -4,6 +4,7 @@
 #include "widgets/shelfwidget.h"
 
 #include <QCloseEvent>
+#include <QContextMenuEvent>
 #include <QGuiApplication>
 #include <QPainter>
 
@@ -39,6 +40,11 @@ void PopOut::closeEvent(QCloseEvent* event)
 {
     event->ignore();
     emit closing();
+}
+
+void PopOut::contextMenuEvent(QContextMenuEvent* event)
+{
+    emit menuRequested(m_widget.mapFrom(this, event->pos()), event->globalPos());
 }
 
 void PopOut::moveEvent(QMoveEvent*)

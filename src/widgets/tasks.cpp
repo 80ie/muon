@@ -8,7 +8,6 @@
 #include "x11/trace.h"
 #include "x11/windowmodel.h"
 
-#include <QContextMenuEvent>
 #include <QFormLayout>
 #include <QHelpEvent>
 #include <QMenu>
@@ -240,31 +239,25 @@ void Tasks::mouseReleaseEvent(QMouseEvent* event)
         closeClient(m_model->connection(), m_tasks[*task].window);
 }
 
-// Away from a task the event goes on to the panel and its own menu.
-void Tasks::contextMenuEvent(QContextMenuEvent* event)
+void Tasks::addMenuEntries(QMenu& menu, QPoint at)
 {
-    const std::optional<std::size_t> task = taskAt(layout(), event->pos());
-    if (!m_model || !task) {
-        event->ignore();
+    const std::optional<std::size_t> task = taskAt(layout(), at);
+    if (!m_model || !task)
         return;
-    }
     const Client& client = m_tasks[*task];
     const quint32 window = client.window;
     const XConnection* x = &m_model->connection();
-    auto* menu = new QMenu(this);
-    menu->setAttribute(Qt::WA_DeleteOnClose);
-    menu->addAction(client.pinned ? u"Unpin"_s : u"Pin"_s, this,
+    menu.addAction(client.pinned ? u"Unpin"_s : u"Pin"_s, this,
         [x, window, pin = !client.pinned] { setClientPinned(*x, window, pin); });
-    menu->addSeparator();
+    menu.addSeparator();
     if (client.minimized)
-        menu->addAction(u"Restore"_s, this, [x, window] { activateClient(*x, window); });
+        menu.addAction(u"Restore"_s, this, [x, window] { activateClient(*x, window); });
     else
-        menu->addAction(u"Minimize"_s, this, [x, window] { minimizeClient(*x, window); });
-    menu->addAction(client.maximized ? u"Unmaximize"_s : u"Maximize"_s, this,
+        menu.addAction(u"Minimize"_s, this, [x, window] { minimizeClient(*x, window); });
+    menu.addAction(client.maximized ? u"Unmaximize"_s : u"Maximize"_s, this,
         [x, window, maximize = !client.maximized] { setClientMaximized(*x, window, maximize); });
-    menu->addSeparator();
-    menu->addAction(u"Close"_s, this, [x, window] { closeClient(*x, window); });
-    menu->popup(event->globalPos());
+    menu.addSeparator();
+    menu.addAction(u"Close"_s, this, [x, window] { closeClient(*x, window); });
 }
 
 void Tasks::wheelEvent(QWheelEvent* event)

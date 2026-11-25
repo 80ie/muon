@@ -77,7 +77,6 @@ public:
 signals:
     // Changes made on the panel itself, not through the setters.
     void widthDragged(int width);
-    void sideSwitched(Qt::Edge side);
     // A widget was put or removed, popped out or came back, or a window holding one settled
     // somewhere new.
     void arranged();
@@ -87,7 +86,8 @@ signals:
     void cutOffChanged();
     // A widget took its new name.
     void renamed(const QString& id);
-    void settingsRequested();
+    // `id` is the widget whose menu asked, empty for the shelf's.
+    void settingsRequested(const QString& id);
     void quitRequested();
 
 protected:
@@ -129,6 +129,9 @@ private:
     Slot* find(const QString& id);
     void lift(Slot& slot);
     void dock(Slot& slot);
+    // Pops up the menu for a right click at `at` in the widget `id`, or the shelf's if `id` is
+    // empty, at `global` on the screen.
+    void showMenu(const QString& id, QPoint at, QPoint global);
 
     const Palette& m_palette;
     const Catalog& m_catalog;

@@ -5,7 +5,6 @@
 #include "widgets/itemstore.h"
 #include "widgets/mediaformat.h"
 
-#include <QContextMenuEvent>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
@@ -261,12 +260,10 @@ std::vector<Media::Source> Media::sources() const
     return sources;
 }
 
-void Media::contextMenuEvent(QContextMenuEvent* event)
+void Media::addMenuEntries(QMenu& menu, QPoint)
 {
-    auto* menu = new QMenu(this);
-    menu->setAttribute(Qt::WA_DeleteOnClose);
     for (const auto& [label, key] : sources()) {
-        QAction* action = menu->addAction(label, this, [this, key] {
+        QAction* action = menu.addAction(label, this, [this, key] {
             MediaSettings settings = m_settings;
             settings.source = key;
             setSettings(settings);
@@ -274,10 +271,8 @@ void Media::contextMenuEvent(QContextMenuEvent* event)
         action->setCheckable(true);
         action->setChecked(key == m_settings.source);
         if (key.isEmpty())
-            menu->addSeparator();
+            menu.addSeparator();
     }
-    menu->popup(event->globalPos());
-    event->accept();
 }
 
 void Media::act(Transport which)

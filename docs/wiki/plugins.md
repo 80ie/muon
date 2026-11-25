@@ -25,7 +25,7 @@ found in the plug-in directories are built.
 `QPluginLoader` with `Q_PLUGIN_METADATA(IID … FILE "item.json")`. The JSON
 is readable without loading the library (`QPluginLoader::metaData()`), so
 New Item can list types, icons, descriptions and orientations without
-running plug-in code. Version the IID (`jian.Item/1`) and bump it when the
+running plug-in code. Version the IID (`jian.Item/2`) and bump it when the
 interface breaks: Qt then refuses a mismatched plug-in before any call. The
 loader also refuses one built against an incompatible Qt.
 
@@ -51,8 +51,8 @@ What `ShelfWidget` asks of a widget today carries over:
   item's own setters, so a change shows at once, and the item writes it to its
   settings store, which signals so the config is written.
 
-New: orientation, icon form for collapsed mode, menu entries, access to the
-shared services (window list, PulseAudio, MPRIS).
+New: orientation, icon form for collapsed mode, access to the shared services (window
+list, PulseAudio, MPRIS). Menu entries are built (see Menus).
 
 ## Settings store
 
@@ -78,7 +78,7 @@ file.
 ## The item interface and services
 
 `src/sdk/itemplugin.h` is the interface, `Q_DECLARE_INTERFACE(ItemPlugin,
-"jian.Item/1")`: `unavailable(const Services&)`, why the type cannot run, empty
+"jian.Item/2")`: `unavailable(const Services&)`, why the type cannot run, empty
 if it can, and `create(const ItemContext&)`, which makes the item from the
 palette, its `ItemStore`, the services and its parent. The JSON holds `id`
 (the type's id, which an item names in `type`, or by its key where it has none; the
@@ -115,7 +115,7 @@ works in the tree and out of it). The list is the closure of what the seven buil
 include that is not their own: `sdk/`, `widgets/{shelfwidget,itemstore,foreignslot}.h`,
 `palette/palette.h`, `paint/{bevel,font}.h`, `media/{pulse,mpris,player,coverart}.h` and
 `x11/*` the window model needs. A header a built-in starts to include must join the list.
-The interface id is `Q_DECLARE_INTERFACE(ItemPlugin, "jian.Item/1")` in
+The interface id is `Q_DECLARE_INTERFACE(ItemPlugin, "jian.Item/2")` in
 `sdk/itemplugin.h`; a plug-in repeats the literal in its `Q_PLUGIN_METADATA`, since moc
 reads no constant, and one that does not match is refused when found.
 
@@ -140,7 +140,7 @@ which parses the file's ELF note without `dlopen`). A plug-in is refused with on
 `qWarning` naming the file and the reason, and its type is not listed, when Qt gives no
 metadata or an error (another Qt: Qt keeps the metadata and gives the reason as the
 loader's error, so the check is that the error is the one a new loader has), when its IID
-is not `jian.Item/1`, or when it has no `id`. The first plug-in of an `id` wins, silently.
+is not `jian.Item/2`, or when it has no `id`. The first plug-in of an `id` wins, silently.
 The same directory twice (`~/.local` is both) is read once. Types are sorted by the built-ins'
 order and then by id. `Catalog` owns the loaders and answers `types()`, `offered(services)`,
 `name(id)` and `create(type, context)`. The program makes one in `main()` from
@@ -273,7 +273,7 @@ Built (14.4), in `SettingsWindow` and `askToSave`.
 - Changes are the config differing from the copy, or the palette unsaved. Config edits are still
   written to `config.toml` at once, so the panel and a crash see them; the window only compares.
   `[*]` in the title follows changes where the window hears of one: the palette's `changed`, and
-  the panel's `arranged`, `renamed`, `sideSwitched` and `widthDragged`. A width or spacing from
+  the panel's `arranged`, `renamed` and `widthDragged`. A width or spacing from
   the Layout page, Export on save and an item's own settings write the config without a signal,
   so the mark catches up at the next one of those; closing, Done, Cancel and quitting compare
   afresh and are exact.
@@ -308,8 +308,39 @@ View in the panel, width 179) with no `palette.ini` written; Done with an edited
 `palette.ini` and one history entry; Quit with the window open and a new width asked, and Discard
 put the width back and ended the program with no sanitizer report.
 
+## Menus
+
+Built (14.5), in `Panel::contextMenuEvent` and `Panel::showMenu`. The panel builds the one menu,
+an item's or the shelf's, and an item adds to it through `ShelfWidget::addMenuEntries(QMenu&,
+QPoint at)`, `at` in the item's own coordinates, so that no item pops up a menu itself. Adding
+a virtual changed the vtable plug-ins are built against, so the IID went from `jian.Item/1` to
+`/2` with it (the registry test's refused plug-in stays at `/0`).
+
+- A right click that no child takes reaches `Panel::contextMenuEvent`, which finds the docked
+  slot whose rectangle, box included, holds the point; anywhere else (the frame, the spacing,
+  spare face) it is the shelf's menu. `PopOut::contextMenuEvent` emits `menuRequested(at,
+  global)` for a click the widget left alone, and the panel shows the same menu there.
+- An item's menu: Settings…, Pop out or Dock, Remove, a separator, the item's entries and a
+  separator after them if it added any, Quit. The shelf's: Settings…, a separator, Quit. Tasks
+  adds its entries only over a task, Media the sources, Sound the outputs.
+- `Settings…` emits `settingsRequested(id)`, `id` empty for the shelf's. `main.cpp` shows the
+  window and then `SettingsWindow::select(id)`, which selects the item's node and leaves the
+  selection alone for an empty or unknown key. The shelf's `Settings…` opens the window as it
+  stands. `Remove` is `Panel::remove`, the item page's too, so `arranged` writes the config and
+  the item's settings stay in it.
+- Dock left and right are gone from the menu; the side is the Layout page's, and
+  `Panel::sideSwitched` went with the menu.
+- A foreign window's own right click is its program's, the item's face round it gives the menu:
+  seen with the tray, a right click inside stalonetray's window opened no menu of the panel's.
+- Seen in a dev build on an `Xvfb` under `fvwm3` with `xdotool` right clicks, `config.toml`
+  following each step: the clock's, a task's (Pin to Close), Media's and the separator's menus,
+  and the frame's; Pop out, the same menu from the window with Dock, then Dock; Remove from a
+  window; `Settings…` from a window opened on that item's node.
+
 ## To check
 
+- That a right click inside FvwmPager opens no menu of the panel's, as with the tray. Reasoned,
+  not run.
 - Why the settings window deletes pages later: a click on a type or on Remove makes the panel
   rebuild the pages from inside the page's own signal, and `QAbstractItemView::mouseReleaseEvent`
   reads its own members after emitting `clicked`. Reasoned from Qt's source, not run with an

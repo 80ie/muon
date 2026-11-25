@@ -49,6 +49,8 @@ public:
     // The source, as the widget's own context menu chooses it, the formats, the buttons' height and
     // the trackbar.
     QWidget* settingsPage() override;
+    // The sources.
+    void addMenuEntries(QMenu& menu, QPoint at) override;
     Q_INVOKABLE void setPlayers(const std::vector<Player>& players);
     Q_INVOKABLE void setArt(const QImage& art);
 
@@ -59,7 +61,6 @@ protected:
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
-    void contextMenuEvent(QContextMenuEvent* event) override;
 
 private:
     const Player* player() const;

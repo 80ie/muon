@@ -5,7 +5,6 @@
 
 #include <KIconDialog>
 
-#include <QContextMenuEvent>
 #include <QDir>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -284,14 +283,10 @@ void Sound::wheelEvent(QWheelEvent* event)
 
 SoundLayout Sound::layout() const { return soundLayout(width(), m_iconSize); }
 
-void Sound::contextMenuEvent(QContextMenuEvent* event)
+void Sound::addMenuEntries(QMenu& menu, QPoint)
 {
-    if (m_sinks.outputs.empty())
-        return;
-    auto* menu = new QMenu(this);
-    menu->setAttribute(Qt::WA_DeleteOnClose);
     for (const Output& output : m_sinks.outputs) {
-        QAction* action = menu->addAction(
+        QAction* action = menu.addAction(
             label(output).replace(u'&', u"&&"_s), this, [this, name = output.name] {
                 if (m_pulse)
                     m_pulse->setDefault(name);
@@ -299,8 +294,6 @@ void Sound::contextMenuEvent(QContextMenuEvent* event)
         action->setCheckable(true);
         action->setChecked(output.name == m_sinks.defaultName);
     }
-    menu->popup(event->globalPos());
-    event->accept();
 }
 
 void Sound::dragVolume(int x)

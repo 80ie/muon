@@ -211,18 +211,36 @@ void Panel::mouseReleaseEvent(QMouseEvent* event)
 
 void Panel::contextMenuEvent(QContextMenuEvent* event)
 {
-    const Qt::Edge other = m_side == Qt::RightEdge ? Qt::LeftEdge : Qt::RightEdge;
+    const QPoint at = event->pos();
+    const auto slot = std::ranges::find_if(
+        m_slots, [at](const Slot& slot) { return slot.docked() && slot.rect.contains(at); });
+    if (slot == m_slots.end())
+        showMenu({ }, { }, event->globalPos());
+    else
+        showMenu(slot->id, slot->widget->mapFrom(this, at), event->globalPos());
+}
+
+void Panel::showMenu(const QString& id, QPoint at, QPoint global)
+{
     auto* menu = new QMenu(this);
     menu->setAttribute(Qt::WA_DeleteOnClose);
-    menu->addAction(other == Qt::LeftEdge ? u"Dock left"_s : u"Dock right"_s, this, [this, other] {
-        setSide(other);
-        emit sideSwitched(other);
-    });
-    menu->addSeparator();
-    menu->addAction(u"Settings…"_s, this, &Panel::settingsRequested);
-    menu->addSeparator();
+    menu->addAction(u"Settings…"_s, this, [this, id] { emit settingsRequested(id); });
+    if (const Slot* slot = find(id)) {
+        if (slot->window)
+            menu->addAction(u"Dock"_s, this, [this, id] { dock(id); });
+        else
+            menu->addAction(u"Pop out"_s, this, [this, id] { popOut(id); });
+        menu->addAction(u"Remove"_s, this, [this, id] { remove(id); });
+        menu->addSeparator();
+        const qsizetype before = menu->actions().size();
+        slot->widget->addMenuEntries(*menu, at);
+        if (menu->actions().size() > before)
+            menu->addSeparator();
+    } else {
+        menu->addSeparator();
+    }
     menu->addAction(u"Quit"_s, this, &Panel::quitRequested);
-    menu->popup(event->globalPos());
+    menu->popup(global);
 }
 
 QRect Panel::slotArea() const
@@ -325,6 +343,8 @@ void Panel::lift(Slot& slot)
         m_windowPositions[id] = at;
         emit arranged();
     });
+    connect(&window, &PopOut::menuRequested, this,
+        [this, id](QPoint at, QPoint global) { showMenu(id, at, global); });
     // The place is the frame's, as pos() reads it back. Qt takes it so only for a window it has
     // yet to make; one made already goes by its inside, which fvwm put 11 pixels low.
     QPoint at = docked.topLeft();
