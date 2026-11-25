@@ -1,9 +1,9 @@
 # Clock
 
-Formatted with Qt's date and time tokens, plus:
-
-- newline: `\n`
-- `<b>` and `<i>` for spans. A [+] beside each format inserts a token.
+An ordered list of formats: Qt's date and time tokens, plus `\n` for a new
+line. The clock shows the first whose lines all fit, centred, or nothing. A +
+beside the list inserts a token. Photon's chain by default: `ddd-dd hh:mmAP`,
+`hh:mm AP`, `HH:mm`.
 
 Time and date each have a font (settings.md): by default Fixed, the time
 semibold. Sizes are in points. Where the two do not fit side by side they shrink

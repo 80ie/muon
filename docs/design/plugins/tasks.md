@@ -4,11 +4,13 @@ Draft.
 
 > Tasks lists the open windows, and pins the ones on every page.
 
-A row per window on the current page: icon and title, raised a little from
-the face. The focused window's row is pressed in, the brightest thing on the
-shelf, its title semibold. A minimized window's row is dimmer and carries a
-thumbnail of the window as it was. Windows on every page (sticky) are tiles
-in a strip above the rows: icon only while narrow, icon and title once wide.
+A row per window on the current page. Each window is a Photon taskbar
+button: two rings on a flat face. The focused one is cream inside an ink ring,
+and a minimized one has a small triangle in its lower right and carries a
+thumbnail of the window as it was. The program's own icon at its native size;
+the title cut with three dots, shown whole in a tooltip when cut. Windows on
+every page (sticky) are tiles in a strip above the rows: icon only while
+narrow, icon and title once wide.
 
 As the list outgrows its room, thumbnails shrink to a floor, then turn into
 plain rows, oldest first, then the list scrolls.

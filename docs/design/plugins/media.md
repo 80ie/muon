@@ -4,10 +4,11 @@ Draft.
 
 > Media controls whatever player is playing.
 
-Top to bottom: a title and a subtitle, the cover, transport buttons, a
-trackbar to seek and the times. Title and subtitle are formats of the
-track's fields (`%title%`, `%artist%`, `%album%`, …) with `<b>` and `<i>`;
-each scrolls when it does not fit. The player is the one that last started
+Top to bottom: a display field for the title, a second for the subtitle when
+its format gives text, the cover, transport buttons, and, if turned on, a
+trackbar and the times. Title and subtitle are formats of the track's fields
+(`%title%`, `%artist%`, `%album%`, …) with `<b>` and `<i>`. A field steps one
+character every half second, always, as Photon's CD Player. The player is the one that last started
 playing, or one chosen in the item's menu.
 
 Title and subtitle each have a font (settings.md), replacing their size

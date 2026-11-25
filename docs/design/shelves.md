@@ -24,13 +24,11 @@ share what is left. With no separator, what is left is plain face at the shelf's
 end. When the items do not fit, they shrink toward their minimum; past that the
 last ones are cut off, and the settings tree marks them.
 
-Between two items the shelf draws a rule, with space either side. The space is a
-setting of the shelf.
+Items touch, each in its own raised edge, with no rule between them by default.
+The shelf's spacing is a setting: above 0, a rule sits between two items with
+that space either side.
 
-Light comes from above, always. A shelf on the left or right is also lit from
-the desktop's side: a shelf on the left from the upper right. Top and bottom
-shelves are lit from the upper left. A top shelf lit from the desktop, below it,
-would turn every raised thing sunk.
+Light comes from the upper left, always.
 
 ## Open and closed
 
