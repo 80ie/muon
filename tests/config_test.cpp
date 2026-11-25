@@ -38,32 +38,23 @@ private slots:
         changed.widgets = QStringList { "tasks", "clock", "media" };
         changed.poppedOut = QStringList { "media" };
         changed.windowPositions = { { "media", QPoint(1220, 300) }, { "clock", QPoint(-4, 0) } };
-        changed.clockFormats = QStringList { "HH:mm:ss", "MM.dd.yyyy\ndddd", "dddd, MMM d" };
-        changed.worldviewPager = true;
-        changed.worldviewCurrentDesk = true;
-        changed.worldviewDeskHeight = 100;
-        changed.tasksTile = 60;
-        changed.tasksThumbnailHeight = 100;
-        changed.tasksThumbnailFloor = 40;
-        changed.mediaSource = "vlc";
-        changed.mediaTitle = "%artist% - %title%";
-        changed.mediaSubtitle = "%album% (%year%)";
-        changed.mediaButtonHeight = 30;
-        changed.mediaTrackbar = true;
-        changed.soundOutputs
-            = { { "alsa_output.usb-0d8c_USB_Sound_Device-00.iec958-stereo", { "", "Desk, left" } },
-                  { "alsa_output.pci-0000_00_1f.3.analog-stereo",
-                      { "/usr/share/icons/x y/audio.png", "" } } };
-        changed.soundIconSize = 32;
+        changed.items = {
+            { "clock",
+                { { "formats", QStringList { "HH:mm:ss", "MM.dd.yyyy\ndddd", "dddd, MMM d" } } } },
+            { "tasks", { { "tile", "60" }, { "floor", "40" } } },
+            { "media", { { "title", "%artist% - %title%" }, { "subtitle", "" } } },
+            { "sound",
+                { { "iconSize", "32" },
+                    { "alsa_output.usb-0d8c_USB_Sound_Device-00.iec958-stereo/name", "Desk, left" },
+                    { "alsa_output.pci-0000_00_1f.3.analog-stereo/icon",
+                        "/usr/share/icons/x y/audio.png" } } },
+            { "future", { { "kept", "as is" } } },
+        };
         changed.exportOnSave = true;
         QTest::newRow("changed") << changed;
         Config empty;
         empty.widgets.clear();
         QTest::newRow("no widgets") << empty;
-        Config noLines;
-        noLines.mediaTitle.clear();
-        noLines.mediaSubtitle.clear();
-        QTest::newRow("no media lines") << noLines;
     }
 
     void roundTrip()
@@ -75,15 +66,6 @@ private slots:
         const std::optional<Config> loaded = loadConfig(path);
         QVERIFY(loaded);
         QVERIFY(*loaded == config);
-    }
-
-    void emptyLooksAreDropped()
-    {
-        const std::optional<Config> loaded
-            = loadText("[sound]\na\\icon=\na\\name=\nb\\name=Phones\n");
-        QVERIFY(loaded);
-        QCOMPARE(loaded->soundOutputs.size(), 1u);
-        QVERIFY(loaded->soundOutputs.contains("b"));
     }
 
     void missingKeysKeepDefaults_data()
@@ -118,86 +100,52 @@ private slots:
         QTest::newRow("scale") << QByteArray("[panel]\nscale=1.5\n");
         QTest::newRow("no scale") << QByteArray("[panel]\nscale=0\n");
         QTest::newRow("large scale") << QByteArray("[panel]\nscale=5\n");
-        QTest::newRow("tile") << QByteArray("[tasks]\ntile=big\n");
-        QTest::newRow("thumbnail") << QByteArray("[tasks]\nthumbnail=0\n");
         QTest::newRow("pop-out position") << QByteArray("[popout]\nmedia=12\n");
-        QTest::newRow("floor") << QByteArray("[tasks]\nfloor=0\n");
-        QTest::newRow("pager") << QByteArray("[worldview]\npager=sometimes\n");
-        QTest::newRow("current desk") << QByteArray("[worldview]\ncurrentDesk=yes\n");
-        QTest::newRow("desk height") << QByteArray("[worldview]\ndeskHeight=0\n");
-        QTest::newRow("button height") << QByteArray("[media]\nbuttonHeight=0\n");
-        QTest::newRow("trackbar") << QByteArray("[media]\ntrackbar=yes\n");
         QTest::newRow("format") << QByteArray("[panel]\nformat=new\n");
-        QTest::newRow("icon size") << QByteArray("[sound]\niconSize=big\n");
-        QTest::newRow("small icon size") << QByteArray("[sound]\niconSize=15\n");
-        QTest::newRow("large icon size") << QByteArray("[sound]\niconSize=49\n");
     }
 
     void badValuesAreRejected()
     {
         QFETCH(QByteArray, text);
-        QTest::ignoreMessage(QtWarningMsg,
-            QRegularExpression("bad (panel|tasks|popout|clock|worldview|media|sound)/"));
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression("bad (panel|popout)/"));
         QVERIFY(!loadText(text));
     }
 
-    void emptyFormatsFallBackToTheDefault_data()
+    void itemGroupsAreKeptAsTheFileHasThem()
     {
-        QTest::addColumn<QByteArray>("text");
-        QTest::newRow("none") << QByteArray("[clock]\nformats=\n");
-        QTest::newRow("absent") << QByteArray("[panel]\nside=right\n");
-        QTest::newRow("empty strings") << QByteArray("[clock]\nformats=\"\", \"\"\n");
-    }
-
-    void emptyFormatsFallBackToTheDefault()
-    {
-        QFETCH(QByteArray, text);
-        const std::optional<Config> loaded = loadText(text);
+        const std::optional<Config> loaded
+            = loadText("[panel]\nwidgets=clock\n"
+                       "[exports]\nonsave=true\n"
+                       "[clock]\nformats=HH:mm, hh:mm AP\ntime=old\n"
+                       "[sound]\na\\icon=\na\\name=Phones\niconSize=big\n");
         QVERIFY(loaded);
-        QCOMPARE(loaded->clockFormats, Config().clockFormats);
+        QCOMPARE(loaded->items.size(), 2u);
+        QCOMPARE(
+            loaded->item("clock").value("formats"), QVariant(QStringList { "HH:mm", "hh:mm AP" }));
+        QCOMPARE(loaded->item("clock").value("time"), QVariant("old"));
+        QCOMPARE(loaded->item("sound").value("a/icon"), QVariant(""));
+        QCOMPARE(loaded->item("sound").value("a/name"), QVariant("Phones"));
+        QCOMPARE(loaded->item("sound").value("iconSize"), QVariant("big"));
+        QVERIFY(loaded->item("tasks").isEmpty());
     }
 
-    void emptyFormatsAreDropped()
-    {
-        const std::optional<Config> loaded = loadText("[clock]\nformats=HH:mm, , hh:mm AP\n");
-        QVERIFY(loaded);
-        QCOMPARE(loaded->clockFormats, (QStringList { "HH:mm", "hh:mm AP" }));
-    }
-
-    void saveDropsTheOldClockKeys()
+    void savedItemGroupsReplaceTheFiles()
     {
         const QTemporaryDir dir;
         const QString path = dir.filePath("config.ini");
-        QVERIFY(writeText(path, "[clock]\ntime=HH:mm\ndate=dddd\ntimeSize=big\ndateSize=0\n"));
-        const std::optional<Config> config = loadConfig(path);
+        QVERIFY(writeText(path, "[clock]\ntime=HH:mm\nformats=HH:mm\n[tasks]\ntile=60\n"));
+        std::optional<Config> config = loadConfig(path);
         QVERIFY(config);
-        QCOMPARE(config->clockFormats, Config().clockFormats);
+        config->setItem("clock", { { "formats", "hh:mm AP" } });
+        config->setItem("tasks", { });
         QVERIFY(saveConfig(*config, path));
         QFile file(path);
         QVERIFY(file.open(QIODevice::ReadOnly));
         const QByteArray text = file.readAll();
-        QVERIFY(!text.contains("\ntime="));
-        QVERIFY(!text.contains("\ndate="));
-        QVERIFY(!text.contains("timeSize"));
-        QVERIFY(!text.contains("dateSize"));
-        QVERIFY(text.contains("formats="));
-    }
-
-    void saveDropsTheMediaSizes()
-    {
-        const QTemporaryDir dir;
-        const QString path = dir.filePath("config.ini");
-        QVERIFY(writeText(path, "[media]\ntitleSize=12\nsubtitleSize=big\nbuttonHeight=22\n"));
-        const std::optional<Config> config = loadConfig(path);
-        QVERIFY(config);
-        QCOMPARE(config->mediaButtonHeight, 22);
-        QVERIFY(saveConfig(*config, path));
-        QFile file(path);
-        QVERIFY(file.open(QIODevice::ReadOnly));
-        const QByteArray text = file.readAll();
-        QVERIFY(!text.contains("titleSize"));
-        QVERIFY(!text.contains("subtitleSize"));
-        QVERIFY(text.contains("buttonHeight=22"));
+        QVERIFY(text.contains("formats=hh:mm AP"));
+        QVERIFY(!text.contains("time="));
+        QVERIFY(!text.contains("[tasks]"));
+        QVERIFY(!text.contains("tile"));
     }
 
     void saveDropsTheSeparatorKeys()
@@ -215,36 +163,6 @@ private slots:
         QVERIFY(!text.contains("separator="));
         QVERIFY(!text.contains("separatorHeight"));
         QVERIFY(text.contains("spacing=0"));
-    }
-
-    void saveDropsTheBottomKeys()
-    {
-        const QTemporaryDir dir;
-        const QString path = dir.filePath("config.ini");
-        QVERIFY(writeText(path, "[tasks]\ntile=60\npinnedAtBottom=true\nminimizedAtBottom=yes\n"));
-        const std::optional<Config> config = loadConfig(path);
-        QVERIFY(config);
-        QCOMPARE(config->tasksTile, 60);
-        QVERIFY(saveConfig(*config, path));
-        QFile file(path);
-        QVERIFY(file.open(QIODevice::ReadOnly));
-        const QByteArray text = file.readAll();
-        QVERIFY(!text.contains("AtBottom"));
-        QVERIFY(text.contains("tile=60"));
-    }
-
-    void unsetDeskHeightIsDropped()
-    {
-        const QTemporaryDir dir;
-        const QString path = dir.filePath("config.ini");
-        Config config;
-        config.worldviewDeskHeight = 100;
-        QVERIFY(saveConfig(config, path));
-        config.worldviewDeskHeight.reset();
-        QVERIFY(saveConfig(config, path));
-        const std::optional<Config> loaded = loadConfig(path);
-        QVERIFY(loaded);
-        QVERIFY(!loaded->worldviewDeskHeight);
     }
 
     void soundFollowsMedia_data()

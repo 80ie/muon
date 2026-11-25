@@ -6,6 +6,7 @@
 #include <optional>
 #include <vector>
 
+class ItemStore;
 class WindowModel;
 struct Palette;
 
@@ -14,8 +15,7 @@ class Tasks : public ShelfWidget {
 
 public:
     // Without a model it shows what setClients() gives it and acts on nothing.
-    Tasks(
-        const Palette& palette, const TaskSettings& settings, WindowModel* model, QWidget* parent);
+    Tasks(const Palette& palette, ItemStore* store, WindowModel* model, QWidget* parent);
 
     QString id() const override;
     int heightForWidth(int width) const override;
@@ -24,9 +24,6 @@ public:
     QWidget* settingsPage() override;
     void setClients(const std::vector<Client>& clients);
     void setSettings(const TaskSettings& settings);
-
-signals:
-    void settingsChosen(const TaskSettings& settings);
 
 protected:
     bool event(QEvent* event) override;
@@ -51,6 +48,7 @@ private:
     void paintTask(QPainter& p, const Layout& layout, std::size_t task) const;
 
     const Palette& m_palette;
+    ItemStore* m_store;
     TaskSettings m_settings;
     WindowModel* m_model;
     std::vector<Client> m_tasks;

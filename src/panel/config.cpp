@@ -16,12 +16,10 @@ QVariant listValue(const QStringList& list)
     return list.isEmpty() ? QVariant(QString()) : QVariant(list);
 }
 
-// QVariant::toBool() would take any text but "false" and "0" for true.
-bool toFlag(const QVariant& value, bool* ok)
+// The groups of the shelf itself; every other group is an item's.
+bool isShelfGroup(const QString& group)
 {
-    const QString text = value.toString();
-    *ok = text == "true"_L1 || text == "false"_L1;
-    return text == "true"_L1;
+    return group == "panel"_L1 || group == "popout"_L1 || group == "exports"_L1;
 }
 
 } // namespace
@@ -75,52 +73,14 @@ std::optional<Config> loadConfig(const QString& path)
             return bad(qPrintable(u"popout/"_s + id));
     }
     ini.endGroup();
-    QStringList clockFormats = ini.value("clock/formats").toStringList();
-    clockFormats.removeAll(QString());
-    if (!clockFormats.isEmpty())
-        config.clockFormats = clockFormats;
-    config.worldviewPager = toFlag(ini.value("worldview/pager", config.worldviewPager), &ok);
-    if (!ok)
-        return bad("worldview/pager");
-    config.worldviewCurrentDesk
-        = toFlag(ini.value("worldview/currentDesk", config.worldviewCurrentDesk), &ok);
-    if (!ok)
-        return bad("worldview/currentDesk");
-    if (ini.contains("worldview/deskHeight")) {
-        config.worldviewDeskHeight = ini.value("worldview/deskHeight").toInt(&ok);
-        if (!ok || *config.worldviewDeskHeight < 1)
-            return bad("worldview/deskHeight");
+    for (const QString& group : ini.childGroups()) {
+        if (isShelfGroup(group))
+            continue;
+        ini.beginGroup(group);
+        for (const QString& key : ini.allKeys())
+            config.items[group].insert(key, ini.value(key));
+        ini.endGroup();
     }
-    config.tasksTile = ini.value("tasks/tile", config.tasksTile).toInt(&ok);
-    if (!ok || config.tasksTile < 1)
-        return bad("tasks/tile");
-    config.tasksThumbnailHeight
-        = ini.value("tasks/thumbnail", config.tasksThumbnailHeight).toInt(&ok);
-    if (!ok || config.tasksThumbnailHeight < 1)
-        return bad("tasks/thumbnail");
-    config.tasksThumbnailFloor = ini.value("tasks/floor", config.tasksThumbnailFloor).toInt(&ok);
-    if (!ok || config.tasksThumbnailFloor < 1)
-        return bad("tasks/floor");
-    config.mediaSource = ini.value("media/source").toString();
-    config.mediaTitle = ini.value("media/title", config.mediaTitle).toString();
-    config.mediaSubtitle = ini.value("media/subtitle", config.mediaSubtitle).toString();
-    config.mediaButtonHeight = ini.value("media/buttonHeight", config.mediaButtonHeight).toInt(&ok);
-    if (!ok || config.mediaButtonHeight < 1)
-        return bad("media/buttonHeight");
-    config.mediaTrackbar = toFlag(ini.value("media/trackbar", config.mediaTrackbar), &ok);
-    if (!ok)
-        return bad("media/trackbar");
-    config.soundIconSize = ini.value("sound/iconSize", config.soundIconSize).toInt(&ok);
-    if (!ok || config.soundIconSize < smallestSoundIcon || config.soundIconSize > largestSoundIcon)
-        return bad("sound/iconSize");
-    ini.beginGroup("sound");
-    for (const QString& sink : ini.childGroups()) {
-        const OutputLook look { ini.value(sink + u"/icon"_s).toString(),
-            ini.value(sink + u"/name"_s).toString() };
-        if (look != OutputLook())
-            config.soundOutputs[sink] = look;
-    }
-    ini.endGroup();
     config.exportOnSave = ini.value("exports/onsave").toBool();
     return config;
 }
@@ -141,41 +101,30 @@ bool saveConfig(const Config& config, const QString& path)
     for (const auto& [id, at] : config.windowPositions)
         ini.setValue(
             u"popout/"_s + id, QStringList { QString::number(at.x()), QString::number(at.y()) });
-    ini.remove("clock/time");
-    ini.remove("clock/date");
-    ini.remove("clock/timeSize");
-    ini.remove("clock/dateSize");
-    ini.setValue("clock/formats", listValue(config.clockFormats));
-    ini.setValue("worldview/pager", config.worldviewPager);
-    ini.setValue("worldview/currentDesk", config.worldviewCurrentDesk);
-    if (config.worldviewDeskHeight)
-        ini.setValue("worldview/deskHeight", *config.worldviewDeskHeight);
-    else
-        ini.remove("worldview/deskHeight");
-    ini.setValue("tasks/tile", config.tasksTile);
-    ini.setValue("tasks/thumbnail", config.tasksThumbnailHeight);
-    ini.setValue("tasks/floor", config.tasksThumbnailFloor);
-    ini.remove("tasks/pinnedAtBottom");
-    ini.remove("tasks/minimizedAtBottom");
-    ini.setValue("media/source", config.mediaSource);
-    ini.setValue("media/title", config.mediaTitle);
-    ini.setValue("media/subtitle", config.mediaSubtitle);
-    ini.remove("media/titleSize");
-    ini.remove("media/subtitleSize");
-    ini.setValue("media/buttonHeight", config.mediaButtonHeight);
-    ini.setValue("media/trackbar", config.mediaTrackbar);
-    ini.remove("sound");
-    ini.setValue("sound/iconSize", config.soundIconSize);
-    for (const auto& [sink, look] : config.soundOutputs) {
-        if (!look.icon.isEmpty())
-            ini.setValue(u"sound/"_s + sink + u"/icon"_s, look.icon);
-        if (!look.name.isEmpty())
-            ini.setValue(u"sound/"_s + sink + u"/name"_s, look.name);
-    }
+    for (const QString& group : ini.childGroups())
+        if (!isShelfGroup(group))
+            ini.remove(group);
+    for (const auto& [group, values] : config.items)
+        for (const auto& [key, value] : values.asKeyValueRange())
+            ini.setValue(group + u'/' + key, value);
     ini.setValue("exports/onsave", config.exportOnSave);
     ini.sync();
     if (ini.status() == QSettings::NoError)
         return true;
     qWarning("%s: cannot write", qUtf8Printable(path));
     return false;
+}
+
+QVariantMap Config::item(const QString& name) const
+{
+    const auto found = items.find(name);
+    return found == items.end() ? QVariantMap() : found->second;
+}
+
+void Config::setItem(const QString& name, const QVariantMap& values)
+{
+    if (values.isEmpty())
+        items.erase(name);
+    else
+        items[name] = values;
 }

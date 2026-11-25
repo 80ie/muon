@@ -1,6 +1,7 @@
 #include "widgets/clock.h"
 #include "palette/palette.h"
 #include "widgets/clocklayout.h"
+#include "widgets/itemstore.h"
 
 #include <QFontDatabase>
 #include <QFormLayout>
@@ -114,6 +115,16 @@ QString syntaxSheet(const QDateTime& now)
     return lines.join(u'\n');
 }
 
+QStringList readFormats(ItemStore& store)
+{
+    store.remove({ u"time"_s, u"date"_s, u"timeSize"_s, u"dateSize"_s });
+    QStringList formats = store.value(u"formats"_s).toStringList();
+    formats.removeAll(QString());
+    if (formats.isEmpty())
+        formats = { u"ddd-dd hh:mmAP"_s, u"hh:mm AP"_s, u"HH:mm"_s };
+    return formats;
+}
+
 QString formatLines(const QStringList& formats)
 {
     QStringList lines;
@@ -148,11 +159,12 @@ int msecsToNextTick(const QTime& now, bool seconds)
     return period - now.msecsSinceStartOfDay() % period;
 }
 
-Clock::Clock(const Palette& palette, const QStringList& formats, QWidget* parent)
+Clock::Clock(const Palette& palette, ItemStore* store, QWidget* parent)
     : ShelfWidget(parent)
     , m_palette(palette)
-    , m_formats(formats)
-    , m_seconds(std::ranges::any_of(formats, showsSeconds))
+    , m_store(store)
+    , m_formats(readFormats(*store))
+    , m_seconds(std::ranges::any_of(m_formats, showsSeconds))
 {
     m_timer.setSingleShot(true);
     m_timer.setTimerType(Qt::PreciseTimer);
@@ -192,7 +204,7 @@ void Clock::setFormats(const QStringList& formats)
         tick();
     else
         setTime(QDateTime::currentDateTime());
-    emit formatsChosen(formats);
+    m_store->set({ { u"formats"_s, formats } });
 }
 
 void Clock::setTime(const QDateTime& time)

@@ -41,7 +41,7 @@ Media's trackbar; each gets a setting that gives back Photon's look.
     token.
 12. The plug-in interface and SDK, every built-in behind it, nothing changed
     on screen. In three steps, each green:
-    1. Each item keeps its settings through a store the program gives it
+    1. Done: each item keeps its settings through a store the program gives it
        (same keys, same file); `Config` keeps only the shelf's own.
     2. The item interface, a services struct (window list, PulseAudio,
        MPRIS, fvwm) and the catalog as a registry of plug-in factories with

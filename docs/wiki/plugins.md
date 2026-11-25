@@ -1,6 +1,6 @@
 # Plug-ins: research
 
-For design/items.md. Nothing built yet.
+For design/items.md. The settings store is built; the rest is not.
 
 ## Prior art
 
@@ -47,8 +47,27 @@ What `ShelfWidget` asks of a widget today carries over:
   repaints at every step but sends fvwm or the tray only the color it stops
   on.
 - `settingsPage`; becomes titled groups. A page changes its item through the
-  item's own setters, so a change shows at once, and the item signals so the
-  config is written.
+  item's own setters, so a change shows at once, and the item writes it to its
+  settings store, which signals so the config is written.
 
-New: orientation, icon form for collapsed mode, menu entries, a settings
-store, access to the shared services (window list, PulseAudio, MPRIS).
+New: orientation, icon form for collapsed mode, menu entries, access to the
+shared services (window list, PulseAudio, MPRIS).
+
+## Settings store
+
+Built: `src/widgets/itemstore.h`. `ItemStore` is one item's group of
+`config.ini`: keys to text, or a list of text where there are two or more
+values, exactly as `QSettings` reads them. `value()`, `integer(key, least,
+most)` and `flag(key)` read (the last two give none for a missing key and
+warn `group/key: bad value` for a wrong one), `set()` and `remove()` write,
+and `changed()` follows a write that changed something. The program makes one
+in `createItem` (main.cpp) from `Config::item(id)`, connects `changed` to
+`Config::setItem` and `saveConfig`, hands it to the item's constructor and
+gives it to the item as a child. An item takes the settings it uses in its
+constructor, drops the keys it no longer uses, and writes a whole group
+through `set()` when its page changes one, so a change is one signal and one
+save. `--render` and `--only` make a store the same way and connect nothing.
+
+Plug-ins will see `ItemStore` as it is: nothing in it names `Config`.
+Tested in `tests/itemstore_test.cpp`, and each item's reading in its own test
+file.

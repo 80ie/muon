@@ -7,6 +7,8 @@
 
 #include <vector>
 
+class ItemStore;
+
 // Every height the tasks widget is built from, in pixels. Each button has a line of face above it
 // and the last has one below.
 constexpr int buttonHeight = 22;
@@ -25,7 +27,13 @@ struct TaskSettings {
     int tile = 48;
     int thumbnailHeight = 136;
     int thumbnailFloor = 64;
+
+    bool operator==(const TaskSettings&) const = default;
 };
+
+// The settings the store holds, the defaults for what it does not. Drops the keys an older tasks
+// widget wrote.
+TaskSettings readTaskSettings(ItemStore& store);
 
 // Pinned windows, then the others, then minimized ones, each in the order given.
 std::vector<Client> taskOrder(std::vector<Client> clients);

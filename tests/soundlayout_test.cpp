@@ -1,6 +1,10 @@
+#include "widgets/itemstore.h"
+#include "widgets/sound.h"
 #include "widgets/soundlayout.h"
 
 #include <QTest>
+
+using namespace Qt::StringLiterals;
 
 class SoundLayoutTest : public QObject {
     Q_OBJECT
@@ -67,6 +71,49 @@ private slots:
     {
         QCOMPARE(soundLayout(200, 16).slider.right(), 200 - 4);
         QVERIFY(soundLayout(10, 16).slider.width() >= handleSize.width());
+    }
+
+    void iconSizeComesFromTheStore_data()
+    {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<int>("size");
+        QTest::addColumn<bool>("warns");
+        QTest::newRow("least") << u"16"_s << 16 << false;
+        QTest::newRow("most") << u"48"_s << 48 << false;
+        QTest::newRow("absent") << QString() << 16 << false;
+        QTest::newRow("text") << u"big"_s << 16 << true;
+        QTest::newRow("too small") << u"15"_s << 16 << true;
+        QTest::newRow("too large") << u"49"_s << 16 << true;
+    }
+
+    void iconSizeComesFromTheStore()
+    {
+        QFETCH(QString, text);
+        QFETCH(int, size);
+        QFETCH(bool, warns);
+        const ItemStore store(
+            u"sound"_s, text.isNull() ? QVariantMap() : QVariantMap { { u"iconSize"_s, text } });
+        if (warns)
+            QTest::ignoreMessage(QtWarningMsg, "sound/iconSize: bad value");
+        QCOMPARE(readIconSize(store), size);
+    }
+
+    void looksComeFromTheStore()
+    {
+        const ItemStore store(u"sound"_s,
+            { { u"iconSize"_s, u"32"_s },
+                { u"alsa_output.usb-0d8c.iec958-stereo/name"_s, u"Desk, left"_s },
+                { u"alsa_output.pci-0000_00_1f.3.analog-stereo/icon"_s,
+                    u"/usr/share/icons/x y/audio.png"_s },
+                { u"empty/icon"_s, QString() }, { u"empty/name"_s, QString() },
+                { u"half/icon"_s, QString() }, { u"half/name"_s, u"Phones"_s } });
+        const std::map<QString, OutputLook> looks {
+            { u"alsa_output.usb-0d8c.iec958-stereo"_s, { QString(), u"Desk, left"_s } },
+            { u"alsa_output.pci-0000_00_1f.3.analog-stereo"_s,
+                { u"/usr/share/icons/x y/audio.png"_s, QString() } },
+            { u"half"_s, { QString(), u"Phones"_s } },
+        };
+        QCOMPARE(readOutputLooks(store), looks);
     }
 };
 

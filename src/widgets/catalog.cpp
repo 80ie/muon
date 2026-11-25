@@ -1,5 +1,4 @@
 #include "widgets/catalog.h"
-#include "panel/config.h"
 #include "widgets/clock.h"
 #include "widgets/media.h"
 #include "widgets/separator.h"
@@ -55,30 +54,23 @@ QString widgetName(QStringView id)
     return entry == entries.end() ? id.toString() : entry->name.toString();
 }
 
-ShelfWidget* createWidget(QStringView id, const Palette& palette, const Config& config,
-    WindowModel* windows, QWidget* parent)
+ShelfWidget* createWidget(
+    QStringView id, const Palette& palette, ItemStore* store, WindowModel* windows, QWidget* parent)
 {
     if (const char* why = missing(id, windows)) {
         qWarning("%s: %s", qUtf8Printable(id.toString()), why);
         return nullptr;
     }
     if (id == u"clock")
-        return new Clock(palette, config.clockFormats, parent);
+        return new Clock(palette, store, parent);
     if (id == u"worldview")
-        return new WorldView(palette,
-            { config.worldviewPager, config.worldviewCurrentDesk, config.worldviewDeskHeight },
-            windows, parent);
+        return new WorldView(palette, store, windows, parent);
     if (id == u"media")
-        return new Media(palette,
-            { config.mediaSource, config.mediaTitle, config.mediaSubtitle, config.mediaButtonHeight,
-                config.mediaTrackbar },
-            windows, parent);
+        return new Media(palette, store, windows, parent);
     if (id == u"sound")
-        return new Sound(palette, config.soundOutputs, config.soundIconSize, windows, parent);
+        return new Sound(palette, store, windows, parent);
     if (id == u"tasks")
-        return new Tasks(palette,
-            { config.tasksTile, config.tasksThumbnailHeight, config.tasksThumbnailFloor }, windows,
-            parent);
+        return new Tasks(palette, store, windows, parent);
     if (id == u"separator")
         return new Separator(palette, parent);
     if (id == u"tray")

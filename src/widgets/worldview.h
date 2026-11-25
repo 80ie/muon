@@ -12,6 +12,7 @@
 #include <optional>
 
 class ForeignSlot;
+class ItemStore;
 class WindowModel;
 struct Palette;
 
@@ -26,6 +27,8 @@ struct WorldViewSettings {
     bool operator==(const WorldViewSettings&) const = default;
 };
 
+// The settings the store holds, the defaults for what it does not.
+WorldViewSettings readWorldViewSettings(const ItemStore& store);
 // Whether fvwm takes commands here: FvwmMFL's socket is there and FvwmCommand is installed.
 bool fvwmReachable();
 // The pager's size at `width`, with desk labels `labelHeight` tall: its desks stacked, each a
@@ -49,8 +52,7 @@ class WorldView : public ShelfWidget {
     Q_OBJECT
 
 public:
-    WorldView(const Palette& palette, const WorldViewSettings& settings, WindowModel* windows,
-        QWidget* parent);
+    WorldView(const Palette& palette, ItemStore* store, WindowModel* windows, QWidget* parent);
     ~WorldView() override;
 
     QString id() const override;
@@ -64,9 +66,6 @@ public:
     // The screen whose proportions the pages take where the settings give no desk height. It
     // follows the primary screen's virtual geometry as that changes.
     void setScreen(QSize size);
-
-signals:
-    void settingsChosen(const WorldViewSettings& settings);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -83,6 +82,7 @@ private:
     void flush();
 
     const Palette& m_palette;
+    ItemStore* m_store;
     WorldViewSettings m_settings;
     WindowModel* m_windows;
     World m_world;

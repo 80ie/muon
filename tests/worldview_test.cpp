@@ -1,5 +1,6 @@
 #include "paint/font.h"
 #include "palette/palette.h"
+#include "widgets/itemstore.h"
 #include "widgets/worldview.h"
 
 #include <QDir>
@@ -27,7 +28,8 @@ World threeByThree()
 
 QImage grabPane(const Palette& palette, const World& world)
 {
-    WorldView view(palette, WorldViewSettings(), nullptr, nullptr);
+    ItemStore store(u"worldview"_s, { });
+    WorldView view(palette, &store, nullptr, nullptr);
     view.setWorld(world);
     view.resize(129, view.heightForWidth(129));
     return view.grab().toImage();
@@ -44,18 +46,19 @@ private slots:
     void drawsItselfUnlessAskedForThePager()
     {
         const Palette palette;
-        WorldView own(palette, WorldViewSettings(), nullptr, nullptr);
+        ItemStore ownStore(u"worldview"_s, { });
+        WorldView own(palette, &ownStore, nullptr, nullptr);
         QVERIFY(!own.wantsBox());
-        WorldViewSettings asked;
-        asked.pager = true;
-        WorldView pager(palette, asked, nullptr, nullptr);
+        ItemStore askedStore(u"worldview"_s, { { u"pager"_s, u"true"_s } });
+        WorldView pager(palette, &askedStore, nullptr, nullptr);
         QVERIFY(pager.wantsBox());
     }
 
     void heightFollowsTheGridAndTheWidth()
     {
         const Palette palette;
-        WorldView view(palette, WorldViewSettings(), nullptr, nullptr);
+        ItemStore store(u"worldview"_s, { });
+        WorldView view(palette, &store, nullptr, nullptr);
         World world = threeByThree();
         view.setWorld(world);
         QCOMPARE(view.heightForWidth(129), 129);
@@ -245,6 +248,47 @@ private slots:
         const QStringList after = pagerColorsets(palette);
         for (qsizetype i = 0; i < before.size(); ++i)
             QVERIFY(before[i] != after[i]);
+    }
+
+    void settingsComeFromTheStore()
+    {
+        const ItemStore store(u"worldview"_s,
+            { { u"pager"_s, u"true"_s }, { u"currentDesk"_s, u"true"_s },
+                { u"deskHeight"_s, u"100"_s } });
+        QCOMPARE(readWorldViewSettings(store), (WorldViewSettings { true, true, 100 }));
+        QCOMPARE(readWorldViewSettings(ItemStore(u"worldview"_s, { })), WorldViewSettings());
+    }
+
+    void badSettingsFallBack_data()
+    {
+        QTest::addColumn<QString>("key");
+        QTest::addColumn<QString>("text");
+        QTest::newRow("pager") << u"pager"_s << u"sometimes"_s;
+        QTest::newRow("current desk") << u"currentDesk"_s << u"yes"_s;
+        QTest::newRow("desk height") << u"deskHeight"_s << u"0"_s;
+        QTest::newRow("text for a desk height") << u"deskHeight"_s << u"tall"_s;
+    }
+
+    void badSettingsFallBack()
+    {
+        QFETCH(QString, key);
+        QFETCH(QString, text);
+        const ItemStore store(u"worldview"_s, { { key, text } });
+        QTest::ignoreMessage(QtWarningMsg, qPrintable(u"worldview/%1: bad value"_s.arg(key)));
+        QCOMPARE(readWorldViewSettings(store), WorldViewSettings());
+    }
+
+    void chosenSettingsAreWrittenToTheStore()
+    {
+        const Palette palette;
+        ItemStore store(u"worldview"_s, { });
+        WorldView view(palette, &store, nullptr, nullptr);
+        const WorldViewSettings asked { true, true, 75 };
+        view.setSettings(asked);
+        QCOMPARE(readWorldViewSettings(store), asked);
+        view.setSettings({ true, false, std::nullopt });
+        QCOMPARE(readWorldViewSettings(store), (WorldViewSettings { true, false, std::nullopt }));
+        QVERIFY(!store.values().contains(u"deskHeight"_s));
     }
 };
 

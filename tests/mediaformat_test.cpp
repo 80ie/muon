@@ -1,4 +1,6 @@
 #include "media/player.h"
+#include "widgets/itemstore.h"
+#include "widgets/media.h"
 #include "widgets/mediaformat.h"
 
 #include <QTest>
@@ -178,6 +180,53 @@ private slots:
     {
         const Player untitled = track({ { u"xesam:url"_s, u"file:///music/a%20b.ogg"_s } });
         QCOMPARE(formatLine(u"%title% %filename%", untitled), plain(u"a b.ogg a b.ogg"_s));
+    }
+
+    void settingsComeFromTheStore()
+    {
+        ItemStore store(u"media"_s,
+            { { u"source"_s, u"vlc"_s }, { u"title"_s, u"%artist% - %title%"_s },
+                { u"subtitle"_s, u"%album% (%year%)"_s }, { u"buttonHeight"_s, u"30"_s },
+                { u"trackbar"_s, u"true"_s } });
+        QCOMPARE(readMediaSettings(store),
+            (MediaSettings { u"vlc"_s, u"%artist% - %title%"_s, u"%album% (%year%)"_s, 30, true }));
+        ItemStore empty(u"media"_s, { });
+        QCOMPARE(readMediaSettings(empty), MediaSettings());
+    }
+
+    void emptyLinesStayEmpty()
+    {
+        ItemStore store(u"media"_s, { { u"title"_s, QString() }, { u"subtitle"_s, QString() } });
+        const MediaSettings settings = readMediaSettings(store);
+        QVERIFY(settings.title.isEmpty());
+        QVERIFY(settings.subtitle.isEmpty());
+    }
+
+    void badSettingsFallBack_data()
+    {
+        QTest::addColumn<QString>("key");
+        QTest::addColumn<QString>("text");
+        QTest::newRow("button height") << u"buttonHeight"_s << u"0"_s;
+        QTest::newRow("text for a button height") << u"buttonHeight"_s << u"tall"_s;
+        QTest::newRow("trackbar") << u"trackbar"_s << u"yes"_s;
+    }
+
+    void badSettingsFallBack()
+    {
+        QFETCH(QString, key);
+        QFETCH(QString, text);
+        ItemStore store(u"media"_s, { { key, text } });
+        QTest::ignoreMessage(QtWarningMsg, qPrintable(u"media/%1: bad value"_s.arg(key)));
+        QCOMPARE(readMediaSettings(store), MediaSettings());
+    }
+
+    void theOldKeysAreDropped()
+    {
+        ItemStore store(u"media"_s,
+            { { u"buttonHeight"_s, u"22"_s }, { u"titleSize"_s, u"12"_s },
+                { u"subtitleSize"_s, u"big"_s } });
+        QCOMPARE(readMediaSettings(store).buttonHeight, 22);
+        QCOMPARE(store.values(), (QVariantMap { { u"buttonHeight"_s, u"22"_s } }));
     }
 };
 

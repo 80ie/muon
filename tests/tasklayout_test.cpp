@@ -1,6 +1,9 @@
+#include "widgets/itemstore.h"
 #include "widgets/tasklayout.h"
 
 #include <QTest>
+
+using namespace Qt::StringLiterals;
 
 namespace {
 
@@ -155,6 +158,42 @@ private slots:
             captured(4, 9) };
         QCOMPARE(keptThumbnails(tasks, 2), (std::vector<quint32> { 4, 1 }));
         QCOMPARE(keptThumbnails(tasks, 0), std::vector<quint32> { });
+    }
+
+    void settingsComeFromTheStore()
+    {
+        ItemStore store(u"tasks"_s,
+            { { u"tile"_s, u"60"_s }, { u"thumbnail"_s, u"100"_s }, { u"floor"_s, u"40"_s } });
+        QCOMPARE(readTaskSettings(store), (TaskSettings { 60, 100, 40 }));
+        ItemStore empty(u"tasks"_s, { });
+        QCOMPARE(readTaskSettings(empty), TaskSettings());
+    }
+
+    void badSettingsFallBack_data()
+    {
+        QTest::addColumn<QString>("key");
+        QTest::addColumn<QString>("text");
+        QTest::newRow("tile") << u"tile"_s << u"big"_s;
+        QTest::newRow("thumbnail") << u"thumbnail"_s << u"0"_s;
+        QTest::newRow("floor") << u"floor"_s << u"-1"_s;
+    }
+
+    void badSettingsFallBack()
+    {
+        QFETCH(QString, key);
+        QFETCH(QString, text);
+        ItemStore store(u"tasks"_s, { { key, text } });
+        QTest::ignoreMessage(QtWarningMsg, qPrintable(u"tasks/%1: bad value"_s.arg(key)));
+        QCOMPARE(readTaskSettings(store), TaskSettings());
+    }
+
+    void theOldKeysAreDropped()
+    {
+        ItemStore store(u"tasks"_s,
+            { { u"tile"_s, u"60"_s }, { u"pinnedAtBottom"_s, u"true"_s },
+                { u"minimizedAtBottom"_s, u"yes"_s } });
+        QCOMPARE(readTaskSettings(store).tile, 60);
+        QCOMPARE(store.values(), (QVariantMap { { u"tile"_s, u"60"_s } }));
     }
 };
 

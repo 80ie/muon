@@ -50,6 +50,7 @@ add_library(jiancore STATIC
     src/widgets/clock.cpp
     src/widgets/clocklayout.cpp
     src/widgets/foreignslot.cpp
+    src/widgets/itemstore.cpp
     src/widgets/media.cpp
     src/widgets/mediaformat.cpp
     src/widgets/mediapage.cpp

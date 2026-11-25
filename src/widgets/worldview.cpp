@@ -2,6 +2,7 @@
 #include "paint/bevel.h"
 #include "palette/palette.h"
 #include "widgets/foreignslot.h"
+#include "widgets/itemstore.h"
 #include "widgets/worldpaint.h"
 #include "x11/windowmodel.h"
 
@@ -53,6 +54,17 @@ QFont inDevicePixels(const QFont& font, qreal ratio)
 }
 
 int deskCount(const WorldViewSettings& settings) { return settings.currentDesk ? 1 : 2; }
+
+void writeSettings(ItemStore& store, const WorldViewSettings& settings)
+{
+    QVariantMap values { { u"pager"_s, settings.pager },
+        { u"currentDesk"_s, settings.currentDesk } };
+    if (settings.deskHeight)
+        values.insert(u"deskHeight"_s, *settings.deskHeight);
+    else
+        store.remove({ u"deskHeight"_s });
+    store.set(values);
+}
 
 } // namespace
 
@@ -119,11 +131,21 @@ QStringList pagerLaunch(
     return commands;
 }
 
-WorldView::WorldView(const Palette& palette, const WorldViewSettings& settings,
-    WindowModel* windows, QWidget* parent)
+WorldViewSettings readWorldViewSettings(const ItemStore& store)
+{
+    WorldViewSettings settings;
+    settings.pager = store.flag(u"pager"_s).value_or(settings.pager);
+    settings.currentDesk = store.flag(u"currentDesk"_s).value_or(settings.currentDesk);
+    settings.deskHeight = store.integer(u"deskHeight"_s, 1);
+    return settings;
+}
+
+WorldView::WorldView(
+    const Palette& palette, ItemStore* store, WindowModel* windows, QWidget* parent)
     : ShelfWidget(parent)
     , m_palette(palette)
-    , m_settings(settings)
+    , m_store(store)
+    , m_settings(readWorldViewSettings(*store))
     , m_windows(windows)
     , m_screen(QGuiApplication::primaryScreen()->virtualSize())
 {
@@ -223,7 +245,7 @@ void WorldView::setSettings(const WorldViewSettings& settings)
     m_settings = settings;
     emit heightChanged();
     update();
-    emit settingsChosen(settings);
+    writeSettings(*m_store, settings);
     if (!m_windows)
         return;
     if (pagerChanged) {

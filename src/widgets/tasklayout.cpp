@@ -1,7 +1,10 @@
 #include "widgets/tasklayout.h"
+#include "widgets/itemstore.h"
 
 #include <algorithm>
 #include <ranges>
+
+using namespace Qt::StringLiterals;
 
 namespace {
 
@@ -25,6 +28,16 @@ int listHeight(const TaskCounts& counts, int thumbnails, int thumbnailHeight)
 }
 
 } // namespace
+
+TaskSettings readTaskSettings(ItemStore& store)
+{
+    store.remove({ u"pinnedAtBottom"_s, u"minimizedAtBottom"_s });
+    TaskSettings settings;
+    settings.tile = store.integer(u"tile"_s, 1).value_or(settings.tile);
+    settings.thumbnailHeight = store.integer(u"thumbnail"_s, 1).value_or(settings.thumbnailHeight);
+    settings.thumbnailFloor = store.integer(u"floor"_s, 1).value_or(settings.thumbnailFloor);
+    return settings;
+}
 
 std::vector<Client> taskOrder(std::vector<Client> clients)
 {

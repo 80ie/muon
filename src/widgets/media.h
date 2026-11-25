@@ -14,6 +14,7 @@
 #include <vector>
 
 class CoverArt;
+class ItemStore;
 class Mpris;
 class QLayout;
 class WindowModel;
@@ -29,15 +30,20 @@ struct MediaSettings {
     QString subtitle;
     int buttonHeight = 17;
     bool trackbar = false;
+
+    bool operator==(const MediaSettings&) const = default;
 };
+
+// The settings the store holds, the defaults for what it does not. Drops the keys an older media
+// widget wrote.
+MediaSettings readMediaSettings(ItemStore& store);
 
 // Without a window model it shows what its setters give it and talks to nothing.
 class Media : public ShelfWidget {
     Q_OBJECT
 
 public:
-    Media(const Palette& palette, const MediaSettings& settings, WindowModel* windows,
-        QWidget* parent);
+    Media(const Palette& palette, ItemStore* store, WindowModel* windows, QWidget* parent);
 
     QString id() const override;
     int heightForWidth(int width) const override;
@@ -46,9 +52,6 @@ public:
     QWidget* settingsPage() override;
     void setPlayers(const std::vector<Player>& players);
     void setArt(const QImage& art);
-
-signals:
-    void settingsChosen(const MediaSettings& settings);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -77,6 +80,7 @@ private:
     void act(Transport which);
 
     const Palette& m_palette;
+    ItemStore* m_store;
     MediaSettings m_settings;
     std::unique_ptr<TrackStyle> m_trackStyle;
     std::vector<Player> m_players;

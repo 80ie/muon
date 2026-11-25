@@ -2,6 +2,7 @@
 #include "paint/bevel.h"
 #include "paint/font.h"
 #include "palette/palette.h"
+#include "widgets/itemstore.h"
 #include "x11/requests.h"
 #include "x11/thumbnails.h"
 #include "x11/trace.h"
@@ -130,11 +131,11 @@ void drawThumbnail(QPainter& p, const QRect& button, const Client& client, int h
 
 } // namespace
 
-Tasks::Tasks(
-    const Palette& palette, const TaskSettings& settings, WindowModel* model, QWidget* parent)
+Tasks::Tasks(const Palette& palette, ItemStore* store, WindowModel* model, QWidget* parent)
     : ShelfWidget(parent)
     , m_palette(palette)
-    , m_settings(settings)
+    , m_store(store)
+    , m_settings(readTaskSettings(*store))
     , m_model(model)
 {
     if (m_model) {
@@ -178,7 +179,8 @@ void Tasks::setSettings(const TaskSettings& settings)
     m_settings = settings;
     emit heightChanged();
     update();
-    emit settingsChosen(settings);
+    m_store->set({ { u"tile"_s, settings.tile }, { u"thumbnail"_s, settings.thumbnailHeight },
+        { u"floor"_s, settings.thumbnailFloor } });
 }
 
 int Tasks::minimumHeightForWidth(int width) const

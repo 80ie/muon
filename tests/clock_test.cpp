@@ -1,6 +1,8 @@
 #include "paint/font.h"
+#include "palette/palette.h"
 #include "widgets/clock.h"
 #include "widgets/clocklayout.h"
+#include "widgets/itemstore.h"
 
 #include <QFontMetrics>
 #include <QTest>
@@ -166,6 +168,51 @@ private slots:
         QCOMPARE(three.lines[2].origin.y() - three.lines[1].origin.y(), step);
         const int centred = (127 - metrics.horizontalAdvance(u"09:41"_s)) / 2;
         QCOMPARE(three.lines[2].origin.x(), centred);
+    }
+
+    void formatsComeFromTheStore_data()
+    {
+        QTest::addColumn<QVariantMap>("values");
+        QTest::addColumn<QStringList>("formats");
+        const QStringList standard { u"ddd-dd hh:mmAP"_s, u"hh:mm AP"_s, u"HH:mm"_s };
+        QTest::newRow("absent") << QVariantMap() << standard;
+        QTest::newRow("none") << QVariantMap { { u"formats"_s, QString() } } << standard;
+        QTest::newRow("empty strings")
+            << QVariantMap { { u"formats"_s, QStringList { QString(), QString() } } } << standard;
+        QTest::newRow("one") << QVariantMap { { u"formats"_s, u"HH:mm"_s } }
+                             << QStringList { u"HH:mm"_s };
+        QTest::newRow("empty ones are dropped") << QVariantMap {
+            { u"formats"_s, QStringList { u"HH:mm"_s, QString(), u"hh:mm AP"_s } }
+        } << QStringList { u"HH:mm"_s, u"hh:mm AP"_s };
+    }
+
+    void formatsComeFromTheStore()
+    {
+        QFETCH(QVariantMap, values);
+        QFETCH(QStringList, formats);
+        ItemStore store(u"clock"_s, values);
+        QCOMPARE(readFormats(store), formats);
+    }
+
+    void chosenFormatsAreWrittenToTheStore()
+    {
+        const Palette palette;
+        ItemStore store(u"clock"_s, { });
+        Clock clock(palette, &store, nullptr);
+        const QStringList formats { u"HH:mm:ss"_s, u"MM.dd.yyyy\ndddd"_s, u"dddd, MMM d"_s };
+        clock.setFormats(formats);
+        QCOMPARE(readFormats(store), formats);
+        clock.setFormats({ u"HH:mm"_s });
+        QCOMPARE(readFormats(store), QStringList { u"HH:mm"_s });
+    }
+
+    void theOldKeysAreDropped()
+    {
+        ItemStore store(u"clock"_s,
+            { { u"time"_s, u"HH:mm"_s }, { u"date"_s, u"dddd"_s }, { u"timeSize"_s, u"big"_s },
+                { u"dateSize"_s, u"0"_s }, { u"formats"_s, u"HH:mm"_s } });
+        readFormats(store);
+        QCOMPARE(store.values(), (QVariantMap { { u"formats"_s, u"HH:mm"_s } }));
     }
 };
 

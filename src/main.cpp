@@ -10,12 +10,8 @@
 #include "settings/paletteeditor.h"
 #include "settings/settingswindow.h"
 #include "widgets/catalog.h"
-#include "widgets/clock.h"
-#include "widgets/media.h"
+#include "widgets/itemstore.h"
 #include "widgets/shelfwidget.h"
-#include "widgets/sound.h"
-#include "widgets/tasks.h"
-#include "widgets/worldview.h"
 #include "x11/connection.h"
 #include "x11/thumbnails.h"
 #include "x11/trace.h"
@@ -61,7 +57,8 @@ int saveImage(const QImage& image, const QString& path)
 
 int runWidget(QStringView id, const Palette& palette, const Config& config, WindowModel* windows)
 {
-    const std::unique_ptr<ShelfWidget> widget(createWidget(id, palette, config, windows, nullptr));
+    ItemStore store(id.toString(), config.item(id.toString()));
+    const std::unique_ptr<ShelfWidget> widget(createWidget(id, palette, &store, windows, nullptr));
     if (!widget)
         return 1;
     const int width = config.width - paint::frameWidth - 2 * paint::boxEdge;
@@ -72,53 +69,20 @@ int runWidget(QStringView id, const Palette& palette, const Config& config, Wind
     return QApplication::exec();
 }
 
-// What a widget's own controls or its settings page change goes into config.ini.
-void keepSettings(ShelfWidget* widget, Config& config, const QString& path)
+// A new item, whose settings go into config.ini as it changes them. The store goes with the item.
+ShelfWidget* createItem(const QString& id, const Palette& palette, Config& config,
+    const QString& path, WindowModel* windows, QWidget* parent)
 {
-    if (auto* clock = qobject_cast<Clock*>(widget)) {
-        QObject::connect(
-            clock, &Clock::formatsChosen, clock, [&config, path](const QStringList& formats) {
-                config.clockFormats = formats;
-                saveConfig(config, path);
-            });
-    }
-    if (auto* worldView = qobject_cast<WorldView*>(widget))
-        QObject::connect(worldView, &WorldView::settingsChosen, worldView,
-            [&config, path](const WorldViewSettings& settings) {
-                config.worldviewPager = settings.pager;
-                config.worldviewCurrentDesk = settings.currentDesk;
-                config.worldviewDeskHeight = settings.deskHeight;
-                saveConfig(config, path);
-            });
-    if (auto* tasks = qobject_cast<Tasks*>(widget))
-        QObject::connect(
-            tasks, &Tasks::settingsChosen, tasks, [&config, path](const TaskSettings& settings) {
-                config.tasksTile = settings.tile;
-                config.tasksThumbnailHeight = settings.thumbnailHeight;
-                config.tasksThumbnailFloor = settings.thumbnailFloor;
-                saveConfig(config, path);
-            });
-    if (auto* media = qobject_cast<Media*>(widget))
-        QObject::connect(
-            media, &Media::settingsChosen, media, [&config, path](const MediaSettings& settings) {
-                config.mediaSource = settings.source;
-                config.mediaTitle = settings.title;
-                config.mediaSubtitle = settings.subtitle;
-                config.mediaButtonHeight = settings.buttonHeight;
-                config.mediaTrackbar = settings.trackbar;
-                saveConfig(config, path);
-            });
-    if (auto* sound = qobject_cast<Sound*>(widget)) {
-        QObject::connect(sound, &Sound::looksChosen, sound,
-            [&config, path](const std::map<QString, OutputLook>& looks) {
-                config.soundOutputs = looks;
-                saveConfig(config, path);
-            });
-        QObject::connect(sound, &Sound::iconSizeChosen, sound, [&config, path](int iconSize) {
-            config.soundIconSize = iconSize;
+    auto store = std::make_unique<ItemStore>(id, config.item(id));
+    QObject::connect(
+        store.get(), &ItemStore::changed, store.get(), [&config, path, id, &kept = *store] {
+            config.setItem(id, kept.values());
             saveConfig(config, path);
         });
-    }
+    ShelfWidget* widget = createWidget(id, palette, store.get(), windows, parent);
+    if (widget)
+        store.release()->setParent(widget);
+    return widget;
 }
 
 // A running panel takes a connection to its socket as a request to open its settings window.
@@ -146,9 +110,7 @@ int runPanel(
     Palette palette = readPalette(palettePath).value_or(Palette());
 
     const auto create = [&](const QString& id, QWidget* parent) {
-        ShelfWidget* widget = createWidget(id, palette, config, windows, parent);
-        keepSettings(widget, config, configPath);
-        return widget;
+        return createItem(id, palette, config, configPath, windows, parent);
     };
     Panel panel(palette, offeredWidgets(windows), create);
     const auto apply = [&] {

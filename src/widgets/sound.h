@@ -1,7 +1,6 @@
 #pragma once
 
 #include "media/pulse.h"
-#include "panel/config.h"
 #include "widgets/shelfwidget.h"
 #include "widgets/soundlayout.h"
 
@@ -10,8 +9,25 @@
 #include <map>
 #include <optional>
 
+class ItemStore;
 class WindowModel;
 struct Palette;
+
+constexpr int smallestSoundIcon = 16;
+constexpr int largestSoundIcon = 48;
+
+// The user's icon and name for an output; empty falls back to the sink's own.
+struct OutputLook {
+    QString icon;
+    QString name;
+
+    bool operator==(const OutputLook&) const = default;
+};
+
+// The height of the speaker and of the outputs' icons, the smallest where the store holds none.
+int readIconSize(const ItemStore& store);
+// The outputs' looks by sink name; one that says nothing is left out.
+std::map<QString, OutputLook> readOutputLooks(const ItemStore& store);
 
 // The default sink's volume and the choice of output. Without a window model it shows what
 // setSinks gives it and talks to nothing.
@@ -19,18 +35,13 @@ class Sound : public ShelfWidget {
     Q_OBJECT
 
 public:
-    Sound(const Palette& palette, std::map<QString, OutputLook> looks, int iconSize,
-        WindowModel* windows, QWidget* parent);
+    Sound(const Palette& palette, ItemStore* store, WindowModel* windows, QWidget* parent);
 
     QString id() const override;
     int heightForWidth(int width) const override;
     // The icon size, and each output's icon and name.
     QWidget* settingsPage() override;
     void setSinks(const Sinks& sinks);
-
-signals:
-    void looksChosen(const std::map<QString, OutputLook>& looks);
-    void iconSizeChosen(int iconSize);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -53,6 +64,7 @@ private:
     void chooseIcon(const QString& sink, QWidget* parent);
 
     const Palette& m_palette;
+    ItemStore* m_store;
     std::map<QString, OutputLook> m_looks;
     int m_iconSize;
     Sinks m_sinks;

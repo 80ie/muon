@@ -2,6 +2,7 @@
 #include "media/coverart.h"
 #include "media/mpris.h"
 #include "palette/palette.h"
+#include "widgets/itemstore.h"
 #include "widgets/mediaformat.h"
 
 #include <QContextMenuEvent>
@@ -33,11 +34,23 @@ void setText(Marquee& line, const std::vector<Run>& text)
 
 } // namespace
 
-Media::Media(
-    const Palette& palette, const MediaSettings& settings, WindowModel* windows, QWidget* parent)
+MediaSettings readMediaSettings(ItemStore& store)
+{
+    store.remove({ u"titleSize"_s, u"subtitleSize"_s });
+    MediaSettings settings;
+    settings.source = store.value(u"source"_s).toString();
+    settings.title = store.value(u"title"_s, settings.title).toString();
+    settings.subtitle = store.value(u"subtitle"_s, settings.subtitle).toString();
+    settings.buttonHeight = store.integer(u"buttonHeight"_s, 1).value_or(settings.buttonHeight);
+    settings.trackbar = store.flag(u"trackbar"_s).value_or(settings.trackbar);
+    return settings;
+}
+
+Media::Media(const Palette& palette, ItemStore* store, WindowModel* windows, QWidget* parent)
     : ShelfWidget(parent)
     , m_palette(palette)
-    , m_settings(settings)
+    , m_store(store)
+    , m_settings(readMediaSettings(*store))
     , m_trackStyle(std::make_unique<TrackStyle>())
 {
     m_marquee.setInterval(marqueeMs);
@@ -232,7 +245,9 @@ void Media::setSettings(const MediaSettings& settings)
 {
     const int before = heightForWidth(width());
     m_settings = settings;
-    emit settingsChosen(settings);
+    m_store->set({ { u"source"_s, settings.source }, { u"title"_s, settings.title },
+        { u"subtitle"_s, settings.subtitle }, { u"buttonHeight"_s, settings.buttonHeight },
+        { u"trackbar"_s, settings.trackbar } });
     refresh(before);
 }
 

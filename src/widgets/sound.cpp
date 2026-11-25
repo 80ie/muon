@@ -1,6 +1,7 @@
 #include "widgets/sound.h"
 #include "paint/bevel.h"
 #include "palette/palette.h"
+#include "widgets/itemstore.h"
 
 #include <KIconDialog>
 
@@ -64,14 +65,46 @@ void drawVolume(QPainter& p, const SoundLayout& l, const Palette& palette, doubl
         p, QRect(QPoint(thumbLeft(l.slider, volume), l.slider.top()), handleSize), palette);
 }
 
+// Empty text is no key.
+void keepText(ItemStore& store, const QString& key, const QString& text)
+{
+    if (text.isEmpty())
+        store.remove({ key });
+    else
+        store.set({ { key, text } });
+}
+
 } // namespace
 
-Sound::Sound(const Palette& palette, std::map<QString, OutputLook> looks, int iconSize,
-    WindowModel* windows, QWidget* parent)
+int readIconSize(const ItemStore& store)
+{
+    return store.integer(u"iconSize"_s, smallestSoundIcon, largestSoundIcon)
+        .value_or(smallestSoundIcon);
+}
+
+std::map<QString, OutputLook> readOutputLooks(const ItemStore& store)
+{
+    std::map<QString, OutputLook> looks;
+    for (const auto& [key, value] : store.values().asKeyValueRange()) {
+        const qsizetype slash = key.lastIndexOf(u'/');
+        if (slash < 0)
+            continue;
+        const QStringView field = QStringView(key).sliced(slash + 1);
+        if (field == u"icon")
+            looks[key.first(slash)].icon = value.toString();
+        else if (field == u"name")
+            looks[key.first(slash)].name = value.toString();
+    }
+    std::erase_if(looks, [](const auto& look) { return look.second == OutputLook(); });
+    return looks;
+}
+
+Sound::Sound(const Palette& palette, ItemStore* store, WindowModel* windows, QWidget* parent)
     : ShelfWidget(parent)
     , m_palette(palette)
-    , m_looks(std::move(looks))
-    , m_iconSize(iconSize)
+    , m_store(store)
+    , m_looks(readOutputLooks(*store))
+    , m_iconSize(readIconSize(*store))
 {
     if (!windows)
         return;
@@ -104,7 +137,7 @@ void Sound::setIconSize(int iconSize)
     resolveIcon();
     emit heightChanged();
     update();
-    emit iconSizeChosen(iconSize);
+    m_store->set({ { u"iconSize"_s, iconSize } });
 }
 
 OutputLook Sound::look(const QString& sink) const
@@ -123,7 +156,8 @@ void Sound::setLook(const QString& sink, const OutputLook& chosen)
         m_looks[sink] = chosen;
     resolveIcon();
     update();
-    emit looksChosen(m_looks);
+    keepText(*m_store, sink + u"/icon"_s, chosen.icon);
+    keepText(*m_store, sink + u"/name"_s, chosen.name);
 }
 
 QString Sound::label(const Output& output) const
@@ -170,7 +204,7 @@ QWidget* Sound::outputField(const Output& output, QWidget* page)
         reset->setEnabled(!chosen.isEmpty());
     };
     refresh();
-    connect(this, &Sound::looksChosen, field, refresh);
+    connect(m_store, &ItemStore::changed, field, refresh);
     connect(icon, &QToolButton::clicked, this, [this, sink, icon] { chooseIcon(sink, icon); });
     connect(reset, &QPushButton::clicked, this, [this, sink] {
         OutputLook cleared = look(sink);
