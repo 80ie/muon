@@ -100,6 +100,21 @@ width = 179
   up 11 px lower in `fvwm-rig` on every restart. No position yet: beside the
   shelf, level with the slot.
 
+A font in an item's settings is four keys, each with the prefix the item names for it
+(`sdk/fontgroup.h`): `<prefix>Font`, `<prefix>Style`, `<prefix>Quality` and `<prefix>Points`,
+and `font`, `style`, `quality` and `points` with no prefix. `Font` is a family, or `Text` or
+`Fixed` for the desktop's fonts; `Style` is one of the family's styles; `Quality` is `desktop`,
+`smooth` or `plain`; `Points` is 4 to 72. A key that is missing takes the item's default, and so
+does a bad one, with a warning. Media's title, say:
+
+```toml
+[items.media.settings]
+titleFont = "Fixed"
+titlePoints = 10
+titleQuality = "plain"
+titleStyle = "Bold"
+```
+
 Settings, by the item's type:
 
 - `media`: `source` (a player's key; empty follows whichever played last),

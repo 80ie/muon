@@ -75,6 +75,16 @@ Plug-ins will see `ItemStore` as it is: nothing in it names `Config`.
 Tested in `tests/itemstore_test.cpp`, and each item's reading in its own test
 file.
 
+## Fonts for items
+
+`paint/font.h` has `FontChoice` (family, style, quality, points) and `font(choice)`, which gives
+the `QFont`; `textChoice()` and `fixedChoice()` are the shelf's own two and the defaults an item
+starts from. `sdk/fontgroup.h` has the Font group of settings.md, `FontGroup`, and the two
+functions that keep a choice in an item's store: `readFont(store, prefix, fallback)` and
+`fontValues(prefix, choice)`, for `ItemStore::set`. The keys are in config.md. The group's
+`chosen(choice)` follows the user's changes, `setChoice()` does not announce, and the item sets
+the title and the preview text.
+
 ## The item interface and services
 
 `src/sdk/itemplugin.h` is the interface, `Q_DECLARE_INTERFACE(ItemPlugin,

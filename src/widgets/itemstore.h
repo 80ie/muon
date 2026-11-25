@@ -17,6 +17,8 @@ class ItemStore : public QObject {
 public:
     ItemStore(QString group, QVariantMap values, QObject* parent = nullptr);
 
+    // The item's key, which names it in warnings.
+    const QString& group() const { return m_group; }
     const QVariantMap& values() const { return m_values; }
     QVariant value(const QString& key, const QVariant& fallback = QVariant()) const;
     // The number `key` holds from `least` to `most`. None where it holds nothing, or, with a
