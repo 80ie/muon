@@ -21,5 +21,6 @@ fact recorded here, change the page in the same commit. Distilled on
 - [config.md](config.md): files and their history
 - [plugins.md](plugins.md): research for the plug-in interface
 - [testing.md](testing.md): renders, goldens, `fvwm-rig`
-- [photon.md](photon.md): how QNX Photon's shelf works and looks, read from its files
+- [photon.md](photon.md): how QNX Photon's shelf works, read from its files
+- [photon-look.md](photon-look.md): Photon's look pixel by pixel, the default theme's target
 - [decisions.md](decisions.md): rejected options

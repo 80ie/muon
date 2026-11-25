@@ -1,0 +1,117 @@
+# Photon's look
+
+Photon 6.2.1's shelf, pixel by pixel: the target of jian's default theme.
+Measured on `docs/design/imgs/` (1024×768, 16-bit) and checked against the
+decompiled `libph.so.2` and plug-ins in `qnx-vm/usr`. Two models built from
+the code reproduce every edge pixel they were run against: the button edge
+(1454 pixels) and five task buttons in three screenshots. Colors are the
+true 24-bit values; the screenshots show them rounded to 5-6-5, so `d8d8d8`
+appears as `dedbde` and `a6a6a6` as `a5a6a5`. Sizes are pixels at 1024×768.
+Researched 2026-11-24.
+
+## Color
+
+- **Defaults** (`basic_dflts`; the HTML docs are wrong here): face `d8d8d8`
+  (`d9d9d9` in the taskbar; the screenshots cannot tell them apart), text
+  black, outline `4b4b4b`, text fields `f4f4f4`, balloons `feffb1`, active
+  titlebar `5c8bdf`, desktop `bdbdaa`.
+- **Light and dark** are a base ±n on each sRGB channel, clamped
+  (`PgCalcColorContrast`). Each part derives from its own base, not from
+  one face: face `d8`, sunk `c0`, cells `c4` and `c8`. The amounts:
+  - ±50: every shelf item's box, the shelf's ridge, task buttons, headers;
+  - ±20: button gradients and flat bevels;
+  - ±40: button bevels, World View's window rectangles;
+  - ±60: window frames.
+
+  On light and mid greys ±20 is about ±0.062 OKLab L, ±50 about ±0.15.
+- **Translucent lines.** Etches are black at 20/256 on top and left, white
+  at 40/256 on bottom and right. The slider's groove and the thumb's shadow
+  are translucent too.
+
+## Edges
+
+Outside in: etch, outline, bevel.
+
+- **Etch.** Its top-right and bottom-left corner pixels are left alone.
+- **Outline.** A full 1 px rectangle in `4b4b4b`.
+- **Bevel.** 1 px, light top and left, dark bottom and right; its top-right
+  and bottom-left corner pixels are dark. Pressed swaps them.
+- **PtSeparator, etched in.** 2 px, base−20 then base+20, dark above or left.
+
+## The shelf
+
+- **Ridge.** On the inner side, 6 px, the same on every edge: outline `4b`,
+  face+50 (`ff`), face, face, face−50 (`a6`), outline `4b`, from the content
+  outward. The light never changes side.
+- **No inset, no rule.** Content runs from the screen edge to the ridge:
+  129 px in a 135 px shelf. Items abut. Each draws its own raised 1 px box,
+  its base ±50, so between two items the upper one's dark row sits on the
+  lower one's light row. The screen edge is the item's own edge.
+- **Closed** leaves the ridge alone, with end caps: light at the left end,
+  dark at the right.
+
+## Items
+
+- **Group header.** 129×19. A raised box (`ff` top and left, about face−48
+  bottom and right). A toggle cell 15×17 at x 1, fill face−20 (`c4`), darker
+  than the label; − is 6×2 at (4,7) in the cell, + is 6×6 with 2 px arms,
+  both `606060`. The name in bold from x 19, black.
+- **Separator.** Sunk: fill `c0c0c0`, 1 px `c0`−50 on top and left only, no
+  light edge; a `4b` outline where it meets items. The taskbar's own empty
+  room looks the same.
+- **Task button.** 125×22, 1 px apart, on a raised plate of face that fills
+  the item. Two rings: outer sunk, inner raised, both ±50; fill flat `d9`.
+  - Focused: the inner ring becomes a black outline plus face−50 on top and
+    left only; fill `f9f4e4`; the icon moves 1 px right; text stays regular.
+  - Minimized: as unfocused, plus a 4×4 ◢ in `404040`, 4 px in from the
+    lower-right corner. No other sign; the order stays the opening order.
+  - The program's own icon at native size (up to 24×18) at (5,1); text 4 px
+    after it, cut with three ASCII dots.
+  - No hover look. A balloon shows the title only when it is cut.
+  - Right-click is the window manager's own window menu.
+  - On a horizontal shelf: rows = ⌊(thickness−6)/22⌋, filled down each
+    column first; width = min(125, ⌊(w−3)/cols⌋−1), no minimum, no scroll.
+- **Clock.** 129×23, one line centred: `Tue-24 09:17PM`, which is Qt's
+  `ddd-dd hh:mmAP`, in the C locale. Short of room it drops the date, then
+  the seconds, then AM/PM, then shows nothing.
+- **World View.** 129×129 on a `c0` base. Inside, a sunk box (outline
+  `4b`, 2 px from the pane top and left, 3 px bottom and right) holds a
+  white lattice and 3×3 cells of 38×38. Other cells about `c4c5b0`; the
+  current one about `e4e0da`, outlined `4b`. Windows are scaled into the cell:
+  - focused: `4b` outline, a `8c8cff` rim, a title row at −40, a body
+    at +40;
+  - unfocused: grey equivalents.
+
+  FvwmPager can draw the grid, lattice, cell colors and a current-desk
+  outline (a cell-sized colorset pixmap), but not the rims or title rows.
+- **CD Player.**
+  - A display field 123×21: etch, outline, fill `f7f7f7`, PrimaSans Mono
+    11 px. The title rotates one character every 500 ms, always, as
+    `title ...   title ...`.
+  - Below, four buttons 23×17 with no gap, centred, holding bitmap glyphs
+    (rewind and fast-forward 8×7, stop 6×6, play 4×7, pause 5×7).
+- **Volume.**
+  - A speaker 14×16, with a waveless image for muted.
+  - A slider from x 22: a thumb 10×17 with a 25% black shadow right and
+    below.
+  - A five-row groove of translucent greys with 2 px end caps.
+  - Six 2×2 ticks.
+- **CPU Load Monitor.** Meters are sunk troughs 16 px tall (outline, dark top
+  and left, fill `bdbdbd`) holding a raised, tinted block.
+
+## Fonts and icons
+
+- **Fonts.** `TextFont`, `MenuFont`, `TitleFont` and `BalloonFont` are
+  PrimaSans BT; `FixedFont` is PrimaSans Mono BT (`font_repository/fontmap`;
+  the files are QNX's and not ours to ship). Sizes are points at 96 dpi,
+  unsmoothed and fully hinted: `TextFont08`, the shelf's font, is 11 px.
+  Group names are bold. The config stores the alias, so changing a desktop
+  font moves every item that uses it.
+- **Icons.**
+  - The settings tree uses eight 18×17 icons, and each page has a 34×48 or
+    41×46 picture.
+  - Launchers and task buttons show each program's own icon, 24×18 or
+    48×48.
+  - Small icons are pixel art: a 1 px black outline, light from the upper
+    left, about three tones per hue, almost no dithering, a flat grey shadow
+    lower right. The 48×48 ones are painted scenes.
