@@ -1,6 +1,5 @@
 #pragma once
 
-#include <QPixmap>
 #include <QWidget>
 
 #include <xcb/xcb.h>
@@ -26,9 +25,6 @@ public:
     quint32 window() const { return m_window; }
     // The window of the panel that holds the one held, or 0 until Qt has put it there.
     quint32 parentWindow() const { return m_parent; }
-    // While frozen the window is hidden, so that it takes no input, and a picture of it taken
-    // as it froze is drawn in its place.
-    void setFrozen(bool frozen);
 
 signals:
     void embedded();
@@ -40,7 +36,6 @@ signals:
     void lost();
 
 protected:
-    void paintEvent(QPaintEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
 
 private:
@@ -54,6 +49,4 @@ private:
     quint32 m_parent = 0;
     QWindow* m_foreign = nullptr;
     QWidget* m_container = nullptr;
-    bool m_frozen = false;
-    QPixmap m_still;
 };

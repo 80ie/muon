@@ -3,13 +3,12 @@
 #include <QWidget>
 
 class Panel;
-class QPushButton;
 class QRadioButton;
 class QSpinBox;
 struct Config;
 
-// Where the panel sits: its side, its width and the spacing between its widgets, with edit mode a
-// button away. A change goes to the panel at once and into config.toml.
+// Where the panel sits: its side, its width and the spacing between its widgets. A change goes to
+// the panel at once and into config.toml.
 class LayoutPage : public QWidget {
     Q_OBJECT
 
@@ -32,5 +31,4 @@ private:
     QRadioButton* m_right;
     QSpinBox* m_width;
     QSpinBox* m_spacing;
-    QPushButton* m_edit;
 };

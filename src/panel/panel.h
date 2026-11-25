@@ -13,7 +13,6 @@
 #include <vector>
 
 class Catalog;
-class EditOverlay;
 class PopOut;
 class ShelfWidget;
 struct Palette;
@@ -22,8 +21,7 @@ constexpr int narrowestPanel = 110;
 constexpr int widestPanel = 420;
 
 // The top-level window down one side of the primary screen, holding a column of widgets. A
-// widget can leave the column for a window of its own and come back to its place. In edit mode
-// the widgets are moved, added and removed rather than used.
+// widget can leave the column for a window of its own and come back to its place.
 class Panel : public QWidget {
     Q_OBJECT
 
@@ -31,8 +29,8 @@ public:
     // Makes the item the config calls `id`, or gives null for one that cannot run here.
     using Create = std::function<ShelfWidget*(const QString& id, QWidget* parent)>;
 
-    // `offered` names the widgets that can run here, which edit mode offers to add. `catalog` gives
-    // the names of their types, and `config` the names the user gave the items.
+    // `offered` names the widgets that can run here, which New Item offers. `catalog` gives the
+    // names of their types, and `config` the names the user gave the items.
     Panel(const Palette& palette, const Catalog& catalog, const Config& config, QStringList offered,
         Create create);
     ~Panel() override;
@@ -75,15 +73,13 @@ public:
     // The config has a new name for the widget `id`: its window, if it has one, takes it as its
     // title.
     void retitle(const QString& id);
-    bool editing() const { return m_overlay; }
-    void setEditing(bool editing);
 
 signals:
     // Changes made on the panel itself, not through the setters.
     void widthDragged(int width);
     void sideSwitched(Qt::Edge side);
-    // Edit mode ended, a widget was put or removed, popped out or came back, or a window holding
-    // one settled somewhere new.
+    // A widget was put or removed, popped out or came back, or a window holding one settled
+    // somewhere new.
     void arranged();
     // A widget was made or deleted.
     void widgetsChanged();
@@ -91,7 +87,6 @@ signals:
     void cutOffChanged();
     // A widget took its new name.
     void renamed(const QString& id);
-    void editingChanged(bool editing);
     void settingsRequested();
     void quitRequested();
 
@@ -145,7 +140,6 @@ private:
     std::vector<Slot> m_slots;
     QStringList m_cutOff;
     std::map<QString, QPoint> m_windowPositions;
-    EditOverlay* m_overlay = nullptr;
     // Carries the resize cursor over the frame, where a cursor on the panel would leak into
     // the widgets.
     QWidget m_grip { this };

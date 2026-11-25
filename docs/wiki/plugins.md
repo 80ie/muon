@@ -146,13 +146,12 @@ order and then by id. `Catalog` owns the loaders and answers `types()`, `offered
 `name(id)` and `create(type, context)`. The program makes one in `main()` from
 `pluginDirectories()`, `<program's dir>/../lib/jian/plugins` and `~/.local/lib/jian/plugins`
 in that order, and hands it by const reference to `Panel`, `renderPanel` and the functions
-of `main.cpp`; the names are read once, with no static, though the edit overlay asks for
-them as it paints. Only `Panel` keeps it, and gives it out as `Panel::catalog()` for a type's
+of `main.cpp`; the names are read once, with no static. Only `Panel` keeps it, and gives it out as `Panel::catalog()` for a type's
 name and description. An item's own name is `Panel::name(key)`: the `name` the config holds
 for the item, else its type's name from the catalog (the type being `Config::typeOf(key)`, so a
 second clock is "Clock" and not "clock2"). `Panel` takes the `Config` by const reference and reads
 it each time, so it holds no copy of a name; the settings window asks
-`Panel::name()`, the overlay is given a name function, and a pop-out its title, which
+`Panel::name()`, and a pop-out has its title from it, which
 `Panel::retitle(key)` sets again after a rename and announces with `renamed(key)`, as the
 tree follows it.
 `unavailable()` and `create()` need the plug-in's code, so `offered` loads every module at
@@ -208,7 +207,7 @@ it too; there is no shared empty page for an item any more). Typing in the name 
 to `Config::setName`, `config.toml` and `Panel::retitle`; an emptied field, or the type's own
 name typed in, keeps no name, and the field takes the displayed name when editing ends. `Window`
 calls `Panel::popOut` or `Panel::dock` and follows `Panel::arranged`, which also covers a
-pop-out closed on its own and the end of edit mode; it is disabled for an item that cannot run
+pop-out closed on its own; it is disabled for an item that cannot run
 here. Built (14.3): `Remove` sits at the bottom of every item's page, also of one that cannot run,
 and calls `Panel::remove`, so the item's settings stay in the config; the tree falls back to the
 Shelf node. Tested in `tests/settingswindow_test.cpp`.
@@ -218,8 +217,8 @@ Shelf node. Tested in `tests/settingswindow_test.cpp`.
 Built (14.3), in `SettingsWindow` (`src/settings/settingswindow.cpp`) and `NewItemPage`.
 
 - `Panel::put` and `Panel::remove` emit `arranged`, which `main.cpp` answers by writing the
-  order, `poppedOut` and window positions to `config.toml`. So the tree, a drop, Remove and the
-  edit overlay save in one place, and the settings window itself writes nothing for them (its
+  order, `poppedOut` and window positions to `config.toml`. So the tree, a drop and Remove save
+  in one place, and the settings window itself writes nothing for them (its
   tests watch the signal). `arrange()` still announces only `widgetsChanged`, which the window
   answers by making its nodes again.
 - Dragging: `QAbstractItemView::InternalMove` with item flags, no subclass of the tree. `QTreeWidgetItem`s
@@ -258,10 +257,9 @@ Built (14.3), in `SettingsWindow` (`src/settings/settingswindow.cpp`) and `NewIt
   to end below the bottom of the layout's area, keeps their ids as `Panel::cutOff()` and emits
   `cutOffChanged` when the list changes. A popped-out item or one that cannot run is no docked
   slot, so is never listed. The tree writes `cut off` in the second column of those nodes.
-  In edit mode the area is the shorter one above the strip of widgets to add. Seen with 70
-  clocks in the config on a 1000 px screen: the nodes past the panel's bottom were marked, the
+  Seen with 70 clocks in the config on a 1000 px screen: the nodes past the panel's bottom were marked, the
   others not.
-- The Layout page holds Side, Width, Spacing and `Edit widgets`. It still follows
+- The Layout page holds Side, Width and Spacing. It still follows
   `widgetsChanged`, which a config read again from disk comes through, to show the new width.
 
 ## Cancel and Done

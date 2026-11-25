@@ -26,10 +26,10 @@ so a slot keeps its window. Verified in `fvwm-rig`: the pager and the tray
 kept the same window and process both ways; the tray took a new icon while
 out, the pager changed page from its window.
 
-Edit mode froze foreign slots: a foreign window sits above anything Qt
-paints, so an overlay cannot cover it. Each slot hid its window and drew a
-Composite capture in its place. Edit mode is due to go (settings.md); the
-capture code may serve drawers.
+A foreign window sits above anything Qt paints, so edit mode's overlay could not cover
+one: each slot hid its window and drew a Composite capture in its place. Edit mode is gone
+(decisions.md, 2026-11-25) and the freeze, the capture and the Composite redirection of
+the held window went with it. `git show c16f230` has the code, should drawers want it.
 
 ## World View (FvwmPager)
 

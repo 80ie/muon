@@ -36,7 +36,6 @@ add_library(jiancore SHARED
     src/panel/config.cpp
     src/panel/configini.cpp
     src/panel/dock.cpp
-    src/panel/editoverlay.cpp
     src/panel/layout.cpp
     src/panel/order.cpp
     src/panel/panel.cpp

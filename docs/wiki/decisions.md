@@ -5,8 +5,11 @@ Options tried or weighed, and why they lost. Newest first within a topic.
 ## Structure
 
 - **Edit mode** (an overlay on the shelf: drag bars, pop-out and remove
-  buttons, a strip of widgets to add) gives way to the settings tree
-  (2026-11-24), which also handles groups, nesting and new items.
+  buttons, a strip of widgets to add) gave way to the settings tree
+  (2026-11-24), which also handles groups, nesting and new items. It was
+  deleted on 2026-11-25, with the freeze of foreign slots it needed (a
+  foreign window sits above anything Qt paints). Window and Remove are on
+  an item's page.
 - **Group headers and collapsing** were removed in the rewrite in favor of
   edit mode, and come back as titlebars (2026-11-24).
 - **Hiding** the shelf by key was dropped; closing a shelf and collapsed

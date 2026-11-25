@@ -2,12 +2,10 @@
 #include "paint/bevel.h"
 #include "paint/font.h"
 #include "palette/palette.h"
-#include "panel/editoverlay.h"
 #include "panel/layout.h"
 #include "panel/order.h"
 #include "panel/popout.h"
 #include "widgets/catalog.h"
-#include "widgets/foreignslot.h"
 #include "widgets/shelfwidget.h"
 
 #include <QContextMenuEvent>
@@ -31,13 +29,6 @@ constexpr int settleMs = 300;
 
 // The rows and columns of a docked slot that the panel's box takes.
 int inset(const ShelfWidget& widget) { return widget.wantsBox() ? paint::boxEdge : 0; }
-
-// The windows of other programs that `widget` holds stop taking input while it is edited.
-void freeze(ShelfWidget& widget, bool frozen)
-{
-    for (ForeignSlot* slot : widget.findChildren<ForeignSlot*>())
-        slot->setFrozen(frozen);
-}
 
 } // namespace
 
@@ -87,8 +78,6 @@ void Panel::arrange(const QStringList& order, const QStringList& poppedOut)
     for (Slot& slot : m_slots)
         if (slot.docked() && poppedOut.contains(slot.id))
             lift(slot);
-    if (m_overlay)
-        m_overlay->raise();
     emit widgetsChanged();
 }
 
@@ -170,28 +159,6 @@ void Panel::retitle(const QString& id)
     emit renamed(id);
 }
 
-void Panel::setEditing(bool editing)
-{
-    if (editing == this->editing())
-        return;
-    if (editing) {
-        m_overlay = new EditOverlay(m_palette, [this](QStringView id) { return name(id); }, this);
-        connect(m_overlay, &EditOverlay::placeRequested, this, &Panel::put);
-        connect(m_overlay, &EditOverlay::popOutRequested, this, &Panel::popOut);
-        connect(m_overlay, &EditOverlay::removeRequested, this, &Panel::remove);
-        m_overlay->show();
-    } else {
-        delete std::exchange(m_overlay, nullptr);
-    }
-    for (Slot& slot : m_slots)
-        if (slot.docked())
-            freeze(*slot.widget, editing);
-    relayout();
-    emit editingChanged(editing);
-    if (!editing)
-        emit arranged();
-}
-
 void Panel::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
@@ -247,8 +214,6 @@ void Panel::contextMenuEvent(QContextMenuEvent* event)
     const Qt::Edge other = m_side == Qt::RightEdge ? Qt::LeftEdge : Qt::RightEdge;
     auto* menu = new QMenu(this);
     menu->setAttribute(Qt::WA_DeleteOnClose);
-    menu->addAction(editing() ? u"Done editing"_s : u"Edit widgets"_s, this,
-        [this] { setEditing(!editing()); });
     menu->addAction(other == Qt::LeftEdge ? u"Dock left"_s : u"Dock right"_s, this, [this, other] {
         setSide(other);
         emit sideSwitched(other);
@@ -302,11 +267,6 @@ void Panel::relayout()
     QRect area = slotArea();
     if (!docked.empty())
         area.adjust(0, room(*docked.front()), 0, -room(*docked.back()));
-    QStringList unplaced;
-    if (m_overlay) {
-        unplaced = ::unplaced(m_offered, order());
-        area.setBottom(area.bottom() - EditOverlay::stripHeight(int(unplaced.size())));
-    }
     std::vector<int> gaps;
     std::vector<SlotHeights> heights;
     for (std::size_t i = 0; i < docked.size(); ++i) {
@@ -329,15 +289,6 @@ void Panel::relayout()
         docked[i]->rect = rects[i];
         docked[i]->widget->setGeometry(rects[i].adjusted(edge, edge, -edge, -edge));
     }
-    if (m_overlay) {
-        const QPoint origin = slotArea().topLeft();
-        std::vector<EditSlot> edited;
-        for (const Slot* slot : docked)
-            edited.push_back({ slot->id, slot->rect.translated(-origin) });
-        m_overlay->setGeometry(slotArea());
-        m_overlay->setDocked(std::move(edited), area.translated(-origin));
-        m_overlay->setUnplaced(unplaced);
-    }
     update();
 }
 
@@ -349,7 +300,6 @@ Panel::Slot Panel::make(const QString& id)
     slot.widget = m_create(id, this);
     if (slot.widget) {
         connect(slot.widget, &ShelfWidget::heightChanged, this, &Panel::relayout);
-        freeze(*slot.widget, editing());
         slot.widget->show();
     }
     return slot;
@@ -388,7 +338,6 @@ void Panel::lift(Slot& slot)
     }
     window.move(at);
     window.show();
-    freeze(*slot.widget, false);
     relayout();
 }
 
@@ -396,11 +345,8 @@ void Panel::dock(Slot& slot)
 {
     m_windowPositions[slot.id] = slot.window->pos();
     slot.widget->setParent(this);
-    freeze(*slot.widget, editing());
     slot.widget->show();
     slot.window.reset();
-    if (m_overlay)
-        m_overlay->raise();
     relayout();
     emit arranged();
 }
@@ -413,8 +359,6 @@ void Panel::put(const QString& id, const QString& before)
         if (!slot.widget)
             return;
         m_slots.push_back(std::move(slot));
-        if (m_overlay)
-            m_overlay->raise();
     }
     const QStringList order = placed(this->order(), id, before);
     std::ranges::sort(m_slots, { }, [&order](const Slot& slot) { return order.indexOf(slot.id); });

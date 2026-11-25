@@ -41,7 +41,7 @@ public:
     // out single ones whose id is in `placed`.
     QStringList fitting(
         QStringView shelf, const QStringList& offered, const QStringList& placed) const;
-    // What edit mode calls the type `id`.
+    // The name of the type `id`.
     QString name(QStringView id) const;
     // The one sentence on what the type `id` does, empty where there is no such type.
     QString description(QStringView id) const;

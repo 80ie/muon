@@ -4,7 +4,6 @@
 
 #include <QFormLayout>
 #include <QHBoxLayout>
-#include <QPushButton>
 #include <QRadioButton>
 #include <QSignalBlocker>
 #include <QSpinBox>
@@ -23,7 +22,6 @@ LayoutPage::LayoutPage(Panel& panel, Config& config, QString configPath, QWidget
     , m_right(new QRadioButton(u"Right"_s, this))
     , m_width(new QSpinBox(this))
     , m_spacing(new QSpinBox(this))
-    , m_edit(new QPushButton(u"Edit widgets"_s, this))
 {
     auto* sides = new QHBoxLayout;
     sides->addWidget(m_left);
@@ -41,11 +39,9 @@ LayoutPage::LayoutPage(Panel& panel, Config& config, QString configPath, QWidget
     form->addRow(u"Width"_s, m_width);
     form->addRow(u"Spacing"_s, m_spacing);
 
-    m_edit->setCheckable(true);
     auto* layout = new QVBoxLayout(this);
     layout->addLayout(form);
     layout->addStretch(1);
-    layout->addWidget(m_edit);
 
     connect(m_left, &QRadioButton::toggled, this, [this](bool on) {
         if (on)
@@ -65,24 +61,21 @@ LayoutPage::LayoutPage(Panel& panel, Config& config, QString configPath, QWidget
         m_panel.setSpacing(spacing);
         save();
     });
-    connect(m_edit, &QPushButton::toggled, &m_panel, &Panel::setEditing);
     // A config read again from disk arranges the panel anew, with its width and spacing.
     connect(&m_panel, &Panel::widgetsChanged, this, &LayoutPage::refresh);
     connect(&m_panel, &Panel::widthDragged, this, &LayoutPage::refresh);
     connect(&m_panel, &Panel::sideSwitched, this, &LayoutPage::refresh);
-    connect(&m_panel, &Panel::editingChanged, this, &LayoutPage::refresh);
     refresh();
 }
 
 void LayoutPage::refresh()
 {
     const QSignalBlocker blockers[] { QSignalBlocker(m_left), QSignalBlocker(m_right),
-        QSignalBlocker(m_width), QSignalBlocker(m_spacing), QSignalBlocker(m_edit) };
+        QSignalBlocker(m_width), QSignalBlocker(m_spacing) };
     m_left->setChecked(m_panel.side() == Qt::LeftEdge);
     m_right->setChecked(m_panel.side() == Qt::RightEdge);
     m_width->setValue(m_panel.width());
     m_spacing->setValue(m_config.spacing);
-    m_edit->setChecked(m_panel.editing());
 }
 
 void LayoutPage::setSide(Qt::Edge side)

@@ -3,11 +3,8 @@
 #include "x11/reply.h"
 #include "x11/windowmodel.h"
 
-#include <QPainter>
-#include <QScreen>
 #include <QWindow>
 
-#include <xcb/composite.h>
 #include <xcb/xfixes.h>
 
 ForeignSlot::ForeignSlot(WindowModel& windows, QWidget* parent)
@@ -33,36 +30,12 @@ void ForeignSlot::embed(quint32 window)
         discard(c,
             xcb_xfixes_change_save_set_checked(c, XCB_SET_MODE_INSERT,
                 XCB_XFIXES_SAVE_SET_TARGET_ROOT, XCB_XFIXES_SAVE_SET_MAPPING_MAP, window));
-    // The storage of its own that redirection gives the window keeps what is under a menu or the
-    // like, so that a picture taken as the menu goes is whole. A request for an extension the
-    // server lacks would end the connection.
-    if (const xcb_query_extension_reply_t* composite = xcb_get_extension_data(c, &xcb_composite_id);
-        composite && composite->present)
-        discard(
-            c, xcb_composite_redirect_window_checked(c, window, XCB_COMPOSITE_REDIRECT_AUTOMATIC));
     m_window = window;
     m_foreign = QWindow::fromWinId(window);
     m_container = QWidget::createWindowContainer(m_foreign, this);
     m_container->setGeometry(rect());
-    m_container->setVisible(!m_frozen);
+    m_container->show();
     emit embedded();
-}
-
-void ForeignSlot::setFrozen(bool frozen)
-{
-    if (frozen == m_frozen)
-        return;
-    m_frozen = frozen;
-    m_still = frozen && m_window ? screen()->grabWindow(m_window) : QPixmap();
-    if (m_container)
-        m_container->setVisible(!frozen);
-    update();
-}
-
-void ForeignSlot::paintEvent(QPaintEvent*)
-{
-    if (!m_still.isNull())
-        QPainter(this).drawPixmap(0, 0, m_still);
 }
 
 void ForeignSlot::resizeEvent(QResizeEvent*)

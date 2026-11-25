@@ -2,8 +2,6 @@
 
 #include <QTest>
 
-#include <vector>
-
 class OrderTest : public QObject {
     Q_OBJECT
 
@@ -38,25 +36,6 @@ private slots:
         QFETCH(QStringList, expected);
         const QStringList order { "clock", "worldview", "tasks", "media", "tray" };
         QCOMPARE(::placed(order, id, before), expected);
-    }
-
-    void unplacedKeepsTheOfferedOrder()
-    {
-        const QStringList offered { "clock", "worldview", "tasks", "media", "tray" };
-        QCOMPARE(::unplaced(offered, { "tray", "tasks", "notes" }),
-            (QStringList { "clock", "worldview", "media" }));
-        QCOMPARE(::unplaced(offered, offered), QStringList());
-    }
-
-    void gapIsBeforeTheFirstSlotWhoseMiddleIsBelow()
-    {
-        const std::vector<QRect> stack { { 0, 0, 100, 40 }, { 0, 44, 100, 100 } };
-        QCOMPARE(gapAt(stack, -5), 0);
-        QCOMPARE(gapAt(stack, 18), 0);
-        QCOMPARE(gapAt(stack, 19), 1);
-        QCOMPARE(gapAt(stack, 92), 1);
-        QCOMPARE(gapAt(stack, 93), 2);
-        QCOMPARE(gapAt(std::vector<QRect>(), 10), 0);
     }
 };
 
