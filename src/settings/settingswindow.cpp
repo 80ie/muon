@@ -39,13 +39,13 @@ SettingsWindow::SettingsWindow(Panel& panel, Config& config, PaletteEditor& pale
 {
     setWindowTitle(u"Jian settings[*]"_s);
     addPage(u"Layout"_s,
-        new LayoutPage(panel, config, palette.dir().filePath(u"config.ini"_s), m_stack));
+        new LayoutPage(panel, config, palette.dir().filePath(u"config.toml"_s), m_stack));
     addPage(u"Palette"_s, new PalettePage(palette, m_stack));
     addPage(u"From image"_s, new ImagePage(palette, m_stack));
     addPage(u"Presets"_s, new PresetsPage(palette, m_stack));
     addPage(u"History"_s, new HistoryPage(palette, m_stack));
     addPage(u"Exports"_s,
-        new ExportsPage(palette, config, palette.dir().filePath(u"config.ini"_s), m_stack));
+        new ExportsPage(palette, config, palette.dir().filePath(u"config.toml"_s), m_stack));
     m_ownPages = m_pages->count();
     makeWidgetPages();
     m_pages->setFixedWidth(pageListWidth);

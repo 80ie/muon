@@ -4,6 +4,7 @@
 #include "palette/palette.h"
 #include "palette/scheme.h"
 #include "panel/config.h"
+#include "panel/configini.h"
 #include "panel/panel.h"
 #include "panel/render.h"
 #include "sdk/itemplugin.h"
@@ -44,9 +45,19 @@ std::optional<Palette> readPalette(const QString& path)
     return QFile::exists(path) ? loadPalette(path) : Palette();
 }
 
-std::optional<Config> readConfig(const QString& path)
+// A config.ini that config.toml has yet to replace.
+bool onlyIni(const QDir& dir)
 {
-    return QFile::exists(path) ? loadConfig(path) : Config();
+    return !dir.exists(u"config.toml"_s) && dir.exists(u"config.ini"_s);
+}
+
+// config.toml, or config.ini imported where there is none, or the defaults; none where the file
+// is bad.
+std::optional<Config> readConfig(const QDir& dir)
+{
+    if (dir.exists(u"config.toml"_s))
+        return loadConfig(dir.filePath(u"config.toml"_s));
+    return onlyIni(dir) ? importConfigIni(dir.filePath(u"config.ini"_s)) : Config();
 }
 
 int saveImage(const QImage& image, const QString& path)
@@ -73,7 +84,7 @@ int runWidget(QStringView id, const Palette& palette, const Config& config, cons
     return QApplication::exec();
 }
 
-// A new item, whose settings go into config.ini as it changes them. The store goes with the item.
+// A new item, whose settings go into config.toml as it changes them. The store goes with the item.
 ShelfWidget* createItem(const QString& id, const Palette& palette, Config& config,
     const QString& path, const Catalog& catalog, Services& services, QWidget* parent)
 {
@@ -107,12 +118,14 @@ void listen(QLocalServer& server, const QString& socket)
         qWarning("%s: %s", qUtf8Printable(socket), qUtf8Printable(server.errorString()));
 }
 
-int runPanel(const QDir& dir, Config config, const Catalog& catalog, Services& services,
-    const QString& socket, bool openSettings)
+int runPanel(const QDir& dir, Config config, bool imported, const Catalog& catalog,
+    Services& services, const QString& socket, bool openSettings)
 {
-    const QString configPath = dir.filePath(u"config.ini"_s);
+    const QString configPath = dir.filePath(u"config.toml"_s);
     const QString palettePath = dir.filePath(u"palette.ini"_s);
     Palette palette = readPalette(palettePath).value_or(Palette());
+    if (imported)
+        saveConfig(config, configPath);
 
     const auto create = [&](const QString& id, QWidget* parent) {
         return createItem(id, palette, config, configPath, catalog, services, parent);
@@ -188,7 +201,7 @@ int runPanel(const QDir& dir, Config config, const Catalog& catalog, Services& s
         rewatch();
         if (const std::optional<Palette> next = readPalette(palettePath))
             editor.load(*next);
-        if (const std::optional<Config> next = readConfig(configPath); next && *next != config) {
+        if (const std::optional<Config> next = readConfig(dir); next && *next != config) {
             config = *next;
             apply();
         }
@@ -232,8 +245,9 @@ int main(int argc, char* argv[])
     const bool panel = !parser.isSet(renderOption) && !parser.isSet(sheetOption)
         && !parser.isSet(onlyOption) && !parser.isSet(importOption);
     const QDir dir(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation));
-    const Config config
-        = panel ? readConfig(dir.filePath(u"config.ini"_s)).value_or(Config()) : Config();
+    const std::optional<Config> read = panel ? readConfig(dir) : Config();
+    const bool imported = panel && read && onlyIni(dir);
+    const Config config = read.value_or(Config());
     const bool scaled = panel && !qEnvironmentVariableIsSet("QT_SCALE_FACTOR");
     if (scaled)
         qputenv("QT_SCALE_FACTOR", QByteArray::number(config.scale));
@@ -281,7 +295,7 @@ int main(int argc, char* argv[])
     if (parser.isSet(onlyOption))
         return runWidget(parser.value(onlyOption),
             readPalette(dir.filePath(u"palette.ini"_s)).value_or(Palette()),
-            readConfig(dir.filePath(u"config.ini"_s)).value_or(Config()), catalog, services);
+            readConfig(dir).value_or(Config()), catalog, services);
 
     QLockFile lock(runtime.filePath(u"jian.lock"_s));
     if (!lock.tryLock()) {
@@ -292,5 +306,5 @@ int main(int argc, char* argv[])
         qWarning("%s: cannot create", qUtf8Printable(dir.path()));
         return 1;
     }
-    return runPanel(dir, config, catalog, services, socket, parser.isSet(settingsOption));
+    return runPanel(dir, config, imported, catalog, services, socket, parser.isSet(settingsOption));
 }

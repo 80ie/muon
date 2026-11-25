@@ -49,6 +49,7 @@ struct Config {
     bool operator==(const Config&) const = default;
 };
 
-// Keys the file leaves out keep their defaults.
+// A key the file leaves out or gets wrong keeps its default, with a warning for a wrong one. A file
+// that does not parse gives none.
 std::optional<Config> loadConfig(const QString& path);
 bool saveConfig(const Config& config, const QString& path);

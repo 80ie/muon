@@ -7,6 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 find_package(Qt6 6.9 REQUIRED COMPONENTS Widgets DBus Network Test)
 find_package(KF6IconThemes 6.0 REQUIRED)
+find_package(tomlplusplus 3 REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(XCB REQUIRED IMPORTED_TARGET xcb xcb-composite xcb-xfixes)
 qt_standard_project_setup()
@@ -33,6 +34,7 @@ add_library(jiancore SHARED
     src/paint/font.cpp
     src/paint/sheet.cpp
     src/panel/config.cpp
+    src/panel/configini.cpp
     src/panel/dock.cpp
     src/panel/editoverlay.cpp
     src/panel/layout.cpp
@@ -70,6 +72,10 @@ add_library(jiancore SHARED
     src/x11/thumbnails.cpp
     src/x11/trace.cpp
     src/x11/windowmodel.cpp)
+# toml++'s library is built with exceptions and jian uses none: take its headers alone.
+target_include_directories(jiancore PRIVATE
+    $<TARGET_PROPERTY:tomlplusplus::tomlplusplus,INTERFACE_INCLUDE_DIRECTORIES>)
+target_compile_definitions(jiancore PRIVATE TOML_HEADER_ONLY=1 TOML_EXCEPTIONS=0)
 set_target_properties(jiancore PROPERTIES OUTPUT_NAME jian EXPORT_NAME jian SOVERSION 0)
 target_sources(jiancore PUBLIC FILE_SET HEADERS BASE_DIRS src FILES
     src/media/coverart.h

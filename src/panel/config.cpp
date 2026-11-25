@@ -1,115 +1,333 @@
 #include "panel/config.h"
 
-#include <QFileInfo>
-#include <QSettings>
+#include <QFile>
+#include <QSaveFile>
+
+#include <toml++/toml.hpp>
+
+#include <limits>
+#include <map>
+#include <sstream>
 
 using namespace Qt::StringLiterals;
 
 namespace {
 
-// Written with every save. A file without it had volume and output inside media.
-constexpr int format = 1;
-
-// QSettings would write an empty list as @Invalid().
-QVariant listValue(const QStringList& list)
+QString qstring(std::string_view text)
 {
-    return list.isEmpty() ? QVariant(QString()) : QVariant(list);
+    return QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size()));
 }
 
-// The groups of the shelf itself; every other group is an item's.
-bool isShelfGroup(const QString& group)
+// The file being read, for its warnings. A value that is not there is none; one that is there
+// and not what is asked for is none too, with one warning naming it by `name`, its dotted key.
+class Reader {
+public:
+    explicit Reader(QString path)
+        : m_path(std::move(path))
+    {
+    }
+
+    void bad(const QString& name) const
+    {
+        qWarning("%s: bad %s", qUtf8Printable(m_path), qUtf8Printable(name));
+    }
+
+    const toml::table* table(
+        const toml::table& parent, std::string_view key, const QString& name) const
+    {
+        const toml::node* found = parent.get(key);
+        if (found && !found->is_table())
+            bad(name);
+        return found ? found->as_table() : nullptr;
+    }
+
+    std::optional<int> integer(const toml::table& parent, std::string_view key, const QString& name,
+        int least = std::numeric_limits<int>::min(),
+        int most = std::numeric_limits<int>::max()) const
+    {
+        const toml::node* found = parent.get(key);
+        if (!found)
+            return std::nullopt;
+        if (const std::optional<int> number = integerOf(*found, least, most))
+            return number;
+        bad(name);
+        return std::nullopt;
+    }
+
+    std::optional<bool> flag(
+        const toml::table& parent, std::string_view key, const QString& name) const
+    {
+        const toml::node* found = parent.get(key);
+        if (!found)
+            return std::nullopt;
+        if (const auto* flag = found->as_boolean())
+            return flag->get();
+        bad(name);
+        return std::nullopt;
+    }
+
+    std::optional<QString> text(
+        const toml::table& parent, std::string_view key, const QString& name) const
+    {
+        const toml::node* found = parent.get(key);
+        if (!found)
+            return std::nullopt;
+        if (const auto* text = found->as_string())
+            return qstring(text->get());
+        bad(name);
+        return std::nullopt;
+    }
+
+    std::optional<QStringList> list(
+        const toml::table& parent, std::string_view key, const QString& name) const
+    {
+        const toml::node* found = parent.get(key);
+        if (!found)
+            return std::nullopt;
+        if (std::optional<QStringList> strings = stringsOf(*found))
+            return strings;
+        bad(name);
+        return std::nullopt;
+    }
+
+    // Two integers, x and y.
+    std::optional<QPoint> point(
+        const toml::table& parent, std::string_view key, const QString& name) const
+    {
+        const toml::node* found = parent.get(key);
+        if (!found)
+            return std::nullopt;
+        const toml::array* array = found->as_array();
+        if (array && array->size() == 2) {
+            const std::optional<int> x = integerOf(*array->get(0));
+            const std::optional<int> y = integerOf(*array->get(1));
+            if (x && y)
+                return QPoint(*x, *y);
+        }
+        bad(name);
+        return std::nullopt;
+    }
+
+    // An item's settings. A value of a kind they do not hold is left out.
+    QVariantMap settings(const toml::table& table, const QString& name) const
+    {
+        QVariantMap settings;
+        for (const auto& [key, value] : table) {
+            const QVariant kept = variantOf(value);
+            if (kept.isValid())
+                settings.insert(qstring(key.str()), kept);
+            else
+                bad(name + u'.' + qstring(key.str()));
+        }
+        return settings;
+    }
+
+private:
+    static std::optional<int> integerOf(const toml::node& node,
+        int least = std::numeric_limits<int>::min(), int most = std::numeric_limits<int>::max())
+    {
+        const auto* number = node.as_integer();
+        if (number && number->get() >= least && number->get() <= most)
+            return static_cast<int>(number->get());
+        return std::nullopt;
+    }
+
+    static std::optional<QStringList> stringsOf(const toml::node& node)
+    {
+        const toml::array* array = node.as_array();
+        if (!array)
+            return std::nullopt;
+        QStringList strings;
+        for (const toml::node& element : *array) {
+            const auto* text = element.as_string();
+            if (!text)
+                return std::nullopt;
+            strings.append(qstring(text->get()));
+        }
+        return strings;
+    }
+
+    static QVariant variantOf(const toml::node& node)
+    {
+        if (const auto* text = node.as_string())
+            return qstring(text->get());
+        if (const auto* number = node.as_integer())
+            return static_cast<qlonglong>(number->get());
+        if (const auto* flag = node.as_boolean())
+            return flag->get();
+        if (const auto* real = node.as_floating_point())
+            return real->get();
+        if (const std::optional<QStringList> strings = stringsOf(node))
+            return *strings;
+        return { };
+    }
+
+    QString m_path;
+};
+
+void readShelf(const Reader& read, const toml::table& shelf, Config& config)
 {
-    return group == "panel"_L1 || group == "popout"_L1 || group == "exports"_L1;
+    if (const std::optional<QString> edge = read.text(shelf, "edge", u"shelf.edge"_s)) {
+        if (*edge == "left"_L1)
+            config.side = Qt::LeftEdge;
+        else if (*edge == "right"_L1)
+            config.side = Qt::RightEdge;
+        else
+            read.bad(u"shelf.edge"_s);
+    }
+    config.width = read.integer(shelf, "width", u"shelf.width"_s).value_or(config.width);
+    config.spacing = read.integer(shelf, "spacing", u"shelf.spacing"_s, 0, tallestSpacing)
+                         .value_or(config.spacing);
+    config.scale
+        = read.integer(shelf, "scale", u"shelf.scale"_s, 1, largestScale).value_or(config.scale);
+    if (std::optional<QStringList> items = read.list(shelf, "items", u"shelf.items"_s)) {
+        items->removeAll(QString());
+        config.widgets = *items;
+    }
+}
+
+// Reads the item `key` into `config`, and into `windowed` if it has a window of its own.
+void readItem(const Reader& read, const QString& key, const toml::table& table, Config& config,
+    QStringList& windowed)
+{
+    const QString name = u"items."_s + key;
+    ItemConfig item;
+    if (const std::optional<QString> type = read.text(table, "type", name + u".type"_s))
+        item.type = *type == key ? QString() : *type;
+    if (read.flag(table, "window", name + u".window"_s).value_or(false))
+        windowed.append(key);
+    if (const std::optional<QPoint> at = read.point(table, "position", name + u".position"_s))
+        config.windowPositions[key] = *at;
+    if (const toml::table* settings = read.table(table, "settings", name + u".settings"_s))
+        item.settings = read.settings(*settings, name + u".settings"_s);
+    if (!item.type.isEmpty() || !item.settings.isEmpty())
+        config.items[key] = item;
+}
+
+toml::array stringArray(const QStringList& strings)
+{
+    toml::array array;
+    for (const QString& text : strings)
+        array.push_back(text.toStdString());
+    return array;
+}
+
+void putSetting(toml::table& table, const QString& key, const QVariant& value)
+{
+    const std::string name = key.toStdString();
+    switch (value.metaType().id()) {
+    case QMetaType::QStringList:
+    case QMetaType::QVariantList:
+        table.insert_or_assign(name, stringArray(value.toStringList()));
+        break;
+    case QMetaType::Bool:
+        table.insert_or_assign(name, value.toBool());
+        break;
+    case QMetaType::Int:
+    case QMetaType::UInt:
+    case QMetaType::Long:
+    case QMetaType::ULong:
+    case QMetaType::LongLong:
+    case QMetaType::ULongLong:
+    case QMetaType::Short:
+    case QMetaType::UShort:
+    case QMetaType::SChar:
+    case QMetaType::UChar:
+        table.insert_or_assign(name, static_cast<int64_t>(value.toLongLong()));
+        break;
+    case QMetaType::Double:
+    case QMetaType::Float:
+        table.insert_or_assign(name, value.toDouble());
+        break;
+    default:
+        table.insert_or_assign(name, value.toString().toStdString());
+    }
+}
+
+// The tables of the items that have anything to say.
+toml::table itemTables(const Config& config)
+{
+    std::map<QString, toml::table> tables;
+    for (const QString& key : config.poppedOut)
+        tables[key].insert_or_assign("window", true);
+    for (const auto& [key, at] : config.windowPositions)
+        tables[key].insert_or_assign("position", toml::array { at.x(), at.y() });
+    for (const auto& [key, item] : config.items) {
+        if (!item.type.isEmpty() && item.type != key)
+            tables[key].insert_or_assign("type", item.type.toStdString());
+        if (item.settings.isEmpty())
+            continue;
+        toml::table settings;
+        for (const auto& [name, value] : item.settings.asKeyValueRange())
+            putSetting(settings, name, value);
+        tables[key].insert_or_assign("settings", std::move(settings));
+    }
+    toml::table items;
+    for (auto& [key, table] : tables)
+        items.insert_or_assign(key.toStdString(), std::move(table));
+    return items;
 }
 
 } // namespace
 
 std::optional<Config> loadConfig(const QString& path)
 {
-    if (!QFileInfo(path).isReadable()) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
         qWarning("%s: cannot read", qUtf8Printable(path));
         return std::nullopt;
     }
-    const auto bad = [&path](const char* key) {
-        qWarning("%s: bad %s", qUtf8Printable(path), key);
+    const QByteArray bytes = file.readAll();
+    const toml::parse_result parsed
+        = toml::parse(std::string_view(bytes.constData(), bytes.size()));
+    if (!parsed) {
+        qWarning("%s: %s (line %u)", qUtf8Printable(path),
+            qUtf8Printable(qstring(parsed.error().description())),
+            parsed.error().source().begin.line);
         return std::nullopt;
-    };
+    }
 
-    QSettings ini(path, QSettings::IniFormat);
+    const Reader read(path);
     Config config;
-    const QString side = ini.value("panel/side").toString();
-    if (side == "left"_L1)
-        config.side = Qt::LeftEdge;
-    else if (!side.isEmpty() && side != "right"_L1)
-        return bad("panel/side");
-    bool ok = false;
-    config.width = ini.value("panel/width", config.width).toInt(&ok);
-    if (!ok)
-        return bad("panel/width");
-    config.spacing = ini.value("panel/spacing", config.spacing).toInt(&ok);
-    if (!ok || config.spacing < 0 || config.spacing > tallestSpacing)
-        return bad("panel/spacing");
-    config.scale = ini.value("panel/scale", config.scale).toInt(&ok);
-    if (!ok || config.scale < 1 || config.scale > largestScale)
-        return bad("panel/scale");
-    config.widgets = ini.value("panel/widgets", config.widgets).toStringList();
-    config.widgets.removeAll(QString());
-    const int fileFormat = ini.value("panel/format", 0).toInt(&ok);
-    if (!ok)
-        return bad("panel/format");
-    if (const qsizetype media = config.widgets.indexOf(u"media"_s);
-        fileFormat < 1 && media >= 0 && !config.widgets.contains(u"sound"_s))
-        config.widgets.insert(media + 1, u"sound"_s);
-    config.poppedOut = ini.value("panel/popped").toStringList();
-    config.poppedOut.removeAll(QString());
-    ini.beginGroup("popout");
-    for (const QString& id : ini.childKeys()) {
-        const QStringList at = ini.value(id).toStringList();
-        bool okX = false;
-        bool okY = false;
-        if (at.size() == 2)
-            config.windowPositions[id] = QPoint(at[0].toInt(&okX), at[1].toInt(&okY));
-        if (!okX || !okY)
-            return bad(qPrintable(u"popout/"_s + id));
-    }
-    ini.endGroup();
-    for (const QString& group : ini.childGroups()) {
-        if (isShelfGroup(group))
-            continue;
-        ini.beginGroup(group);
-        for (const QString& key : ini.allKeys())
-            config.items[group].settings.insert(key, ini.value(key));
-        ini.endGroup();
-    }
-    config.exportOnSave = ini.value("exports/onsave").toBool();
+    if (const toml::table* shelf = read.table(parsed.table(), "shelf", u"shelf"_s))
+        readShelf(read, *shelf, config);
+    QStringList windowed;
+    if (const toml::table* items = read.table(parsed.table(), "items", u"items"_s))
+        for (const auto& [key, item] : *items) {
+            if (const toml::table* table = item.as_table())
+                readItem(read, qstring(key.str()), *table, config, windowed);
+            else
+                read.bad(u"items."_s + qstring(key.str()));
+        }
+    for (const QString& key : config.widgets)
+        if (windowed.contains(key))
+            config.poppedOut.append(key);
+    if (const toml::table* exports = read.table(parsed.table(), "exports", u"exports"_s))
+        config.exportOnSave = read.flag(*exports, "onsave", u"exports.onsave"_s).value_or(false);
     return config;
 }
 
 bool saveConfig(const Config& config, const QString& path)
 {
-    QSettings ini(path, QSettings::IniFormat);
-    ini.setValue("panel/format", format);
-    ini.setValue("panel/side", config.side == Qt::LeftEdge ? u"left"_s : u"right"_s);
-    ini.setValue("panel/width", config.width);
-    ini.setValue("panel/spacing", config.spacing);
-    ini.setValue("panel/scale", config.scale);
-    ini.remove("panel/separator");
-    ini.remove("panel/separatorHeight");
-    ini.setValue("panel/widgets", listValue(config.widgets));
-    ini.setValue("panel/popped", listValue(config.poppedOut));
-    ini.remove("popout");
-    for (const auto& [id, at] : config.windowPositions)
-        ini.setValue(
-            u"popout/"_s + id, QStringList { QString::number(at.x()), QString::number(at.y()) });
-    for (const QString& group : ini.childGroups())
-        if (!isShelfGroup(group))
-            ini.remove(group);
-    for (const auto& [group, item] : config.items)
-        for (const auto& [key, value] : item.settings.asKeyValueRange())
-            ini.setValue(group + u'/' + key, value);
-    ini.setValue("exports/onsave", config.exportOnSave);
-    ini.sync();
-    if (ini.status() == QSettings::NoError)
+    toml::table shelf;
+    shelf.insert_or_assign("edge", config.side == Qt::LeftEdge ? "left" : "right");
+    shelf.insert_or_assign("width", config.width);
+    shelf.insert_or_assign("spacing", config.spacing);
+    shelf.insert_or_assign("scale", config.scale);
+    shelf.insert_or_assign("items", stringArray(config.widgets));
+    toml::table root;
+    root.insert_or_assign("exports", toml::table { { "onsave", config.exportOnSave } });
+    if (toml::table items = itemTables(config); !items.empty())
+        root.insert_or_assign("items", std::move(items));
+    root.insert_or_assign("shelf", std::move(shelf));
+
+    toml::toml_formatter formatter(root, toml::format_flags::allow_unicode_strings);
+    std::ostringstream text;
+    text << formatter << '\n';
+    const std::string bytes = text.str();
+    QSaveFile file(path);
+    if (file.open(QIODevice::WriteOnly)
+        && file.write(bytes.data(), bytes.size()) == qint64(bytes.size()) && file.commit())
         return true;
     qWarning("%s: cannot write", qUtf8Printable(path));
     return false;

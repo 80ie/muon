@@ -4,71 +4,168 @@
 picked up through `QFileSystemWatcher` when changed on disk:
 
 ```
-config.ini     shelf, items, per-item settings
+config.toml    shelf, items, per-item settings
+config.ini     the old config, imported once and left as it is
 palette.ini    the live palette
 palettes/      presets, same format
 history/       palette saves (50 newest), and history/<target>/ for exports
 exports/       export targets
 ```
 
-## config.ini today
+## config.toml
 
-INI through `QSettings`; a rewrite drops comments. Sections `[panel]`
-(`side`, `width`, `spacing`, `widgets`, `popped`, `format`), `[popout]`
-(window positions by id), `[exports]`, and one per item. Items are keyed by
-type, so there is one of each.
+TOML through toml++ (3.4), keyed by item. A rewrite drops comments, and
+toml++ writes tables and keys in alphabetical order, as here:
 
-- `Config` reads and checks the shelf's own groups, `panel`, `popout` and
-  `exports`; a bad value in the first two fails the whole load. Every other
-  group is an item's: `Config::items` keeps its keys as text (a list where the file has
-  two or more values) and writes them back as they are, so a group whose item
-  is missing, cannot run here or is unknown keeps its settings. A save
-  replaces every item group in the file with `Config::items`.
-- An item reads its group through its `ItemStore` when it is made (see
-  plugins.md), each key on its own: one that is missing takes its default, and
-  one that is bad takes it too, with one `qWarning` naming `group/key`; the
-  rest of the file loads. A bad value stays in the file until the item
+```toml
+[exports]
+onsave = true
+
+[items.clock2]
+type = "clock"
+
+[items.media]
+position = [ 1220, 300 ]
+window = true
+
+[items.media.settings]
+buttonHeight = 28
+source = "spotify"
+title = "%title%"
+
+[items.sound.settings]
+"alsa_output.pci-0000_00_1f.3.analog-stereo/icon" = "audio-headset"
+
+[shelf]
+edge = "left"
+items = [ "clock", "worldview", "tasks", "separator", "media", "sound", "tray" ]
+scale = 1
+spacing = 0
+width = 179
+```
+
+- `[shelf]` is written in full: `edge` (`left`, or `right` by default),
+  `width`, `spacing` (0 to `tallestSpacing`), `scale` (1 to `largestScale`)
+  and `items`, the keys of the items in order.
+- `[items.<key>]` is one table per item that has anything to say, on the
+  shelf or not: a removed item keeps its settings. `type` is only there where
+  it differs from the key (an item's type is its key otherwise, so
+  `clock2` above is a second clock); `window = true` puts the item in a window
+  of its own; `position = [x, y]` is where that window was last; `settings`
+  is the plug-in's. An item with none of these has no table, and no table is
+  written empty.
+- A key of the settings stays flat: `<sink>/icon` is one quoted key, not a
+  nested table.
+- `Config` keeps each item's type and settings in `Config::items`, by key,
+  and gives `typeOf(key)`, `settings(key)` and `setSettings(key, values)`.
+  A save writes every item from `Config::items`, `poppedOut` and
+  `windowPositions`, so an item that is missing, cannot run here or is unknown
+  keeps its settings.
+- A settings value reads as text, an integer (`qlonglong`), a flag, a real,
+  or a list of text (empty too). A table, a date or a mixed list is left out
+  with a warning. `ItemStore` keeps these forms and `Config` writes each as
+  its own (`QStringList` and `QVariantList` as a list of text, any integral
+  type as an integer, anything else as text).
+- Reading checks each value where it enters. A file that does not parse gives
+  one `qWarning` with the path, toml++'s description and the line, and no
+  config (the panel runs on the defaults, as for any bad file). Any other bad
+  value, at any depth, takes its default with one `qWarning` naming it,
+  `<path>: bad shelf.width`, and the rest loads: this includes a table of the
+  wrong kind and an item table that is not a table. Empty strings in
+  `shelf.items` are dropped. `poppedOut` is the items with `window = true`
+  that are on the shelf, in the shelf's order. A `type` equal to its key is
+  read as none, so a save and a load give the same config.
+- Items are written through `QSaveFile`, warning `<path>: cannot write` once
+  on failure.
+- An item reads its settings through its `ItemStore` when it is made (see
+  plugins.md), each key on its own: one that is missing takes its default,
+  and one that is bad takes it too, with one `qWarning` naming `item/key`;
+  the rest of the file loads. A bad value stays in the file until the item
   writes that key.
 - An item's keys reach the file once the item has written them, so a new file
   holds only what the user has changed.
 - The keys an item no longer reads it removes from its store as it is made,
   and the program saves, so they are gone at the next start. Each is named
   with its item below.
-- `format=1` marks files written since sound became a widget of its own. A
-  file without it gets sound just after media, unless it has sound already
-  or lacks media.
-- Widgets named in `widgets` that cannot run here keep their place, so a
+- Widgets named in `shelf.items` that cannot run here keep their place, so a
   shelf started without fvwm does not drop World View.
-- `separator` and `separatorHeight` are no longer read and drop at the next
-  save.
-- `[media]` keys: `source` (a player's key; empty follows whichever played
-  last), `title` (default `%title%`) and `subtitle` (default empty: no second
-  field) as formats, `buttonHeight` (default 17, at least 1) and `trackbar`
-  (`true` or `false`, default `false`). `titleSize` and `subtitleSize` are no
-  longer read and drop when Media is made.
-- `[sound]` `iconSize` is the height of the speaker and of the outputs'
-  icons, 16 to 48 (default 16; a value outside it takes 16). Each output is a
-  group of its own, `[sound]` `<sink>/icon` and `<sink>/name`; an output with
-  neither says nothing and is left out.
-- `[worldview]` `pager` (default off) swaps World View's own drawing for
+- `[popout]` is now `position`: the frame's position, written once a move has
+  settled for half a second and on close. Qt takes a position as the frame's
+  only when set before the window exists; placed by its inside, a window came
+  up 11 px lower in `fvwm-rig` on every restart. No position yet: beside the
+  shelf, level with the slot.
+
+Settings, by the item's type:
+
+- `media`: `source` (a player's key; empty follows whichever played last),
+  `title` (default `%title%`) and `subtitle` (default empty: no second field)
+  as formats, `buttonHeight` (default 17, at least 1) and `trackbar` (a flag,
+  default off). `titleSize` and `subtitleSize` are no longer read and drop when
+  Media is made.
+- `sound`: `iconSize` is the height of the speaker and of the outputs' icons,
+  16 to 48 (default 16; a value outside it takes 16). Each output has two
+  keys, `<sink>/icon` and `<sink>/name`; an output with neither says nothing
+  and is left out.
+- `worldview`: `pager` (default off) swaps World View's own drawing for
   FvwmPager; `currentDesk` and `deskHeight` (at least 1) are the pager's
   alone.
-- `[clock]` `formats` is the clock's list of QDateTime formats, the first
-  that fits shown (default `ddd-dd hh:mmAP`, `hh:mm AP`, `HH:mm`); empty
-  strings are dropped, and an empty list gives the default. Written as a
-  list, so a format with a comma is quoted. `time`, `date`, `timeSize` and
-  `dateSize` are no longer read and drop when the clock is made.
-- `[tasks]` `tile`, `thumbnail` and `floor` (each at least 1). `pinnedAtBottom`
+- `clock`: `formats` is the clock's list of QDateTime formats, the first that
+  fits shown (default `ddd-dd hh:mmAP`, `hh:mm AP`, `HH:mm`), an array of
+  text; empty strings are dropped, and an empty array gives the default.
+  `time`, `date`, `timeSize` and `dateSize` are no longer read and drop when
+  the clock is made.
+- `tasks`: `tile`, `thumbnail` and `floor` (each at least 1). `pinnedAtBottom`
   and `minimizedAtBottom` are no longer read and drop when Tasks is made: the
   pinned strip stays on top, minimized rows in opening order.
-- `[popout]` holds the frame's position, written once a move has settled for
-  half a second and on close. Qt takes a position as the frame's only when
-  set before the window exists; placed by its inside, a window came up 11 px
-  lower in `fvwm-rig` on every restart. No position yet: beside the shelf,
-  level with the slot.
 
-## Planned
+## Importing config.ini
 
-TOML (toml++), a tree of workspaces, shelves and items, each item with its
-type, name and its plug-in's settings (design/items.md). `config.ini` is
-imported once.
+`config.ini` was QSettings' INI: `[panel]` (`side`, `width`, `spacing`,
+`scale`, `widgets`, `popped`, `format`), `[popout]` (window positions by id),
+`[exports]`, and a group for each item, keyed by type, so one of each.
+`src/panel/configini.cpp` reads it, and nothing writes it: it is never
+renamed or deleted either.
+
+- The program reads `config.toml` if there is one; else, if there is a
+  `config.ini`, `importConfigIni()`; else the defaults. When there was no
+  `config.toml`, a `config.ini` was there and its import succeeded, `runPanel`
+  saves the imported config to `config.toml` at once, and from then on only
+  `config.toml` is read. If the import fails the panel runs on the defaults
+  and writes no file until something changes.
+- A bad `panel` or `popout` value fails the whole import, as it failed the
+  whole load. `separator` and `separatorHeight` are not read, so they are
+  gone from the new file.
+- `format=1` marks files written since sound became a widget of its own. A
+  file without it gets sound just after media, unless it has sound already or
+  lacks media. The TOML file has no such rule.
+- An item's keys keep their forms: text that is exactly an integer's canonical
+  form (`28`, not `007`, `+5` or `-0`) becomes an integer, `true` and `false`
+  a flag, a list stays a list, the rest text. QSettings gives `a\icon` as the
+  key `a/icon`, which is what the new file holds.
+- Every group that is not `panel`, `popout` or `exports` is an item whose
+  type is its key.
+
+## toml++ header-only, without exceptions
+
+The Gentoo toml++ library was built with exceptions, and jian uses none. The
+library exports only the throwing `toml::v3::ex::parse` and `parse_file`; the
+non-throwing `noex` ones are not in it. So `jiancore` takes the headers alone
+and not the imported target: `TOML_HEADER_ONLY=1` and `TOML_EXCEPTIONS=0`,
+with the include directories from the target's property, in `CMakeLists.txt`.
+Only `src/panel/config.cpp` includes toml++. With exceptions off `toml::parse`
+gives a `parse_result`, and `loadConfig` checks it.
+
+Verified, 2026-11-25:
+
+- `nm -DC /usr/lib64/libtomlplusplus.so | grep 'toml::v3::ex::'` lists eight
+  functions, all `parse` and `parse_file`; `grep -c noex` gives 0.
+- `nm -DC build/dev/lib/libjian.so` has no `toml::v3::ex::` symbol and some
+  weak `toml::v3::noex::` ones, and `ldd` on it shows no `libtomlplusplus`.
+- The dev build, run on an `Xvfb` for 8 s with `HOME`, `XDG_CONFIG_HOME` and
+  `XDG_RUNTIME_DIR` in a scratch directory holding a `config.ini` with the
+  panel, exports and four items' groups: it wrote a `config.toml` with the shelf and each item's
+  settings (numbers and flags as numbers and flags), and `config.ini` kept its
+  checksum. A second run read the `config.toml`, whose edited `width` stayed,
+  and imported nothing.
+- `tests/configini_test.cpp` imports that file, saves it and reads it back
+  equal.

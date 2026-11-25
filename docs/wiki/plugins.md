@@ -56,19 +56,20 @@ shared services (window list, PulseAudio, MPRIS).
 
 ## Settings store
 
-Built: `src/widgets/itemstore.h`. `ItemStore` is one item's group of `config.ini`: keys to
-the forms the config file keeps, so that a value reads back as it was written. A list of
-text of any length (a `QVariantList` becomes one), a flag, a number (`qlonglong`, whatever
-integral type was set), a real, or text. `value()`, `integer(key, least, most)` and
-`flag(key)` read (the last two give none for a missing key and warn `group/key: bad value`
-for a wrong one, and take the number or flag in either its own form or as text), `set()` and
-`remove()` write, and `changed()` follows a write that changed something, a value of
-another form included. The program makes one in `createItem` (main.cpp) from
-`Config::settings(key)`, connects `changed` to `Config::setSettings` and `saveConfig`, hands
-it to the item's constructor and gives it to the item as a child. An item takes the
-settings it uses in its constructor, drops the keys it no longer uses, and writes a whole
-group through `set()` when its page changes one, so a change is one signal and one save.
-`--render` and `--only` make a store the same way and connect nothing.
+Built: `src/widgets/itemstore.h`. `ItemStore` is one item's settings, the table
+`items.<key>.settings` of `config.toml`: keys to the forms the config file keeps, so that a
+value reads back as it was written. That is a list of text of any length (a `QVariantList`
+becomes one), a flag, a number (`qlonglong`, whatever integral type was set), a real, or
+text. `value()`, `integer(key, least, most)` and `flag(key)` read (the last two give none
+for a missing key and warn `<item key>/<key>: bad value` for a wrong one, and take the
+number or flag in its own form or as text), `set()` and `remove()` write, and `changed()`
+follows a write that changed something, a change of form included. The program makes one in
+`createItem` (main.cpp) from `Config::settings(key)`, connects `changed` to
+`Config::setSettings` and `saveConfig`, hands it to the item's constructor and gives it to
+the item as a child. An item takes the settings it uses in its constructor, drops the keys
+it no longer uses, and writes a whole group through `set()` when its page changes one, so a
+change is one signal and one save. `--render` and `--only` make a store the same way and
+connect nothing.
 
 Plug-ins will see `ItemStore` as it is: nothing in it names `Config`.
 Tested in `tests/itemstore_test.cpp`, and each item's reading in its own test
@@ -80,7 +81,8 @@ file.
 "jian.Item/1")`: `unavailable(const Services&)`, why the type cannot run, empty
 if it can, and `create(const ItemContext&)`, which makes the item from the
 palette, its `ItemStore`, the services and its parent. The JSON holds `id`
-(config.ini's key), `name`, `description`, `fits` (`["side"]`) and `single`.
+(the type's id, which an item names in `type`, or by its key where it has none; the
+item's key is separate), `name`, `description`, `fits` (`["side"]`) and `single`.
 
 `src/sdk/services.h` is what the program runs once: the window list (null without
 X), and `pulse()` and `mpris()`, each made on the first request, shared by every
@@ -137,7 +139,7 @@ loader's error, so the check is that the error is the one a new loader has), whe
 is not `jian.Item/1`, or when it has no `id`. The first plug-in of an `id` wins, silently.
 The same directory twice (`~/.local` is both) is read once. Types are sorted by the built-ins'
 order and then by id. `Catalog` owns the loaders and answers `types()`, `offered(services)`,
-`name(id)` and `create(id, context)`. The program makes one in `main()` from
+`name(id)` and `create(type, context)`. The program makes one in `main()` from
 `pluginDirectories()`, `<program's dir>/../lib/jian/plugins` and `~/.local/lib/jian/plugins`
 in that order, and hands it by const reference to `Panel`, `renderPanel` and the functions
 of `main.cpp`; the names are read once, with no static, though the edit overlay asks for
@@ -148,12 +150,12 @@ start; the name is from the metadata alone. An id with no plug-in, or a plug-in 
 not load, makes `create` warn and give null, as for any item that cannot run, so the panel
 keeps its place and settings.
 
-`render` (`--render`, `panel_test`) is not linked to any item: it makes the panel through the
-`Catalog` it is given and gives each item its canned data by name, `QMetaObject::invokeMethod(widget,
-"setTime", ...)`, so `Clock::setTime`, `Tasks::setClients`, `WorldView::setWorld`,
-`Media::setPlayers` and `setArt`, and `Sound::setSinks` are `Q_INVOKABLE`. A `qobject_cast`
-to the class would need the class linked into the program as well as the module, so two
-copies of it (see To check).
+`render` (`--render`, `panel_test`) is not linked to any item: it makes the panel through
+the `Catalog` it is given and gives each item, by its type, its canned data through setters
+called by name, `QMetaObject::invokeMethod(widget, "setTime", ...)`, so `Clock::setTime`,
+`Tasks::setClients`, `WorldView::setWorld`, `Media::setPlayers` and `setArt`, and
+`Sound::setSinks` are `Q_INVOKABLE`. A `qobject_cast` to the class would need the class
+linked into the program as well as the module, so two copies of it (see To check).
 
 Tested in `tests/registry_test.cpp`, which makes a `Catalog` of the build tree's plug-in
 directory alone (`tests/plugindir.h`; the tests never read `~/.local`) and, with `tests/oldiid.cpp` (a module of

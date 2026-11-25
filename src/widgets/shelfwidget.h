@@ -16,7 +16,7 @@ public:
         setFont(paint::textFont());
     }
 
-    // Stable across versions: config.ini names widgets by it.
+    // The item type's id, stable across versions: config.toml names a type by it.
     virtual QString id() const = 0;
     // The natural height.
     int heightForWidth(int width) const override = 0;

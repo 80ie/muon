@@ -13,11 +13,22 @@ bool writeText(const QString& path, const QByteArray& text)
     return file.open(QIODevice::WriteOnly) && file.write(text) == text.size();
 }
 
+QByteArray readText(const QString& path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
 std::optional<Config> loadText(const QByteArray& text)
 {
     const QTemporaryDir dir;
-    const QString path = dir.filePath("config.ini");
+    const QString path = dir.filePath("config.toml");
     return writeText(path, text) ? loadConfig(path) : std::nullopt;
+}
+
+QRegularExpression badKey(const QString& key)
+{
+    return QRegularExpression("config\\.toml: bad " + QRegularExpression::escape(key) + "$");
 }
 
 } // namespace
@@ -35,193 +46,235 @@ private slots:
         changed.width = 233;
         changed.spacing = 20;
         changed.scale = 2;
-        changed.widgets = QStringList { "tasks", "clock", "media" };
+        changed.widgets = QStringList { "tasks", "clock", "media", "clock2", "a.b c" };
         changed.poppedOut = QStringList { "media" };
-        changed.windowPositions = { { "media", QPoint(1220, 300) }, { "clock", QPoint(-4, 0) } };
+        changed.windowPositions = { { "media", QPoint(1220, 300) }, { "clock", QPoint(-4, 0) },
+            { "gone", QPoint(8, 9) } };
         changed.items = {
             { "clock",
                 { { },
                     { { "formats",
                         QStringList { "HH:mm:ss", "MM.dd.yyyy\ndddd", "dddd, MMM d" } } } } },
-            { "tasks", { { }, { { "tile", "60" }, { "floor", "40" } } } },
-            { "media", { { }, { { "title", "%artist% - %title%" }, { "subtitle", "" } } } },
+            { "clock2", { "clock", { } } },
+            { "a.b c", { "clock", { { "formats", QStringList { "HH:mm" } } } } },
+            { "tasks", { { }, { { "tile", qlonglong(60) }, { "floor", qlonglong(40) } } } },
+            { "media",
+                { { },
+                    { { "title", "%artist% - %title%" }, { "subtitle", "" }, { "trackbar", true },
+                        { "ratio", 1.5 }, { "whole", 2.0 }, { "none", QStringList() },
+                        { "one", QStringList { "a" } } } } },
             { "sound",
                 { { },
-                    { { "iconSize", "32" },
+                    { { "iconSize", qlonglong(32) },
                         { "alsa_output.usb-0d8c_USB_Sound_Device-00.iec958-stereo/name",
                             "Desk, left" },
                         { "alsa_output.pci-0000_00_1f.3.analog-stereo/icon",
                             "/usr/share/icons/x y/audio.png" } } } },
-            { "future", { { }, { { "kept", "as is" } } } },
+            { "future", { "separator", { { "kept", "as is" } } } },
         };
         changed.exportOnSave = true;
         QTest::newRow("changed") << changed;
         Config empty;
         empty.widgets.clear();
-        QTest::newRow("no widgets") << empty;
+        QTest::newRow("no items") << empty;
     }
 
     void roundTrip()
     {
         QFETCH(Config, config);
         const QTemporaryDir dir;
-        const QString path = dir.filePath("config.ini");
+        const QString path = dir.filePath("config.toml");
+        QTest::failOnWarning();
         QVERIFY(saveConfig(config, path));
         const std::optional<Config> loaded = loadConfig(path);
         QVERIFY(loaded);
         QVERIFY(*loaded == config);
     }
 
+    void anItemWithOnlySettingsGetsNoTableOfItsOwn()
+    {
+        Config config;
+        config.windowPositions = { { "media", QPoint(1, 2) } };
+        config.items = { { "clock", { { }, { { "formats", QStringList { "HH:mm" } } } } },
+            { "tasks", { "tasks", { } } }, { "empty", { { }, { } } } };
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("config.toml");
+        QVERIFY(saveConfig(config, path));
+        const QByteArray text = readText(path);
+        QVERIFY(text.contains("[items.clock.settings]"));
+        QVERIFY(!text.contains("[items.clock]"));
+        QVERIFY(text.contains("[items.media]"));
+        QVERIFY(!text.contains("tasks]"));
+        QVERIFY(!text.contains("empty"));
+    }
+
+    void aFileThatCannotBeWrittenWarns()
+    {
+        const QTemporaryDir dir;
+        QTest::ignoreMessage(
+            QtWarningMsg, QRegularExpression("no-such-dir/config\\.toml: cannot write$"));
+        QVERIFY(!saveConfig(Config(), dir.filePath("no-such-dir/config.toml")));
+    }
+
     void missingKeysKeepDefaults_data()
     {
         QTest::addColumn<QByteArray>("text");
         QTest::addColumn<Config>("expected");
+        QTest::newRow("empty") << QByteArray() << Config();
         Config left;
         left.side = Qt::LeftEdge;
-        QTest::newRow("side") << QByteArray("[panel]\nside=left\n") << left;
+        QTest::newRow("edge") << QByteArray("[shelf]\nedge = \"left\"\n") << left;
         Config roomy;
         roomy.spacing = 10;
-        QTest::newRow("spacing") << QByteArray("[panel]\nspacing=10\n") << roomy;
+        QTest::newRow("spacing") << QByteArray("[shelf]\nspacing = 10\n") << roomy;
+        Config unknown;
+        unknown.exportOnSave = true;
+        QTest::newRow("unknown keys") << QByteArray("[exports]\nonsave = true\nmore = 1\n"
+                                                    "[future]\nx = 1\n[shelf]\ncolor = 3\n")
+                                      << unknown;
     }
 
     void missingKeysKeepDefaults()
     {
         QFETCH(QByteArray, text);
         QFETCH(Config, expected);
+        QTest::failOnWarning();
         const std::optional<Config> loaded = loadText(text);
         QVERIFY(loaded);
         QVERIFY(*loaded == expected);
     }
 
-    void badValuesAreRejected_data()
+    void aBadValueTakesItsDefault_data()
     {
         QTest::addColumn<QByteArray>("text");
-        QTest::newRow("side") << QByteArray("[panel]\nside=top\n");
-        QTest::newRow("width") << QByteArray("[panel]\nwidth=wide\n");
-        QTest::newRow("spacing") << QByteArray("[panel]\nspacing=wide\n");
-        QTest::newRow("negative spacing") << QByteArray("[panel]\nspacing=-1\n");
-        QTest::newRow("large spacing") << QByteArray("[panel]\nspacing=21\n");
-        QTest::newRow("scale") << QByteArray("[panel]\nscale=1.5\n");
-        QTest::newRow("no scale") << QByteArray("[panel]\nscale=0\n");
-        QTest::newRow("large scale") << QByteArray("[panel]\nscale=5\n");
-        QTest::newRow("pop-out position") << QByteArray("[popout]\nmedia=12\n");
-        QTest::newRow("format") << QByteArray("[panel]\nformat=new\n");
+        QTest::addColumn<QString>("key");
+        QTest::addColumn<Config>("expected");
+        Config wide;
+        wide.width = 200;
+        const auto shelf
+            = [&](const char* line) { return QByteArray("[shelf]\n") + line + "\nwidth = 200\n"; };
+        QTest::newRow("edge") << shelf("edge = \"top\"") << "shelf.edge" << wide;
+        QTest::newRow("edge kind") << shelf("edge = 1") << "shelf.edge" << wide;
+        QTest::newRow("width") << QByteArray("[shelf]\nwidth = \"wide\"\n") << "shelf.width"
+                               << Config();
+        QTest::newRow("width real")
+            << QByteArray("[shelf]\nwidth = 1.5\n") << "shelf.width" << Config();
+        QTest::newRow("spacing") << shelf("spacing = \"wide\"") << "shelf.spacing" << wide;
+        QTest::newRow("negative spacing") << shelf("spacing = -1") << "shelf.spacing" << wide;
+        QTest::newRow("large spacing") << shelf("spacing = 21") << "shelf.spacing" << wide;
+        QTest::newRow("scale") << shelf("scale = 1.5") << "shelf.scale" << wide;
+        QTest::newRow("no scale") << shelf("scale = 0") << "shelf.scale" << wide;
+        QTest::newRow("large scale") << shelf("scale = 5") << "shelf.scale" << wide;
+        QTest::newRow("items") << shelf("items = \"clock\"") << "shelf.items" << wide;
+        QTest::newRow("item kinds") << shelf("items = [\"clock\", 1]") << "shelf.items" << wide;
+        QTest::newRow("shelf") << QByteArray("shelf = 3\n") << "shelf" << Config();
+        QTest::newRow("items table") << QByteArray("items = 3\n") << "items" << Config();
+        QTest::newRow("item") << QByteArray("[items]\nclock = 3\n") << "items.clock" << Config();
+        QTest::newRow("type") << QByteArray("[items.clock]\ntype = 3\n") << "items.clock.type"
+                              << Config();
+        QTest::newRow("window") << QByteArray("[items.clock]\nwindow = \"yes\"\n")
+                                << "items.clock.window" << Config();
+        QTest::newRow("position") << QByteArray("[items.clock]\nposition = [1]\n")
+                                  << "items.clock.position" << Config();
+        QTest::newRow("position kind") << QByteArray("[items.clock]\nposition = [1, \"a\"]\n")
+                                       << "items.clock.position" << Config();
+        QTest::newRow("settings") << QByteArray("[items.clock]\nsettings = 3\n")
+                                  << "items.clock.settings" << Config();
+        QTest::newRow("onsave") << QByteArray("[exports]\nonsave = \"yes\"\n") << "exports.onsave"
+                                << Config();
+        QTest::newRow("exports") << QByteArray("exports = 1\n") << "exports" << Config();
     }
 
-    void badValuesAreRejected()
+    void aBadValueTakesItsDefault()
     {
         QFETCH(QByteArray, text);
-        QTest::ignoreMessage(QtWarningMsg, QRegularExpression("bad (panel|popout)/"));
-        QVERIFY(!loadText(text));
-    }
-
-    void itemGroupsAreKeptAsTheFileHasThem()
-    {
-        const std::optional<Config> loaded
-            = loadText("[panel]\nwidgets=clock\n"
-                       "[exports]\nonsave=true\n"
-                       "[clock]\nformats=HH:mm, hh:mm AP\ntime=old\n"
-                       "[sound]\na\\icon=\na\\name=Phones\niconSize=big\n");
-        QVERIFY(loaded);
-        QCOMPARE(loaded->items.size(), 2u);
-        QCOMPARE(loaded->settings("clock").value("formats"),
-            QVariant(QStringList { "HH:mm", "hh:mm AP" }));
-        QCOMPARE(loaded->settings("clock").value("time"), QVariant("old"));
-        QCOMPARE(loaded->settings("sound").value("a/icon"), QVariant(""));
-        QCOMPARE(loaded->settings("sound").value("a/name"), QVariant("Phones"));
-        QCOMPARE(loaded->settings("sound").value("iconSize"), QVariant("big"));
-        QVERIFY(loaded->settings("tasks").isEmpty());
-    }
-
-    void savedItemGroupsReplaceTheFiles()
-    {
-        const QTemporaryDir dir;
-        const QString path = dir.filePath("config.ini");
-        QVERIFY(writeText(path, "[clock]\ntime=HH:mm\nformats=HH:mm\n[tasks]\ntile=60\n"));
-        std::optional<Config> config = loadConfig(path);
-        QVERIFY(config);
-        config->setSettings("clock", { { "formats", "hh:mm AP" } });
-        config->setSettings("tasks", { });
-        QVERIFY(saveConfig(*config, path));
-        QFile file(path);
-        QVERIFY(file.open(QIODevice::ReadOnly));
-        const QByteArray text = file.readAll();
-        QVERIFY(text.contains("formats=hh:mm AP"));
-        QVERIFY(!text.contains("time="));
-        QVERIFY(!text.contains("[tasks]"));
-        QVERIFY(!text.contains("tile"));
-    }
-
-    void aTypeAppliesWhereTheConfigNamesOne()
-    {
-        Config config;
-        config.items["second"] = { "clock", { } };
-        QCOMPARE(config.typeOf("second"), QString("clock"));
-        QCOMPARE(config.typeOf("tasks"), QString("tasks"));
-        config.setSettings("second", { });
-        QVERIFY(config.items.contains("second"));
-        config.setSettings("tasks", { { "tile", "60" } });
-        config.setSettings("tasks", { });
-        QVERIFY(!config.items.contains("tasks"));
-    }
-
-    void saveDropsTheSeparatorKeys()
-    {
-        const QTemporaryDir dir;
-        const QString path = dir.filePath("config.ini");
-        QVERIFY(writeText(path, "[panel]\nseparator=ridge\nseparatorHeight=3\n"));
-        const std::optional<Config> config = loadConfig(path);
-        QVERIFY(config);
-        QCOMPARE(config->spacing, Config().spacing);
-        QVERIFY(saveConfig(*config, path));
-        QFile file(path);
-        QVERIFY(file.open(QIODevice::ReadOnly));
-        const QByteArray text = file.readAll();
-        QVERIFY(!text.contains("separator="));
-        QVERIFY(!text.contains("separatorHeight"));
-        QVERIFY(text.contains("spacing=0"));
-    }
-
-    void soundFollowsMedia_data()
-    {
-        QTest::addColumn<QByteArray>("text");
-        QTest::addColumn<QStringList>("widgets");
-        QTest::newRow("after media") << QByteArray("[panel]\nwidgets=clock, media, tray\n")
-                                     << QStringList { "clock", "media", "sound", "tray" };
-        QTest::newRow("no media") << QByteArray("[panel]\nwidgets=clock, tray\n")
-                                  << QStringList { "clock", "tray" };
-        QTest::newRow("placed already") << QByteArray("[panel]\nwidgets=sound, clock, media\n")
-                                        << QStringList { "sound", "clock", "media" };
-    }
-
-    void soundFollowsMedia()
-    {
-        QFETCH(QByteArray, text);
-        QFETCH(QStringList, widgets);
+        QFETCH(QString, key);
+        QFETCH(Config, expected);
+        QTest::failOnWarning();
+        QTest::ignoreMessage(QtWarningMsg, badKey(key));
         const std::optional<Config> loaded = loadText(text);
         QVERIFY(loaded);
-        QCOMPARE(loaded->widgets, widgets);
+        QVERIFY(*loaded == expected);
     }
 
-    void soundStaysDockedBesidePoppedMedia()
+    void aFileThatDoesNotParseGivesNone()
+    {
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression("config\\.toml: .+ \\(line 2\\)$"));
+        QVERIFY(!loadText("[shelf]\nwidth = \n"));
+    }
+
+    void aMissingFileGivesNone()
+    {
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression("no-such\\.toml: cannot read$"));
+        QVERIFY(!loadConfig("/no-such.toml"));
+    }
+
+    void settingsKeepTheirKinds()
+    {
+        const std::optional<Config> loaded = loadText("[items.media.settings]\n"
+                                                      "title = \"%title%\"\n"
+                                                      "height = 28\n"
+                                                      "ratio = 1.5\n"
+                                                      "on = true\n"
+                                                      "list = [\"a\", \"b\"]\n"
+                                                      "one = [\"a\"]\n"
+                                                      "none = []\n"
+                                                      "\"a.b/c\" = \"flat\"\n");
+        QVERIFY(loaded);
+        const QVariantMap expected { { "title", "%title%" }, { "height", qlonglong(28) },
+            { "ratio", 1.5 }, { "on", true }, { "list", QStringList { "a", "b" } },
+            { "one", QStringList { "a" } }, { "none", QStringList() }, { "a.b/c", "flat" } };
+        QCOMPARE(loaded->settings("media"), expected);
+        QCOMPARE(
+            loaded->settings("media").value("height").metaType(), QMetaType::fromType<qlonglong>());
+    }
+
+    void settingsOfAnotherKindAreSkipped()
+    {
+        QTest::failOnWarning();
+        for (const char* name : { "mixed", "nested", "when" })
+            QTest::ignoreMessage(QtWarningMsg, badKey(QString("items.media.settings.") + name));
+        const std::optional<Config> loaded = loadText("[items.media.settings]\n"
+                                                      "ok = 1\n"
+                                                      "mixed = [\"a\", 1]\n"
+                                                      "nested = { a = 1 }\n"
+                                                      "when = 2026-11-25\n");
+        QVERIFY(loaded);
+        QCOMPARE(loaded->settings("media"), (QVariantMap { { "ok", qlonglong(1) } }));
+    }
+
+    void itemsAreKeyedApartFromTheirType()
     {
         const std::optional<Config> loaded
-            = loadText("[panel]\nwidgets=media, tray\npopped=media\n");
+            = loadText("[items.clock2]\ntype = \"clock\"\n"
+                       "[items.clock]\ntype = \"clock\"\nposition = [3, 4]\n"
+                       "[items.tasks]\nwindow = false\n");
         QVERIFY(loaded);
-        QCOMPARE(loaded->widgets, (QStringList { "media", "sound", "tray" }));
-        QCOMPARE(loaded->poppedOut, QStringList { "media" });
+        QCOMPARE(loaded->items.size(), 1u);
+        QCOMPARE(loaded->typeOf("clock2"), QString("clock"));
+        QCOMPARE(loaded->typeOf("clock"), QString("clock"));
+        QVERIFY(loaded->items.at("clock2").type == "clock");
+        QVERIFY(loaded->items.at("clock2").settings.isEmpty());
+        QCOMPARE(
+            loaded->windowPositions, (std::map<QString, QPoint> { { "clock", QPoint(3, 4) } }));
     }
 
-    void removedSoundStaysRemoved()
+    void anItemInAWindowIsOnlyPoppedOutIfOnTheShelf()
     {
-        const QTemporaryDir dir;
-        const QString path = dir.filePath("config.ini");
-        QVERIFY(writeText(path, "[panel]\nwidgets=clock, media\n"));
-        std::optional<Config> config = loadConfig(path);
-        QVERIFY(config);
-        config->widgets.removeAll("sound");
-        QVERIFY(saveConfig(*config, path));
-        const std::optional<Config> loaded = loadConfig(path);
+        const std::optional<Config> loaded
+            = loadText("[shelf]\nitems = [\"media\", \"\", \"clock\", \"tray\"]\n"
+                       "[items.tray]\nwindow = true\n"
+                       "[items.media]\nwindow = true\n"
+                       "[items.off]\nwindow = true\n"
+                       "[items.clock]\nwindow = false\n");
+        QVERIFY(loaded);
+        QCOMPARE(loaded->widgets, (QStringList { "media", "clock", "tray" }));
+        QCOMPARE(loaded->poppedOut, (QStringList { "media", "tray" }));
+    }
+
+    void theShelfItemsAreNotAddedTo()
+    {
+        const std::optional<Config> loaded = loadText("[shelf]\nitems = [\"clock\", \"media\"]\n");
         QVERIFY(loaded);
         QCOMPARE(loaded->widgets, (QStringList { "clock", "media" }));
     }

@@ -28,7 +28,7 @@ class Panel : public QWidget {
     Q_OBJECT
 
 public:
-    // Makes the widget config.ini calls `id`, or gives null for one that cannot run here.
+    // Makes the item the config calls `id`, or gives null for one that cannot run here.
     using Create = std::function<ShelfWidget*(const QString& id, QWidget* parent)>;
 
     // `offered` names the widgets that can run here, which edit mode offers to add; `catalog` gives

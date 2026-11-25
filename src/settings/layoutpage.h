@@ -12,7 +12,7 @@ struct Config;
 
 // Where the panel sits and what it holds: its side, its width, the spacing between its
 // widgets and its widgets in order, with edit mode a button away. A change goes to the panel
-// at once and into config.ini.
+// at once and into config.toml.
 class LayoutPage : public QWidget {
     Q_OBJECT
 
@@ -25,7 +25,7 @@ private:
     QString selected() const;
     void setSide(Qt::Edge side);
     void move(int by);
-    // The panel's widgets changed from here; config.ini follows.
+    // The panel's widgets changed from here; config.toml follows.
     void reordered();
     void save();
 
