@@ -110,6 +110,9 @@ std::optional<Config> loadConfig(const QString& path)
     config.mediaTrackbar = toFlag(ini.value("media/trackbar", config.mediaTrackbar), &ok);
     if (!ok)
         return bad("media/trackbar");
+    config.soundIconSize = ini.value("sound/iconSize", config.soundIconSize).toInt(&ok);
+    if (!ok || config.soundIconSize < smallestSoundIcon || config.soundIconSize > largestSoundIcon)
+        return bad("sound/iconSize");
     ini.beginGroup("sound");
     for (const QString& sink : ini.childGroups()) {
         const OutputLook look { ini.value(sink + u"/icon"_s).toString(),
@@ -162,6 +165,7 @@ bool saveConfig(const Config& config, const QString& path)
     ini.setValue("media/buttonHeight", config.mediaButtonHeight);
     ini.setValue("media/trackbar", config.mediaTrackbar);
     ini.remove("sound");
+    ini.setValue("sound/iconSize", config.soundIconSize);
     for (const auto& [sink, look] : config.soundOutputs) {
         if (!look.icon.isEmpty())
             ini.setValue(u"sound/"_s + sink + u"/icon"_s, look.icon);

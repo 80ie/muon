@@ -54,6 +54,7 @@ private slots:
             = { { "alsa_output.usb-0d8c_USB_Sound_Device-00.iec958-stereo", { "", "Desk, left" } },
                   { "alsa_output.pci-0000_00_1f.3.analog-stereo",
                       { "/usr/share/icons/x y/audio.png", "" } } };
+        changed.soundIconSize = 32;
         changed.exportOnSave = true;
         QTest::newRow("changed") << changed;
         Config empty;
@@ -127,13 +128,16 @@ private slots:
         QTest::newRow("button height") << QByteArray("[media]\nbuttonHeight=0\n");
         QTest::newRow("trackbar") << QByteArray("[media]\ntrackbar=yes\n");
         QTest::newRow("format") << QByteArray("[panel]\nformat=new\n");
+        QTest::newRow("icon size") << QByteArray("[sound]\niconSize=big\n");
+        QTest::newRow("small icon size") << QByteArray("[sound]\niconSize=15\n");
+        QTest::newRow("large icon size") << QByteArray("[sound]\niconSize=49\n");
     }
 
     void badValuesAreRejected()
     {
         QFETCH(QByteArray, text);
-        QTest::ignoreMessage(
-            QtWarningMsg, QRegularExpression("bad (panel|tasks|popout|clock|worldview|media)/"));
+        QTest::ignoreMessage(QtWarningMsg,
+            QRegularExpression("bad (panel|tasks|popout|clock|worldview|media|sound)/"));
         QVERIFY(!loadText(text));
     }
 

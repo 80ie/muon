@@ -9,6 +9,8 @@
 
 constexpr int tallestSpacing = 20;
 constexpr int largestScale = 4;
+constexpr int smallestSoundIcon = 16;
+constexpr int largestSoundIcon = 48;
 
 // The user's icon and name for an output; empty falls back to the sink's own.
 struct OutputLook {
@@ -53,6 +55,8 @@ struct Config {
     bool mediaTrackbar = false;
     // By sink name.
     std::map<QString, OutputLook> soundOutputs;
+    // The height of the speaker and of the outputs' icons.
+    int soundIconSize = smallestSoundIcon;
     bool exportOnSave = false;
 
     bool operator==(const Config&) const = default;

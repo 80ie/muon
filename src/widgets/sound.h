@@ -19,17 +19,18 @@ class Sound : public ShelfWidget {
     Q_OBJECT
 
 public:
-    Sound(const Palette& palette, std::map<QString, OutputLook> looks, WindowModel* windows,
-        QWidget* parent);
+    Sound(const Palette& palette, std::map<QString, OutputLook> looks, int iconSize,
+        WindowModel* windows, QWidget* parent);
 
     QString id() const override;
     int heightForWidth(int width) const override;
-    // Each output's icon and name.
+    // The icon size, and each output's icon and name.
     QWidget* settingsPage() override;
     void setSinks(const Sinks& sinks);
 
 signals:
     void looksChosen(const std::map<QString, OutputLook>& looks);
+    void iconSizeChosen(int iconSize);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -41,6 +42,7 @@ protected:
 
 private:
     SoundLayout layout() const;
+    void setIconSize(int iconSize);
     void dragVolume(int x);
     void resolveIcon();
     OutputLook look(const QString& sink) const;
@@ -52,6 +54,7 @@ private:
 
     const Palette& m_palette;
     std::map<QString, OutputLook> m_looks;
+    int m_iconSize;
     Sinks m_sinks;
     // The default sink's own icon; null draws the speaker.
     QPixmap m_icon;

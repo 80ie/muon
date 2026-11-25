@@ -15,6 +15,7 @@
 #include <QPainter>
 #include <QPixmap>
 #include <QPushButton>
+#include <QSpinBox>
 #include <QToolButton>
 
 #include <algorithm>
@@ -28,7 +29,7 @@ namespace {
 constexpr double wheelStep = 0.05;
 // A drag finer than this is not worth a write.
 constexpr double volumeGrain = 0.005;
-constexpr QSize iconSize(16, 16);
+constexpr QSize buttonIconSize(16, 16);
 
 // The theme icon of this name or the image at this path; null if there is none.
 QIcon namedIcon(const QString& icon)
@@ -40,8 +41,8 @@ QIcon namedIcon(const QString& icon)
 void drawIcon(QPainter& p, const SoundLayout& l, const QPixmap& icon, bool muted)
 {
     if (icon.isNull()) {
-        p.drawPixmap(l.speaker.topLeft(),
-            QPixmap(muted ? u":/icons/speaker-muted.png"_s : u":/icons/speaker.png"_s));
+        p.drawPixmap(
+            l.speaker, QPixmap(muted ? u":/icons/speaker-muted.png"_s : u":/icons/speaker.png"_s));
         return;
     }
     const QSize size = icon.deviceIndependentSize().toSize();
@@ -65,11 +66,12 @@ void drawVolume(QPainter& p, const SoundLayout& l, const Palette& palette, doubl
 
 } // namespace
 
-Sound::Sound(const Palette& palette, std::map<QString, OutputLook> looks, WindowModel* windows,
-    QWidget* parent)
+Sound::Sound(const Palette& palette, std::map<QString, OutputLook> looks, int iconSize,
+    WindowModel* windows, QWidget* parent)
     : ShelfWidget(parent)
     , m_palette(palette)
     , m_looks(std::move(looks))
+    , m_iconSize(iconSize)
 {
     if (!windows)
         return;
@@ -79,7 +81,7 @@ Sound::Sound(const Palette& palette, std::map<QString, OutputLook> looks, Window
 
 QString Sound::id() const { return u"sound"_s; }
 
-int Sound::heightForWidth(int width) const { return soundLayout(width).height; }
+int Sound::heightForWidth(int width) const { return soundLayout(width, m_iconSize).height; }
 
 void Sound::setSinks(const Sinks& sinks)
 {
@@ -92,7 +94,17 @@ void Sound::setSinks(const Sinks& sinks)
 
 void Sound::resolveIcon()
 {
-    m_icon = namedIcon(look(m_sinks.defaultName).icon).pixmap(iconSize, devicePixelRatioF());
+    m_icon = namedIcon(look(m_sinks.defaultName).icon)
+                 .pixmap(QSize(m_iconSize, m_iconSize), devicePixelRatioF());
+}
+
+void Sound::setIconSize(int iconSize)
+{
+    m_iconSize = iconSize;
+    resolveIcon();
+    emit heightChanged();
+    update();
+    emit iconSizeChosen(iconSize);
 }
 
 OutputLook Sound::look(const QString& sink) const
@@ -125,6 +137,12 @@ QWidget* Sound::settingsPage()
     auto* page = new QWidget;
     auto* form = new QFormLayout(page);
     form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
+    auto* size = new QSpinBox(page);
+    size->setRange(smallestSoundIcon, largestSoundIcon);
+    size->setValue(m_iconSize);
+    size->setSuffix(u" px"_s);
+    connect(size, &QSpinBox::valueChanged, this, &Sound::setIconSize);
+    form->addRow(u"Icon size"_s, size);
     for (const Output& output : m_sinks.outputs)
         form->addRow(QString(output.description).replace(u'&', u"&&"_s), outputField(output, page));
     return page;
@@ -135,7 +153,7 @@ QWidget* Sound::outputField(const Output& output, QWidget* page)
     const QString sink = output.name;
     auto* field = new QWidget(page);
     auto* icon = new QToolButton(field);
-    icon->setIconSize(iconSize);
+    icon->setIconSize(buttonIconSize);
     auto* name = new QLineEdit(look(sink).name, field);
     name->setPlaceholderText(output.description);
     auto* reset = new QPushButton(u"Reset"_s, field);
@@ -229,7 +247,7 @@ void Sound::wheelEvent(QWheelEvent* event)
     m_pulse->setVolume(output->volume + (event->angleDelta().y() > 0 ? wheelStep : -wheelStep));
 }
 
-SoundLayout Sound::layout() const { return soundLayout(width()); }
+SoundLayout Sound::layout() const { return soundLayout(width(), m_iconSize); }
 
 void Sound::contextMenuEvent(QContextMenuEvent* event)
 {

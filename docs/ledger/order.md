@@ -36,7 +36,9 @@ Media's trackbar; each gets a setting that gives back Photon's look.
 
 ## Then, from the design docs
 
-11. Sound's icon size, clock's insert menu.
+11. Done: **Sound's icon size, clock's insert menu.** Sound's icon size
+    (16 to 48) in its settings; a + beside the clock's formats inserts a
+    token.
 12. The plug-in interface and SDK, every built-in behind it, nothing changed
     on screen.
 13. The config as TOML, keyed by item, importing `config.ini` once.

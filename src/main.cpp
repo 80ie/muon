@@ -108,12 +108,17 @@ void keepSettings(ShelfWidget* widget, Config& config, const QString& path)
                 config.mediaTrackbar = settings.trackbar;
                 saveConfig(config, path);
             });
-    if (auto* sound = qobject_cast<Sound*>(widget))
+    if (auto* sound = qobject_cast<Sound*>(widget)) {
         QObject::connect(sound, &Sound::looksChosen, sound,
             [&config, path](const std::map<QString, OutputLook>& looks) {
                 config.soundOutputs = looks;
                 saveConfig(config, path);
             });
+        QObject::connect(sound, &Sound::iconSizeChosen, sound, [&config, path](int iconSize) {
+            config.soundIconSize = iconSize;
+            saveConfig(config, path);
+        });
+    }
 }
 
 // A running panel takes a connection to its socket as a request to open its settings window.

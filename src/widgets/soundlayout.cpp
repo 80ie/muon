@@ -6,7 +6,8 @@ namespace {
 
 constexpr int marginX = 3;
 constexpr int marginY = 2;
-constexpr int sliderLeft = 21;
+// Between the speaker and the slider.
+constexpr int iconGap = 4;
 constexpr int shortestSlider = 40;
 // The groove starts half a handle in, less the cap it has beyond its ends.
 constexpr int grooveInset = handleSize.width() / 2 - 1;
@@ -16,15 +17,19 @@ constexpr int tickRise = 2;
 
 } // namespace
 
-SoundLayout soundLayout(int width)
+SoundLayout soundLayout(int width, int iconSize)
 {
     SoundLayout l;
-    l.speaker = QRect(marginX, marginY, 14, 16);
-    l.slider = QRect(sliderLeft, marginY, std::max(shortestSlider, width - marginX - sliderLeft),
+    const int speakerWidth = qRound(double(speakerSize.width()) * iconSize / speakerSize.height());
+    l.speaker = QRect(marginX, marginY, speakerWidth, iconSize);
+    const int sliderLeft = l.speaker.right() + 1 + iconGap;
+    // Beside a taller icon the slider sits on its middle.
+    const int sliderTop = marginY + std::max(0, (iconSize - handleSize.height()) / 2);
+    l.slider = QRect(sliderLeft, sliderTop, std::max(shortestSlider, width - marginX - sliderLeft),
         handleSize.height());
     l.groove = QRect(l.slider.left() + grooveInset, l.slider.top() + grooveDrop,
         l.slider.width() - 2 * grooveInset, 5);
-    l.height = l.slider.bottom() + 1 + marginY;
+    l.height = marginY + std::max(iconSize, handleSize.height()) + marginY;
     return l;
 }
 

@@ -151,17 +151,32 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
   Windows-style progress bar whatever the desktop style, chunks 5 px wide in
   fill, frame sunk in tones -4 and +4, lit from the top left. At 16 px tall
   chunks are 10 tall.
-- **Sound**: Photon's Volume, 22 px tall: 2 px above and below the slider,
-  3 px in at the right.
+- **Sound**: Photon's Volume, 22 px tall at the default icon size: 2 px above
+  and below the slider, 3 px in at the right. The icon size (`sound/iconSize`,
+  16 to 48, default 16) is the speaker's height and the outputs' icons'; the
+  rest is as below at 16.
   - Speaker: Photon's 14×16 image at (3,2), the muted one without waves,
-    drawn at its pixels, so at a scale it is scaled sharp. An output's own
-    icon is centred in the same 14×16 and, having no muted image, drawn
-    faded when muted.
-  - Slider: from x 21 to 3 px short of the far edge (at least 40 wide), 18
+    scaled to the icon size by `drawPixmap` into the layout's rect, which has
+    no smoothing, so nearest neighbour: width round(14 × size / 16), so 21 at
+    24 and 42 at 48, some columns twice as wide as others where the ratio is
+    not whole. At 16 it is the image's own pixels, and at a scale it is scaled
+    sharp. An output's own icon is size × size, centred in that rect and,
+    having no muted image, drawn faded when muted; `QIcon::pixmap` does not
+    scale a raster file up, so one smaller than the size is drawn small.
+  - Height: 2 + the taller of the icon and the slider (18) + 2. The slider
+    stays at the top until the icon is taller than it, then sits on the icon's
+    middle (top 2 + (size - 18) / 2).
+  - Slider: from the speaker's right edge + 4 (x 21 at 16, 28 at 24, 49 at 48)
+    to 3 px short of the far edge (at least 40 wide), 18
     tall: the handle is 11×18, the thumb (`paint::thumb`) its upper left
     10×17 and the shadow the rest, so the thumb's left runs over the slider's
     width less 11. The press that sets the volume is any in the widget at or right
-    of x 21.
+    of the slider's left. A bigger icon moves the slider's start right and its
+    end stays.
+  - Checked in the canned render at sizes 16, 24 and 48: at 16 the panel is
+    pixel for pixel the golden; the speaker region holds no color the 16 one
+    lacks (nearest neighbour, no blending); the slider's right end is where
+    it was, and its middle is the icon's.
   - Thumb: on the base face +`thumbLift` (4; Photon's slider color is `dc`):
     the outline, a bevel of base ±`button` with its top-right and
     bottom-left pixels light, a face running from base +`button` to
