@@ -77,6 +77,5 @@ screenshot pixels. Addresses are in the named file. Researched 2026-11-24.
 ## Research files
 
 Reports, contact sheets of every icon, swatches of the `.pal` palettes, the
-config parser and the edge model were written to a session scratchpad on
-2026-11-24 and may be gone; the facts above stand without them, and can be
-rederived from `qnx-vm`.
+config parser, the edge and task-button models and the decompiles are in
+`research/` (not in git).

@@ -8,6 +8,9 @@ Desktop shelves in C++20 and Qt 6 Widgets, on X11 through xcb.
 - `docs/wiki/` is yours: measured facts, the numbers behind the code,
   rejected options. Read it before touching X, fvwm, the palette or a
   foreign window, and keep it current in the same commit as the code.
+- `docs/ledger/` is yours too: the order of work and what is in progress.
+- `research/` (not in git) holds research material: reports, scripts,
+  images extracted from Photon. `qnx-vm/` (not in git) is Photon's `/usr`.
 
 The Python program this replaced is in the history of `~/.fvwm`:
 `git -C ~/.fvwm show 92b16fe^:bin/shelf-panel`, and likewise `photon*.py`.

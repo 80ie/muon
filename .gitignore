@@ -1,3 +1,7 @@
 build/
 /design/
 /.qtcreator
+/docs/.obsidian
+/docs/design/imgs
+/research/
+/qnx-vm/
