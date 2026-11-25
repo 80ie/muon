@@ -40,7 +40,14 @@ Media's trackbar; each gets a setting that gives back Photon's look.
     (16 to 48) in its settings; a + beside the clock's formats inserts a
     token.
 12. The plug-in interface and SDK, every built-in behind it, nothing changed
-    on screen.
+    on screen. In three steps, each green:
+    1. Each item keeps its settings through a store the program gives it
+       (same keys, same file); `Config` keeps only the shelf's own.
+    2. The item interface, a services struct (window list, PulseAudio,
+       MPRIS, fvwm) and the catalog as a registry of plug-in factories with
+       their metadata, still linked in.
+    3. A shared SDK library with headers and a CMake package; the built-ins
+       become modules found by `QPluginLoader` in the plug-in directories.
 13. The config as TOML, keyed by item, importing `config.ini` once.
 14. The settings tree in place of the Layout page and edit mode: header
     strip, New Item, Cancel and Done.
