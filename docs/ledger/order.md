@@ -50,7 +50,7 @@ Media's trackbar; each gets a setting that gives back Photon's look.
        built-ins become modules found by `QPluginLoader` in the plug-in
        directories.
 13. Done: The config as TOML, keyed by item, importing `config.ini` once.
-14. The settings tree in place of the Layout page and edit mode: header
+14. Done: The settings tree in place of the Layout page and edit mode: header
     strip, New Item, Cancel and Done. In five steps, each green:
     1. Done: The page list becomes the tree as drawn: All Shelves, Workspace,
        Shelf with its items, then Palette with its pages. The shelf's page
@@ -64,7 +64,7 @@ Media's trackbar; each gets a setting that gives back Photon's look.
        Layout page's list goes.
     4. Done: Cancel and Done in place of Revert and Save, for the config and the
        palette; closing the window or quitting with changes asks.
-    5. Edit mode goes. An item's menu: Settings…, Pop out or Dock, Remove,
+    5. Done: Edit mode goes. An item's menu: Settings…, Pop out or Dock, Remove,
        then its own entries; the shelf's: Settings…, Quit.
 15. The Font group in clock, media and tasks.
 16. Groups, titlebars (Photon's 19 px header), collapsing.
