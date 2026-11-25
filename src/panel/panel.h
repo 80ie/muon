@@ -42,7 +42,8 @@ public:
     void setSide(Qt::Edge side);
     // Clamped between narrowestPanel and widestPanel.
     void setWidth(int width);
-    // Pixels of face above and below each widget that wants spacing.
+    // Pixels of face above and below each widget that wants spacing, around a rule between
+    // widgets. None, and no rule, at 0.
     void setSpacing(int spacing);
     void paletteChanged();
 
@@ -105,6 +106,9 @@ private:
     void place(int width);
     // The face a docked slot keeps above and below it.
     int room(const Slot& slot) const;
+    // The face between the docked slots `above` and `below`: the rule and the room beside it, or
+    // nothing when there is no spacing.
+    int gap(const Slot& above, const Slot& below) const;
     // The top row of the rule under `above`.
     int ruleTop(const Slot& above) const;
     void relayout();
@@ -117,7 +121,7 @@ private:
     QStringList m_offered;
     Create m_create;
     Qt::Edge m_side = Qt::RightEdge;
-    int m_spacing = 10;
+    int m_spacing = 0;
     std::vector<Slot> m_slots;
     std::map<QString, QPoint> m_windowPositions;
     EditOverlay* m_overlay = nullptr;

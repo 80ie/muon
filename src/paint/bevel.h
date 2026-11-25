@@ -9,7 +9,9 @@ struct Palette;
 
 namespace paint {
 
-constexpr int frameWidth = 7;
+constexpr int frameWidth = 6;
+// The box's rows and columns around the widget it holds.
+constexpr int boxEdge = 1;
 constexpr int ruleHeight = 3;
 
 // Each painter takes the rect it occupies, its bevel included, and is lit from the upper left.
@@ -21,7 +23,9 @@ void bar(QPainter& p, const QRect& r, const QColor& color);
 // Five rows tall.
 void groove(QPainter& p, const QRect& r, const Palette& palette);
 void button(QPainter& p, const QRect& r, const Palette& palette, bool down);
-// The inner edge of a panel: two nested bevels around a face channel.
+// A 1 px box in the face's light and dark, with dark top-right and bottom-left corners.
+void box(QPainter& p, const QRect& r, const Palette& palette);
+// The inner edge of a panel, Photon's ridge: `frameWidth` columns, light toward the left.
 void frame(QPainter& p, const QRect& r, const Palette& palette);
 // A dark outline over a light one a pixel down and right, as Photon's task buttons.
 void etched(QPainter& p, const QRect& r, const Palette& palette);

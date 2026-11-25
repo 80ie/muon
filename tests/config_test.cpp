@@ -97,9 +97,9 @@ private slots:
         Config left;
         left.side = Qt::LeftEdge;
         QTest::newRow("side") << QByteArray("[panel]\nside=left\n") << left;
-        Config tight;
-        tight.spacing = 0;
-        QTest::newRow("spacing") << QByteArray("[panel]\nspacing=0\n") << tight;
+        Config roomy;
+        roomy.spacing = 10;
+        QTest::newRow("spacing") << QByteArray("[panel]\nspacing=10\n") << roomy;
     }
 
     void missingKeysKeepDefaults()
@@ -159,7 +159,7 @@ private slots:
         QVERIFY(file.open(QIODevice::ReadOnly));
         const QByteArray text = file.readAll();
         QVERIFY(!text.contains("separator"));
-        QVERIFY(text.contains("spacing=10"));
+        QVERIFY(text.contains("spacing=0"));
     }
 
     void unsetDeskHeightIsDropped()

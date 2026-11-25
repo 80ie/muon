@@ -23,7 +23,7 @@ struct OutputLook {
 struct Config {
     Qt::Edge side = Qt::RightEdge;
     int width = 160;
-    int spacing = 10;
+    int spacing = 0;
     // Screen pixels to each of the shelf's, as Qt's scale factor. Read at start.
     int scale = 1;
     QStringList widgets { QStringLiteral("clock"), QStringLiteral("worldview"),

@@ -25,9 +25,9 @@ public:
 
     // How tall the strip is with `count` widgets in it.
     static int stripHeight(int count);
-    // The docked slots in this widget's coordinates, top to bottom, the top row of each rule
-    // between them, and the room above the strip: a slot that runs past its bottom is flagged.
-    void setDocked(std::vector<EditSlot> docked, std::vector<int> rules, const QRect& room);
+    // The docked slots in this widget's coordinates, top to bottom, and the room above the strip:
+    // a slot that runs past its bottom is flagged.
+    void setDocked(std::vector<EditSlot> docked, const QRect& room);
     void setUnplaced(const QStringList& ids);
 
 signals:
@@ -64,7 +64,6 @@ private:
 
     const Palette& m_palette;
     std::vector<EditSlot> m_docked;
-    std::vector<int> m_rules;
     QRect m_room;
     QStringList m_unplaced;
     std::optional<Press> m_press;

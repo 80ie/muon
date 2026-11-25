@@ -74,6 +74,7 @@ QImage paint::sheet(const Palette& palette)
 {
     const Sample samples[] {
         { u"raised"_s, { sampleWidth, 20 }, raised },
+        { u"box"_s, { sampleWidth, 20 }, box },
         { u"sunken"_s, { sampleWidth, 20 }, well },
         { u"trough"_s, { sampleWidth, 16 }, trough },
         { u"bar"_s, { sampleWidth, 16 }, meter },

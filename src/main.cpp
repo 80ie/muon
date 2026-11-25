@@ -64,7 +64,7 @@ int runWidget(QStringView id, const Palette& palette, const Config& config, Wind
     const std::unique_ptr<ShelfWidget> widget(createWidget(id, palette, config, windows, nullptr));
     if (!widget)
         return 1;
-    const int width = config.width - paint::frameWidth;
+    const int width = config.width - paint::frameWidth - 2 * paint::boxEdge;
     widget->resize(width, widget->heightForWidth(width));
     QObject::connect(widget.get(), &ShelfWidget::heightChanged, widget.get(),
         [&widget] { widget->resize(widget->width(), widget->heightForWidth(widget->width())); });

@@ -3,16 +3,19 @@
 The rules every item keeps. Painters live in `src/paint/`; `jian
 --render-sheet` draws them all. Rejected looks are in decisions.md.
 
-- **Inset.** Content stands 6 px in from the screen edge and from the frame:
-  wells, buttons, text, tray icons. What runs the full width (the rule, task
-  rows, the pinned strip) keeps its content to the same inset. Text after an
-  icon starts at 28 px: 6, the 16 px icon, 6. An item keeps no room of its
-  own above or below its content; the shelf's spacing is that room.
+- **Inset.** Slots run from the screen edge to the ridge. Each docked item
+  sits in a raised 1 px box (face ±`edge`, the top-right and bottom-left
+  pixels dark), and its widget is the slot less that box. Content stands 6 px in from the widget's edge: wells, buttons,
+  text, tray icons. What runs the full width (task rows, the pinned strip)
+  keeps its content to the same inset. Text after an icon starts at 28 px: 6,
+  the 16 px icon, 6. An item keeps no room of its own above or below its
+  content; the shelf's spacing is that room.
 - **Three edges.** Raised is something to press: a button, a task row or
   tile, a slider's thumb. Sunk holds content or a value: World View, the
-  cover, a thumbnail, the trackbar, the volume groove. The rule parts items.
-  The separator's inset shadow (plugins/separator.md) is the one sunk thing
-  that holds nothing.
+  cover, a thumbnail, the trackbar, the volume groove. The rule parts items
+  when there is spacing; with none the boxes abut, the lower one's light row
+  on the upper one's dark row. The separator's inset shadow
+  (plugins/separator.md) is the one sunk thing that holds nothing.
 - **Brightness follows importance.** The focused task is the brightest face.
   No white fields: a field is for typing, and the shelf has nothing to type
   into. A button's face runs from a top to a bottom tone the palette holds,
@@ -29,9 +32,12 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
 
 ## Specifics
 
-- **Rule**: three rows, tones -4, -3, +2, flush with the face, `spacing` px
-  of face above and below (0 to 20, default 10). None above the first item
-  or below the last. Tasks take no spacing: rows and strip run to the rule.
+- **Ridge**: `frameWidth` (6) columns on the shelf's inner edge: outline,
+  face+`edge`, face, face, face-`edge`, outline, left to right on either side.
+- **Rule**: three rows, tones -4, -3, +2, flush with the face, between items
+  only when `spacing` is above 0: `spacing` px of face above and below (0 to
+  20, default 0). None above the first item or below the last. Tasks take no
+  spacing: rows and strip run to the rule.
 - **Task row**: a slat, lit along its top in its face's tone +3 and shaded
   along its bottom in -3, held within the ramp. Face 0, -1 minimized, +2
   under the pointer. Rows touch, no side edges. Focused: face +2, shading

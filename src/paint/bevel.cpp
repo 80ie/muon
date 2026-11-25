@@ -100,11 +100,19 @@ void button(QPainter& p, const QRect& r, const Palette& palette, bool down)
     bevel(p, inner, lit, shaded);
 }
 
+void box(QPainter& p, const QRect& r, const Palette& palette)
+{
+    bevel(p, r, shade(palette.face, palette.edge), shade(palette.face, -palette.edge));
+}
+
 void frame(QPainter& p, const QRect& r, const Palette& palette)
 {
+    const QColor lit = shade(palette.face, palette.edge);
+    const QColor shaded = shade(palette.face, -palette.edge);
     int x = r.left();
-    for (int tone : { -6, 3, 0, 0, -3, -6, 3 }) {
-        p.setPen(palette.tone(tone));
+    for (const QColor& color :
+        { palette.outline, lit, palette.face, palette.face, shaded, palette.outline }) {
+        p.setPen(color);
         p.drawLine(x, r.top(), x, r.bottom());
         ++x;
     }

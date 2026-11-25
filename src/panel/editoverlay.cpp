@@ -71,10 +71,9 @@ int EditOverlay::stripHeight(int count)
     return stripGap + 2 * stripPadding + count * entryHeight + (count - 1) * entryGap;
 }
 
-void EditOverlay::setDocked(std::vector<EditSlot> docked, std::vector<int> rules, const QRect& room)
+void EditOverlay::setDocked(std::vector<EditSlot> docked, const QRect& room)
 {
     m_docked = std::move(docked);
-    m_rules = std::move(rules);
     m_room = room;
     update();
 }
@@ -252,7 +251,7 @@ void EditOverlay::paintDrop(QPainter& p) const
     else if (count > 0 && gap == count)
         y = m_docked.back().rect.bottom();
     else if (count > 0)
-        y = m_rules[gap - 1];
+        y = (m_docked[gap - 1].rect.bottom() + 1 + m_docked[gap].rect.top()) / 2 - 1;
     y = std::clamp(y, m_room.top(), m_room.bottom() - 2);
     const QRect ghost(m_room.left(), m_mouse.y() - barHeight / 2, m_room.width(), barHeight);
     paintBar(p, ghost, m_press->id, false);

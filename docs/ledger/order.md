@@ -18,7 +18,7 @@ Media's trackbar; each gets a setting that gives back Photon's look.
 3. Done: **Scale and fonts.** A whole-number scale for the shelf (2 on 1440p),
    fonts drawn at the scaled size. PrimaSans BT regular, bold and mono at
    8 pt, unsmoothed and fully hinted, shipped with jian.
-4. **Chrome.** The 6 px ridge, no inset, no rule and no spacing by default;
+4. Done: **Chrome.** The 6 px ridge, no inset, no rule and no spacing by default;
    every slot a raised 1 px box, its base ±50, so items abut on a seam.
 5. **Separator.** The sunk `c0` panel takes the spare room; tasks stop
    taking it.

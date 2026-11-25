@@ -174,7 +174,8 @@ void Panel::paintEvent(QPaintEvent*)
     for (const Slot& slot : m_slots) {
         if (!slot.docked())
             continue;
-        if (above)
+        paint::box(p, slot.rect, m_palette);
+        if (above && m_spacing > 0)
             paint::rule(p,
                 QRect(slot.rect.left(), ruleTop(*above), slot.rect.width(), paint::ruleHeight),
                 m_palette);
@@ -257,6 +258,11 @@ void Panel::place(int width)
 
 int Panel::room(const Slot& slot) const { return slot.widget->wantsSpacing() ? m_spacing : 0; }
 
+int Panel::gap(const Slot& above, const Slot& below) const
+{
+    return m_spacing > 0 ? room(above) + paint::ruleHeight + room(below) : 0;
+}
+
 int Panel::ruleTop(const Slot& above) const { return above.rect.bottom() + 1 + room(above); }
 
 void Panel::relayout()
@@ -275,29 +281,27 @@ void Panel::relayout()
     }
     std::vector<int> gaps;
     std::vector<SlotHeights> heights;
+    const int inner = area.width() - 2 * paint::boxEdge;
     for (std::size_t i = 0; i < docked.size(); ++i) {
         const ShelfWidget* widget = docked[i]->widget;
         if (i > 0)
-            gaps.push_back(room(*docked[i - 1]) + paint::ruleHeight + room(*docked[i]));
-        heights.push_back({ widget->heightForWidth(area.width()),
-            widget->minimumHeightForWidth(area.width()), widget->wantsSpare() });
+            gaps.push_back(gap(*docked[i - 1], *docked[i]));
+        heights.push_back({ widget->heightForWidth(inner) + 2 * paint::boxEdge,
+            widget->minimumHeightForWidth(inner) + 2 * paint::boxEdge, widget->wantsSpare() });
     }
     const std::vector<QRect> rects = layoutSlots(area, gaps, heights);
     for (std::size_t i = 0; i < rects.size(); ++i) {
         docked[i]->rect = rects[i];
-        docked[i]->widget->setGeometry(rects[i]);
+        docked[i]->widget->setGeometry(
+            rects[i].adjusted(paint::boxEdge, paint::boxEdge, -paint::boxEdge, -paint::boxEdge));
     }
     if (m_overlay) {
         const QPoint origin = slotArea().topLeft();
         std::vector<EditSlot> edited;
-        std::vector<int> rules;
-        for (std::size_t i = 0; i < docked.size(); ++i) {
-            edited.push_back({ docked[i]->id, docked[i]->rect.translated(-origin) });
-            if (i > 0)
-                rules.push_back(ruleTop(*docked[i - 1]) - origin.y());
-        }
+        for (const Slot* slot : docked)
+            edited.push_back({ slot->id, slot->rect.translated(-origin) });
         m_overlay->setGeometry(slotArea());
-        m_overlay->setDocked(std::move(edited), std::move(rules), area.translated(-origin));
+        m_overlay->setDocked(std::move(edited), area.translated(-origin));
         m_overlay->setUnplaced(unplaced);
     }
     update();
