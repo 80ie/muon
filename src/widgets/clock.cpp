@@ -1,4 +1,5 @@
 #include "widgets/clock.h"
+#include "paint/font.h"
 #include "palette/palette.h"
 
 #include <QFontDatabase>
@@ -136,7 +137,7 @@ Clock::Clock(const Palette& palette, const QString& timeFormat, const QString& d
     , m_sizes(sizes)
     , m_seconds(showsSeconds(timeFormat) || showsSeconds(dateFormat))
 {
-    setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    setFont(paint::fixedFont());
     m_timer.setSingleShot(true);
     m_timer.setTimerType(Qt::PreciseTimer);
     connect(&m_timer, &QTimer::timeout, this, &Clock::tick);

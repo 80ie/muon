@@ -17,10 +17,11 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
   No white fields: a field is for typing, and the shelf has nothing to type
   into. A button's face runs from a top to a bottom tone the palette holds,
   both +1 by default; a +3 to -3 gradient under text read worse.
-- **Weight.** Text is regular whatever the desktop's weight; the focused
-  task and the time are semibold. Text is the desktop font's family at
-  10 pt, whatever size the desktop sets, as `photon.py` drew it; the clock
-  takes the fixed-pitch family.
+- **Fonts.** Photon's own, shipped in `fonts/` whatever the desktop sets:
+  PrimaSans BT at 11 px (Photon's `TextFont08`), the clock in PrimaSansMono
+  BT, both unsmoothed and fully hinted. Text is regular; the focused task
+  and the time are semibold. Sized in pixels, so a scale of 2 draws a real
+  22 px font rather than an 11 px one enlarged.
 - **Light.** From the upper left on every shelf, whichever side it is
   docked to, as Photon's (photon-look.md): top and left edges lit, bottom
   and right shaded. The side moves the frame to the shelf's inner edge;

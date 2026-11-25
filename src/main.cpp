@@ -1,4 +1,5 @@
 #include "paint/bevel.h"
+#include "paint/font.h"
 #include "paint/sheet.h"
 #include "palette/palette.h"
 #include "palette/scheme.h"
@@ -241,6 +242,7 @@ int runPanel(const QDir& dir, WindowModel* windows, const QString& socket, bool 
 int main(int argc, char* argv[])
 {
     QApplication app(argc, argv);
+    paint::addFonts();
     QApplication::setApplicationName(u"jian"_s);
     QCommandLineParser parser;
     const QCommandLineOption renderOption(

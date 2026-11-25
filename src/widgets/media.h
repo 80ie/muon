@@ -1,7 +1,6 @@
 #pragma once
 
 #include "media/player.h"
-#include "paint/font.h"
 #include "widgets/medialayout.h"
 #include "widgets/mediapaint.h"
 #include "widgets/shelfwidget.h"
@@ -27,8 +26,8 @@ struct MediaSettings {
     // Formats for the two lines; an empty one takes no row.
     QString title = QStringLiteral("%title%");
     QString subtitle = QStringLiteral("%artist%");
-    int titleSize = paint::textPoints;
-    int subtitleSize = paint::textPoints;
+    int titleSize = defaultText;
+    int subtitleSize = defaultText;
     int buttonHeight = 22;
 };
 

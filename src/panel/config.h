@@ -1,6 +1,6 @@
 #pragma once
 
-#include "paint/font.h"
+#include "widgets/medialayout.h"
 
 #include <QPoint>
 #include <QString>
@@ -52,8 +52,8 @@ struct Config {
     QString mediaTitle = QStringLiteral("%title%");
     QString mediaSubtitle = QStringLiteral("%artist%");
     // In points.
-    int mediaTitleSize = paint::textPoints;
-    int mediaSubtitleSize = paint::textPoints;
+    int mediaTitleSize = defaultText;
+    int mediaSubtitleSize = defaultText;
     int mediaButtonHeight = 22;
     // By sink name.
     std::map<QString, OutputLook> soundOutputs;

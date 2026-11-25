@@ -2,7 +2,6 @@
 
 #include "paint/font.h"
 
-#include <QGuiApplication>
 #include <QWidget>
 
 // What the panel asks of the widget in each slot. A widget paints only its own rectangle and
@@ -14,7 +13,7 @@ public:
     explicit ShelfWidget(QWidget* parent)
         : QWidget(parent)
     {
-        setFont(paint::font(QGuiApplication::font(), paint::textPoints));
+        setFont(paint::textFont());
     }
 
     // Stable across versions: config.ini names widgets by it.

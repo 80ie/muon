@@ -104,7 +104,7 @@ Outside in: etch, outline, bevel.
 
 - **Fonts.** `TextFont`, `MenuFont`, `TitleFont` and `BalloonFont` are
   PrimaSans BT; `FixedFont` is PrimaSans Mono BT (`font_repository/fontmap`;
-  the files are QNX's and not ours to ship). Sizes are points at 96 dpi,
+  jian ships the files in `fonts/`). Sizes are points at 96 dpi,
   unsmoothed and fully hinted: `TextFont08`, the shelf's font, is 11 px.
   Group names are bold. The config stores the alias, so changing a desktop
   font moves every item that uses it.

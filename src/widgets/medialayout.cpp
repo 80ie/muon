@@ -1,5 +1,4 @@
 #include "widgets/medialayout.h"
-#include "paint/font.h"
 
 #include <algorithm>
 #include <cmath>
@@ -10,7 +9,7 @@ using namespace std::chrono;
 namespace {
 
 constexpr int inset = 6;
-// One line of 10-point text.
+// One line at defaultText.
 constexpr int lineHeight = 16;
 constexpr int buttonGap = 2;
 constexpr int trackHeight = 16;
@@ -19,7 +18,7 @@ constexpr int gap = 6;
 
 } // namespace
 
-int lineHeightAt(int points) { return qRound(double(lineHeight) * points / paint::textPoints); }
+int lineHeightAt(int points) { return qRound(double(lineHeight) * points / defaultText); }
 
 MediaLayout mediaLayout(
     int width, std::array<int, 2> lines, QSize art, bool track, int buttonHeight)

@@ -36,7 +36,7 @@ int span(const QFontMetrics& metrics, qsizetype lines)
 
 QFont timeFontAt(const QFont& family, int points)
 {
-    return paint::semibold(paint::font(family, points));
+    return paint::semibold(paint::atPoints(family, points));
 }
 
 int sidePoints(int base, int percent)
@@ -51,7 +51,7 @@ int basePoints(int width, const QFont& family, const QStringList& time, const QS
 {
     const auto fits = [&](int base) {
         return widest(timeFontAt(family, sidePoints(base, sizes.time)), time)
-            + widest(paint::font(family, sidePoints(base, sizes.date)), date)
+            + widest(paint::atPoints(family, sidePoints(base, sizes.date)), date)
             <= width - 2 * inset - gap;
     };
     int base = qRound(double(referencePoints) * width / referenceWidth);
@@ -100,7 +100,7 @@ ClockLayout clockLayout(int width, const QFont& family, const QString& time, con
     const QStringList dateLines = date.split(u'\n');
     const int base = basePoints(width, family, timeLines, dateLines, sizes);
     const QFont timeFont = timeFontAt(family, sidePoints(base, sizes.time));
-    const QFont dateFont = paint::font(family, sidePoints(base, sizes.date));
+    const QFont dateFont = paint::atPoints(family, sidePoints(base, sizes.date));
     const int height
         = std::max(sideHeight(timeFont, timeLines.size()), sideHeight(dateFont, dateLines.size()));
     const int room = width - 2 * inset;

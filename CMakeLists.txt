@@ -19,6 +19,7 @@ add_library(jiancore STATIC
     src/media/player.cpp
     src/media/pulse.cpp
     src/paint/bevel.cpp
+    src/paint/font.cpp
     src/paint/sheet.cpp
     src/panel/config.cpp
     src/panel/dock.cpp
@@ -79,6 +80,9 @@ qt_add_resources(jiancore exports PREFIX / FILES
     exports/qt5ct/target.ini exports/qt5ct/template
     exports/qt6ct/target.ini exports/qt6ct/template)
 qt_add_resources(jiancore icons PREFIX / FILES icons/speaker.png)
+qt_add_resources(jiancore fonts PREFIX / FILES
+    fonts/tt2001m_.ttf fonts/tt2002m_.ttf fonts/tt2003m_.ttf fonts/tt2004m_.ttf
+    fonts/tt2009m_.ttf fonts/tt2011m_.ttf)
 target_link_libraries(jiancore PUBLIC Qt6::Widgets Qt6::DBus Qt6::Network PkgConfig::XCB
     KF6::IconWidgets)
 

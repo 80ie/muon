@@ -44,7 +44,7 @@ Panel::Panel(const Palette& palette, QStringList offered, Create create)
     , m_dock(winId())
 {
     setWindowTitle(u"jian"_s);
-    setFont(paint::font(QGuiApplication::font(), paint::textPoints));
+    setFont(paint::textFont());
     m_grip.setCursor(Qt::SplitHCursor);
     m_settle.setSingleShot(true);
     m_settle.setInterval(settleMs);

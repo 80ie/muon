@@ -1,6 +1,7 @@
 #include "widgets/media.h"
 #include "media/coverart.h"
 #include "media/mpris.h"
+#include "paint/font.h"
 #include "palette/palette.h"
 #include "widgets/mediaformat.h"
 
@@ -29,12 +30,6 @@ void setRuns(Marquee& line, const std::vector<Run>& runs)
 {
     if (line.runs != runs)
         line = { runs };
-}
-
-QFont sized(QFont font, int points)
-{
-    font.setPointSize(points);
-    return font;
 }
 
 void measure(Marquee& line, const QFont& font, const QPaintDevice* device, int width)
@@ -109,8 +104,9 @@ void Media::paintEvent(QPaintEvent* event)
 
     const bool track = current && !current->title.isEmpty();
     drawLine(p, l.title, track ? m_palette.ink : m_palette.tone(-4),
-        sized(font(), m_settings.titleSize), m_title);
-    drawLine(p, l.subtitle, m_palette.ink, sized(font(), m_settings.subtitleSize), m_subtitle);
+        paint::atPoints(font(), m_settings.titleSize), m_title);
+    drawLine(
+        p, l.subtitle, m_palette.ink, paint::atPoints(font(), m_settings.subtitleSize), m_subtitle);
     // The marquee repaints the lines many times a second, and scaling the art is not free.
     if (!l.art.isNull() && event->rect().intersects(l.art))
         drawArt(p, l.art, m_palette, m_art);
@@ -231,8 +227,8 @@ void Media::refresh(int heightBefore)
 void Media::restartTimers()
 {
     const MediaLayout l = layout(width());
-    measure(m_title, sized(font(), m_settings.titleSize), this, l.title.width());
-    measure(m_subtitle, sized(font(), m_settings.subtitleSize), this, l.subtitle.width());
+    measure(m_title, paint::atPoints(font(), m_settings.titleSize), this, l.title.width());
+    measure(m_subtitle, paint::atPoints(font(), m_settings.subtitleSize), this, l.subtitle.width());
     if ((m_title.span == 0 && m_subtitle.span == 0) || !isVisible())
         m_marquee.stop();
     else if (!m_marquee.isActive())

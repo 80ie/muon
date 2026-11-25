@@ -1,3 +1,4 @@
+#include "paint/font.h"
 #include "palette/palette.h"
 #include "panel/config.h"
 #include "panel/panel.h"
@@ -31,6 +32,8 @@ class PanelTest : public QObject {
     Q_OBJECT
 
 private slots:
+    void initTestCase() { paint::addFonts(); }
+
     void matchesGolden()
     {
         const std::optional<Palette> palette = loadPalette(QFINDTESTDATA("golden/palette.ini"));
