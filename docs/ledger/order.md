@@ -66,7 +66,7 @@ Media's trackbar; each gets a setting that gives back Photon's look.
        palette; closing the window or quitting with changes asks.
     5. Done: Edit mode goes. An item's menu: Settings…, Pop out or Dock, Remove,
        then its own entries; the shelf's: Settings…, Quit.
-15. The Font group in clock, media and tasks.
+15. Done: The Font group in clock, media and tasks.
 16. Groups, titlebars (Photon's 19 px header), collapsing.
 17. Drawers and flyouts.
 18. Shelf sets with their monitor and palette, several shelves, horizontal
