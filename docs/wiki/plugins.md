@@ -264,6 +264,52 @@ Built (14.3), in `SettingsWindow` (`src/settings/settingswindow.cpp`) and `NewIt
 - The Layout page holds Side, Width, Spacing and `Edit widgets`. It still follows
   `widgetsChanged`, which a config read again from disk comes through, to show the new width.
 
+## Cancel and Done
+
+Built (14.4), in `SettingsWindow` and `askToSave`.
+
+- The footer is `Cancel` and `Done`, and both close the window, which `showSettings` keeps and
+  shows again. The window takes a copy of the `Config` in `showEvent`, each time it is shown but
+  not on a spontaneous show (a return from being minimized opens nothing). The palette's "as
+  opened" is `PaletteEditor::saved()`, since every way of closing settles the palette.
+- Changes are the config differing from the copy, or the palette unsaved. Config edits are still
+  written to `config.toml` at once, so the panel and a crash see them; the window only compares.
+  `[*]` in the title follows changes where the window hears of one: the palette's `changed`, and
+  the panel's `arranged`, `renamed`, `sideSwitched` and `widthDragged`. A width or spacing from
+  the Layout page, Export on save and an item's own settings write the config without a signal,
+  so the mark catches up at the next one of those; closing, Done, Cancel and quitting compare
+  afresh and are exact.
+- Done saves the palette only if it is unsaved (`PaletteEditor::save`, which writes a copy into
+  history and runs the exports when `exportOnSave` says so; a Done with no palette change
+  writes neither), takes the config as the new copy and closes. A save that fails leaves the
+  window open with `Save failed` in the footer, which the next change clears. The new copy
+  matters: closing compares against it, so without it a Done would ask on the close it makes.
+- Cancel reverts the palette, assigns the copy to the config, writes `config.toml` and emits
+  `configRestored`, which `main.cpp` connects to its `apply`, the lambda that a reload from disk
+  also runs (side, width, spacing, window positions, `arrange`). `arrange` makes every widget
+  again from the config, so names, types, plug-in settings and the order come back with it.
+- Closing the window with changes ignores the close and asks with `askToSave(parent, save,
+  discard, then)`, one `QMessageBox` of Save, Discard and Cancel: Save is Done's work, Discard
+  Cancel's, Cancel leaves the window open, and `then` (the close) follows either that worked.
+  A window has no Escape: it is a `QWidget`, not a `QDialog`.
+- `SettingsWindow::leave(then)` is the same for quitting: `then` at once where the window is
+  closed or has no changes, else after the ask. A closed window has none to ask about, as its
+  copy is stale by then (the panel keeps writing the config).
+- The file watcher in `main.cpp` writes nothing and reads `config.toml` back: after Cancel the
+  file equals `config`, so it does nothing. A hand edit of `config.toml` while the window is open
+  does count as a change, for Cancel puts back what was there when the window opened.
+- The Exports page's per-target switches are `target.ini` files, written at once, and neither
+  Done nor Cancel touches them.
+
+Verified, 2026-11-25, in `tests/settingswindow_test.cpp` and `tests/asktosave_test.cpp`
+(Done, Cancel, the copy taken again, the title mark, closing and `leave` with each answer, a
+failed save) and by hand: `jian --settings` on an `Xvfb` with a scratch `HOME` and
+`XDG_RUNTIME_DIR`, driven with `xdotool`. A rename, a removed item and a new width were in
+`config.toml` at once; Cancel gave the file and the panel back as they were (the clock and World
+View in the panel, width 179) with no `palette.ini` written; Done with an edited palette wrote
+`palette.ini` and one history entry; Quit with the window open and a new width asked, and Discard
+put the width back and ended the program with no sanitizer report.
+
 ## To check
 
 - Why the settings window deletes pages later: a click on a type or on Remove makes the panel

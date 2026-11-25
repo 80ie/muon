@@ -9,7 +9,6 @@
 #include "panel/render.h"
 #include "sdk/itemplugin.h"
 #include "sdk/services.h"
-#include "settings/asktosave.h"
 #include "settings/paletteeditor.h"
 #include "settings/settingswindow.h"
 #include "widgets/catalog.h"
@@ -158,8 +157,10 @@ int runPanel(const QDir& dir, Config config, bool imported, const Catalog& catal
     QObject::connect(&editor, &PaletteEditor::liveChanged, &panel, &Panel::paletteChanged);
     std::unique_ptr<SettingsWindow> settings;
     const auto showSettings = [&] {
-        if (!settings)
+        if (!settings) {
             settings = std::make_unique<SettingsWindow>(panel, config, editor);
+            QObject::connect(settings.get(), &SettingsWindow::configRestored, &panel, apply);
+        }
         settings->show();
         settings->raise();
         settings->activateWindow();
@@ -168,8 +169,11 @@ int runPanel(const QDir& dir, Config config, bool imported, const Catalog& catal
     // exit() leaves the event loop at once; quit() would first try to close every window, and a
     // popped-out widget refuses.
     QObject::connect(&panel, &Panel::quitRequested, &panel, [&] {
-        QWidget* parent = settings ? static_cast<QWidget*>(settings.get()) : &panel;
-        askToSave(parent, editor, [] { QCoreApplication::exit(0); });
+        const auto quit = [] { QCoreApplication::exit(0); };
+        if (settings)
+            settings->leave(quit);
+        else
+            quit();
     });
     QLocalServer server;
     listen(server, socket);

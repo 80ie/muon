@@ -2,9 +2,9 @@
 
 #include <functional>
 
-class PaletteEditor;
 class QWidget;
 
-// Calls `then` at once when the palette has no unsaved changes. Otherwise asks to save them, and
-// calls `then` after Save has worked or Discard has reverted. Cancel and a failed Save do not.
-void askToSave(QWidget* parent, PaletteEditor& editor, std::function<void()> then);
+// Asks whether to keep the changes. Save calls `save`, which says whether it worked, and Discard
+// calls `discard`; `then` follows either that worked. Cancel and a failed Save do not.
+void askToSave(QWidget* parent, std::function<bool()> save, std::function<void()> discard,
+    std::function<void()> then);

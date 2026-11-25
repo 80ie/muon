@@ -20,6 +20,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QScreen>
+#include <QShowEvent>
 #include <QSignalBlocker>
 #include <QStackedWidget>
 #include <QTreeWidget>
@@ -51,6 +52,7 @@ QWidget* pageOf(const QTreeWidgetItem* node) { return static_cast<const Node*>(n
 SettingsWindow::SettingsWindow(Panel& panel, Config& config, PaletteEditor& palette)
     : m_panel(panel)
     , m_config(config)
+    , m_opened(config)
     , m_configPath(palette.dir().filePath(u"config.toml"_s))
     , m_palette(palette)
     , m_tree(new QTreeWidget(this))
@@ -59,8 +61,8 @@ SettingsWindow::SettingsWindow(Panel& panel, Config& config, PaletteEditor& pale
     , m_before(new QPushButton(u"Before"_s, this))
     , m_after(new QPushButton(u"After"_s, this))
     , m_state(new QLabel(this))
-    , m_revert(new QPushButton(u"Revert"_s, this))
-    , m_save(new QPushButton(u"Save"_s, this))
+    , m_cancel(new QPushButton(u"Cancel"_s, this))
+    , m_done(new QPushButton(u"Done"_s, this))
 {
     setWindowTitle(u"Jian settings[*]"_s);
     const LayoutPage* layoutPage = makeTree();
@@ -77,8 +79,8 @@ SettingsWindow::SettingsWindow(Panel& panel, Config& config, PaletteEditor& pale
     pages->addWidget(m_stack, 1);
     auto* footer = new QHBoxLayout;
     footer->addWidget(m_state, 1);
-    footer->addWidget(m_revert);
-    footer->addWidget(m_save);
+    footer->addWidget(m_cancel);
+    footer->addWidget(m_done);
     auto* layout = new QVBoxLayout(this);
     layout->addLayout(pages, 1);
     layout->addLayout(footer);
@@ -93,12 +95,19 @@ SettingsWindow::SettingsWindow(Panel& panel, Config& config, PaletteEditor& pale
         });
     connect(m_before, &QPushButton::clicked, this, [this] { addBeside(false); });
     connect(m_after, &QPushButton::clicked, this, [this] { addBeside(true); });
-    connect(m_revert, &QPushButton::clicked, &m_palette, &PaletteEditor::revert);
-    connect(m_save, &QPushButton::clicked, this, [this] {
-        if (!m_palette.save())
-            m_state->setText(u"Save failed"_s);
+    connect(m_cancel, &QPushButton::clicked, this, [this] {
+        undoChanges();
+        close();
+    });
+    connect(m_done, &QPushButton::clicked, this, [this] {
+        if (keepChanges())
+            close();
     });
     connect(&m_palette, &PaletteEditor::changed, this, &SettingsWindow::refreshState);
+    connect(&m_panel, &Panel::arranged, this, &SettingsWindow::refreshState);
+    connect(&m_panel, &Panel::renamed, this, &SettingsWindow::refreshState);
+    connect(&m_panel, &Panel::sideSwitched, this, &SettingsWindow::refreshState);
+    connect(&m_panel, &Panel::widthDragged, this, &SettingsWindow::refreshState);
     connect(&m_panel, &Panel::widgetsChanged, this, &SettingsWindow::makeWidgetPages);
     connect(&m_panel, &Panel::renamed, this, &SettingsWindow::showName);
     connect(&m_panel, &Panel::cutOffChanged, this, &SettingsWindow::showCutOff);
@@ -133,18 +142,32 @@ LayoutPage* SettingsWindow::makeTree()
 }
 
 // Qt has made the window by now and has yet to map it.
-void SettingsWindow::showEvent(QShowEvent*)
+void SettingsWindow::showEvent(QShowEvent* event)
 {
     setWindowClass(winId(), QGuiApplication::applicationName() + u"-settings"_s);
     makeWidgetPages();
+    // Not a return from being minimized, which opens nothing.
+    if (!event->spontaneous()) {
+        m_opened = m_config;
+        refreshState();
+    }
 }
 
 void SettingsWindow::closeEvent(QCloseEvent* event)
 {
-    if (!m_palette.unsaved())
+    if (!changed())
         return;
     event->ignore();
-    askToSave(this, m_palette, [this] { close(); });
+    leave([this] { close(); });
+}
+
+void SettingsWindow::leave(std::function<void()> then)
+{
+    if (!isVisible() || !changed())
+        then();
+    else
+        askToSave(
+            this, [this] { return keepChanges(); }, [this] { undoChanges(); }, std::move(then));
 }
 
 QTreeWidgetItem* SettingsWindow::addNode(
@@ -249,13 +272,32 @@ void SettingsWindow::showEdge()
     m_shelf->setText(1, m_panel.side() == Qt::LeftEdge ? u"left"_s : u"right"_s);
 }
 
+bool SettingsWindow::changed() const { return m_config != m_opened || m_palette.unsaved(); }
+
 void SettingsWindow::refreshState()
 {
-    const bool unsaved = m_palette.unsaved();
-    m_state->setText(unsaved ? u"Unsaved changes"_s : QString());
-    m_revert->setEnabled(unsaved);
-    m_save->setEnabled(unsaved);
-    setWindowModified(unsaved);
+    m_state->clear();
+    setWindowModified(changed());
+}
+
+bool SettingsWindow::keepChanges()
+{
+    if (m_palette.unsaved() && !m_palette.save()) {
+        m_state->setText(u"Save failed"_s);
+        return false;
+    }
+    m_opened = m_config;
+    refreshState();
+    return true;
+}
+
+void SettingsWindow::undoChanges()
+{
+    m_palette.revert();
+    m_config = m_opened;
+    saveConfig(m_config, m_configPath);
+    emit configRestored();
+    refreshState();
 }
 
 void SettingsWindow::addBeside(bool after)

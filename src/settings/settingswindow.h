@@ -1,7 +1,11 @@
 #pragma once
 
+#include "panel/config.h"
+
 #include <QString>
 #include <QWidget>
+
+#include <functional>
 
 class LayoutPage;
 class Panel;
@@ -11,16 +15,23 @@ class QPushButton;
 class QStackedWidget;
 class QTreeWidget;
 class QTreeWidgetItem;
-struct Config;
 
 // The settings window: the tree of shelves and palette beside the selected node's page, with
-// Revert and Save for the palette. The pages edit what the panel draws from; the tree edits the
-// shelf's order, and Add puts a New Item that a click on a type turns into an item.
+// Cancel and Done. The pages edit what the panel draws from; the tree edits the shelf's order, and
+// Add puts a New Item that a click on a type turns into an item.
 class SettingsWindow : public QWidget {
     Q_OBJECT
 
 public:
     SettingsWindow(Panel& panel, Config& config, PaletteEditor& palette);
+
+    // Calls `then` once nothing is unsettled: at once where the window is closed or has no
+    // changes, else after asking whether to keep them.
+    void leave(std::function<void()> then);
+
+signals:
+    // Cancel put the config back as it was when the window opened, for the panel to take again.
+    void configRestored();
 
 protected:
     void showEvent(QShowEvent* event) override;
@@ -39,6 +50,12 @@ private:
     void showPage();
     void showEdge();
     void refreshState();
+    // The config differs from the copy taken when the window opened, or the palette is unsaved.
+    bool changed() const;
+    // Done's work: saves the palette and takes the config as the new copy.
+    bool keepChanges();
+    // Cancel's work: the config and the palette as they were when the window opened.
+    void undoChanges();
     // Puts a New Item before or after the selected node, or at the shelf's start or end.
     void addBeside(bool after);
     // Takes the New Item away once another node is selected.
@@ -50,6 +67,8 @@ private:
 
     Panel& m_panel;
     Config& m_config;
+    // The config as it was when the window opened.
+    Config m_opened;
     QString m_configPath;
     PaletteEditor& m_palette;
     QTreeWidget* m_tree;
@@ -60,6 +79,6 @@ private:
     QPushButton* m_before;
     QPushButton* m_after;
     QLabel* m_state;
-    QPushButton* m_revert;
-    QPushButton* m_save;
+    QPushButton* m_cancel;
+    QPushButton* m_done;
 };

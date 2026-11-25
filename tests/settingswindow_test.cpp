@@ -9,11 +9,15 @@
 #include "widgets/shelfwidget.h"
 
 #include <QCheckBox>
+#include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QRegularExpression>
 #include <QSignalSpy>
+#include <QSpinBox>
 #include <QStackedWidget>
 #include <QTemporaryDir>
 #include <QTest>
@@ -61,7 +65,16 @@ struct Window {
         , window(panel, config, editor)
         , tree(window.findChild<QTreeWidget*>())
     {
-        panel.arrange({ u"a"_s, u"b"_s, u"gone"_s }, { });
+        config.widgets = { u"a"_s, u"b"_s, u"gone"_s };
+        panel.arrange(config.widgets, { });
+        // What main does with the panel's changes and with a config put back.
+        QObject::connect(&panel, &Panel::arranged, &panel, [this] {
+            config.widgets = panel.order();
+            config.poppedOut = panel.poppedOut();
+        });
+        QObject::connect(&window, &SettingsWindow::configRestored, &panel,
+            [this] { panel.arrange(config.widgets, config.poppedOut); });
+        window.show();
     }
 
     QTreeWidgetItem* node(const QString& name) const
@@ -91,6 +104,34 @@ struct Window {
             if (button->text() == text)
                 return button;
         return nullptr;
+    }
+
+    // Types `name` into the name field of the item `from`, which the tree then calls `name`.
+    void rename(const QString& from, const QString& name) const
+    {
+        QLineEdit* field = page(from)->findChild<QLineEdit*>();
+        field->selectAll();
+        QTest::keyClicks(field, name);
+    }
+
+    // The footer's Done or Cancel.
+    void press(const QString& text) const { button(&window, text)->click(); }
+
+    // Presses `choice` in the box the window has asked with.
+    void answer(QMessageBox::StandardButton choice) const
+    {
+        auto* box = window.findChild<QMessageBox*>();
+        QVERIFY(box);
+        box->button(choice)->click();
+        QTRY_VERIFY(!window.findChild<QMessageBox*>());
+    }
+
+    bool says(const QString& text) const
+    {
+        for (const QLabel* label : window.findChildren<QLabel*>())
+            if (label->text() == text)
+                return true;
+        return false;
     }
 
     // The list on the page that is showing.
@@ -125,6 +166,13 @@ struct Window {
     SettingsWindow window;
     QTreeWidget* tree;
 };
+
+Palette red()
+{
+    Palette palette;
+    palette.ink = Qt::red;
+    return palette;
+}
 
 } // namespace
 
@@ -388,6 +436,167 @@ private slots:
         w.panel.setSpacing(0);
         QCOMPARE(w.node(u"b"_s)->text(1), QString());
         QCOMPARE(w.node(u"c"_s)->text(1), QString());
+    }
+
+    void doneSavesThePaletteAndCloses()
+    {
+        Window w;
+        w.editor.edit(red());
+        w.press(u"Done"_s);
+        QVERIFY(!w.editor.unsaved());
+        QCOMPARE(loadPalette(w.dir.filePath(u"palette.ini"_s))->ink, QColor(Qt::red));
+        QVERIFY(!w.window.isVisible());
+    }
+
+    void doneKeepsTheConfigAndLeavesAnUnchangedPaletteAlone()
+    {
+        Window w;
+        w.rename(u"a"_s, u"Desk"_s);
+        w.press(u"Done"_s);
+        QCOMPARE(w.config.name(u"a"_s), u"Desk"_s);
+        QVERIFY(!QFile::exists(w.dir.filePath(u"palette.ini"_s)));
+        QVERIFY(!w.window.isVisible());
+    }
+
+    void aDoneThatCannotSaveStaysOpenAndSays()
+    {
+        Window w;
+        QVERIFY(QDir().mkdir(w.dir.filePath(u"palette.ini"_s)));
+        w.editor.edit(red());
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(u"palette.ini: cannot write"_s));
+        w.press(u"Done"_s);
+        QVERIFY(w.window.isVisible());
+        QVERIFY(w.editor.unsaved());
+        QVERIFY(w.says(u"Save failed"_s));
+    }
+
+    void cancelPutsTheConfigAndThePaletteBack()
+    {
+        Window w;
+        const Config before = w.config;
+        w.rename(u"a"_s, u"Desk"_s);
+        Window::button(w.page(u"b"_s), u"Remove"_s)->click();
+        w.page(u"Shelf"_s)->findChild<QSpinBox*>()->setValue(200);
+        w.editor.edit(red());
+        QVERIFY(w.config != before);
+        QSignalSpy restored(&w.window, &SettingsWindow::configRestored);
+        w.press(u"Cancel"_s);
+        QCOMPARE(restored.count(), 1);
+        QVERIFY(w.config == before);
+        QVERIFY(*loadConfig(w.dir.filePath(u"config.toml"_s)) == before);
+        QVERIFY(!w.editor.unsaved());
+        QVERIFY(w.live == Palette());
+        QCOMPARE(w.items(), (QStringList { u"a"_s, u"b"_s, u"gone"_s }));
+        QVERIFY(!w.window.isVisible());
+    }
+
+    void cancelBringsBackWhatAPlaceAddedAndTheTypeOfAnItem()
+    {
+        Window w;
+        const Config before = w.config;
+        Window::button(&w.window, u"After"_s)->click();
+        w.choose(u"Clock"_s);
+        QVERIFY(w.config != before);
+        w.press(u"Cancel"_s);
+        QVERIFY(w.config == before);
+        QCOMPARE(w.items(), (QStringList { u"a"_s, u"b"_s, u"gone"_s }));
+    }
+
+    void theCopyIsTakenAgainEachTimeTheWindowIsShown()
+    {
+        Window w;
+        w.rename(u"a"_s, u"Desk"_s);
+        w.press(u"Done"_s);
+        w.window.show();
+        w.rename(u"Desk"_s, u"Den"_s);
+        w.press(u"Cancel"_s);
+        QCOMPARE(w.config.name(u"a"_s), u"Desk"_s);
+    }
+
+    void theTitleMarksChanges()
+    {
+        Window w;
+        QVERIFY(!w.window.isWindowModified());
+        w.editor.edit(red());
+        QVERIFY(w.window.isWindowModified());
+        w.editor.revert();
+        QVERIFY(!w.window.isWindowModified());
+        w.rename(u"a"_s, u"Desk"_s);
+        QVERIFY(w.window.isWindowModified());
+        w.press(u"Done"_s);
+        QVERIFY(!w.window.isWindowModified());
+    }
+
+    void closingWithNothingChangedDoesNotAsk()
+    {
+        Window w;
+        w.window.close();
+        QVERIFY(!w.window.isVisible());
+        QVERIFY(!w.window.findChild<QMessageBox*>());
+    }
+
+    void closingWithChangesAsksAndEachAnswerHasItsEffect()
+    {
+        Window w;
+        w.rename(u"a"_s, u"Desk"_s);
+        w.window.close();
+        QVERIFY(w.window.isVisible());
+        w.answer(QMessageBox::Cancel);
+        QVERIFY(w.window.isVisible());
+        QCOMPARE(w.config.name(u"a"_s), u"Desk"_s);
+        w.window.close();
+        w.answer(QMessageBox::Save);
+        QVERIFY(!w.window.isVisible());
+        QCOMPARE(w.config.name(u"a"_s), u"Desk"_s);
+
+        w.window.show();
+        w.rename(u"Desk"_s, u"Den"_s);
+        w.editor.edit(red());
+        w.window.close();
+        w.answer(QMessageBox::Discard);
+        QVERIFY(!w.window.isVisible());
+        QCOMPARE(w.config.name(u"a"_s), u"Desk"_s);
+        QVERIFY(!w.editor.unsaved());
+    }
+
+    void leavingWithNothingChangedCallsAtOnce()
+    {
+        Window w;
+        bool called = false;
+        w.window.leave([&] { called = true; });
+        QVERIFY(called);
+        QVERIFY(!w.window.findChild<QMessageBox*>());
+    }
+
+    void leavingWithChangesCallsAfterDoneOrCancel()
+    {
+        Window w;
+        w.rename(u"a"_s, u"Desk"_s);
+        int called = 0;
+        w.window.leave([&] { ++called; });
+        QCOMPARE(called, 0);
+        w.answer(QMessageBox::Cancel);
+        QCOMPARE(called, 0);
+        QVERIFY(w.window.isVisible());
+        w.window.leave([&] { ++called; });
+        w.answer(QMessageBox::Discard);
+        QCOMPARE(called, 1);
+        QCOMPARE(w.config.name(u"a"_s), QString());
+        w.rename(u"a"_s, u"Desk"_s);
+        w.window.leave([&] { ++called; });
+        w.answer(QMessageBox::Save);
+        QCOMPARE(called, 2);
+        QCOMPARE(w.config.name(u"a"_s), u"Desk"_s);
+    }
+
+    void leavingAClosedWindowCallsAtOnce()
+    {
+        Window w;
+        w.rename(u"a"_s, u"Desk"_s);
+        w.window.hide();
+        bool called = false;
+        w.window.leave([&] { called = true; });
+        QVERIFY(called);
     }
 
     void aDropMovesTheItemOnThePanel()
