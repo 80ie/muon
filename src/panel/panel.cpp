@@ -28,6 +28,9 @@ constexpr int windowGap = 8;
 // An edited palette changes many times a second, and another program takes each color slowly.
 constexpr int settleMs = 300;
 
+// The rows and columns of a docked slot that the panel's box takes.
+int inset(const ShelfWidget& widget) { return widget.wantsBox() ? paint::boxEdge : 0; }
+
 // The windows of other programs that `widget` holds stop taking input while it is edited.
 void freeze(ShelfWidget& widget, bool frozen)
 {
@@ -174,7 +177,8 @@ void Panel::paintEvent(QPaintEvent*)
     for (const Slot& slot : m_slots) {
         if (!slot.docked())
             continue;
-        paint::box(p, slot.rect, m_palette);
+        if (slot.widget->wantsBox())
+            paint::box(p, slot.rect, m_palette);
         if (above && m_spacing > 0)
             paint::rule(p,
                 QRect(slot.rect.left(), ruleTop(*above), slot.rect.width(), paint::ruleHeight),
@@ -281,19 +285,20 @@ void Panel::relayout()
     }
     std::vector<int> gaps;
     std::vector<SlotHeights> heights;
-    const int inner = area.width() - 2 * paint::boxEdge;
     for (std::size_t i = 0; i < docked.size(); ++i) {
         const ShelfWidget* widget = docked[i]->widget;
+        const int edge = inset(*widget);
+        const int inner = area.width() - 2 * edge;
         if (i > 0)
             gaps.push_back(gap(*docked[i - 1], *docked[i]));
-        heights.push_back({ widget->heightForWidth(inner) + 2 * paint::boxEdge,
-            widget->minimumHeightForWidth(inner) + 2 * paint::boxEdge, widget->wantsSpare() });
+        heights.push_back({ widget->heightForWidth(inner) + 2 * edge,
+            widget->minimumHeightForWidth(inner) + 2 * edge, widget->wantsSpare() });
     }
     const std::vector<QRect> rects = layoutSlots(area, gaps, heights);
     for (std::size_t i = 0; i < rects.size(); ++i) {
+        const int edge = inset(*docked[i]->widget);
         docked[i]->rect = rects[i];
-        docked[i]->widget->setGeometry(
-            rects[i].adjusted(paint::boxEdge, paint::boxEdge, -paint::boxEdge, -paint::boxEdge));
+        docked[i]->widget->setGeometry(rects[i].adjusted(edge, edge, -edge, -edge));
     }
     if (m_overlay) {
         const QPoint origin = slotArea().topLeft();

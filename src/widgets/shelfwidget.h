@@ -23,6 +23,9 @@ public:
     virtual int minimumHeightForWidth(int width) const { return heightForWidth(width); }
     // Takes a share of the height the panel has left over.
     virtual bool wantsSpare() const { return false; }
+    // The panel draws a raised box round it and insets the widget by the box. Without, the widget
+    // is the whole slot.
+    virtual bool wantsBox() const { return true; }
     // Keeps the panel's spacing between itself and the rules and edges beside it.
     virtual bool wantsSpacing() const { return true; }
     virtual void paletteChanged() { update(); }

@@ -1,4 +1,4 @@
-foreach(name asktosave palette export extract library scheme paletteeditor palettepage sheet layout order config dock clock client tasklayout thumbnails tray worldview panel player pulse coverart mediaformat medialayout soundlayout)
+foreach(name asktosave palette export extract library scheme paletteeditor palettepage sheet bevel layout order config dock clock client tasklayout thumbnails tray worldview panel player pulse coverart mediaformat medialayout soundlayout)
     add_executable(${name}_test ${name}_test.cpp)
     target_link_libraries(${name}_test PRIVATE jiancore Qt6::Test)
     add_test(NAME ${name} COMMAND ${name}_test)

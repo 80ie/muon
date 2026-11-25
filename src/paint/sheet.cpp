@@ -85,6 +85,7 @@ QImage paint::sheet(const Palette& palette)
                 button(p, r, palette, false);
             } },
         { u"rule"_s, { sampleWidth, ruleHeight }, rule },
+        { u"separator"_s, { sampleWidth, 12 }, separator },
         { u"tick"_s, { sampleWidth, 2 }, scale },
     };
     int height = margin + rampHeight + margin;

@@ -139,6 +139,19 @@ void rule(QPainter& p, const QRect& r, const Palette& palette)
     p.drawLine(r.left(), r.top() + 2, r.right(), r.top() + 2);
 }
 
+void separator(QPainter& p, const QRect& r, const Palette& palette)
+{
+    const QColor dark = shade(palette.sunk, -palette.edge);
+    p.save();
+    p.setClipRect(r);
+    p.fillRect(r, palette.sunk);
+    p.fillRect(r.left(), r.top() + 1, 1, r.height() - 2, dark);
+    p.fillRect(r.left(), r.bottom(), r.width(), 1, palette.outline);
+    p.fillRect(r.left(), r.top() + 1, r.width(), 1, dark);
+    p.fillRect(r.left(), r.top(), r.width(), 1, palette.outline);
+    p.restore();
+}
+
 void tick(QPainter& p, QPoint at, const Palette& palette)
 {
     p.fillRect(at.x(), at.y(), 1, 2, palette.tone(-3));

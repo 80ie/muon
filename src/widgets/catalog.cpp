@@ -2,6 +2,7 @@
 #include "panel/config.h"
 #include "widgets/clock.h"
 #include "widgets/media.h"
+#include "widgets/separator.h"
 #include "widgets/sound.h"
 #include "widgets/tasks.h"
 #include "widgets/tray.h"
@@ -21,9 +22,9 @@ struct Entry {
     QStringView name;
 };
 
-constexpr std::array<Entry, 6> entries { { { u"clock", u"Clock" }, { u"worldview", u"World View" },
-    { u"tasks", u"Tasks" }, { u"media", u"Media" }, { u"sound", u"Sound" },
-    { u"tray", u"Tray" } } };
+constexpr std::array<Entry, 7> entries { { { u"clock", u"Clock" }, { u"worldview", u"World View" },
+    { u"tasks", u"Tasks" }, { u"separator", u"Separator" }, { u"media", u"Media" },
+    { u"sound", u"Sound" }, { u"tray", u"Tray" } } };
 
 // Why the widget `id` cannot run here, or null if it can.
 const char* missing(QStringView id, const WindowModel* windows)
@@ -79,6 +80,8 @@ ShelfWidget* createWidget(QStringView id, const Palette& palette, const Config& 
             { config.tasksTile, config.tasksThumbnailHeight, config.tasksThumbnailFloor,
                 config.tasksPinnedAtBottom, config.tasksMinimizedAtBottom },
             windows, parent);
+    if (id == u"separator")
+        return new Separator(palette, parent);
     if (id == u"tray")
         return new Tray(palette, windows, parent);
     qWarning("no widget called %s", qUtf8Printable(id.toString()));

@@ -40,7 +40,8 @@ What `ShelfWidget` asks of a widget today carries over:
 - `heightForWidth`, `minimumHeightForWidth`; becomes a length for a given
   thickness, on either axis.
 - `wantsSpare`; only separators answer yes now.
-- `wantsSpacing`; tasks say no and run to the rules.
+- `wantsSpacing`; tasks and separators say no; tasks run to the rules.
+- `wantsBox`; separators say no and take the whole slot, not the raised box.
 - `paletteChanged` repaints; `paletteSettled` hands colors to other programs
   once the palette has held still for 300 ms, so a drag in the editor
   repaints at every step but sends fvwm or the tray only the color it stops

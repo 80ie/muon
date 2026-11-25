@@ -31,6 +31,9 @@ void frame(QPainter& p, const QRect& r, const Palette& palette);
 void etched(QPainter& p, const QRect& r, const Palette& palette);
 // `ruleHeight` rows tall.
 void rule(QPainter& p, const QRect& r, const Palette& palette);
+// Photon's empty room: an outline above and below, a dark row and column inside, the sunk base
+// elsewhere. A rect too short for that keeps its top rows.
+void separator(QPainter& p, const QRect& r, const Palette& palette);
 // One 2x2 mark of a scale.
 void tick(QPainter& p, QPoint at, const Palette& palette);
 

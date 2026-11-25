@@ -55,6 +55,7 @@ add_library(jiancore STATIC
     src/widgets/mediapage.cpp
     src/widgets/medialayout.cpp
     src/widgets/mediapaint.cpp
+    src/widgets/separator.cpp
     src/widgets/shelfwidget.h
     src/widgets/sound.cpp
     src/widgets/soundlayout.cpp

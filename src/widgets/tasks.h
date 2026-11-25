@@ -20,7 +20,6 @@ public:
     QString id() const override;
     int heightForWidth(int width) const override;
     int minimumHeightForWidth(int width) const override;
-    bool wantsSpare() const override { return true; }
     bool wantsSpacing() const override { return false; }
     QWidget* settingsPage() override;
     void setClients(const std::vector<Client>& clients);

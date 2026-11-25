@@ -158,7 +158,8 @@ private slots:
         QFile file(path);
         QVERIFY(file.open(QIODevice::ReadOnly));
         const QByteArray text = file.readAll();
-        QVERIFY(!text.contains("separator"));
+        QVERIFY(!text.contains("separator="));
+        QVERIFY(!text.contains("separatorHeight"));
         QVERIFY(text.contains("spacing=0"));
     }
 

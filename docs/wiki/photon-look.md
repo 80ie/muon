@@ -57,9 +57,15 @@ Outside in: etch, outline, bevel.
   bottom and right). A toggle cell 15×17 at x 1, fill face−20 (`c4`), darker
   than the label; − is 6×2 at (4,7) in the cell, + is 6×6 with 2 px arms,
   both `606060`. The name in bold from x 19, black.
-- **Separator.** Sunk: fill `c0c0c0`, 1 px `c0`−50 on top and left only, no
-  light edge; a `4b` outline where it meets items. The taskbar's own empty
-  room looks the same.
+- **Separator.** Fills its slot, with no raised box. Its top and bottom
+  rows are the `4b` outline; inside them a row under the top and a column
+  on the left are `c0`−50 (`8e`), and the rest is `c0`. No light edge and
+  no line on the right. The item above ends in its dark row (`a6`) on the
+  top outline, the one below starts with its light row (`ff`). The dark
+  column is always the left one. The taskbar's own empty room looks the
+  same. Measured in
+  `Screenshot_qnxnc621_2026-11-24_13:59:11.png`, rows 237 to 427 of a
+  right-hand shelf.
 - **Task button.** 125×22, 1 px apart, on a raised plate of face that fills
   the item. Two rings: outer sunk, inner raised, both ±50; fill flat `d9`.
   - Focused: the inner ring becomes a black outline plus face−50 on top and
