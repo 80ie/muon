@@ -50,8 +50,9 @@ capture code may serve drawers.
   0, `WindowColorset` -6 on -1, `FocusColorset` -6 on +2. Resent when the
   palette settles; a running pager redraws. The only palette data sent to
   fvwm unasked.
-- Labels use the widget's font as `xft:Family:pixelsize=N:weight=W`; the
-  label bar is the font's height plus 2 (a 17 px font gave 19 px labels).
+- Labels use the widget's font as `xft:Family:pixelsize=N:weight=W`, N in
+  the screen's pixels; the label bar is the font's height plus 2 (a 17 px
+  font gave 19 px labels).
 - **To check**: that a pager started with `*` follows desk changes at its
   geometry; that labels in tone -4 read on -2, else -5.
 

@@ -15,6 +15,7 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QScreen>
+#include <QTransform>
 
 #include <algorithm>
 
@@ -250,7 +251,8 @@ void Panel::place(int width)
     const int x = m_side == Qt::LeftEdge ? bounds.left() : bounds.right() + 1 - width;
     const QRect docked(x, bounds.top(), width, bounds.height());
     setGeometry(docked);
-    m_dock.setStrut(m_side, docked, screen->virtualGeometry());
+    const QTransform device = QTransform::fromScale(devicePixelRatio(), devicePixelRatio());
+    m_dock.setStrut(m_side, device.mapRect(docked), device.mapRect(screen->virtualGeometry()));
 }
 
 int Panel::room(const Slot& slot) const { return slot.widget->wantsSpacing() ? m_spacing : 0; }

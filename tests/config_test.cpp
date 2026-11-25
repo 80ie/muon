@@ -34,6 +34,7 @@ private slots:
         changed.side = Qt::LeftEdge;
         changed.width = 233;
         changed.spacing = 20;
+        changed.scale = 2;
         changed.widgets = QStringList { "tasks", "clock", "media" };
         changed.poppedOut = QStringList { "media" };
         changed.windowPositions = { { "media", QPoint(1220, 300) }, { "clock", QPoint(-4, 0) } };
@@ -118,6 +119,9 @@ private slots:
         QTest::newRow("spacing") << QByteArray("[panel]\nspacing=wide\n");
         QTest::newRow("negative spacing") << QByteArray("[panel]\nspacing=-1\n");
         QTest::newRow("large spacing") << QByteArray("[panel]\nspacing=21\n");
+        QTest::newRow("scale") << QByteArray("[panel]\nscale=1.5\n");
+        QTest::newRow("no scale") << QByteArray("[panel]\nscale=0\n");
+        QTest::newRow("large scale") << QByteArray("[panel]\nscale=5\n");
         QTest::newRow("tile") << QByteArray("[tasks]\ntile=big\n");
         QTest::newRow("thumbnail") << QByteArray("[tasks]\nthumbnail=0\n");
         QTest::newRow("pop-out position") << QByteArray("[popout]\nmedia=12\n");

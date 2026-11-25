@@ -12,6 +12,7 @@
 #include <QScreen>
 #include <QSpinBox>
 #include <QStandardPaths>
+#include <QtMath>
 
 #include <algorithm>
 #include <array>
@@ -37,11 +38,12 @@ constexpr int retries = 20;
 constexpr int wellMargin = 6;
 constexpr int wellInset = 4;
 
-// The font at the whole pixel size xftName() asks fvwm for, so that both measure alike.
-QFont atPixelSize(const QFont& font)
+// The font at the whole size in the screen's pixels that xftName() asks fvwm for, so that both
+// measure alike: FvwmPager lays out its labels in the screen's pixels.
+QFont inDevicePixels(const QFont& font, qreal ratio)
 {
     QFont sized = font;
-    sized.setPixelSize(QFontInfo(font).pixelSize());
+    sized.setPixelSize(qRound(QFontInfo(font).pixelSize() * ratio));
     return sized;
 }
 
@@ -167,7 +169,9 @@ QString WorldView::id() const { return u"worldview"_s; }
 
 int WorldView::heightForWidth(int width) const
 {
-    const int label = QFontMetrics(atPixelSize(font())).height() + labelPadding;
+    const qreal ratio = devicePixelRatio();
+    const int label
+        = qCeil((QFontMetrics(inDevicePixels(font(), ratio)).height() + labelPadding) / ratio);
     const int inside = width - 2 * (wellMargin + wellInset);
     return pagerSize(inside, m_screen, label, m_settings).height() + 2 * wellInset;
 }
@@ -252,7 +256,8 @@ void WorldView::launch()
     m_launching = true;
     m_deadline.start();
     m_slot->find(alias);
-    send(pagerLaunch(m_palette, xftName(atPixelSize(font())), size, m_settings));
+    const qreal ratio = devicePixelRatio();
+    send(pagerLaunch(m_palette, xftName(inDevicePixels(font(), ratio)), size * ratio, m_settings));
 }
 
 // A launch comes to nothing while fvwm restarts, which is also when it kills the pager.

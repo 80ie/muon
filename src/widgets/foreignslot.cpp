@@ -110,8 +110,8 @@ void ForeignSlot::handle(const xcb_generic_event_t* event)
         if (configure->window != m_window)
             break;
         // stalonetray places itself in root coordinates when it resizes, as if it were still a
-        // top-level window, which takes it out of the slot.
-        if (const QPoint at = m_foreign->position();
+        // top-level window, which takes it out of the slot. X counts the screen's pixels.
+        if (const QPoint at = m_foreign->position() * m_foreign->devicePixelRatio();
             configure->x != at.x() || configure->y != at.y()) {
             xcb_connection_t* c = m_windows.connection().xcb();
             const quint32 position[] { quint32(at.x()), quint32(at.y()) };

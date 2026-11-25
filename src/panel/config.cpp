@@ -51,6 +51,9 @@ std::optional<Config> loadConfig(const QString& path)
     config.spacing = ini.value("panel/spacing", config.spacing).toInt(&ok);
     if (!ok || config.spacing < 0 || config.spacing > tallestSpacing)
         return bad("panel/spacing");
+    config.scale = ini.value("panel/scale", config.scale).toInt(&ok);
+    if (!ok || config.scale < 1 || config.scale > largestScale)
+        return bad("panel/scale");
     config.widgets = ini.value("panel/widgets", config.widgets).toStringList();
     config.widgets.removeAll(QString());
     const int fileFormat = ini.value("panel/format", 0).toInt(&ok);
@@ -138,6 +141,7 @@ bool saveConfig(const Config& config, const QString& path)
     ini.setValue("panel/side", config.side == Qt::LeftEdge ? u"left"_s : u"right"_s);
     ini.setValue("panel/width", config.width);
     ini.setValue("panel/spacing", config.spacing);
+    ini.setValue("panel/scale", config.scale);
     ini.remove("panel/separator");
     ini.remove("panel/separatorHeight");
     ini.setValue("panel/widgets", listValue(config.widgets));

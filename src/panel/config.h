@@ -10,6 +10,7 @@
 #include <optional>
 
 constexpr int tallestSpacing = 20;
+constexpr int largestScale = 4;
 
 // The user's icon and name for an output; empty falls back to the sink's own.
 struct OutputLook {
@@ -23,6 +24,8 @@ struct Config {
     Qt::Edge side = Qt::RightEdge;
     int width = 160;
     int spacing = 10;
+    // Screen pixels to each of the shelf's, as Qt's scale factor. Read at start.
+    int scale = 1;
     QStringList widgets { QStringLiteral("clock"), QStringLiteral("worldview"),
         QStringLiteral("tasks"), QStringLiteral("media"), QStringLiteral("sound"),
         QStringLiteral("tray") };

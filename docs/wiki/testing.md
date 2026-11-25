@@ -4,8 +4,8 @@ Build and test commands are in AGENTS.md.
 
 - `jian --render out.png [--palette file.ini]` draws the default layout
   offscreen with canned data: a fixed time (2026-11-13 09:41), the shipped
-  fonts, a 1600x900 screen, foreign slots
-  as empty wells. `tests/golden/panel.png` is compared exactly; redraw it
+  fonts, a 1600x900 screen, scale 1,
+  foreign slots as empty wells. `tests/golden/panel.png` is compared exactly; redraw it
   when a change is meant to change the picture.
 - `jian --render-sheet out.png` draws every painter and the ramp.
 - `jian --only <widget>` runs one widget as a plain window, as tall as it

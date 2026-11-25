@@ -28,7 +28,7 @@ private slots:
     void smallCaptureIsACopy()
     {
         const auto captured = reply(24, 4, 2, 0x00336699);
-        const QImage thumbnail = thumbnailFrom(*captured, 4, 2);
+        const QImage thumbnail = thumbnailFrom(*captured, 4, 2, largestCapture);
         const uchar* data = xcb_get_image_data(captured.get());
         QVERIFY(thumbnail.constBits() < data || thumbnail.constBits() >= data + 4 * 2 * 4);
         QCOMPARE(thumbnail.size(), QSize(4, 2));
@@ -38,13 +38,13 @@ private slots:
     void largeCaptureIsScaled()
     {
         const auto captured = reply(32, 800, 400, 0xff000000);
-        QCOMPARE(thumbnailFrom(*captured, 800, 400).size(), QSize(400, 200));
+        QCOMPARE(thumbnailFrom(*captured, 800, 400, largestCapture).size(), QSize(400, 200));
     }
 
     void otherDepthsAreRefused()
     {
         const auto captured = reply(16, 4, 2, 0);
-        QVERIFY(thumbnailFrom(*captured, 4, 2).isNull());
+        QVERIFY(thumbnailFrom(*captured, 4, 2, largestCapture).isNull());
     }
 };
 

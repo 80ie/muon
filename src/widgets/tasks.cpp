@@ -90,16 +90,19 @@ void drawIcon(QPainter& p, const QImage& icon, const QRect& box)
 }
 
 // Scaled to cover `box`'s width and `height` pixels, top first, so that a box shorter than
-// `height` crops the capture rather than squashing it.
+// `height` crops the capture rather than squashing it. Scaled in the screen's pixels.
 void drawCropped(QPainter& p, const QImage& image, const QRect& box, int height)
 {
+    const qreal ratio = p.device()->devicePixelRatio();
     const double scale
-        = std::max(double(box.width()) / image.width(), double(height) / image.height());
-    const QImage scaled = image.scaled(qRound(image.width() * scale),
-        qRound(image.height() * scale), Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+        = ratio * std::max(double(box.width()) / image.width(), double(height) / image.height());
+    QImage scaled = image.scaled(qRound(image.width() * scale), qRound(image.height() * scale),
+        Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+    scaled.setDevicePixelRatio(ratio);
+    const int width = qRound(scaled.deviceIndependentSize().width());
     p.save();
     p.setClipRect(box, Qt::IntersectClip);
-    p.drawImage(box.left() + (box.width() - scaled.width()) / 2, box.top(), scaled);
+    p.drawImage(box.left() + (box.width() - width) / 2, box.top(), scaled);
     p.restore();
 }
 

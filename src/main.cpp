@@ -142,11 +142,11 @@ void listen(QLocalServer& server, const QString& socket)
         qWarning("%s: %s", qUtf8Printable(socket), qUtf8Printable(server.errorString()));
 }
 
-int runPanel(const QDir& dir, WindowModel* windows, const QString& socket, bool openSettings)
+int runPanel(
+    const QDir& dir, Config config, WindowModel* windows, const QString& socket, bool openSettings)
 {
     const QString configPath = dir.filePath(u"config.ini"_s);
     const QString palettePath = dir.filePath(u"palette.ini"_s);
-    Config config = readConfig(configPath).value_or(Config());
     Palette palette = readPalette(palettePath).value_or(Palette());
 
     const auto create = [&](const QString& id, QWidget* parent) {
@@ -241,8 +241,6 @@ int runPanel(const QDir& dir, WindowModel* windows, const QString& socket, bool 
 
 int main(int argc, char* argv[])
 {
-    QApplication app(argc, argv);
-    paint::addFonts();
     QApplication::setApplicationName(u"jian"_s);
     QCommandLineParser parser;
     const QCommandLineOption renderOption(
@@ -261,6 +259,26 @@ int main(int argc, char* argv[])
         u"Open the settings window: the running panel's, or a new panel's if none runs."_s);
     parser.addOptions({ renderOption, sheetOption, paletteOption, onlyOption, traceOption,
         importOption, settingsOption });
+
+    // Qt takes its scale as it starts, and its own options out of the arguments; the parse after
+    // that is the one that counts. Programs the panel starts would inherit the scale.
+    QStringList arguments;
+    for (int i = 0; i < argc; ++i)
+        arguments.append(QString::fromLocal8Bit(argv[i]));
+    parser.parse(arguments);
+    const bool panel = !parser.isSet(renderOption) && !parser.isSet(sheetOption)
+        && !parser.isSet(onlyOption) && !parser.isSet(importOption);
+    const QDir dir(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation));
+    const Config config
+        = panel ? readConfig(dir.filePath(u"config.ini"_s)).value_or(Config()) : Config();
+    const bool scaled = panel && !qEnvironmentVariableIsSet("QT_SCALE_FACTOR");
+    if (scaled)
+        qputenv("QT_SCALE_FACTOR", QByteArray::number(config.scale));
+    QApplication app(argc, argv);
+    if (scaled)
+        qunsetenv("QT_SCALE_FACTOR");
+    paint::addFonts();
+
     const bool parsed = parser.parse(app.arguments());
     if (parsed && parser.isSet(importOption) && parser.optionNames().size() == 1
         && parser.positionalArguments().size() == 1) {
@@ -292,7 +310,6 @@ int main(int argc, char* argv[])
         return 0;
     if (parser.isSet(traceOption))
         QLoggingCategory::setFilterRules(u"jian.trace-x.info=true"_s);
-    const QDir dir(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation));
     const std::unique_ptr<XConnection> x = XConnection::open();
     const std::unique_ptr<WindowModel> windows = x ? std::make_unique<WindowModel>(*x) : nullptr;
     const std::unique_ptr<Thumbnails> thumbnails = x ? Thumbnails::open(*x, *windows) : nullptr;
@@ -310,5 +327,5 @@ int main(int argc, char* argv[])
         qWarning("%s: cannot create", qUtf8Printable(dir.path()));
         return 1;
     }
-    return runPanel(dir, windows.get(), socket, parser.isSet(settingsOption));
+    return runPanel(dir, config, windows.get(), socket, parser.isSet(settingsOption));
 }

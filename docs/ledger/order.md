@@ -15,7 +15,7 @@ Media's trackbar; each gets a setting that gives back Photon's look.
    each part's light and dark derived as base ±n per sRGB channel, n a
    palette setting (edge 50, button 20). The OKLCH ramp stays only behind
    exports until they move to the bases; the generator proposes bases.
-3. **Scale and fonts.** A whole-number scale for the shelf (2 on 1440p),
+3. Done: **Scale and fonts.** A whole-number scale for the shelf (2 on 1440p),
    fonts drawn at the scaled size. PrimaSans BT regular, bold and mono at
    8 pt, unsmoothed and fully hinted, shipped with jian.
 4. **Chrome.** The 6 px ridge, no inset, no rule and no spacing by default;

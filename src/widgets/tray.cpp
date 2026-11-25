@@ -22,12 +22,13 @@ constexpr int inset = 6;
 
 } // namespace
 
-QStringList trayArguments(int columns)
+QStringList trayArguments(int columns, qreal ratio)
 {
     return { u"--config"_s, u"/dev/null"_s, u"--parent-bg"_s, u"--geometry"_s,
         u"%1x1"_s.arg(columns), u"--max-geometry"_s, u"%1x0"_s.arg(columns), u"--icon-size"_s,
-        QString::number(iconSize), u"--slot-size"_s, QString::number(slotSize), u"--kludges"_s,
-        u"force_icons_size"_s, u"--skip-taskbar"_s };
+        QString::number(qRound(iconSize * ratio)), u"--slot-size"_s,
+        QString::number(qRound(slotSize * ratio)), u"--kludges"_s, u"force_icons_size"_s,
+        u"--skip-taskbar"_s };
 }
 
 int trayColumns(int width) { return std::max(1, (width - 2 * inset) / slotSize); }
@@ -123,7 +124,7 @@ void Tray::reconcile()
         return;
     if (m_arguments.isEmpty())
         adopt();
-    const QStringList wanted = trayArguments(trayColumns(width()));
+    const QStringList wanted = trayArguments(trayColumns(width()), devicePixelRatio());
     if (wanted == m_arguments)
         return;
     if (m_arguments.isEmpty())

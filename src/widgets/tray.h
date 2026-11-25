@@ -12,9 +12,10 @@ class ForeignSlot;
 class WindowModel;
 struct Palette;
 
-// The stalonetray command line for a tray `columns` icons wide. It names no rc file, so that
-// nothing but these arguments sets it up, and no color, since it takes the slot's.
-QStringList trayArguments(int columns);
+// The stalonetray command line for a tray `columns` icons wide on a screen of `ratio` device pixels
+// to each of Qt's. It names no rc file, so that nothing but these arguments sets it up, and no
+// color, since it takes the slot's.
+QStringList trayArguments(int columns, qreal ratio);
 // How many icons fit across a tray widget `width` wide, less its inset on each side.
 int trayColumns(int width);
 // The height of a tray widget `width` wide holding `icons`, at least one row.

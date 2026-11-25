@@ -4,22 +4,39 @@
 
 #include <vector>
 
+namespace {
+
+QString value(const QStringList& arguments, const char* option)
+{
+    const qsizetype at = arguments.indexOf(QLatin1StringView(option));
+    return at < 0 ? QString() : arguments.value(at + 1);
+}
+
+} // namespace
+
 class TrayTest : public QObject {
     Q_OBJECT
 
 private slots:
     void arguments()
     {
-        const QStringList arguments = trayArguments(4);
-        const auto value = [&arguments](const char* option) {
-            const qsizetype at = arguments.indexOf(QLatin1StringView(option));
-            return at < 0 ? QString() : arguments.value(at + 1);
-        };
-        QCOMPARE(value("--config"), "/dev/null");
+        const QStringList arguments = trayArguments(4, 1);
+        QCOMPARE(value(arguments, "--config"), "/dev/null");
         QVERIFY(arguments.contains("--parent-bg"));
         QVERIFY(!arguments.contains("--background"));
-        QCOMPARE(value("--geometry"), "4x1");
-        QCOMPARE(value("--max-geometry"), "4x0");
+        QCOMPARE(value(arguments, "--geometry"), "4x1");
+        QCOMPARE(value(arguments, "--max-geometry"), "4x0");
+        QCOMPARE(value(arguments, "--icon-size"), "22");
+        QCOMPARE(value(arguments, "--slot-size"), "26");
+    }
+
+    // Columns are slots, the same at any scale; sizes are the screen's pixels.
+    void scaledArguments()
+    {
+        const QStringList arguments = trayArguments(4, 2);
+        QCOMPARE(value(arguments, "--geometry"), "4x1");
+        QCOMPARE(value(arguments, "--icon-size"), "44");
+        QCOMPARE(value(arguments, "--slot-size"), "52");
     }
 
     void columns_data()

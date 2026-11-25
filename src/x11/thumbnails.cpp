@@ -4,19 +4,14 @@
 #include "x11/trace.h"
 #include "x11/windowmodel.h"
 
+#include <QGuiApplication>
 #include <QImage>
 
 #include <xcb/composite.h>
 
 #include <algorithm>
 
-namespace {
-
-const QSize largest(largestCapture, largestCapture);
-
-} // namespace
-
-QImage thumbnailFrom(xcb_get_image_reply_t& reply, int width, int height)
+QImage thumbnailFrom(xcb_get_image_reply_t& reply, int width, int height, int largest)
 {
     if ((reply.depth != 24 && reply.depth != 32)
         || xcb_get_image_data_length(&reply) < width * height * 4)
@@ -28,9 +23,9 @@ QImage thumbnailFrom(xcb_get_image_reply_t& reply, int width, int height)
     const QImage image(reinterpret_cast<const uchar*>(pixels), width, height, width * 4,
         reply.depth == 32 ? QImage::Format_ARGB32_Premultiplied : QImage::Format_RGB32);
     // The image wraps the reply, and scaled() hands back the image itself when it fits already.
-    if (image.width() <= largest.width() && image.height() <= largest.height())
+    if (image.width() <= largest && image.height() <= largest)
         return image.copy();
-    return image.scaled(largest, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    return image.scaled(largest, largest, Qt::KeepAspectRatio, Qt::SmoothTransformation);
 }
 
 std::unique_ptr<Thumbnails> Thumbnails::open(XConnection& x, WindowModel& model)
@@ -125,7 +120,8 @@ void Thumbnails::captureNext()
             xcb_get_image(
                 c, XCB_IMAGE_FORMAT_Z_PIXMAP, pixmap, 0, 0, size->width, size->height, ~0u));
         if (image) {
-            const QImage thumbnail = thumbnailFrom(*image, size->width, size->height);
+            const QImage thumbnail = thumbnailFrom(*image, size->width, size->height,
+                qRound(largestCapture * qGuiApp->devicePixelRatio()));
             if (!thumbnail.isNull())
                 m_model.setThumbnail(capture.window, thumbnail);
             qCInfo(traceX, "%.3f captured 0x%x at %dx%d in %.3f ms", traceClock(), capture.window,
