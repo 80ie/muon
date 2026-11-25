@@ -31,11 +31,13 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
   scale of 2 draws a real 22 px font. Quality: Plain is `NoAntialias` and full
   hinting, Photon's; Smooth `PreferAntialias`; Desktop Qt's defaults, which
   follow fontconfig. `Text` and `Fixed` are kept as written and become the
-  desktop's general and fixed families when the `QFont` is made. The style
-  name is always set, empty included, or a widget's font would take the
-  desktop's, which outranks the weight. Qt lists PrimaSans BT as Roman,
-  Oblique, Bold and Bold Oblique, PrimaSansMono BT as Roman and Bold; the
-  panel render is unchanged with Roman named.
+  desktop's general and fixed families when the `QFont` is made. A style
+  becomes the weight and slant `QFontDatabase::font()` gives it, and the
+  style name is cleared: Qt did not match the added fonts' Bold Oblique by
+  name, a style name outranks `setBold()` (media's `<b>`), and left unset a
+  widget's font takes the desktop's (`font_test`). Qt lists PrimaSans BT as
+  Roman, Oblique, Bold and Bold Oblique, PrimaSansMono BT as Roman and Bold;
+  the panel render is unchanged.
 - **Light.** From the upper left on every shelf, whichever side it is
   docked to, as Photon's (photon-look.md): top and left edges lit, bottom
   and right shaded. The side moves the frame to the shelf's inner edge;

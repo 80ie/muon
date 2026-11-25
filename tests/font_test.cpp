@@ -34,6 +34,20 @@ private slots:
         QCOMPARE(fontOf(u"Serif"_s).family(), u"Serif"_s);
     }
 
+    void boldAndItalicStillApply()
+    {
+        paint::addFonts();
+        QFont font = paint::fixedFont();
+        font.setBold(true);
+        font.setItalic(true);
+        const QFontInfo info(font);
+        QVERIFY(info.bold());
+        QVERIFY(info.italic());
+        const QFontInfo chosen(paint::font({ u"PrimaSans BT"_s, u"Bold Oblique"_s }));
+        QVERIFY(chosen.bold());
+        QVERIFY(chosen.italic());
+    }
+
     void qualityIsHowGlyphsAreDrawn()
     {
         const QFont plain = fontOf(u"Text"_s, paint::FontQuality::Plain);

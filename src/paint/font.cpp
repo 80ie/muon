@@ -25,10 +25,14 @@ QString resolvedFamily(const QString& family)
 
 QFont font(const FontChoice& choice)
 {
-    QFont result(resolvedFamily(choice.family), -1, QFont::Normal);
-    // A widget's font takes what it leaves unset from the desktop's, and the desktop's style name
-    // outranks the weight: an empty style is set too.
-    result.setStyleName(choice.style);
+    const QString family = resolvedFamily(choice.family);
+    QFont result(family, -1, QFont::Normal);
+    // Qt matches the fonts the program adds by weight and slant, not by style name, which would
+    // also outrank setBold(). A widget's font would take the desktop's style name if left unset.
+    result.setStyleName(QString());
+    const QFont face = QFontDatabase::font(family, choice.style, -1);
+    result.setWeight(face.weight());
+    result.setStyle(face.style());
     result.setPixelSize(qRound(choice.points * 96.0 / 72));
     switch (choice.quality) {
     case FontQuality::Desktop:
