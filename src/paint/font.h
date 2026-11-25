@@ -6,23 +6,38 @@
 
 namespace paint {
 
-// Photon's TextFont08, 8 pt at 96 dpi. In pixels, so that a scale doubles it exactly.
-constexpr int textPixels = 11;
+// How a font is drawn: Desktop leaves it to the desktop's settings, Smooth smooths the glyphs, and
+// Plain draws them unsmoothed and fully hinted, as Photon does.
+enum class FontQuality { Desktop, Smooth, Plain };
+
+// The family names of the desktop's general and fixed-pitch fonts, which stand for them.
+constexpr QLatin1StringView textAlias("Text");
+constexpr QLatin1StringView fixedAlias("Fixed");
+
+// A font as the settings keep it.
+struct FontChoice {
+    QString family; // a family, or textAlias or fixedAlias
+    QString style; // one of the family's styles, as QFontDatabase::styles() names them
+    FontQuality quality = FontQuality::Plain;
+    int points = 8;
+
+    bool operator==(const FontChoice&) const = default;
+};
 
 // Registers PrimaSans BT and PrimaSansMono BT, which come with the program.
 void addFonts();
-// The shelf's text and its fixed-pitch text at textPixels, unsmoothed and fully hinted as
-// Photon draws them.
+// `family`, or the desktop's font that it stands for.
+QString resolvedFamily(const QString& family);
+// The font of `choice`, in pixels as Photon's points are at 96 dpi, so that a scale doubles it
+// exactly.
+QFont font(const FontChoice& choice);
+// The shelf's text and its fixed-pitch text, Photon's TextFont08.
+FontChoice textChoice();
+FontChoice fixedChoice();
 QFont textFont();
 QFont fixedFont();
 
 // `text` as it is, or cut to `width` and ended with three ASCII dots, as Photon's labels.
 QString elided(const QString& text, const QFontMetrics& metrics, int width);
-
-inline QFont atPoints(QFont font, int points)
-{
-    font.setPointSize(points);
-    return font;
-}
 
 } // namespace paint

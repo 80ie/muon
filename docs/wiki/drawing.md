@@ -23,11 +23,19 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
   No white fields: a field is for typing, and the shelf has nothing to type
   into. A button's face runs from a top to a bottom tone the palette holds,
   both +1 by default; a +3 to -3 gradient under text read worse.
-- **Fonts.** Photon's own, shipped in `fonts/` whatever the desktop sets:
-  PrimaSans BT at 11 px (Photon's `TextFont08`), the clock's included;
-  PrimaSansMono BT is for the CD Player's display. Both are unsmoothed and
-  fully hinted. Text is regular, never semibold. Sized in pixels, so a scale
-  of 2 draws a real 22 px font rather than an 11 px one enlarged.
+- **Fonts.** Each item's font is a `paint::FontChoice`, by default Photon's
+  own, shipped in `fonts/` whatever the desktop sets: PrimaSans BT, Roman,
+  8 pt (`TextFont08`), and PrimaSansMono BT for the CD Player's display.
+  Text is regular, never semibold. Points are pixels as at 96 dpi,
+  `qRound(points * 96 / 72)`, 8 pt being 11 px, and set as pixels so that a
+  scale of 2 draws a real 22 px font. Quality: Plain is `NoAntialias` and full
+  hinting, Photon's; Smooth `PreferAntialias`; Desktop Qt's defaults, which
+  follow fontconfig. `Text` and `Fixed` are kept as written and become the
+  desktop's general and fixed families when the `QFont` is made. The style
+  name is always set, empty included, or a widget's font would take the
+  desktop's, which outranks the weight. Qt lists PrimaSans BT as Roman,
+  Oblique, Bold and Bold Oblique, PrimaSansMono BT as Roman and Bold; the
+  panel render is unchanged with Roman named.
 - **Light.** From the upper left on every shelf, whichever side it is
   docked to, as Photon's (photon-look.md): top and left edges lit, bottom
   and right shaded. The side moves the frame to the shelf's inner edge;

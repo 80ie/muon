@@ -1,13 +1,49 @@
 #include "paint/font.h"
 
+#include <QFontDatabase>
 #include <QTest>
 
 using namespace Qt::StringLiterals;
+
+namespace {
+
+QFont fontOf(
+    const QString& family, paint::FontQuality quality = paint::FontQuality::Plain, int points = 8)
+{
+    return paint::font({ family, QString(), quality, points });
+}
+
+} // namespace
 
 class FontTest : public QObject {
     Q_OBJECT
 
 private slots:
+    void pointsAre96DpiPixels()
+    {
+        QCOMPARE(fontOf(u"Text"_s, paint::FontQuality::Plain, 8).pixelSize(), 11);
+        QCOMPARE(fontOf(u"Text"_s, paint::FontQuality::Plain, 12).pixelSize(), 16);
+    }
+
+    void textAndFixedAreTheDesktopsFonts()
+    {
+        QCOMPARE(fontOf(u"Text"_s).family(),
+            QFontDatabase::systemFont(QFontDatabase::GeneralFont).family());
+        QCOMPARE(fontOf(u"Fixed"_s).family(),
+            QFontDatabase::systemFont(QFontDatabase::FixedFont).family());
+        QCOMPARE(fontOf(u"Serif"_s).family(), u"Serif"_s);
+    }
+
+    void qualityIsHowGlyphsAreDrawn()
+    {
+        const QFont plain = fontOf(u"Text"_s, paint::FontQuality::Plain);
+        QVERIFY(plain.styleStrategy() & QFont::NoAntialias);
+        const QFont smooth = fontOf(u"Text"_s, paint::FontQuality::Smooth);
+        QVERIFY(smooth.styleStrategy() & QFont::PreferAntialias);
+        const QFont desktop = fontOf(u"Text"_s, paint::FontQuality::Desktop);
+        QCOMPARE(desktop.styleStrategy(), QFont().styleStrategy());
+    }
+
     void textThatFitsIsKept()
     {
         const QFontMetrics metrics((QFont()));

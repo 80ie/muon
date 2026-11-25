@@ -5,22 +5,6 @@
 
 using namespace Qt::StringLiterals;
 
-namespace {
-
-// A widget's font takes what it leaves unset from the desktop's, and the desktop's style name
-// outranks the weight.
-QFont photonFont(const QString& family)
-{
-    QFont font(family, -1, QFont::Normal);
-    font.setStyleName(QString());
-    font.setPixelSize(paint::textPixels);
-    font.setStyleStrategy(QFont::NoAntialias);
-    font.setHintingPreference(QFont::PreferFullHinting);
-    return font;
-}
-
-} // namespace
-
 namespace paint {
 
 void addFonts()
@@ -30,9 +14,43 @@ void addFonts()
             qWarning("%s: cannot load", qUtf8Printable(file.filePath()));
 }
 
-QFont textFont() { return photonFont(u"PrimaSans BT"_s); }
+QString resolvedFamily(const QString& family)
+{
+    if (family == textAlias)
+        return QFontDatabase::systemFont(QFontDatabase::GeneralFont).family();
+    if (family == fixedAlias)
+        return QFontDatabase::systemFont(QFontDatabase::FixedFont).family();
+    return family;
+}
 
-QFont fixedFont() { return photonFont(u"PrimaSansMono BT"_s); }
+QFont font(const FontChoice& choice)
+{
+    QFont result(resolvedFamily(choice.family), -1, QFont::Normal);
+    // A widget's font takes what it leaves unset from the desktop's, and the desktop's style name
+    // outranks the weight: an empty style is set too.
+    result.setStyleName(choice.style);
+    result.setPixelSize(qRound(choice.points * 96.0 / 72));
+    switch (choice.quality) {
+    case FontQuality::Desktop:
+        break;
+    case FontQuality::Smooth:
+        result.setStyleStrategy(QFont::PreferAntialias);
+        break;
+    case FontQuality::Plain:
+        result.setStyleStrategy(QFont::NoAntialias);
+        result.setHintingPreference(QFont::PreferFullHinting);
+        break;
+    }
+    return result;
+}
+
+FontChoice textChoice() { return { u"PrimaSans BT"_s, u"Roman"_s, FontQuality::Plain, 8 }; }
+
+FontChoice fixedChoice() { return { u"PrimaSansMono BT"_s, u"Roman"_s, FontQuality::Plain, 8 }; }
+
+QFont textFont() { return font(textChoice()); }
+
+QFont fixedFont() { return font(fixedChoice()); }
 
 QString elided(const QString& text, const QFontMetrics& metrics, int width)
 {
