@@ -58,7 +58,7 @@ Media's trackbar; each gets a setting that gives back Photon's look.
     2. Done: The header strip on every item's page: name (kept in the config,
        carried by its window's title), type, icon and description, Window.
        A plain plug as the icon of every type that has none.
-    3. The tree edits the shelf: dragging moves an item, Before and After
+    3. Done: The tree edits the shelf: dragging moves an item, Before and After
        add a New Item, whose page lists the types that fit; Remove on every
        item's page. Unavailable items greyed, cut-off ones marked. The
        Layout page's list goes.
