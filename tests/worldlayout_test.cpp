@@ -1,0 +1,131 @@
+#include "widgets/worldlayout.h"
+
+#include <QTest>
+
+Q_DECLARE_METATYPE(PageGrid)
+
+namespace {
+
+const QSize screen(1600, 900);
+
+} // namespace
+
+class WorldLayoutTest : public QObject {
+    Q_OBJECT
+
+private slots:
+    void layout_data()
+    {
+        QTest::addColumn<int>("width");
+        QTest::addColumn<PageGrid>("grid");
+        QTest::addColumn<int>("cell");
+        QTest::addColumn<QRect>("lattice");
+        QTest::addColumn<int>("height");
+        // Photon's, measured: 3x3 cells of 38 in a pane 129 square.
+        QTest::newRow("photon") << 129 << PageGrid { 3, 3 } << 38 << QRect(5, 5, 118, 118) << 129;
+        QTest::newRow("room over")
+            << 154 << PageGrid { 3, 3 } << 46 << QRect(5, 5, 142, 142) << 153;
+        QTest::newRow("centred") << 130 << PageGrid { 3, 3 } << 38 << QRect(5, 5, 118, 118) << 129;
+        QTest::newRow("grown a cell")
+            << 132 << PageGrid { 3, 3 } << 39 << QRect(5, 5, 121, 121) << 132;
+        QTest::newRow("one page") << 129 << PageGrid { 1, 1 } << 116 << QRect(5, 5, 118, 118)
+                                  << 129;
+        QTest::newRow("a row") << 129 << PageGrid { 4, 1 } << 28 << QRect(5, 5, 117, 30) << 41;
+        QTest::newRow("a row, centred")
+            << 131 << PageGrid { 4, 1 } << 28 << QRect(6, 5, 117, 30) << 41;
+        QTest::newRow("a column") << 129 << PageGrid { 1, 3 } << 116 << QRect(5, 5, 118, 352)
+                                  << 363;
+        QTest::newRow("too narrow") << 10 << PageGrid { 3, 3 } << 1 << QRect(5, 5, 7, 7) << 18;
+    }
+
+    void layout()
+    {
+        QFETCH(int, width);
+        QFETCH(PageGrid, grid);
+        QFETCH(int, cell);
+        QFETCH(QRect, lattice);
+        QFETCH(int, height);
+        const WorldLayout layout = worldLayout(width, grid, screen);
+        QCOMPARE(layout.cell, cell);
+        QCOMPARE(layout.grid, lattice);
+        QCOMPARE(layout.height, height);
+    }
+
+    void cellsAreSquareWhateverTheScreen()
+    {
+        QCOMPARE(worldLayout(129, { 3, 3 }, screen).cell,
+            worldLayout(129, { 3, 3 }, { 900, 1600 }).cell);
+    }
+
+    void cellsStandOnTheLattice()
+    {
+        const WorldLayout layout = worldLayout(129, { 3, 3 }, screen);
+        QCOMPARE(worldCell(layout, { 0, 0 }), QRect(6, 6, 38, 38));
+        QCOMPARE(worldCell(layout, { 1, 0 }), QRect(45, 6, 38, 38));
+        QCOMPARE(worldCell(layout, { 2, 2 }), QRect(84, 84, 38, 38));
+    }
+
+    void aPressFindsItsPage_data()
+    {
+        QTest::addColumn<QPoint>("at");
+        QTest::addColumn<bool>("found");
+        QTest::addColumn<QPoint>("page");
+        QTest::newRow("first cell") << QPoint(6, 6) << true << QPoint(0, 0);
+        QTest::newRow("lattice corner") << QPoint(5, 5) << true << QPoint(0, 0);
+        QTest::newRow("last pixel of a cell") << QPoint(43, 43) << true << QPoint(0, 0);
+        QTest::newRow("line before the next") << QPoint(44, 10) << true << QPoint(1, 0);
+        QTest::newRow("last cell") << QPoint(121, 121) << true << QPoint(2, 2);
+        QTest::newRow("line after the last") << QPoint(122, 10) << false << QPoint();
+        QTest::newRow("outline") << QPoint(4, 10) << false << QPoint();
+        QTest::newRow("etch") << QPoint(3, 10) << false << QPoint();
+        QTest::newRow("outside") << QPoint(200, 10) << false << QPoint();
+    }
+
+    void aPressFindsItsPage()
+    {
+        QFETCH(QPoint, at);
+        QFETCH(bool, found);
+        QFETCH(QPoint, page);
+        const std::optional<QPoint> hit = worldPageAt(worldLayout(129, { 3, 3 }, screen), at);
+        QCOMPARE(hit.has_value(), found);
+        if (found)
+            QCOMPARE(*hit, page);
+    }
+
+    // The 36 pixels inside a cell's ring stand for a page.
+    void areasScaleIntoTheCells_data()
+    {
+        QTest::addColumn<QRect>("area");
+        QTest::addColumn<QRect>("drawn");
+        QTest::newRow("the first page") << QRect(0, 0, 1600, 900) << QRect(7, 7, 36, 36);
+        QTest::newRow("the middle page") << QRect(1600, 900, 1600, 900) << QRect(46, 46, 36, 36);
+        QTest::newRow("the last page") << QRect(3200, 1800, 1600, 900) << QRect(85, 85, 36, 36);
+        QTest::newRow("a window") << QRect(800, 450, 400, 225) << QRect(25, 25, 9, 9);
+        QTest::newRow("across two pages") << QRect(1500, 0, 200, 100) << QRect(40, 7, 9, 4);
+        QTest::newRow("a pixel") << QRect(100, 100, 1, 1) << QRect(9, 11, 1, 1);
+        QTest::newRow("before the desktop") << QRect(-1600, 0, 1600, 900) << QRect(-32, 7, 36, 36);
+    }
+
+    void areasScaleIntoTheCells()
+    {
+        QFETCH(QRect, area);
+        QFETCH(QRect, drawn);
+        QCOMPARE(worldArea(worldLayout(129, { 3, 3 }, screen), area), drawn);
+    }
+
+    void aViewportOnAPageOutlinesItsCell()
+    {
+        const WorldLayout layout = worldLayout(129, { 3, 3 }, screen);
+        QCOMPARE(worldViewport(layout, { 1600, 900 }), worldCell(layout, { 1, 1 }));
+        QCOMPARE(worldViewport(layout, { 0, 0 }), worldCell(layout, { 0, 0 }));
+    }
+
+    void aViewportBetweenPagesOutlinesWhatItCovers()
+    {
+        const WorldLayout layout = worldLayout(129, { 3, 3 }, screen);
+        QCOMPARE(worldViewport(layout, { 800, 450 }), QRect(QPoint(24, 24), QPoint(64, 64)));
+    }
+};
+
+QTEST_GUILESS_MAIN(WorldLayoutTest)
+#include "worldlayout_test.moc"

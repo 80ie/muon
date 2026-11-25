@@ -35,6 +35,8 @@ struct Config {
     // QDateTime formats, of which the clock shows the first that fits.
     QStringList clockFormats { QStringLiteral("ddd-dd hh:mmAP"), QStringLiteral("hh:mm AP"),
         QStringLiteral("HH:mm") };
+    // FvwmPager in place of World View's own drawing.
+    bool worldviewPager = false;
     bool worldviewCurrentDesk = false;
     // A percent of the desk's width; unset takes the screen's proportions.
     std::optional<int> worldviewDeskHeight;

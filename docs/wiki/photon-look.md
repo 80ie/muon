@@ -83,12 +83,17 @@ Outside in: etch, outline, bevel.
   `ddd-dd hh:mmAP`, in the C locale. Short of room it drops the date, then
   the seconds, then AM/PM, then shows nothing.
 - **World View.** 129×129 on a `c0` base. Inside, a sunk box (outline
-  `4b`, 2 px from the pane top and left, 3 px bottom and right) holds a
-  white lattice and 3×3 cells of 38×38. Other cells about `c4c5b0`; the
-  current one about `e4e0da`, outlined `4b`. Windows are scaled into the cell:
+  `4b`, 2 px from the pane's bevel on top and left, 3 px bottom and right),
+  etched in the face's −20 (`c4`) on top and left and +20 (`ec`) below and
+  right, the corners light, holds a white lattice and 3×3 cells of 38×38.
+  Other cells about `c4c5b0`; the current one about `e4e0da`, outlined `4b`.
+  Windows are scaled into the cell:
   - focused: `4b` outline, a `8c8cff` rim, a title row at −40, a body
     at +40;
-  - unfocused: grey equivalents.
+  - unfocused, as shown (5-6-5): border `848a7b`, rim `b5b6c6`, title row
+    `adaebd`, body `bdc3c6`. Each is the focused color a quarter mixed into
+    the cell color, the border `4b` half mixed in; fitted by hand, and
+    exact with a cell red of `c0` to `c2` rather than `c4`.
 
   FvwmPager can draw the grid, lattice, cell colors and a current-desk
   outline (a cell-sized colorset pixmap), but not the rims or title rows.

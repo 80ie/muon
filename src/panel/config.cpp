@@ -79,6 +79,9 @@ std::optional<Config> loadConfig(const QString& path)
     clockFormats.removeAll(QString());
     if (!clockFormats.isEmpty())
         config.clockFormats = clockFormats;
+    config.worldviewPager = toFlag(ini.value("worldview/pager", config.worldviewPager), &ok);
+    if (!ok)
+        return bad("worldview/pager");
     config.worldviewCurrentDesk
         = toFlag(ini.value("worldview/currentDesk", config.worldviewCurrentDesk), &ok);
     if (!ok)
@@ -140,6 +143,7 @@ bool saveConfig(const Config& config, const QString& path)
     ini.remove("clock/timeSize");
     ini.remove("clock/dateSize");
     ini.setValue("clock/formats", listValue(config.clockFormats));
+    ini.setValue("worldview/pager", config.worldviewPager);
     ini.setValue("worldview/currentDesk", config.worldviewCurrentDesk);
     if (config.worldviewDeskHeight)
         ini.setValue("worldview/deskHeight", *config.worldviewDeskHeight);

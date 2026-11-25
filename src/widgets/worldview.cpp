@@ -2,12 +2,16 @@
 #include "paint/bevel.h"
 #include "palette/palette.h"
 #include "widgets/foreignslot.h"
+#include "widgets/worldpaint.h"
+#include "x11/windowmodel.h"
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QFontInfo>
 #include <QFontMetrics>
 #include <QFormLayout>
 #include <QGuiApplication>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QScreen>
 #include <QSpinBox>
@@ -16,6 +20,7 @@
 
 #include <algorithm>
 #include <array>
+#include <utility>
 
 using namespace Qt::StringLiterals;
 
@@ -119,30 +124,21 @@ WorldView::WorldView(const Palette& palette, const WorldViewSettings& settings,
     : ShelfWidget(parent)
     , m_palette(palette)
     , m_settings(settings)
+    , m_windows(windows)
     , m_screen(QGuiApplication::primaryScreen()->virtualSize())
 {
     connect(QGuiApplication::primaryScreen(), &QScreen::virtualGeometryChanged, this,
         [this](const QRect& geometry) { setScreen(geometry.size()); });
     if (!windows)
         return;
-    m_slot = new ForeignSlot(*windows, this);
+    m_world = windows->world();
+    connect(windows, &WindowModel::worldChanged, this, [this] { setWorld(m_windows->world()); });
     m_settle.setSingleShot(true);
     m_settle.setInterval(settleMs);
     connect(&m_settle, &QTimer::timeout, this, &WorldView::launch);
     m_deadline.setSingleShot(true);
     m_deadline.setInterval(deadlineMs);
     connect(&m_deadline, &QTimer::timeout, this, [this] { failed("FvwmPager showed no window"); });
-    connect(m_slot, &ForeignSlot::embedded, this, [this] {
-        m_deadline.stop();
-        m_launching = false;
-        m_retries = 0;
-        m_settle.start();
-    });
-    // Losing the pager otherwise than to its successor means fvwm restarted or the module died.
-    connect(m_slot, &ForeignSlot::lost, this, [this] {
-        if (!m_launching)
-            relaunchSoon();
-    });
 
     m_fvwm.setProgram(u"FvwmCommand"_s);
     m_fvwm.setArguments({ u"-c"_s });
@@ -157,18 +153,18 @@ WorldView::WorldView(const Palette& palette, const WorldViewSettings& settings,
         }
         flush();
     });
+    if (m_settings.pager)
+        startPager();
 }
 
-WorldView::~WorldView()
-{
-    if (m_slot)
-        QProcess::startDetached(u"FvwmCommand"_s, { u"KillModule FvwmPager "_s + alias });
-}
+WorldView::~WorldView() { stopPager(); }
 
 QString WorldView::id() const { return u"worldview"_s; }
 
 int WorldView::heightForWidth(int width) const
 {
+    if (!m_settings.pager)
+        return worldLayout(width, m_world.grid, m_world.page).height;
     const qreal ratio = devicePixelRatio();
     const int label
         = qCeil((QFontMetrics(inDevicePixels(font(), ratio)).height() + labelPadding) / ratio);
@@ -179,6 +175,8 @@ int WorldView::heightForWidth(int width) const
 QWidget* WorldView::settingsPage()
 {
     auto* page = new QWidget;
+    auto* pager = new QCheckBox(u"Pager"_s, page);
+    pager->setChecked(m_settings.pager);
     auto* desks = new QComboBox(page);
     desks->addItems({ u"All"_s, u"Current"_s });
     desks->setCurrentIndex(m_settings.currentDesk ? 1 : 0);
@@ -191,8 +189,20 @@ QWidget* WorldView::settingsPage()
     height->setValue(m_settings.deskHeight.value_or(0));
     auto* form = new QFormLayout(page);
     form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
+    form->addRow(pager);
     form->addRow(u"Desks"_s, desks);
     form->addRow(u"Desk height"_s, height);
+    const auto showPagerRows = [form, desks, height](bool shown) {
+        form->setRowVisible(desks, shown);
+        form->setRowVisible(height, shown);
+    };
+    showPagerRows(m_settings.pager);
+    connect(pager, &QCheckBox::toggled, this, [this, showPagerRows](bool checked) {
+        WorldViewSettings settings = m_settings;
+        settings.pager = checked;
+        setSettings(settings);
+        showPagerRows(checked);
+    });
     connect(desks, &QComboBox::currentIndexChanged, this, [this](int index) {
         WorldViewSettings settings = m_settings;
         settings.currentDesk = index == 1;
@@ -209,13 +219,33 @@ QWidget* WorldView::settingsPage()
 // Settings that leave the slot's size as it was still need a new pager.
 void WorldView::setSettings(const WorldViewSettings& settings)
 {
+    const bool pagerChanged = settings.pager != m_settings.pager;
     m_settings = settings;
     emit heightChanged();
+    update();
     emit settingsChosen(settings);
-    if (!m_slot)
+    if (!m_windows)
         return;
-    m_launched = QSize();
-    m_settle.start();
+    if (pagerChanged) {
+        if (settings.pager)
+            startPager();
+        else
+            stopPager();
+    } else if (m_slot) {
+        m_launched = QSize();
+        m_settle.start();
+    }
+}
+
+void WorldView::setWorld(const World& world)
+{
+    const bool regrid = world.grid != m_world.grid;
+    m_world = world;
+    if (m_settings.pager)
+        return;
+    if (regrid)
+        emit heightChanged();
+    update();
 }
 
 void WorldView::setScreen(QSize size)
@@ -233,6 +263,10 @@ void WorldView::paletteSettled()
 void WorldView::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
+    if (!m_settings.pager) {
+        paintWorld(p, rect(), m_palette, m_world, worldLayout(width(), m_world.grid, m_world.page));
+        return;
+    }
     p.fillRect(rect(), m_palette.tone(0));
     paint::trough(p, rect().adjusted(wellMargin, 0, -wellMargin, 0), m_palette);
 }
@@ -245,10 +279,56 @@ void WorldView::resizeEvent(QResizeEvent*)
     m_settle.start();
 }
 
+void WorldView::mousePressEvent(QMouseEvent* event)
+{
+    event->ignore();
+    if (m_settings.pager || !m_windows || event->button() != Qt::LeftButton)
+        return;
+    const WorldLayout layout = worldLayout(width(), m_world.grid, m_world.page);
+    if (const std::optional<QPoint> page = worldPageAt(layout, event->position().toPoint())) {
+        send({ u"GotoPage %1 %2"_s.arg(page->x()).arg(page->y()) });
+        event->accept();
+    }
+}
+
+void WorldView::startPager()
+{
+    m_slot = new ForeignSlot(*m_windows, this);
+    m_slot->setGeometry(pagerArea(size()));
+    m_slot->show();
+    connect(m_slot, &ForeignSlot::embedded, this, [this] {
+        m_deadline.stop();
+        m_launching = false;
+        m_retries = 0;
+        m_settle.start();
+    });
+    // Losing the pager otherwise than to its successor means fvwm restarted or the module died.
+    connect(m_slot, &ForeignSlot::lost, this, [this] {
+        if (!m_launching)
+            relaunchSoon();
+    });
+    m_settle.start();
+}
+
+void WorldView::stopPager()
+{
+    if (!m_slot)
+        return;
+    m_settle.stop();
+    m_deadline.stop();
+    m_launching = false;
+    m_retries = 0;
+    m_launched = QSize();
+    delete std::exchange(m_slot, nullptr);
+    QProcess::startDetached(u"FvwmCommand"_s, { u"KillModule FvwmPager "_s + alias });
+}
+
 // One launch at a time, or the window of the first could be taken and then killed by the second.
 // A size that changes meanwhile is picked up when the window arrives.
 void WorldView::launch()
 {
+    if (!m_slot)
+        return;
     const QSize size = m_slot->size();
     if (m_launching || size == m_launched || size.isEmpty())
         return;

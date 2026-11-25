@@ -39,6 +39,7 @@ private slots:
         changed.poppedOut = QStringList { "media" };
         changed.windowPositions = { { "media", QPoint(1220, 300) }, { "clock", QPoint(-4, 0) } };
         changed.clockFormats = QStringList { "HH:mm:ss", "MM.dd.yyyy\ndddd", "dddd, MMM d" };
+        changed.worldviewPager = true;
         changed.worldviewCurrentDesk = true;
         changed.worldviewDeskHeight = 100;
         changed.tasksTile = 60;
@@ -120,6 +121,7 @@ private slots:
         QTest::newRow("thumbnail") << QByteArray("[tasks]\nthumbnail=0\n");
         QTest::newRow("pop-out position") << QByteArray("[popout]\nmedia=12\n");
         QTest::newRow("floor") << QByteArray("[tasks]\nfloor=0\n");
+        QTest::newRow("pager") << QByteArray("[worldview]\npager=sometimes\n");
         QTest::newRow("current desk") << QByteArray("[worldview]\ncurrentDesk=yes\n");
         QTest::newRow("desk height") << QByteArray("[worldview]\ndeskHeight=0\n");
         QTest::newRow("button height") << QByteArray("[media]\nbuttonHeight=0\n");

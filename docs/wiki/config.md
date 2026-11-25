@@ -30,6 +30,8 @@ there is one of each.
   field) as formats, `buttonHeight` (default 17) and `trackbar` (`true` or
   `false`, default `false`). `titleSize` and `subtitleSize` are no longer
   read and drop at the next save.
+- `[worldview]` `pager` (default off) swaps World View's own drawing for
+  FvwmPager; `currentDesk` and `deskHeight` are the pager's alone.
 - `[clock]` `formats` is the clock's list of QDateTime formats, the first
   that fits shown (default `ddd-dd hh:mmAP`, `hh:mm AP`, `HH:mm`); empty
   strings are dropped, and an empty list gives the default. Written as a

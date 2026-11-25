@@ -19,6 +19,8 @@ constexpr Name names[] {
     { "_NET_CLIENT_LIST_STACKING", &Atoms::clientListStacking },
     { "_NET_ACTIVE_WINDOW", &Atoms::activeWindow },
     { "_NET_CURRENT_DESKTOP", &Atoms::currentDesktop },
+    { "_NET_DESKTOP_GEOMETRY", &Atoms::desktopGeometry },
+    { "_NET_DESKTOP_VIEWPORT", &Atoms::desktopViewport },
     { "_NET_CLOSE_WINDOW", &Atoms::closeWindow },
     { "_NET_WM_NAME", &Atoms::wmName },
     { "_NET_WM_ICON", &Atoms::wmIcon },

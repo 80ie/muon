@@ -1,6 +1,7 @@
 #pragma once
 
 #include "widgets/shelfwidget.h"
+#include "x11/pages.h"
 
 #include <QProcess>
 #include <QRect>
@@ -15,6 +16,8 @@ class WindowModel;
 struct Palette;
 
 struct WorldViewSettings {
+    // FvwmPager in place of World View's own drawing, which the rest of the settings are for.
+    bool pager = false;
     // Only the desk fvwm is on, instead of desks 0 and 1.
     bool currentDesk = false;
     // Each page's height as a percent of its width; unset takes the screen's proportions.
@@ -39,9 +42,9 @@ QStringList pagerColorsets(const Palette& palette);
 QStringList pagerLaunch(
     const Palette& palette, const QString& font, QSize size, const WorldViewSettings& settings);
 
-// FvwmPager in a foreign slot, showing desks 0 and 1 or the current one. FvwmPager sizes its grid
-// when it starts, so a new size or new settings mean a new pager. Without a window model it is an
-// empty well and sends fvwm nothing.
+// The pages of the desk in view and the windows on them, as Photon draws its World View; or, with
+// the pager setting, FvwmPager in a foreign slot, which sizes its grid at start and so needs a new
+// pager for a new size. Without a window model it shows an empty world and sends nothing.
 class WorldView : public ShelfWidget {
     Q_OBJECT
 
@@ -52,9 +55,12 @@ public:
 
     QString id() const override;
     int heightForWidth(int width) const override;
+    // The pager sits in a box the panel draws; the pane draws its own.
+    bool wantsBox() const override { return m_settings.pager; }
     void paletteSettled() override;
     QWidget* settingsPage() override;
     void setSettings(const WorldViewSettings& settings);
+    void setWorld(const World& world);
     // The screen whose proportions the pages take where the settings give no desk height. It
     // follows the primary screen's virtual geometry as that changes.
     void setScreen(QSize size);
@@ -65,8 +71,11 @@ signals:
 protected:
     void paintEvent(QPaintEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    void mousePressEvent(QMouseEvent* event) override;
 
 private:
+    void startPager();
+    void stopPager();
     void launch();
     void failed(const QByteArray& why);
     void relaunchSoon();
@@ -75,7 +84,10 @@ private:
 
     const Palette& m_palette;
     WorldViewSettings m_settings;
+    WindowModel* m_windows;
+    World m_world;
     QSize m_screen;
+    // Only while the pager is on.
     ForeignSlot* m_slot = nullptr;
     QTimer m_settle;
     // The size the pager was last started at, and whether its window has yet to arrive.

@@ -85,6 +85,7 @@ void keepSettings(ShelfWidget* widget, Config& config, const QString& path)
     if (auto* worldView = qobject_cast<WorldView*>(widget))
         QObject::connect(worldView, &WorldView::settingsChosen, worldView,
             [&config, path](const WorldViewSettings& settings) {
+                config.worldviewPager = settings.pager;
                 config.worldviewCurrentDesk = settings.currentDesk;
                 config.worldviewDeskHeight = settings.deskHeight;
                 saveConfig(config, path);

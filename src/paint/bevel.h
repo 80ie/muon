@@ -31,6 +31,11 @@ void textField(QPainter& p, const QRect& r, const Palette& palette);
 void etchedButton(QPainter& p, const QRect& r, const Palette& palette, bool down);
 // A 1 px box in the face's light and dark, with dark top-right and bottom-left corners.
 void box(QPainter& p, const QRect& r, const Palette& palette);
+// The same on `base`, which is lit and shaded by the palette's edge.
+void box(QPainter& p, const QRect& r, const Palette& palette, const QColor& base);
+// Photon's rim round a sunk part: 1 px, the face less a button's step on top and left and more
+// on bottom and right, the corners light.
+void rim(QPainter& p, const QRect& r, const Palette& palette);
 // The inner edge of a panel, Photon's ridge: `frameWidth` columns, light toward the left.
 void frame(QPainter& p, const QRect& r, const Palette& palette);
 // Photon's task button: an outer ring sunk and an inner one raised, on a flat face. Focused, the

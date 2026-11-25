@@ -1,7 +1,8 @@
 # fvwm
 
-jian does not talk to fvwm, except World View, which is an fvwm module by
-nature (foreign-windows.md). Verified in `fvwm-rig`, fvwm3 1.1.5, 1600x900.
+jian talks to fvwm only through World View: `GotoPage` when a cell is pressed,
+and the pager module behind its setting (foreign-windows.md). Verified in
+`fvwm-rig`, fvwm3 1.1.5, 1600x900.
 
 ## Struts
 

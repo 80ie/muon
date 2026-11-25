@@ -1,3 +1,4 @@
+#include "paint/font.h"
 #include "palette/palette.h"
 #include "widgets/worldview.h"
 
@@ -11,10 +12,110 @@
 
 using namespace Qt::StringLiterals;
 
+namespace {
+
+// Three by three pages of 1600x900, the screen on the first, one window as large as a page on
+// the first and an unfocused one on the second.
+World threeByThree()
+{
+    World world;
+    world.page = QSize(1600, 900);
+    world.grid = { 3, 3 };
+    world.windows = { { QRect(1600, 0, 1600, 900), false }, { QRect(0, 0, 1600, 900), true } };
+    return world;
+}
+
+QImage grabPane(const Palette& palette, const World& world)
+{
+    WorldView view(palette, WorldViewSettings(), nullptr, nullptr);
+    view.setWorld(world);
+    view.resize(129, view.heightForWidth(129));
+    return view.grab().toImage();
+}
+
+} // namespace
+
 class WorldViewTest : public QObject {
     Q_OBJECT
 
 private slots:
+    void initTestCase() { paint::addFonts(); }
+
+    void drawsItselfUnlessAskedForThePager()
+    {
+        const Palette palette;
+        WorldView own(palette, WorldViewSettings(), nullptr, nullptr);
+        QVERIFY(!own.wantsBox());
+        WorldViewSettings asked;
+        asked.pager = true;
+        WorldView pager(palette, asked, nullptr, nullptr);
+        QVERIFY(pager.wantsBox());
+    }
+
+    void heightFollowsTheGridAndTheWidth()
+    {
+        const Palette palette;
+        WorldView view(palette, WorldViewSettings(), nullptr, nullptr);
+        World world = threeByThree();
+        view.setWorld(world);
+        QCOMPARE(view.heightForWidth(129), 129);
+        world.grid = { 3, 2 };
+        view.setWorld(world);
+        QCOMPARE(view.heightForWidth(129), 90);
+        QCOMPARE(view.heightForWidth(154), 106);
+    }
+
+    // The pane as measured on Photon's shelf, pixel by pixel: the raised box, the etch, the
+    // outline, the lattice and the cells.
+    void paintsPhotonsPane()
+    {
+        const Palette palette;
+        World world = threeByThree();
+        world.windows.clear();
+        const QImage pane = grabPane(palette, world);
+        const auto at = [&pane](int x, int y) { return QColor(pane.pixel(x, y)); };
+        QCOMPARE(at(0, 0), QColor(0xf2, 0xf2, 0xf2));
+        QCOMPARE(at(128, 0), QColor(0x8e, 0x8e, 0x8e));
+        QCOMPARE(at(0, 128), QColor(0x8e, 0x8e, 0x8e));
+        QCOMPARE(at(128, 128), QColor(0x8e, 0x8e, 0x8e));
+        QCOMPARE(at(1, 1), palette.sunk);
+        QCOMPARE(at(3, 3), QColor(0xc4, 0xc4, 0xc4));
+        QCOMPARE(at(124, 3), QColor(0xec, 0xec, 0xec));
+        QCOMPARE(at(3, 124), QColor(0xec, 0xec, 0xec));
+        QCOMPARE(at(4, 4), palette.outline);
+        QCOMPARE(at(123, 123), palette.outline);
+        QCOMPARE(at(5, 5), palette.lattice);
+        QCOMPARE(at(122, 122), palette.lattice);
+        QCOMPARE(at(44, 20), palette.lattice);
+        QCOMPARE(at(83, 20), palette.lattice);
+        QCOMPARE(at(45, 6), palette.desk);
+        QCOMPARE(at(121, 121), palette.desk);
+        // The current page's cell: outlined, then filled.
+        QCOMPARE(at(6, 6), palette.outline);
+        QCOMPARE(at(43, 43), palette.outline);
+        QCOMPARE(at(6, 25), palette.outline);
+        QCOMPARE(at(7, 25), palette.currentDesk);
+        QCOMPARE(at(42, 42), palette.currentDesk);
+    }
+
+    // A focused window as large as a page: border, rim, title row, body. The same, unfocused, on
+    // the second page: each color faded a quarter into the desk, the border half.
+    void paintsWindows()
+    {
+        const Palette palette;
+        const QImage pane = grabPane(palette, threeByThree());
+        const auto at = [&pane](int x, int y) { return QColor(pane.pixel(x, y)); };
+        QCOMPARE(at(7, 7), palette.outline);
+        QCOMPARE(at(8, 8), palette.window);
+        QCOMPARE(at(20, 9), QColor(0x64, 0x64, 0xd7));
+        QCOMPARE(at(20, 10), QColor(0xb4, 0xb4, 0xff));
+        QCOMPARE(at(42, 42), palette.outline);
+        QCOMPARE(at(46, 7), QColor(135, 136, 125));
+        QCOMPARE(at(47, 8), QColor(182, 182, 195));
+        QCOMPARE(at(60, 9), QColor(172, 172, 185));
+        QCOMPARE(at(60, 10), QColor(192, 192, 195));
+    }
+
     void size_data()
     {
         QTest::addColumn<int>("width");

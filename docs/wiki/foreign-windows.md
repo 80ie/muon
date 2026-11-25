@@ -1,6 +1,6 @@
 # Foreign windows
 
-Windows of other programs (the pager, the tray, later dockapps) go through
+Windows of other programs (the pager if asked for, the tray, later dockapps) go through
 `ForeignSlot`, over `QWindow::fromWinId` and `createWindowContainer`.
 
 ## Taking a window
@@ -33,7 +33,17 @@ capture code may serve drawers.
 
 ## World View (FvwmPager)
 
-- Offered when `FVWM_IS_FVWM3` is set and `FvwmCommand` is on the path.
+World View draws itself by default (drawing.md). FvwmPager is the `Pager`
+setting, `worldview/pager`, off by default: the slot and the module exist
+only while it is on, and with it off no pager process starts. Switching it
+in the settings window starts or kills the module and gives the pane back or
+takes it (verified in `fvwm-rig`: `pgrep FvwmPager` showed one on, none off;
+a start with either value in `config.ini` did the same). The settings below
+(Desks, Desk height) show only with it on.
+
+- Offered when `FVWM_IS_FVWM3` is set and `FvwmCommand` is on the path. The
+  drawn view needs the same for pressing a cell (`GotoPage`, sent as
+  below); it reads its pages and windows from the root properties.
   `FVWMMFL_SOCKET` is no test: FvwmMFL hands it over only after
   `StartFunction`.
 - Alias `JianWorldView`. Commands go over `FvwmCommand -c` as one batch per

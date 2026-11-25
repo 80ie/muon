@@ -17,6 +17,10 @@ Options tried or weighed, and why they lost. Newest first within a topic.
 
 ## Look
 
+- **FvwmPager as World View** (2026-11-25): it cannot draw the rims or title
+  rows, needs a new process per size, and a window to embed. The default is
+  drawn by jian from the root properties; the pager stays behind a setting.
+
 - **Separating widgets**: tiles (raised on a -2 ground), grooves and bays
   (sunk 2 px from the edges) were compared side by side; bays won, then lost
   because a task row inside a bay was framed more strongly than the bay.

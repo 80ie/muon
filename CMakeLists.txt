@@ -63,10 +63,13 @@ add_library(jiancore STATIC
     src/widgets/tasks.cpp
     src/widgets/trackstyle.cpp
     src/widgets/tray.cpp
+    src/widgets/worldlayout.cpp
+    src/widgets/worldpaint.cpp
     src/widgets/worldview.cpp
     src/x11/atoms.cpp
     src/x11/client.cpp
     src/x11/connection.cpp
+    src/x11/pages.cpp
     src/x11/reply.cpp
     src/x11/requests.cpp
     src/x11/thumbnails.cpp

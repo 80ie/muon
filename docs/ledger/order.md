@@ -27,7 +27,7 @@ Media's trackbar; each gets a setting that gives back Photon's look.
    Pinned tiles, thumbnails and minimized-last restyled to match.
 7. Done: **Clock.** One line, centred, an ordered list of formats where
    the first that fits wins; Photon's chain by default.
-8. **World View** drawn by jian from the window list, Photon's grid and
+8. Done: **World View** drawn by jian from the window list, Photon's grid and
    window rectangles; FvwmPager kept behind a setting.
 9. Done: **Media** as the CD Player: display field, mono font, stepped
    scrolling, four fixed bitmap buttons. Trackbar off by default; cover stays.

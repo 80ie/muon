@@ -20,6 +20,13 @@ constexpr quint32 clientEvents = XCB_EVENT_MASK_STRUCTURE_NOTIFY | XCB_EVENT_MAS
 // In 32-bit units: as much as any property holds.
 constexpr quint32 wholeProperty = 1 << 24;
 
+// The root properties whose change the model follows.
+std::array<xcb_atom_t, 6> rootProperties(const Atoms& atoms)
+{
+    return { atoms.clientList, atoms.clientListStacking, atoms.activeWindow, atoms.currentDesktop,
+        atoms.desktopGeometry, atoms.desktopViewport };
+}
+
 xcb_get_property_cookie_t requestProperty(xcb_connection_t* c, quint32 window, xcb_atom_t atom)
 {
     return xcb_get_property(c, false, window, atom, XCB_GET_PROPERTY_TYPE_ANY, 0, wholeProperty);
@@ -71,9 +78,8 @@ WindowModel::WindowModel(XConnection& x)
     m_update.setInterval(gatherMs);
     connect(&m_update, &QTimer::timeout, this, &WindowModel::update);
     connect(&x, &XConnection::received, this, &WindowModel::handle);
-    const Atoms& atoms = x.atoms();
-    m_staleRoot
-        = { atoms.clientList, atoms.clientListStacking, atoms.activeWindow, atoms.currentDesktop };
+    const std::array<xcb_atom_t, 6> root = rootProperties(x.atoms());
+    m_staleRoot.insert(root.begin(), root.end());
     update();
 }
 
@@ -124,6 +130,8 @@ void WindowModel::handle(const xcb_generic_event_t* event)
         // ICCCM 4.1.5: a window manager that moves a client tells it where in root coordinates
         // with a synthetic event. A real one has coordinates within the frame.
         if (synthetic) {
+            // fvwm writes the viewport after it has moved the clients.
+            m_staleRoot.insert(atoms.desktopViewport);
             const int border = 2 * configure->border_width;
             client->geometry = QRect(
                 configure->x, configure->y, configure->width + border, configure->height + border);
@@ -144,9 +152,8 @@ void WindowModel::handle(const xcb_generic_event_t* event)
     case XCB_PROPERTY_NOTIFY: {
         const auto* change = reinterpret_cast<const xcb_property_notify_event_t*>(event);
         if (change->window == root) {
-            const std::array watched { atoms.clientList, atoms.clientListStacking,
-                atoms.activeWindow, atoms.currentDesktop };
-            if (contains(watched, change->atom)) {
+            const std::array watched = rootProperties(atoms);
+            if (std::ranges::find(watched, change->atom) != watched.end()) {
                 qCInfo(traceX, "%.3f root property %u", traceClock(), change->atom);
                 m_staleRoot.insert(change->atom);
                 schedule();
@@ -195,12 +202,22 @@ void WindowModel::update()
         if (isShown(client, m_screen, m_desktop))
             shown.push_back(client);
     }
+    World world;
+    world.page = m_screen.size();
+    world.grid = pageGrid(m_desktopSize, m_screen.size());
+    world.viewport = m_viewport;
+    world.windows = worldWindows(m_clients, m_stacking, m_desktop, m_viewport);
+    const bool worldDiffers = world != m_world;
     const bool differs = shown != m_shown;
     qCInfo(traceX, "%.3f update in %.3f ms, %d round trips, %zu shown%s", traceClock(),
         traceClock() - started, roundTrips, shown.size(), differs ? ", changed" : "");
     if (differs) {
         m_shown = std::move(shown);
         emit changed();
+    }
+    if (worldDiffers) {
+        m_world = std::move(world);
+        emit worldChanged();
     }
     for (quint32 window : added)
         if (const Client* client = find(window))
@@ -227,6 +244,13 @@ std::vector<quint32> WindowModel::applyRoot(const std::vector<RootRequest>& requ
             m_active = first(reply, XCB_NONE);
         } else if (request.atom == atoms.currentDesktop) {
             m_desktop = first(reply, 0);
+        } else if (request.atom == atoms.desktopGeometry) {
+            const std::span<const quint32> size = values(reply);
+            m_desktopSize = size.size() < 2 ? QSize() : QSize(int(size[0]), int(size[1]));
+        } else if (request.atom == atoms.desktopViewport) {
+            // Empty until the first change of page.
+            const std::span<const quint32> at = values(reply);
+            m_viewport = at.size() < 2 ? QPoint() : QPoint(int(at[0]), int(at[1]));
         } else if (request.atom == atoms.clientListStacking) {
             const std::span<const quint32> stacking = values(reply);
             m_stacking.assign(stacking.begin(), stacking.end());

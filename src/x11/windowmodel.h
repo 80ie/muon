@@ -1,6 +1,7 @@
 #pragma once
 
 #include "x11/client.h"
+#include "x11/pages.h"
 
 #include <QObject>
 #include <QTimer>
@@ -27,6 +28,8 @@ public:
     const std::vector<Client>& clients() const { return m_clients; }
     // The clients a task list shows, in _NET_CLIENT_LIST order.
     const std::vector<Client>& shown() const { return m_shown; }
+    // The pages, the viewport and the windows on the desk in view.
+    const World& world() const { return m_world; }
     void setThumbnail(quint32 window, const QImage& thumbnail);
 
     // What a click on its task does: minimizes the window if it is focused and on top, and
@@ -38,6 +41,8 @@ signals:
     void changed();
     // Once for each window that joins the client list, shown or not, with its fields read.
     void appeared(const Client& client);
+    // Once for a burst of events that changed world().
+    void worldChanged();
 
 private:
     enum class Field { Title, Icon, State, Desktop };
@@ -72,10 +77,13 @@ private:
     XConnection& m_x;
     QRect m_screen;
     quint32 m_desktop = 0;
+    QSize m_desktopSize;
+    QPoint m_viewport;
     quint32 m_active = 0;
     std::vector<quint32> m_stacking;
     std::vector<Client> m_clients;
     std::vector<Client> m_shown;
+    World m_world;
     quint64 m_minimizations = 0;
     std::set<xcb_atom_t> m_staleRoot;
     std::set<std::pair<quint32, Field>> m_stale;

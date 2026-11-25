@@ -146,9 +146,16 @@ void etchedButton(QPainter& p, const QRect& r, const Palette& palette, bool down
     bevel(p, inside, lit, shaded);
 }
 
-void box(QPainter& p, const QRect& r, const Palette& palette)
+void box(QPainter& p, const QRect& r, const Palette& palette) { box(p, r, palette, palette.face); }
+
+void box(QPainter& p, const QRect& r, const Palette& palette, const QColor& base)
 {
-    bevel(p, r, shade(palette.face, palette.edge), shade(palette.face, -palette.edge));
+    bevel(p, r, shade(base, palette.edge), shade(base, -palette.edge));
+}
+
+void rim(QPainter& p, const QRect& r, const Palette& palette)
+{
+    bevel(p, r, shade(palette.face, -palette.button), shade(palette.face, palette.button));
 }
 
 void frame(QPainter& p, const QRect& r, const Palette& palette)

@@ -10,6 +10,8 @@ struct Atoms {
     xcb_atom_t clientListStacking = XCB_ATOM_NONE;
     xcb_atom_t activeWindow = XCB_ATOM_NONE;
     xcb_atom_t currentDesktop = XCB_ATOM_NONE;
+    xcb_atom_t desktopGeometry = XCB_ATOM_NONE;
+    xcb_atom_t desktopViewport = XCB_ATOM_NONE;
     xcb_atom_t closeWindow = XCB_ATOM_NONE;
     xcb_atom_t wmName = XCB_ATOM_NONE;
     xcb_atom_t wmIcon = XCB_ATOM_NONE;

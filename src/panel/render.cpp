@@ -55,6 +55,19 @@ std::vector<Client> cannedTasks(const Palette& palette)
     return tasks;
 }
 
+// Three by three pages, the screen on the middle one, a window straddling two pages and one
+// focused.
+World cannedWorld()
+{
+    World world;
+    world.page = screen;
+    world.grid = { 3, 3 };
+    world.viewport = { screen.width(), screen.height() };
+    world.windows = { { QRect(160, 120, 900, 600), false }, { QRect(1740, 1000, 760, 480), false },
+        { QRect(3000, 1100, 900, 500), false }, { QRect(2000, 1160, 900, 560), true } };
+    return world;
+}
+
 // Paused, so that the trackbar does not follow the clock.
 std::vector<Player> cannedPlayers()
 {
@@ -104,7 +117,7 @@ QImage renderPanel(const Palette& palette, const Config& config)
         if (auto* tasks = qobject_cast<Tasks*>(widget))
             tasks->setClients(cannedTasks(palette));
         if (auto* worldView = qobject_cast<WorldView*>(widget))
-            worldView->setScreen(screen);
+            worldView->setWorld(cannedWorld());
         if (auto* media = qobject_cast<Media*>(widget)) {
             media->setPlayers(cannedPlayers());
             media->setArt(cannedArt(palette));

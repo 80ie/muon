@@ -6,7 +6,8 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
 - **Inset.** Slots run from the screen edge to the ridge. Each docked item
   sits in a raised 1 px box (face ±`edge`, the top-right and bottom-left
   pixels dark), and its widget is the slot less that box, unless it asks for
-  none (`wantsBox`): the separator is the whole slot. Content stands 6 px in
+  none (`wantsBox`): the separator and World View (not with the pager) are the
+  whole slot. Content stands 6 px in
   from the widget's edge: wells, buttons, text, tray icons. Task buttons
   stand 1 px in, as Photon's, and their icons 5 px in. An item keeps no
   room of its own above or below its content; the shelf's spacing is that
@@ -52,6 +53,39 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
   centred; none fits, nothing is drawn. One line is 21 px tall, capitals on
   rows 6 to 13; each line more adds the font's line spacing. Checked: ink
   on rows 7 to 14 of the box in the render and in `sidepanel-top.png`.
+- **World View** (not the pager): the whole slot, a pane as tall as its grid
+  needs. Pane: a raised 1 px box in `sunk` ±`edge` (corners dark) on `sunk`.
+  Inside it, from the top left: 2 px of `sunk`, the rim (face −`button` on
+  top and left, +`button` on bottom and right, the corners light), the
+  `outline`, then the lattice; on the right and bottom the same in reverse
+  with 3 px of `sunk`. So the lattice starts at (5,5) and the pane takes 11
+  more than the grid.
+  - Cells are square: side ⌊(width − 11 − (columns + 1)) / columns⌋, at least
+    1, whatever the screen's shape (38 at 129 wide, 3x3, as Photon's; 46 at
+    154). The grid stands in the middle of any room left over. Height =
+    rows × side + rows + 12.
+  - Lattice 1 px between and round the cells. Cells `desk`. The page holding
+    the middle of the viewport is `currentDesk`; a viewport on a page is
+    outlined 1 px in `outline` on its cell's edge, one between pages by the
+    rectangle it covers in pixels.
+  - Windows: the current desk's and sticky ones, not minimized, not skipping
+    the taskbar, bottom to top in `_NET_CLIENT_LIST_STACKING` (the rest first,
+    in list order). Place in the desktop = root + viewport, scaled by
+    (side − 2) / page onto the inside of a cell, the ring of 1 px round it
+    left clear, so one window runs on over the lattice from page to page;
+    clipped to the grid.
+  - A window's parts: 1 px border `outline`, 1 px rim `window`, a title row
+    1 px tall at `window` −40, the body +40; unfocused, each color a quarter
+    mixed into `desk` and the border half. Too small, it keeps what fits: the
+    border alone under 3 wide or tall, with the rim under 5, and at 5 tall
+    the title row without a body.
+  - Pressing a cell sends `GotoPage column row` (0-based, verified in the
+    rig); the lattice line to a cell's left and above belongs to it.
+  - Compared pixel for pixel with the pane in `sidepanel-top.png` (129 wide,
+    first page current, one unfocused window 14x7): equal after 5-6-5
+    rounding but 20 pixels, the unfocused body's red, one step off with the
+    default `desk` (`c4c5b0`). Every pixel matches with its red at `c0` to
+    `c2`, which the screenshot cannot tell from `c4`.
 - **Task button**: the widget's width less 2, 22 px tall, 1 px of face
   above each and below the last. Two rings, the outer sunk and the inner
   raised, face -`edge` and +`edge`, the top-right and bottom-left pixels in
