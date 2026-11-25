@@ -83,7 +83,10 @@ if it can, and `create(const ItemContext&)`, which makes the item from the
 palette, its `ItemStore`, the services and its parent. The JSON holds `id`
 (the type's id, which an item names in `type`, or by its key where it has none; the
 item's key is separate), `name`, `description`, `fits` (`["side"]`) and `single`. `Catalog` keeps
-`name` and `description` in each `ItemType`, read from the metadata without loading the plug-in.
+`name`, `description`, `fits` and `single` in each `ItemType`, read from the metadata without
+loading the plug-in, and `fitting(shelf, offered, placed)` gives the ids that fit `shelf`, are in
+`offered` and are not a `single` one whose id is in `placed`, in the catalog's order
+(`registry_test`).
 
 `src/sdk/services.h` is what the program runs once: the window list (null without
 X), and `pulse()` and `mpris()`, each made on the first request, shared by every
@@ -148,10 +151,10 @@ them as it paints. Only `Panel` keeps it, and gives it out as `Panel::catalog()`
 name and description. An item's own name is `Panel::name(key)`: the `name` the config holds
 for the item, else its type's name from the catalog (the type being `Config::typeOf(key)`, so a
 second clock is "Clock" and not "clock2"). `Panel` takes the `Config` by const reference and reads
-it each time, so it holds no copy of a name; the settings window and the layout page ask
+it each time, so it holds no copy of a name; the settings window asks
 `Panel::name()`, the overlay is given a name function, and a pop-out its title, which
 `Panel::retitle(key)` sets again after a rename and announces with `renamed(key)`, as the
-tree and the layout page follow it.
+tree follows it.
 `unavailable()` and `create()` need the plug-in's code, so `offered` loads every module at
 start; the name is from the metadata alone. An id with no plug-in, or a plug-in that will
 not load, makes `create` warn and give null, as for any item that cannot run, so the panel
@@ -206,10 +209,67 @@ to `Config::setName`, `config.toml` and `Panel::retitle`; an emptied field, or t
 name typed in, keeps no name, and the field takes the displayed name when editing ends. `Window`
 calls `Panel::popOut` or `Panel::dock` and follows `Panel::arranged`, which also covers a
 pop-out closed on its own and the end of edit mode; it is disabled for an item that cannot run
-here. Tested in `tests/settingswindow_test.cpp`.
+here. Built (14.3): `Remove` sits at the bottom of every item's page, also of one that cannot run,
+and calls `Panel::remove`, so the item's settings stay in the config; the tree falls back to the
+Shelf node. Tested in `tests/settingswindow_test.cpp`.
+
+## The tree edits the shelf
+
+Built (14.3), in `SettingsWindow` (`src/settings/settingswindow.cpp`) and `NewItemPage`.
+
+- `Panel::put` and `Panel::remove` emit `arranged`, which `main.cpp` answers by writing the
+  order, `poppedOut` and window positions to `config.toml`. So the tree, a drop, Remove and the
+  edit overlay save in one place, and the settings window itself writes nothing for them (its
+  tests watch the signal). `arrange()` still announces only `widgetsChanged`, which the window
+  answers by making its nodes again.
+- Dragging: `QAbstractItemView::InternalMove` with item flags, no subclass of the tree. `QTreeWidgetItem`s
+  take both drag and drop by default, so `addNode` clears both; the Shelf node gets drop back and
+  each item node drag, and the invisible root's flags are cleared, since it takes a drop between
+  top-level nodes. Checked on an `Xvfb` with `xdotool` drags in a test program built with ASan
+  and UBSan: a drop on an item node (not drop-enabled) lands beside it, a drop on the Shelf node
+  appends, a drop on the Palette node or the empty viewport does nothing; Qt's `dropEvent` does
+  `takeChild` and `insertChild` on the same `QTreeWidgetItem`s, which gives `rowsRemoved` and
+  `rowsInserted` on the model and no `rowsMoved`, and the current item goes to a neighbour at
+  the removal and stays there after the insert. The window answers `rowsInserted` for a node
+  that has a key (only items have one, and `makeWidgetPages` gives a node its key after
+  inserting it, so a rebuild is not a drop) with `Panel::put(key, key of the next item node)`
+  and selects the node again. The same run in `jian --settings` on an `Xvfb`: the dragged item
+  moved on the panel and in `config.toml`, and stayed selected.
+- A node holds its page as a member of a `QTreeWidgetItem` subclass: as item data, the
+  `QWidget*` made every drag warn `QVariant::save: unable to save type 'QWidget*'`, since a drag
+  writes all of a node's data out (seen in that run, gone with the subclass).
+- Add, `Before` and `After`, puts a `New Item` node beside the selected item, or first or last
+  with the Shelf selected, and is off for every other node. The node is in the tree and not on
+  the shelf; one at a time; it goes when another node is selected, queued: in the test program,
+  deleting a node that sits above the one clicked, inside `currentItemChanged`, left the tree
+  with no current item. A page the window deletes (`makeWidgetPages`, the New Item going) is
+  deleted later too; see To check.
+- The New Item page (`NewItemPage`) is a list of `Catalog::fitting("side", Panel::offered(),
+  the types of the placed items)`, each with the plain plug and the type's name. A click picks the
+  key with `Config::newKey(type, order)`: the type, else `type2`, `type3`, ..., the first not on
+  the shelf and not another type's in the config (an item taken off the shelf has its key back,
+  with its settings; a key the config holds for another type is skipped), writes the type with
+  `Config::setType` before `Panel::put`, since `createItem` reads `Config::typeOf`, and selects
+  the new node.
+- Unavailable items (`Panel::widget(key)` null) have their node's text in the tree's own
+  `QPalette::Disabled` text color, and stay selectable (seen with an item `bogus` that no
+  plug-in makes, in `jian --settings` on an `Xvfb`).
+- Cut off: `Panel::relayout` takes the slots `cutOffSlots(area, rects)` (`panel/layout.h`) finds
+  to end below the bottom of the layout's area, keeps their ids as `Panel::cutOff()` and emits
+  `cutOffChanged` when the list changes. A popped-out item or one that cannot run is no docked
+  slot, so is never listed. The tree writes `cut off` in the second column of those nodes.
+  In edit mode the area is the shorter one above the strip of widgets to add. Seen with 70
+  clocks in the config on a 1000 px screen: the nodes past the panel's bottom were marked, the
+  others not.
+- The Layout page holds Side, Width, Spacing and `Edit widgets`. It still follows
+  `widgetsChanged`, which a config read again from disk comes through, to show the new width.
 
 ## To check
 
+- Why the settings window deletes pages later: a click on a type or on Remove makes the panel
+  rebuild the pages from inside the page's own signal, and `QAbstractItemView::mouseReleaseEvent`
+  reads its own members after emitting `clicked`. Reasoned from Qt's source, not run with an
+  immediate delete.
 - Why `render` sets canned data by name: with a copy of a class in the program and another in
   its module, `qobject_cast` would compare the program's meta object and fail, and ASan's
   ODR check would object to the doubled globals. Reasoned, not run.

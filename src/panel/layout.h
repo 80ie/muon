@@ -17,3 +17,6 @@ struct SlotHeights {
 // first, and slots that do not fit even then run past the bottom.
 std::vector<QRect> layoutSlots(
     const QRect& area, std::span<const int> gaps, std::span<const SlotHeights> slotHeights);
+
+// The indices of the slots in `rects` that run past the bottom of `area`.
+std::vector<std::size_t> cutOffSlots(const QRect& area, std::span<const QRect> rects);

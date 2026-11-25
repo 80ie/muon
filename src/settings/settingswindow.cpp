@@ -1,4 +1,5 @@
 #include "settings/settingswindow.h"
+#include "panel/config.h"
 #include "panel/panel.h"
 #include "panel/windowclass.h"
 #include "settings/asktosave.h"
@@ -7,6 +8,7 @@
 #include "settings/imagepage.h"
 #include "settings/itempage.h"
 #include "settings/layoutpage.h"
+#include "settings/newitempage.h"
 #include "settings/paletteeditor.h"
 #include "settings/palettepage.h"
 #include "settings/presetspage.h"
@@ -23,15 +25,26 @@
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
+#include <utility>
+
 using namespace Qt::StringLiterals;
 
 namespace {
 
 constexpr int treeWidth = 240;
 constexpr int keyRole = Qt::UserRole;
-constexpr int pageRole = Qt::UserRole + 1;
 
-QWidget* pageOf(const QTreeWidgetItem* node) { return node->data(0, pageRole).value<QWidget*>(); }
+// A node and the page it shows. A drag writes a node's data out, which a page pointer cannot be.
+struct Node : QTreeWidgetItem {
+    explicit Node(QWidget* page)
+        : page(page)
+    {
+    }
+
+    QWidget* const page;
+};
+
+QWidget* pageOf(const QTreeWidgetItem* node) { return static_cast<const Node*>(node)->page; }
 
 } // namespace
 
@@ -43,29 +56,24 @@ SettingsWindow::SettingsWindow(Panel& panel, Config& config, PaletteEditor& pale
     , m_tree(new QTreeWidget(this))
     , m_stack(new QStackedWidget(this))
     , m_empty(new QWidget(m_stack))
+    , m_before(new QPushButton(u"Before"_s, this))
+    , m_after(new QPushButton(u"After"_s, this))
     , m_state(new QLabel(this))
     , m_revert(new QPushButton(u"Revert"_s, this))
     , m_save(new QPushButton(u"Save"_s, this))
 {
     setWindowTitle(u"Jian settings[*]"_s);
-    m_tree->setColumnCount(2);
-    m_tree->setHeaderHidden(true);
-    QTreeWidgetItem* all = addNode(nullptr, u"All Shelves"_s, m_empty);
-    QTreeWidgetItem* workspace = addNode(all, u"Workspace"_s, m_empty);
-    workspace->setText(1, QGuiApplication::primaryScreen()->name());
-    auto* layoutPage = new LayoutPage(panel, config, m_configPath, m_stack);
-    m_shelf = addNode(workspace, u"Shelf"_s, layoutPage);
-    QTreeWidgetItem* palettes = addNode(nullptr, u"Palette"_s, new PalettePage(palette, m_stack));
-    addNode(palettes, u"From image"_s, new ImagePage(palette, m_stack));
-    addNode(palettes, u"Presets"_s, new PresetsPage(palette, m_stack));
-    addNode(palettes, u"History"_s, new HistoryPage(palette, m_stack));
-    addNode(palettes, u"Exports"_s, new ExportsPage(palette, config, m_configPath, m_stack));
-    m_tree->expandAll();
-    makeWidgetPages();
-    m_tree->setFixedWidth(treeWidth);
+    const LayoutPage* layoutPage = makeTree();
 
+    auto* add = new QHBoxLayout;
+    add->addWidget(new QLabel(u"Add"_s, this));
+    add->addWidget(m_before, 1);
+    add->addWidget(m_after, 1);
+    auto* shelves = new QVBoxLayout;
+    shelves->addWidget(m_tree, 1);
+    shelves->addLayout(add);
     auto* pages = new QHBoxLayout;
-    pages->addWidget(m_tree);
+    pages->addLayout(shelves);
     pages->addWidget(m_stack, 1);
     auto* footer = new QHBoxLayout;
     footer->addWidget(m_state, 1);
@@ -76,6 +84,15 @@ SettingsWindow::SettingsWindow(Panel& panel, Config& config, PaletteEditor& pale
     layout->addLayout(footer);
 
     connect(m_tree, &QTreeWidget::currentItemChanged, this, &SettingsWindow::showPage);
+    // A drop takes the node out of the shelf and puts it in again. Only items under the shelf have
+    // keys, and makeWidgetPages gives a node its key once it is in.
+    connect(m_tree->model(), &QAbstractItemModel::rowsInserted, this,
+        [this](const QModelIndex& parent, int row) {
+            if (m_tree->model()->index(row, 0, parent).data(keyRole).isValid())
+                moved(m_shelf->child(row));
+        });
+    connect(m_before, &QPushButton::clicked, this, [this] { addBeside(false); });
+    connect(m_after, &QPushButton::clicked, this, [this] { addBeside(true); });
     connect(m_revert, &QPushButton::clicked, &m_palette, &PaletteEditor::revert);
     connect(m_save, &QPushButton::clicked, this, [this] {
         if (!m_palette.save())
@@ -84,9 +101,35 @@ SettingsWindow::SettingsWindow(Panel& panel, Config& config, PaletteEditor& pale
     connect(&m_palette, &PaletteEditor::changed, this, &SettingsWindow::refreshState);
     connect(&m_panel, &Panel::widgetsChanged, this, &SettingsWindow::makeWidgetPages);
     connect(&m_panel, &Panel::renamed, this, &SettingsWindow::showName);
+    connect(&m_panel, &Panel::cutOffChanged, this, &SettingsWindow::showCutOff);
     connect(&m_panel, &Panel::sideSwitched, this, &SettingsWindow::showEdge);
     connect(layoutPage, &LayoutPage::sideChanged, this, &SettingsWindow::showEdge);
     refreshState();
+}
+
+// The tree of nodes with their pages. Returns the shelf's page.
+LayoutPage* SettingsWindow::makeTree()
+{
+    m_tree->setColumnCount(2);
+    m_tree->setHeaderHidden(true);
+    m_tree->setDragDropMode(QAbstractItemView::InternalMove);
+    // The tree takes a drop between top-level nodes unless its root says no.
+    m_tree->invisibleRootItem()->setFlags(Qt::NoItemFlags);
+    QTreeWidgetItem* all = addNode(nullptr, u"All Shelves"_s, m_empty);
+    QTreeWidgetItem* workspace = addNode(all, u"Workspace"_s, m_empty);
+    workspace->setText(1, QGuiApplication::primaryScreen()->name());
+    auto* layoutPage = new LayoutPage(m_panel, m_config, m_configPath, m_stack);
+    m_shelf = addNode(workspace, u"Shelf"_s, layoutPage);
+    m_shelf->setFlags(m_shelf->flags() | Qt::ItemIsDropEnabled);
+    QTreeWidgetItem* palettes = addNode(nullptr, u"Palette"_s, new PalettePage(m_palette, m_stack));
+    addNode(palettes, u"From image"_s, new ImagePage(m_palette, m_stack));
+    addNode(palettes, u"Presets"_s, new PresetsPage(m_palette, m_stack));
+    addNode(palettes, u"History"_s, new HistoryPage(m_palette, m_stack));
+    addNode(palettes, u"Exports"_s, new ExportsPage(m_palette, m_config, m_configPath, m_stack));
+    m_tree->expandAll();
+    makeWidgetPages();
+    m_tree->setFixedWidth(treeWidth);
+    return layoutPage;
 }
 
 // Qt has made the window by now and has yet to map it.
@@ -107,9 +150,13 @@ void SettingsWindow::closeEvent(QCloseEvent* event)
 QTreeWidgetItem* SettingsWindow::addNode(
     QTreeWidgetItem* parent, const QString& name, QWidget* page)
 {
-    auto* node = parent ? new QTreeWidgetItem(parent) : new QTreeWidgetItem(m_tree);
+    auto* node = new Node(page);
     node->setText(0, name);
-    node->setData(0, pageRole, QVariant::fromValue(page));
+    node->setFlags(node->flags() & ~(Qt::ItemIsDragEnabled | Qt::ItemIsDropEnabled));
+    if (parent)
+        parent->addChild(node);
+    else
+        m_tree->addTopLevelItem(node);
     if (m_stack->indexOf(page) < 0)
         m_stack->addWidget(page);
     return node;
@@ -123,40 +170,78 @@ void SettingsWindow::makeWidgetPages()
     QTreeWidgetItem* target = onItem ? nullptr : current;
     {
         const QSignalBlocker blocker(m_tree);
+        // Deleted later, since a page can be the one whose button asked for this.
         while (const QTreeWidgetItem* node = m_shelf->takeChild(0)) {
-            delete pageOf(node);
+            pageOf(node)->deleteLater();
             delete node;
         }
+        m_newItem = nullptr;
         for (const QString& key : m_panel.order()) {
             ShelfWidget* widget = m_panel.widget(key);
             QWidget* own = widget ? widget->settingsPage() : nullptr;
             auto* page = new ItemPage(m_panel, m_config, m_configPath, key, own, m_stack);
             QTreeWidgetItem* node = addNode(m_shelf, m_panel.name(key), page);
             node->setData(0, keyRole, key);
+            node->setFlags(node->flags() | Qt::ItemIsDragEnabled);
+            if (!widget)
+                node->setForeground(0, m_tree->palette().color(QPalette::Disabled, QPalette::Text));
             if (key == shown)
                 target = node;
         }
         m_tree->setCurrentItem(target ? target : m_shelf);
     }
     showEdge();
+    showCutOff();
     m_tree->resizeColumnToContents(0);
-    m_tree->resizeColumnToContents(1);
     showPage();
+}
+
+QTreeWidgetItem* SettingsWindow::nodeOf(const QString& key) const
+{
+    for (int i = 0; i < m_shelf->childCount(); ++i)
+        if (m_shelf->child(i)->data(0, keyRole).toString() == key)
+            return m_shelf->child(i);
+    return nullptr;
+}
+
+QString SettingsWindow::keyAfter(QTreeWidgetItem* node) const
+{
+    for (int i = m_shelf->indexOfChild(node) + 1; i < m_shelf->childCount(); ++i)
+        if (const QString key = m_shelf->child(i)->data(0, keyRole).toString(); !key.isEmpty())
+            return key;
+    return { };
 }
 
 void SettingsWindow::showName(const QString& key)
 {
-    for (int i = 0; i < m_shelf->childCount(); ++i)
-        if (QTreeWidgetItem* node = m_shelf->child(i); node->data(0, keyRole).toString() == key) {
-            node->setText(0, m_panel.name(key));
-            m_tree->resizeColumnToContents(0);
-        }
+    if (QTreeWidgetItem* node = nodeOf(key)) {
+        node->setText(0, m_panel.name(key));
+        m_tree->resizeColumnToContents(0);
+    }
+}
+
+void SettingsWindow::showCutOff()
+{
+    for (int i = 0; i < m_shelf->childCount(); ++i) {
+        QTreeWidgetItem* node = m_shelf->child(i);
+        const QString key = node->data(0, keyRole).toString();
+        node->setText(1, m_panel.cutOff().contains(key) ? u"cut off"_s : QString());
+    }
+    m_tree->resizeColumnToContents(1);
 }
 
 void SettingsWindow::showPage()
 {
-    if (const QTreeWidgetItem* current = m_tree->currentItem())
-        m_stack->setCurrentWidget(pageOf(current));
+    const QTreeWidgetItem* current = m_tree->currentItem();
+    if (!current)
+        return;
+    m_stack->setCurrentWidget(pageOf(current));
+    const bool beside = current == m_shelf || current->data(0, keyRole).isValid();
+    m_before->setEnabled(beside);
+    m_after->setEnabled(beside);
+    // Not now: the selection is still changing.
+    if (m_newItem && current != m_newItem)
+        QMetaObject::invokeMethod(this, &SettingsWindow::dropNewItem, Qt::QueuedConnection);
 }
 
 void SettingsWindow::showEdge()
@@ -171,4 +256,40 @@ void SettingsWindow::refreshState()
     m_revert->setEnabled(unsaved);
     m_save->setEnabled(unsaved);
     setWindowModified(unsaved);
+}
+
+void SettingsWindow::addBeside(bool after)
+{
+    QTreeWidgetItem* beside = m_tree->currentItem();
+    dropNewItem();
+    const int row = beside == m_shelf ? (after ? m_shelf->childCount() : 0)
+                                      : m_shelf->indexOfChild(beside) + (after ? 1 : 0);
+    auto* page = new NewItemPage(m_panel, m_config, m_stack);
+    connect(page, &NewItemPage::chosen, this, &SettingsWindow::place);
+    m_newItem = addNode(m_shelf, u"New Item"_s, page);
+    m_shelf->insertChild(row, m_shelf->takeChild(m_shelf->childCount() - 1));
+    m_tree->setCurrentItem(m_newItem);
+}
+
+void SettingsWindow::dropNewItem()
+{
+    if (!m_newItem || m_newItem == m_tree->currentItem())
+        return;
+    pageOf(m_newItem)->deleteLater();
+    delete std::exchange(m_newItem, nullptr);
+}
+
+void SettingsWindow::place(const QString& type)
+{
+    const QString key = m_config.newKey(type, m_panel.order());
+    m_config.setType(key, type);
+    m_panel.put(key, keyAfter(m_newItem));
+    if (QTreeWidgetItem* node = nodeOf(key))
+        m_tree->setCurrentItem(node);
+}
+
+void SettingsWindow::moved(QTreeWidgetItem* node)
+{
+    m_panel.put(node->data(0, keyRole).toString(), keyAfter(node));
+    m_tree->setCurrentItem(node);
 }

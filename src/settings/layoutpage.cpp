@@ -1,18 +1,13 @@
 #include "settings/layoutpage.h"
 #include "panel/config.h"
-#include "panel/order.h"
 #include "panel/panel.h"
 
 #include <QFormLayout>
 #include <QHBoxLayout>
-#include <QLabel>
-#include <QListWidget>
-#include <QMenu>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSignalBlocker>
 #include <QSpinBox>
-#include <QToolButton>
 #include <QVBoxLayout>
 
 #include <utility>
@@ -28,11 +23,6 @@ LayoutPage::LayoutPage(Panel& panel, Config& config, QString configPath, QWidget
     , m_right(new QRadioButton(u"Right"_s, this))
     , m_width(new QSpinBox(this))
     , m_spacing(new QSpinBox(this))
-    , m_widgets(new QListWidget(this))
-    , m_up(new QPushButton(u"Up"_s, this))
-    , m_down(new QPushButton(u"Down"_s, this))
-    , m_remove(new QPushButton(u"Remove"_s, this))
-    , m_add(new QToolButton(this))
     , m_edit(new QPushButton(u"Edit widgets"_s, this))
 {
     auto* sides = new QHBoxLayout;
@@ -51,23 +41,10 @@ LayoutPage::LayoutPage(Panel& panel, Config& config, QString configPath, QWidget
     form->addRow(u"Width"_s, m_width);
     form->addRow(u"Spacing"_s, m_spacing);
 
-    m_add->setText(u"Add"_s);
-    m_add->setPopupMode(QToolButton::InstantPopup);
-    m_add->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
-    m_add->setMenu(new QMenu(m_add));
-    auto* buttons = new QVBoxLayout;
-    for (QWidget* button : std::initializer_list<QWidget*> { m_up, m_down, m_remove, m_add })
-        buttons->addWidget(button);
-    buttons->addStretch();
-    auto* order = new QHBoxLayout;
-    order->addWidget(m_widgets, 1);
-    order->addLayout(buttons);
     m_edit->setCheckable(true);
-
     auto* layout = new QVBoxLayout(this);
     layout->addLayout(form);
-    layout->addWidget(new QLabel(u"Widgets"_s, this));
-    layout->addLayout(order, 1);
+    layout->addStretch(1);
     layout->addWidget(m_edit);
 
     connect(m_left, &QRadioButton::toggled, this, [this](bool on) {
@@ -88,21 +65,9 @@ LayoutPage::LayoutPage(Panel& panel, Config& config, QString configPath, QWidget
         m_panel.setSpacing(spacing);
         save();
     });
-    connect(m_widgets, &QListWidget::currentRowChanged, this, &LayoutPage::updateButtons);
-    connect(m_up, &QPushButton::clicked, this, [this] { move(-1); });
-    connect(m_down, &QPushButton::clicked, this, [this] { move(1); });
-    connect(m_remove, &QPushButton::clicked, this, [this] {
-        m_panel.remove(selected());
-        reordered();
-    });
-    connect(m_add->menu(), &QMenu::triggered, this, [this](QAction* action) {
-        m_panel.put(action->data().toString(), QString());
-        reordered();
-    });
     connect(m_edit, &QPushButton::toggled, &m_panel, &Panel::setEditing);
-    connect(&m_panel, &Panel::arranged, this, &LayoutPage::refresh);
+    // A config read again from disk arranges the panel anew, with its width and spacing.
     connect(&m_panel, &Panel::widgetsChanged, this, &LayoutPage::refresh);
-    connect(&m_panel, &Panel::renamed, this, &LayoutPage::refresh);
     connect(&m_panel, &Panel::widthDragged, this, &LayoutPage::refresh);
     connect(&m_panel, &Panel::sideSwitched, this, &LayoutPage::refresh);
     connect(&m_panel, &Panel::editingChanged, this, &LayoutPage::refresh);
@@ -111,49 +76,13 @@ LayoutPage::LayoutPage(Panel& panel, Config& config, QString configPath, QWidget
 
 void LayoutPage::refresh()
 {
-    const QString kept = selected();
-    const QStringList order = m_panel.order();
     const QSignalBlocker blockers[] { QSignalBlocker(m_left), QSignalBlocker(m_right),
-        QSignalBlocker(m_width), QSignalBlocker(m_spacing), QSignalBlocker(m_widgets),
-        QSignalBlocker(m_edit) };
+        QSignalBlocker(m_width), QSignalBlocker(m_spacing), QSignalBlocker(m_edit) };
     m_left->setChecked(m_panel.side() == Qt::LeftEdge);
     m_right->setChecked(m_panel.side() == Qt::RightEdge);
     m_width->setValue(m_panel.width());
     m_spacing->setValue(m_config.spacing);
     m_edit->setChecked(m_panel.editing());
-
-    m_widgets->clear();
-    const QStringList popped = m_panel.poppedOut();
-    for (const QString& id : order) {
-        QString text = m_panel.name(id);
-        if (!m_panel.widget(id))
-            text += u" (unavailable)"_s;
-        else if (popped.contains(id))
-            text += u" (in a window)"_s;
-        auto* item = new QListWidgetItem(text, m_widgets);
-        item->setData(Qt::UserRole, id);
-    }
-    m_widgets->setCurrentRow(int(order.indexOf(kept)));
-    updateButtons();
-
-    m_add->menu()->clear();
-    for (const QString& id : unplaced(m_panel.offered(), order))
-        m_add->menu()->addAction(m_panel.name(id))->setData(id);
-    m_add->setEnabled(!m_add->menu()->isEmpty());
-}
-
-void LayoutPage::updateButtons()
-{
-    const int row = m_widgets->currentRow();
-    m_up->setEnabled(row > 0);
-    m_down->setEnabled(row >= 0 && row + 1 < m_widgets->count());
-    m_remove->setEnabled(row >= 0);
-}
-
-QString LayoutPage::selected() const
-{
-    const QListWidgetItem* item = m_widgets->currentItem();
-    return item ? item->data(Qt::UserRole).toString() : QString();
 }
 
 void LayoutPage::setSide(Qt::Edge side)
@@ -162,26 +91,6 @@ void LayoutPage::setSide(Qt::Edge side)
     m_panel.setSide(side);
     save();
     emit sideChanged();
-}
-
-// Moving down is moving the next widget in front of this one.
-void LayoutPage::move(int by)
-{
-    const QStringList order = m_panel.order();
-    const qsizetype at = order.indexOf(selected());
-    if (by < 0)
-        m_panel.put(order[at], order[at - 1]);
-    else
-        m_panel.put(order[at + 1], order[at]);
-    reordered();
-}
-
-void LayoutPage::reordered()
-{
-    m_config.widgets = m_panel.order();
-    m_config.poppedOut = m_panel.poppedOut();
-    save();
-    refresh();
 }
 
 void LayoutPage::save() { saveConfig(m_config, m_configPath); }

@@ -49,6 +49,7 @@ add_library(jiancore SHARED
     src/settings/imagepage.cpp
     src/settings/itempage.cpp
     src/settings/layoutpage.cpp
+    src/settings/newitempage.cpp
     src/settings/paletteeditor.cpp
     src/settings/palettepage.cpp
     src/settings/presetspage.cpp

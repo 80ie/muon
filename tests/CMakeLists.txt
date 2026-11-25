@@ -15,9 +15,10 @@ target_link_libraries(panel_test PRIVATE render)
 target_link_libraries(mediaformat_test PRIVATE mediawidget)
 target_link_libraries(medialayout_test PRIVATE mediawidget)
 target_link_libraries(soundlayout_test PRIVATE soundwidget)
-# These two load the built-ins from the build tree's plug-in directory.
+# These three load the built-ins from the build tree's plug-in directory.
 add_dependencies(panel_test builtins)
 add_dependencies(registry_test builtins)
+add_dependencies(settingswindow_test builtins)
 
 add_library(fakeplayer STATIC fakeplayer.cpp)
 target_link_libraries(fakeplayer PUBLIC Qt6::DBus)

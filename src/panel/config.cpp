@@ -343,6 +343,23 @@ QString Config::typeOf(const QString& key) const
     return found == items.end() || found->second.type.isEmpty() ? key : found->second.type;
 }
 
+void Config::setType(const QString& key, const QString& type)
+{
+    ItemConfig& item = items[key];
+    item.type = type == key ? QString() : type;
+    if (item.empty())
+        items.erase(key);
+}
+
+QString Config::newKey(const QString& type, const QStringList& order) const
+{
+    for (int n = 1;; ++n) {
+        const QString key = n == 1 ? type : type + QString::number(n);
+        if (!order.contains(key) && (!items.contains(key) || typeOf(key) == type))
+            return key;
+    }
+}
+
 QVariantMap Config::settings(const QString& key) const
 {
     const auto found = items.find(key);

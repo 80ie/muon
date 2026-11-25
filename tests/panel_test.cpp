@@ -7,6 +7,7 @@
 #include "widgets/catalog.h"
 #include "widgets/shelfwidget.h"
 
+#include <QSignalSpy>
 #include <QTest>
 
 #include <optional>
@@ -26,6 +27,14 @@ public:
 
     int changed = 0;
     int settled = 0;
+};
+
+class Tall : public ShelfWidget {
+public:
+    using ShelfWidget::ShelfWidget;
+
+    QString id() const override { return u"tall"_s; }
+    int heightForWidth(int) const override { return 40; }
 };
 
 } // namespace
@@ -69,6 +78,73 @@ private slots:
         QTRY_COMPARE(counting->settled, 1);
         QTest::qWait(500);
         QCOMPARE(counting->settled, 1);
+    }
+
+    void putAndRemoveArrange()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        const Config config;
+        Panel panel(palette, none, config, { },
+            [](const QString&, QWidget* parent) { return new Tall(parent); });
+        panel.arrange({ u"a"_s, u"b"_s }, { });
+        QSignalSpy arranged(&panel, &Panel::arranged);
+        panel.put(u"c"_s, u"a"_s);
+        QCOMPARE(arranged.count(), 1);
+        QCOMPARE(panel.order(), (QStringList { u"c"_s, u"a"_s, u"b"_s }));
+        panel.put(u"b"_s, u"c"_s);
+        QCOMPARE(arranged.count(), 2);
+        panel.remove(u"c"_s);
+        QCOMPARE(arranged.count(), 3);
+        QCOMPARE(panel.order(), (QStringList { u"b"_s, u"a"_s }));
+    }
+
+    void cutOffIsWhatTheLayoutRunsPast()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        const Config config;
+        Panel panel(palette, none, config, { },
+            [](const QString&, QWidget* parent) { return new Tall(parent); });
+        QSignalSpy changed(&panel, &Panel::cutOffChanged);
+        panel.resize(200, 100);
+        panel.arrange({ u"a"_s, u"b"_s, u"c"_s }, { });
+        QCOMPARE(panel.cutOff(), (QStringList { u"c"_s }));
+        QCOMPARE(changed.count(), 1);
+        panel.put(u"c"_s, u"a"_s);
+        QCOMPARE(panel.cutOff(), (QStringList { u"b"_s }));
+        QCOMPARE(changed.count(), 2);
+        panel.put(u"a"_s, u"c"_s);
+        QCOMPARE(changed.count(), 2);
+        panel.remove(u"a"_s);
+        QVERIFY(panel.cutOff().isEmpty());
+        QCOMPARE(changed.count(), 3);
+    }
+
+    void aWidgetInAWindowIsNeverCutOff()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        const Config config;
+        Panel panel(palette, none, config, { },
+            [](const QString&, QWidget* parent) { return new Tall(parent); });
+        panel.resize(200, 100);
+        panel.arrange({ u"a"_s, u"b"_s, u"c"_s }, { });
+        panel.popOut(u"c"_s);
+        QVERIFY(panel.cutOff().isEmpty());
+    }
+
+    void aWidgetThatCannotRunIsNeverCutOff()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        const Config config;
+        Panel panel(palette, none, config, { }, [](const QString& id, QWidget* parent) {
+            return id == u"gone"_s ? nullptr : new Tall(parent);
+        });
+        panel.resize(200, 100);
+        panel.arrange({ u"a"_s, u"gone"_s, u"b"_s, u"c"_s }, { });
+        QCOMPARE(panel.cutOff(), (QStringList { u"c"_s }));
     }
 };
 

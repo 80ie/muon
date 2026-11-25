@@ -319,6 +319,11 @@ void Panel::relayout()
             widget->minimumHeightForWidth(inner) + 2 * edge, widget->wantsSpare() });
     }
     const std::vector<QRect> rects = layoutSlots(area, gaps, heights);
+    QStringList cut;
+    for (const std::size_t i : cutOffSlots(area, rects))
+        cut.append(docked[i]->id);
+    if (std::exchange(m_cutOff, cut) != cut)
+        emit cutOffChanged();
     for (std::size_t i = 0; i < rects.size(); ++i) {
         const int edge = inset(*docked[i]->widget);
         docked[i]->rect = rects[i];
@@ -416,6 +421,7 @@ void Panel::put(const QString& id, const QString& before)
     relayout();
     if (made)
         emit widgetsChanged();
+    emit arranged();
 }
 
 void Panel::remove(const QString& id)
@@ -428,4 +434,5 @@ void Panel::remove(const QString& id)
     m_slots.erase(slot);
     relayout();
     emit widgetsChanged();
+    emit arranged();
 }

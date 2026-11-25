@@ -3,16 +3,13 @@
 #include <QWidget>
 
 class Panel;
-class QListWidget;
 class QPushButton;
 class QRadioButton;
 class QSpinBox;
-class QToolButton;
 struct Config;
 
-// Where the panel sits and what it holds: its side, its width, the spacing between its
-// widgets and its widgets in order, with edit mode a button away. A change goes to the panel
-// at once and into config.toml.
+// Where the panel sits: its side, its width and the spacing between its widgets, with edit mode a
+// button away. A change goes to the panel at once and into config.toml.
 class LayoutPage : public QWidget {
     Q_OBJECT
 
@@ -25,12 +22,7 @@ signals:
 
 private:
     void refresh();
-    void updateButtons();
-    QString selected() const;
     void setSide(Qt::Edge side);
-    void move(int by);
-    // The panel's widgets changed from here; config.toml follows.
-    void reordered();
     void save();
 
     Panel& m_panel;
@@ -40,10 +32,5 @@ private:
     QRadioButton* m_right;
     QSpinBox* m_width;
     QSpinBox* m_spacing;
-    QListWidget* m_widgets;
-    QPushButton* m_up;
-    QPushButton* m_down;
-    QPushButton* m_remove;
-    QToolButton* m_add;
     QPushButton* m_edit;
 };

@@ -15,6 +15,10 @@ struct ItemType {
     QString id;
     QString name;
     QString description;
+    // The shelves it fits: "side".
+    QStringList fits;
+    // At most one on a shelf.
+    bool single = false;
     // Loads the plug-in when asked for its instance.
     std::unique_ptr<QPluginLoader> loader;
 };
@@ -33,6 +37,10 @@ public:
     // The types that can run here. World View needs fvwm and the tray stalonetray, when there is
     // X to run them on.
     QStringList offered(const Services& services) const;
+    // The ids of the types that fit `shelf` and are in `offered`, in the catalog's order, leaving
+    // out single ones whose id is in `placed`.
+    QStringList fitting(
+        QStringView shelf, const QStringList& offered, const QStringList& placed) const;
     // What edit mode calls the type `id`.
     QString name(QStringView id) const;
     // The one sentence on what the type `id` does, empty where there is no such type.

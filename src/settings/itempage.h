@@ -8,8 +8,8 @@ class QLineEdit;
 struct Config;
 
 // The page of an item: its name, type, icon and description, and whether it is in a window of its
-// own, with the plug-in's page under them where it has one. A change goes to the panel at once and
-// into config.toml.
+// own, with the plug-in's page under them where it has one, and Remove at the bottom. A change goes
+// to the panel at once and into config.toml.
 class ItemPage : public QWidget {
     Q_OBJECT
 

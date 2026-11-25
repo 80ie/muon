@@ -2,6 +2,7 @@
 #include "palette/palette.h"
 #include "panel/config.h"
 #include "panel/panel.h"
+#include "plugindir.h"
 #include "settings/paletteeditor.h"
 #include "settings/settingswindow.h"
 #include "widgets/catalog.h"
@@ -9,7 +10,10 @@
 
 #include <QCheckBox>
 #include <QLineEdit>
+#include <QListWidget>
+#include <QPushButton>
 #include <QRadioButton>
+#include <QSignalSpy>
 #include <QStackedWidget>
 #include <QTemporaryDir>
 #include <QTest>
@@ -50,8 +54,9 @@ ShelfWidget* create(const QString& id, QWidget* parent)
 
 struct Window {
     Window()
-        : catalog(QStringList { })
-        , panel(live, catalog, config, { }, create)
+        : catalog({ buildPluginDirectory() })
+        , panel(live, catalog, config, { u"clock"_s, u"worldview"_s, u"separator"_s, u"tray"_s },
+              create)
         , editor(live, QDir(dir.path()))
         , window(panel, config, editor)
         , tree(window.findChild<QTreeWidget*>())
@@ -78,6 +83,37 @@ struct Window {
         for (int i = 0; i < shelf->childCount(); ++i)
             names.append(shelf->child(i)->text(0));
         return names;
+    }
+
+    static QPushButton* button(const QWidget* in, const QString& text)
+    {
+        for (QPushButton* button : in->findChildren<QPushButton*>())
+            if (button->text() == text)
+                return button;
+        return nullptr;
+    }
+
+    // The list on the page that is showing.
+    QListWidget* types() const
+    {
+        return window.findChild<QStackedWidget*>()->currentWidget()->findChild<QListWidget*>();
+    }
+
+    // The types New Item offers, by name, in order.
+    QStringList typeNames() const
+    {
+        QStringList names;
+        const QListWidget* list = types();
+        for (int i = 0; i < list->count(); ++i)
+            names.append(list->item(i)->text());
+        return names;
+    }
+
+    // A click on the type `name` of the New Item page that is showing.
+    void choose(const QString& name) const
+    {
+        QListWidget* list = types();
+        emit list->itemClicked(list->findItems(name, Qt::MatchExactly).value(0));
     }
 
     QTemporaryDir dir;
@@ -143,6 +179,7 @@ private slots:
             QVERIFY(page->findChild<QLineEdit*>());
             QCOMPARE(page->findChild<QLineEdit*>()->text(), name);
             QVERIFY(page->findChild<QCheckBox*>());
+            QVERIFY(Window::button(page, u"Remove"_s));
         }
         QVERIFY(w.page(u"a"_s)->findChild<QWidget*>(u"own"_s));
         QVERIFY(!w.page(u"bare"_s)->findChild<QWidget*>(u"own"_s));
@@ -199,6 +236,188 @@ private slots:
             if (button->text() == u"Left"_s)
                 button->click();
         QCOMPARE(w.node(u"Shelf"_s)->text(1), u"left"_s);
+    }
+
+    void addIsForTheShelfAndItsItems()
+    {
+        Window w;
+        QPushButton* before = Window::button(&w.window, u"Before"_s);
+        QPushButton* after = Window::button(&w.window, u"After"_s);
+        QVERIFY(before->isEnabled() && after->isEnabled());
+        w.tree->setCurrentItem(w.node(u"a"_s));
+        QVERIFY(before->isEnabled() && after->isEnabled());
+        w.tree->setCurrentItem(w.node(u"Palette"_s));
+        QVERIFY(!before->isEnabled() && !after->isEnabled());
+        w.tree->setCurrentItem(w.node(u"Workspace"_s));
+        QVERIFY(!before->isEnabled() && !after->isEnabled());
+    }
+
+    void newItemGoesBesideTheSelectedItem()
+    {
+        Window w;
+        w.tree->setCurrentItem(w.node(u"b"_s));
+        Window::button(&w.window, u"Before"_s)->click();
+        QCOMPARE(w.items(), (QStringList { u"a"_s, u"New Item"_s, u"b"_s, u"gone"_s }));
+        QCOMPARE(w.tree->currentItem(), w.node(u"New Item"_s));
+        QCOMPARE(w.panel.order(), (QStringList { u"a"_s, u"b"_s, u"gone"_s }));
+        w.tree->setCurrentItem(w.node(u"b"_s));
+        Window::button(&w.window, u"After"_s)->click();
+        QCOMPARE(w.items(), (QStringList { u"a"_s, u"b"_s, u"New Item"_s, u"gone"_s }));
+    }
+
+    void newItemGoesAtTheEndsOfTheShelf()
+    {
+        Window w;
+        Window::button(&w.window, u"Before"_s)->click();
+        QCOMPARE(w.items(), (QStringList { u"New Item"_s, u"a"_s, u"b"_s, u"gone"_s }));
+        w.tree->setCurrentItem(w.node(u"Shelf"_s));
+        Window::button(&w.window, u"After"_s)->click();
+        QCOMPARE(w.items(), (QStringList { u"a"_s, u"b"_s, u"gone"_s, u"New Item"_s }));
+    }
+
+    void newItemIsTheOnlyOneAndGoesWhenAnotherNodeIsSelected()
+    {
+        Window w;
+        w.tree->setCurrentItem(w.node(u"b"_s));
+        Window::button(&w.window, u"Before"_s)->click();
+        w.tree->setCurrentItem(w.node(u"a"_s));
+        Window::button(&w.window, u"After"_s)->click();
+        QCOMPARE(w.items(), (QStringList { u"a"_s, u"New Item"_s, u"b"_s, u"gone"_s }));
+        w.tree->setCurrentItem(w.node(u"Presets"_s));
+        QTRY_COMPARE(w.items(), (QStringList { u"a"_s, u"b"_s, u"gone"_s }));
+    }
+
+    void newItemListsTheTypesThatFit()
+    {
+        Window w;
+        w.panel.arrange({ u"a"_s, u"tray"_s }, { });
+        Window::button(&w.window, u"After"_s)->click();
+        QCOMPARE(w.typeNames(), (QStringList { u"Clock"_s, u"World View"_s, u"Separator"_s }));
+        w.panel.remove(u"tray"_s);
+        Window::button(&w.window, u"After"_s)->click();
+        QCOMPARE(w.typeNames(),
+            (QStringList { u"Clock"_s, u"World View"_s, u"Separator"_s, u"Tray"_s }));
+    }
+
+    void choosingATypePutsAnItemOfItWhereNewItemWas()
+    {
+        Window w;
+        QSignalSpy arranged(&w.panel, &Panel::arranged);
+        w.tree->setCurrentItem(w.node(u"b"_s));
+        Window::button(&w.window, u"Before"_s)->click();
+        w.choose(u"Clock"_s);
+        QCOMPARE(w.panel.order(), (QStringList { u"a"_s, u"clock"_s, u"b"_s, u"gone"_s }));
+        QVERIFY(w.panel.widget(u"clock"_s));
+        QVERIFY(!w.node(u"New Item"_s));
+        QCOMPARE(w.items(), (QStringList { u"a"_s, u"Clock"_s, u"b"_s, u"gone"_s }));
+        QCOMPARE(w.tree->currentItem(), w.node(u"Clock"_s));
+        QVERIFY(w.config.items.empty());
+        QVERIFY(arranged.count() > 0);
+    }
+
+    void aSecondItemOfATypeHasAKeyOfItsOwn()
+    {
+        Window w;
+        for (int i = 0; i < 2; ++i) {
+            Window::button(&w.window, u"After"_s)->click();
+            w.choose(u"Clock"_s);
+        }
+        QCOMPARE(
+            w.panel.order(), (QStringList { u"a"_s, u"b"_s, u"gone"_s, u"clock"_s, u"clock2"_s }));
+        QCOMPARE(w.config.typeOf(u"clock2"_s), u"clock"_s);
+        QCOMPARE(w.panel.name(u"clock2"_s), u"Clock"_s);
+        QCOMPARE(w.tree->currentItem()->parent(), w.node(u"Shelf"_s));
+    }
+
+    void aRemovedItemComesBackWithItsSettings()
+    {
+        Window w;
+        w.config.setType(u"clock2"_s, u"clock"_s);
+        w.config.setSettings(u"clock2"_s, { { u"formats"_s, QStringList { u"HH:mm"_s } } });
+        w.panel.arrange({ u"clock"_s }, { });
+        Window::button(&w.window, u"After"_s)->click();
+        w.choose(u"Clock"_s);
+        QCOMPARE(w.panel.order(), (QStringList { u"clock"_s, u"clock2"_s }));
+        QCOMPARE(w.config.settings(u"clock2"_s).value(u"formats"_s),
+            QVariant(QStringList { u"HH:mm"_s }));
+    }
+
+    void removeTakesTheItemOffAndKeepsItsSettings()
+    {
+        Window w;
+        w.config.setName(u"a"_s, u"Desk"_s);
+        w.config.setSettings(u"a"_s, { { u"kept"_s, u"as is"_s } });
+        w.panel.arrange({ u"a"_s, u"b"_s, u"gone"_s }, { });
+        QSignalSpy arranged(&w.panel, &Panel::arranged);
+        Window::button(w.page(u"Desk"_s), u"Remove"_s)->click();
+        QCOMPARE(w.panel.order(), (QStringList { u"b"_s, u"gone"_s }));
+        QCOMPARE(w.items(), (QStringList { u"b"_s, u"gone"_s }));
+        QCOMPARE(w.tree->currentItem(), w.node(u"Shelf"_s));
+        QCOMPARE(w.config.name(u"a"_s), u"Desk"_s);
+        QCOMPARE(w.config.settings(u"a"_s).value(u"kept"_s), QVariant(u"as is"_s));
+        QCOMPARE(arranged.count(), 1);
+    }
+
+    void anItemThatCannotRunCanStillBeRemoved()
+    {
+        Window w;
+        Window::button(w.page(u"gone"_s), u"Remove"_s)->click();
+        QCOMPARE(w.panel.order(), (QStringList { u"a"_s, u"b"_s }));
+    }
+
+    void unavailableItemsAreGrey()
+    {
+        Window w;
+        const QColor grey = w.tree->palette().color(QPalette::Disabled, QPalette::Text);
+        QCOMPARE(w.node(u"gone"_s)->foreground(0).color(), grey);
+        QCOMPARE(w.node(u"a"_s)->foreground(0).style(), Qt::NoBrush);
+        w.tree->setCurrentItem(w.node(u"gone"_s));
+        QCOMPARE(w.tree->currentItem(), w.node(u"gone"_s));
+    }
+
+    void itemsTheShelfCutsOffAreMarked()
+    {
+        Window w;
+        w.panel.resize(200, 20);
+        w.panel.arrange({ u"a"_s, u"b"_s, u"c"_s, u"gone"_s }, { });
+        QCOMPARE(w.node(u"a"_s)->text(1), QString());
+        QCOMPARE(w.node(u"b"_s)->text(1), u"cut off"_s);
+        QCOMPARE(w.node(u"c"_s)->text(1), u"cut off"_s);
+        QCOMPARE(w.node(u"gone"_s)->text(1), QString());
+        w.panel.resize(200, 480);
+        w.panel.setSpacing(0);
+        QCOMPARE(w.node(u"b"_s)->text(1), QString());
+        QCOMPARE(w.node(u"c"_s)->text(1), QString());
+    }
+
+    void aDropMovesTheItemOnThePanel()
+    {
+        Window w;
+        QSignalSpy arranged(&w.panel, &Panel::arranged);
+        w.panel.arrange({ u"a"_s, u"b"_s, u"gone"_s }, { });
+        QCOMPARE(arranged.count(), 0);
+        QTreeWidgetItem* shelf = w.node(u"Shelf"_s);
+        // What the tree does with a node dropped between others.
+        QTreeWidgetItem* dragged = shelf->takeChild(0);
+        shelf->insertChild(1, dragged);
+        QCOMPARE(w.panel.order(), (QStringList { u"b"_s, u"a"_s, u"gone"_s }));
+        QCOMPARE(w.tree->currentItem(), dragged);
+        QCOMPARE(arranged.count(), 1);
+        shelf->insertChild(2, shelf->takeChild(1));
+        QCOMPARE(w.panel.order(), (QStringList { u"b"_s, u"gone"_s, u"a"_s }));
+        shelf->addChild(shelf->takeChild(0));
+        QCOMPARE(w.panel.order(), (QStringList { u"gone"_s, u"a"_s, u"b"_s }));
+    }
+
+    void aDropNextToNewItemSkipsIt()
+    {
+        Window w;
+        w.tree->setCurrentItem(w.node(u"a"_s));
+        Window::button(&w.window, u"After"_s)->click();
+        QTreeWidgetItem* shelf = w.node(u"Shelf"_s);
+        shelf->insertChild(1, shelf->takeChild(shelf->childCount() - 1));
+        QCOMPARE(w.items(), (QStringList { u"a"_s, u"gone"_s, u"New Item"_s, u"b"_s }));
+        QCOMPARE(w.panel.order(), (QStringList { u"a"_s, u"gone"_s, u"b"_s }));
     }
 };
 

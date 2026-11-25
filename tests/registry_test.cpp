@@ -71,6 +71,25 @@ private slots:
         QCOMPARE(catalog.name(u"worldview"), u"World View"_s);
     }
 
+    void fittingGivesTheTypesThatFitAndCanRun()
+    {
+        const Catalog catalog({ buildPluginDirectory() });
+        const QStringList offered { u"tray"_s, u"clock"_s, u"separator"_s, u"worldview"_s };
+        QCOMPARE(catalog.fitting(u"side", offered, { }),
+            (QStringList { u"clock"_s, u"worldview"_s, u"separator"_s, u"tray"_s }));
+        QCOMPARE(catalog.fitting(u"side", { u"clock"_s, u"tasks"_s }, { }),
+            (QStringList { u"clock"_s, u"tasks"_s }));
+        QVERIFY(catalog.fitting(u"horizontal", offered, { }).isEmpty());
+    }
+
+    void aSingleTypeIsLeftOutOnceItIsPlaced()
+    {
+        const Catalog catalog({ buildPluginDirectory() });
+        const QStringList offered { u"tray"_s, u"clock"_s };
+        const QStringList placed { u"tray"_s, u"clock"_s };
+        QCOMPARE(catalog.fitting(u"side", offered, placed), (QStringList { u"clock"_s }));
+    }
+
     void refusesAPluginForAnotherInterface()
     {
         QTest::failOnWarning();

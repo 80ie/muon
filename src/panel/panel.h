@@ -57,6 +57,8 @@ public:
     QString name(QStringView id) const;
     QStringList order() const;
     QStringList poppedOut() const;
+    // The docked widgets, in order, that the layout runs past the end of the panel.
+    const QStringList& cutOff() const { return m_cutOff; }
     const std::map<QString, QPoint>& windowPositions() const { return m_windowPositions; }
     // The widget `id` docked or in a window, or null if it is not placed or cannot run here.
     ShelfWidget* widget(const QString& id) const;
@@ -64,6 +66,7 @@ public:
     // Puts the widget `id` in front of `before`, or last when `before` is empty, making it if it
     // is not placed.
     void put(const QString& id, const QString& before);
+    // Takes the widget `id` off the panel, whether or not it can run here.
     void remove(const QString& id);
     // Moves the widget `id` into a window of its own.
     void popOut(const QString& id);
@@ -79,11 +82,13 @@ signals:
     // Changes made on the panel itself, not through the setters.
     void widthDragged(int width);
     void sideSwitched(Qt::Edge side);
-    // Edit mode ended, a widget popped out or came back, or a window holding one settled
-    // somewhere new.
+    // Edit mode ended, a widget was put or removed, popped out or came back, or a window holding
+    // one settled somewhere new.
     void arranged();
     // A widget was made or deleted.
     void widgetsChanged();
+    // The widgets that the layout runs past the end changed.
+    void cutOffChanged();
     // A widget took its new name.
     void renamed(const QString& id);
     void editingChanged(bool editing);
@@ -138,6 +143,7 @@ private:
     Qt::Edge m_side = Qt::RightEdge;
     int m_spacing = 0;
     std::vector<Slot> m_slots;
+    QStringList m_cutOff;
     std::map<QString, QPoint> m_windowPositions;
     EditOverlay* m_overlay = nullptr;
     // Carries the resize cursor over the frame, where a cursor on the panel would leak into

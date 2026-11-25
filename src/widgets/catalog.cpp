@@ -3,6 +3,7 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QPluginLoader>
 
@@ -32,6 +33,14 @@ QString refusal(const QPluginLoader& loader)
     if (metaData.value("MetaData"_L1).toObject().value("id"_L1).toString().isEmpty())
         return u"no id"_s;
     return { };
+}
+
+QStringList fitsOf(const QJsonObject& item)
+{
+    QStringList fits;
+    for (const QJsonValue& shelf : item.value("fits"_L1).toArray())
+        fits.append(shelf.toString());
+    return fits;
 }
 
 const ItemPlugin* pluginOf(const ItemType& type)
@@ -70,8 +79,9 @@ Catalog::Catalog(const QStringList& directories)
             const QJsonObject item = loader->metaData().value("MetaData"_L1).toObject();
             const QString id = item.value("id"_L1).toString();
             if (std::ranges::find(m_types, id, &ItemType::id) == m_types.end())
-                m_types.push_back({ id, item.value("name"_L1).toString(),
-                    item.value("description"_L1).toString(), std::move(loader) });
+                m_types.push_back(
+                    { id, item.value("name"_L1).toString(), item.value("description"_L1).toString(),
+                        fitsOf(item), item.value("single"_L1).toBool(), std::move(loader) });
         }
     }
     const auto rank = [](const ItemType& type) {
@@ -88,6 +98,17 @@ QStringList Catalog::offered(const Services& services) const
             plugin && plugin->unavailable(services).isEmpty())
             offered.append(type.id);
     return offered;
+}
+
+QStringList Catalog::fitting(
+    QStringView shelf, const QStringList& offered, const QStringList& placed) const
+{
+    QStringList ids;
+    for (const ItemType& type : m_types)
+        if (type.fits.contains(shelf) && offered.contains(type.id)
+            && !(type.single && placed.contains(type.id)))
+            ids.append(type.id);
+    return ids;
 }
 
 QString Catalog::name(QStringView id) const

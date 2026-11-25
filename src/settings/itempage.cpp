@@ -8,6 +8,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPixmap>
+#include <QPushButton>
 #include <QSignalBlocker>
 #include <QVBoxLayout>
 
@@ -55,6 +56,8 @@ ItemPage::ItemPage(
         layout->addWidget(own, 1);
     else
         layout->addStretch(1);
+    auto* remove = new QPushButton(u"Remove"_s, this);
+    layout->addWidget(remove, 0, Qt::AlignRight);
 
     connect(m_name, &QLineEdit::textEdited, this, &ItemPage::rename);
     connect(m_name, &QLineEdit::editingFinished, this,
@@ -65,6 +68,7 @@ ItemPage::ItemPage(
         else
             m_panel.dock(m_key);
     });
+    connect(remove, &QPushButton::clicked, this, [this] { m_panel.remove(m_key); });
     connect(&m_panel, &Panel::arranged, this, &ItemPage::refresh);
     refresh();
 }

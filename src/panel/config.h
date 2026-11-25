@@ -45,6 +45,12 @@ struct Config {
 
     // The type of the item `key`, which is the key where the config says nothing else.
     QString typeOf(const QString& key) const;
+    // Makes the item `key` one of `type`; its own key is the type's where they are the same.
+    void setType(const QString& key, const QString& type);
+    // The key for a new item of `type`: the type's own, else the type with 2, 3, ... after it, the
+    // first that is not in `order` and does not belong to another type in the config. An item
+    // taken off the shelf has its key back, and its settings.
+    QString newKey(const QString& type, const QStringList& order) const;
     // The settings of the item `key`, empty where the config has none.
     QVariantMap settings(const QString& key) const;
     void setSettings(const QString& key, const QVariantMap& values);

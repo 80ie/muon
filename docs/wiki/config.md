@@ -60,7 +60,8 @@ width = 179
 - A key of the settings stays flat: `<sink>/icon` is one quoted key, not a
   nested table.
 - `Config` keeps each item's type, name and settings in `Config::items`, by key,
-  and gives `typeOf(key)`, `settings(key)`, `setSettings(key, values)`, `name(key)` and
+  and gives `typeOf(key)`, `setType(key, type)`, `newKey(type, order)` (the key for a new item of
+  a type, see plugins.md), `settings(key)`, `setSettings(key, values)`, `name(key)` and
   `setName(key, name)`; an `ItemConfig` with nothing in it is dropped.
   A save writes every item from `Config::items`, `poppedOut` and
   `windowPositions`, so an item that is missing, cannot run here or is unknown

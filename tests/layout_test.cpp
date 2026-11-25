@@ -66,6 +66,21 @@ private slots:
         QCOMPARE(rects,
             (std::vector<QRect> { { 0, 0, 100, 30 }, { 0, 34, 100, 45 }, { 0, 83, 100, 35 } }));
     }
+
+    void slotsPastTheBottomAreCutOff()
+    {
+        const QRect area(0, 0, 100, 100);
+        const std::vector<QRect> rects { { 0, 0, 100, 60 }, { 0, 60, 100, 40 }, { 0, 100, 100, 20 },
+            { 0, 120, 100, 20 } };
+        QCOMPARE(cutOffSlots(area, rects), (std::vector<std::size_t> { 2, 3 }));
+        QVERIFY(cutOffSlots(area, { }).empty());
+    }
+
+    void aSlotCutAtTheBottomIsCutOff()
+    {
+        const std::vector<QRect> rects { { 0, 0, 100, 60 }, { 0, 60, 100, 41 } };
+        QCOMPARE(cutOffSlots(QRect(0, 0, 100, 100), rects), (std::vector<std::size_t> { 1 }));
+    }
 };
 
 QTEST_GUILESS_MAIN(LayoutTest)

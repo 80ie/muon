@@ -54,3 +54,12 @@ std::vector<QRect> layoutSlots(
     }
     return rects;
 }
+
+std::vector<std::size_t> cutOffSlots(const QRect& area, std::span<const QRect> rects)
+{
+    std::vector<std::size_t> cut;
+    for (std::size_t i = 0; i < rects.size(); ++i)
+        if (rects[i].bottom() > area.bottom())
+            cut.push_back(i);
+    return cut;
+}
