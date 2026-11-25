@@ -43,6 +43,7 @@ private:
         std::vector<int> thumbnails;
     };
 
+    void useTitleFont();
     Layout layout() const;
     std::optional<std::size_t> taskAt(const Layout& layout, QPoint pos) const;
     bool isCut(const QRect& button, const Client& client) const;
@@ -54,6 +55,6 @@ private:
     WindowModel* m_model;
     std::vector<Client> m_tasks;
     TaskCounts m_counts;
-    int m_buttonHeight = 22;
+    int m_buttonHeight = 0;
     int m_scroll = 0;
 };

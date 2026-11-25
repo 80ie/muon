@@ -104,17 +104,21 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
     default `desk` (`c4c5b0`). Every pixel matches with its red at `c0` to
     `c2`, which the screenshot cannot tell from `c4`.
 - **Task button**: the widget's width less 2, 22 px tall, 1 px of face
-  above each and below the last. Two rings, the outer sunk and the inner
-  raised, face -`edge` and +`edge`, the top-right and bottom-left pixels in
-  the bottom and right tone; the fill is flat face. Focused: the inner ring
+  above each and below the last. A title font taller than Photon's grows the
+  button by the difference (`boxHeight`), and the rows and thumbnails follow;
+  the default stays 22. Two rings, the outer sunk and the inner raised, face
+  -`edge` and +`edge`, the top-right and bottom-left pixels in the bottom and
+  right tone; the fill is flat face. Focused: the inner ring
   is an ink outline with active -`edge` inside it along the top and left,
   the fill active, the icon 1 px right. Minimized: drawn as unfocused, plus
   a 4x4 triangle in glyph -32 in the lower right, its corner 4 px in. No
   hover look.
 - **Task icon**: the largest of the program's own that fits 24x18 in screen
-  pixels, drawn as it is, centred in a slot at (5, 1); scaled down only
-  when none fits. The title starts at 33 in ink, cut with three dots 4 px
-  clear of the inner ring, and shows as a tooltip only when cut.
+  pixels, drawn as it is, centred in a slot at (5, 1), lowered by half
+  what a bigger title font adds to the button; scaled down only
+  when none fits. The title starts at 33 in ink, in the item's title font,
+  cut with three dots 4 px clear of the inner ring, and shows as a tooltip only
+  when cut. Rows and tiles both draw it in that font.
 - **Tile**: a task button, 1 px from the next. A tile less than twice as
   wide as tall is its icon alone, in a box three quarters of its height,
   and its title is the tooltip. Icons are chosen as in a row, for that box.

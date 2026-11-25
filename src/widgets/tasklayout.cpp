@@ -1,4 +1,5 @@
 #include "widgets/tasklayout.h"
+#include "sdk/fontgroup.h"
 #include "widgets/itemstore.h"
 
 #include <algorithm>
@@ -36,6 +37,7 @@ TaskSettings readTaskSettings(ItemStore& store)
     settings.tile = store.integer(u"tile"_s, 1).value_or(settings.tile);
     settings.thumbnailHeight = store.integer(u"thumbnail"_s, 1).value_or(settings.thumbnailHeight);
     settings.thumbnailFloor = store.integer(u"floor"_s, 1).value_or(settings.thumbnailFloor);
+    settings.titleFont = readFont(store, u"title"_s, settings.titleFont);
     return settings;
 }
 

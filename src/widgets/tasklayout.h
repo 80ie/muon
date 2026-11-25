@@ -1,5 +1,6 @@
 #pragma once
 
+#include "paint/font.h"
 #include "x11/client.h"
 
 #include <QRect>
@@ -25,6 +26,7 @@ struct TaskSettings {
     int tile = 48;
     int thumbnailHeight = 136;
     int thumbnailFloor = 64;
+    paint::FontChoice titleFont = paint::textChoice();
 
     bool operator==(const TaskSettings&) const = default;
 };

@@ -1,3 +1,4 @@
+#include "sdk/fontgroup.h"
 #include "widgets/itemstore.h"
 #include "widgets/tasklayout.h"
 
@@ -181,6 +182,22 @@ private slots:
         QCOMPARE(readTaskSettings(store), (TaskSettings { 60, 100, 40 }));
         ItemStore empty(u"tasks"_s, { });
         QCOMPARE(readTaskSettings(empty), TaskSettings());
+    }
+
+    void theTitleFontIsKeptInTheStore()
+    {
+        ItemStore empty(u"tasks"_s, { });
+        QCOMPARE(readTaskSettings(empty).titleFont, paint::textChoice());
+
+        const paint::FontChoice choice { u"Fixed"_s, u"Bold"_s, paint::FontQuality::Smooth, 14 };
+        ItemStore written(u"tasks"_s, { });
+        written.set(fontValues(u"title"_s, choice));
+        QCOMPARE(readTaskSettings(written).titleFont, choice);
+
+        ItemStore store(u"tasks"_s, { { u"titleFont"_s, u"Fixed"_s }, { u"titlePoints"_s, 14 } });
+        QCOMPARE(readTaskSettings(store).titleFont,
+            (paint::FontChoice {
+                u"Fixed"_s, paint::textChoice().style, paint::textChoice().quality, 14 }));
     }
 
     void badSettingsFallBack_data()

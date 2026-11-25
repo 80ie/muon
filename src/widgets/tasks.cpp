@@ -2,6 +2,7 @@
 #include "paint/bevel.h"
 #include "paint/font.h"
 #include "palette/palette.h"
+#include "sdk/fontgroup.h"
 #include "widgets/itemstore.h"
 #include "x11/requests.h"
 #include "x11/thumbnails.h"
@@ -23,6 +24,8 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
+// A button's height in Photon's font, which the title's font can grow.
+constexpr int photonButtonHeight = 22;
 // A row's icon slot from the button's top left, and where its title begins.
 constexpr QRect iconSlot(5, 1, 24, 18);
 constexpr int titleLeft = 33;
@@ -40,12 +43,22 @@ QString titleOf(const Client& client)
     return client.title.isEmpty() ? u"(untitled)"_s : client.title;
 }
 
+// What the settings page previews the font on: the focused task's title, else the first's.
+QString previewOf(const std::vector<Client>& tasks)
+{
+    if (tasks.empty())
+        return u"Tasks"_s;
+    const auto focused = std::ranges::find_if(tasks, &Client::focused);
+    return titleOf(focused == tasks.end() ? tasks.front() : *focused);
+}
+
 bool showsTitle(const QRect& tile) { return tile.width() >= 2 * tile.height(); }
 
 Parts rowParts(const QRect& button, int buttonHeight)
 {
     const int left = button.left() + titleLeft;
-    return { iconSlot.translated(button.topLeft()),
+    const int lower = (buttonHeight - photonButtonHeight) / 2;
+    return { iconSlot.translated(button.left(), button.top() + lower),
         QRect(left, button.top(), button.right() + 1 - titleRight - left, buttonHeight) };
 }
 
@@ -138,6 +151,7 @@ Tasks::Tasks(const Palette& palette, ItemStore* store, WindowModel* model, QWidg
     , m_settings(readTaskSettings(*store))
     , m_model(model)
 {
+    useTitleFont();
     if (m_model) {
         connect(m_model, &WindowModel::changed, this, [this] { setClients(m_model->shown()); });
         setClients(m_model->shown());
@@ -165,26 +179,45 @@ QWidget* Tasks::settingsPage()
     const int least = rowHeight(m_buttonHeight);
     auto* thumbnail = spinBox(m_settings.thumbnailHeight, least, largestCapture);
     auto* floor = spinBox(m_settings.thumbnailFloor, least, largestCapture);
+    auto* title = new FontGroup(u"Title font"_s, page);
+    title->setChoice(m_settings.titleFont);
+    title->setPreview(previewOf(m_tasks));
     auto* form = new QFormLayout(page);
     form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
     form->addRow(u"Tile size"_s, tile);
     form->addRow(u"Thumbnail height"_s, thumbnail);
     form->addRow(u"Smallest thumbnail"_s, floor);
-    const auto chosen = [this, tile, thumbnail, floor] {
-        setSettings({ tile->value(), thumbnail->value(), floor->value() });
+    form->addRow(title);
+    const auto chosen = [this, tile, thumbnail, floor, title] {
+        setSettings({ tile->value(), thumbnail->value(), floor->value(), title->choice() });
     };
     for (QSpinBox* box : { tile, thumbnail, floor })
         connect(box, &QSpinBox::valueChanged, this, chosen);
+    connect(title, &FontGroup::chosen, this, [this, chosen, thumbnail, floor] {
+        chosen();
+        thumbnail->setMinimum(rowHeight(m_buttonHeight));
+        floor->setMinimum(rowHeight(m_buttonHeight));
+    });
     return page;
 }
 
 void Tasks::setSettings(const TaskSettings& settings)
 {
     m_settings = settings;
+    useTitleFont();
     emit heightChanged();
     update();
-    m_store->set({ { u"tile"_s, settings.tile }, { u"thumbnail"_s, settings.thumbnailHeight },
-        { u"floor"_s, settings.thumbnailFloor } });
+    QVariantMap values { { u"tile"_s, settings.tile }, { u"thumbnail"_s, settings.thumbnailHeight },
+        { u"floor"_s, settings.thumbnailFloor } };
+    values.insert(fontValues(u"title"_s, settings.titleFont));
+    m_store->set(values);
+}
+
+void Tasks::useTitleFont()
+{
+    const QFont title = paint::font(m_settings.titleFont);
+    setFont(title);
+    m_buttonHeight = paint::boxHeight(photonButtonHeight, title, paint::textFont());
 }
 
 int Tasks::minimumHeightForWidth(int width) const
