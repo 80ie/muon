@@ -55,7 +55,7 @@ Media's trackbar; each gets a setting that gives back Photon's look.
     1. Done: The page list becomes the tree as drawn: All Shelves, Workspace,
        Shelf with its items, then Palette with its pages. The shelf's page
        is the Layout page; nothing else changes.
-    2. The header strip on every item's page: name (kept in the config,
+    2. Done: The header strip on every item's page: name (kept in the config,
        carried by its window's title), type, icon and description, Window.
        A plain plug as the icon of every type that has none.
     3. The tree edits the shelf: dragging moves an item, Before and After
