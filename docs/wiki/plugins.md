@@ -83,7 +83,9 @@ starts from. `sdk/fontgroup.h` has the Font group of settings.md, `FontGroup`, a
 functions that keep a choice in an item's store: `readFont(store, prefix, fallback)` and
 `fontValues(prefix, choice)`, for `ItemStore::set`. The keys are in config.md. The group's
 `chosen(choice)` follows the user's changes, `setChoice()` does not announce, and the item sets
-the title and the preview text.
+the title and the preview text. An item with two kinds of text keeps one group and refills it from
+whichever field last had focus: Media connects `QApplication::focusChanged` with the group as
+context, so the connection goes with the page.
 
 ## The item interface and services
 

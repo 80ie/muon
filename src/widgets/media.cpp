@@ -2,6 +2,7 @@
 #include "media/coverart.h"
 #include "media/mpris.h"
 #include "palette/palette.h"
+#include "sdk/fontgroup.h"
 #include "widgets/itemstore.h"
 #include "widgets/mediaformat.h"
 
@@ -25,6 +26,14 @@ QString labelOf(const Player& player)
     return player.identity.isEmpty() ? playerKey(player.service) : player.identity;
 }
 
+// 0 for a display that is not shown.
+int heightOf(const Marquee& line, const paint::FontChoice& choice)
+{
+    if (line.text.empty())
+        return 0;
+    return paint::boxHeight(fieldHeight, paint::font(choice), paint::fixedFont());
+}
+
 void setText(Marquee& line, const std::vector<Run>& text)
 {
     if (line.text != text)
@@ -40,6 +49,8 @@ MediaSettings readMediaSettings(ItemStore& store)
     settings.source = store.value(u"source"_s).toString();
     settings.title = store.value(u"title"_s, settings.title).toString();
     settings.subtitle = store.value(u"subtitle"_s, settings.subtitle).toString();
+    settings.titleFont = readFont(store, u"title"_s, settings.titleFont);
+    settings.subtitleFont = readFont(store, u"subtitle"_s, settings.subtitleFont);
     settings.buttonHeight = store.integer(u"buttonHeight"_s, 1).value_or(settings.buttonHeight);
     settings.trackbar = store.flag(u"trackbar"_s).value_or(settings.trackbar);
     return settings;
@@ -104,9 +115,9 @@ void Media::paintEvent(QPaintEvent* event)
     p.fillRect(rect(), m_palette.face);
 
     if (!l.title.isNull())
-        drawDisplay(p, l.title, m_palette, m_title);
+        drawDisplay(p, l.title, m_palette, m_title, paint::font(m_settings.titleFont));
     if (!l.subtitle.isNull())
-        drawDisplay(p, l.subtitle, m_palette, m_subtitle);
+        drawDisplay(p, l.subtitle, m_palette, m_subtitle, paint::font(m_settings.subtitleFont));
     // The marquee repaints the lines many times a second, and scaling the art is not free.
     if (!l.art.isNull() && event->rect().intersects(l.art))
         drawArt(p, l.art, m_palette, m_art);
@@ -185,23 +196,23 @@ bool Media::showsTrack() const
 
 MediaLayout Media::layout(int width) const
 {
-    return mediaLayout(width, { !m_title.text.empty(), !m_subtitle.text.empty() }, m_art.size(),
-        showsTrack(), m_settings.buttonHeight, fieldHeight);
+    return mediaLayout(width,
+        { heightOf(m_title, m_settings.titleFont), heightOf(m_subtitle, m_settings.subtitleFont) },
+        m_art.size(), showsTrack(), m_settings.buttonHeight);
 }
 
 // With no track the title is Photon's own, "CD Player", and there is no subtitle.
-void Media::setLines()
+std::array<std::vector<Run>, 2> Media::lines() const
 {
     const Player* current = player();
-    const bool track = current && !current->title.isEmpty();
-    std::vector<Run> title;
-    std::vector<Run> subtitle;
-    if (track) {
-        title = formatLine(m_settings.title, *current);
-        subtitle = formatLine(m_settings.subtitle, *current);
-    } else {
-        title = { { u"CD Player"_s } };
-    }
+    if (!current || current->title.isEmpty())
+        return { std::vector<Run> { { u"CD Player"_s } }, { } };
+    return { formatLine(m_settings.title, *current), formatLine(m_settings.subtitle, *current) };
+}
+
+void Media::setLines()
+{
+    const auto [title, subtitle] = lines();
     setText(m_title, m_settings.title.isEmpty() ? std::vector<Run>() : scrollText(title));
     setText(m_subtitle, subtitle.empty() ? std::vector<Run>() : scrollText(subtitle));
 }
@@ -241,9 +252,12 @@ void Media::setSettings(const MediaSettings& settings)
 {
     const int before = heightForWidth(width());
     m_settings = settings;
-    m_store->set({ { u"source"_s, settings.source }, { u"title"_s, settings.title },
+    QVariantMap values { { u"source"_s, settings.source }, { u"title"_s, settings.title },
         { u"subtitle"_s, settings.subtitle }, { u"buttonHeight"_s, settings.buttonHeight },
-        { u"trackbar"_s, settings.trackbar } });
+        { u"trackbar"_s, settings.trackbar } };
+    values.insert(fontValues(u"title"_s, settings.titleFont));
+    values.insert(fontValues(u"subtitle"_s, settings.subtitleFont));
+    m_store->set(values);
     refresh(before);
 }
 

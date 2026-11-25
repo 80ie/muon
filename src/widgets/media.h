@@ -1,6 +1,7 @@
 #pragma once
 
 #include "media/player.h"
+#include "paint/font.h"
 #include "widgets/medialayout.h"
 #include "widgets/mediapaint.h"
 #include "widgets/shelfwidget.h"
@@ -9,14 +10,17 @@
 #include <QImage>
 #include <QTimer>
 
+#include <array>
 #include <memory>
 #include <optional>
 #include <vector>
 
 class CoverArt;
+class FontGroup;
 class ItemStore;
 class Mpris;
 class QLayout;
+class QLineEdit;
 struct Palette;
 
 struct MediaSettings {
@@ -24,9 +28,11 @@ struct MediaSettings {
     // last.
     QString source;
     // Formats for the two display fields. The title's takes no field while it is empty, the
-    // subtitle's while it gives no text.
+    // subtitle's while it gives no text. Each field has its font.
     QString title = QStringLiteral("%title%");
     QString subtitle;
+    paint::FontChoice titleFont = paint::fixedChoice();
+    paint::FontChoice subtitleFont = paint::fixedChoice();
     int buttonHeight = 17;
     bool trackbar = false;
 
@@ -46,8 +52,8 @@ public:
 
     QString id() const override;
     int heightForWidth(int width) const override;
-    // The source, as the widget's own context menu chooses it, the formats, the buttons' height and
-    // the trackbar.
+    // The source, as the widget's own context menu chooses it, the formats and their fonts, the
+    // buttons' height and the trackbar.
     QWidget* settingsPage() override;
     // The sources.
     void addMenuEntries(QMenu& menu, QPoint at) override;
@@ -66,6 +72,8 @@ private:
     const Player* player() const;
     bool showsTrack() const;
     MediaLayout layout(int width) const;
+    // What the title and the subtitle say, before they scroll.
+    std::array<std::vector<Run>, 2> lines() const;
     void setLines();
     void refresh(int heightBefore);
     void restartTimers();
@@ -76,7 +84,8 @@ private:
     // Automatic, each player by its key, and the chosen one if it is not running.
     std::vector<Source> sources() const;
     void setSettings(const MediaSettings& settings);
-    QLayout* formatField(QString MediaSettings::* format, QWidget* page);
+    QLayout* formatField(QLineEdit* edit, QString MediaSettings::* format);
+    FontGroup* fontGroup(QLineEdit* title, QLineEdit* subtitle, QWidget* page);
     void act(Transport which);
 
     const Palette& m_palette;

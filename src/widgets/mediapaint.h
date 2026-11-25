@@ -11,6 +11,7 @@
 #include <optional>
 #include <vector>
 
+class QFont;
 class QPainter;
 class QStyle;
 struct Palette;
@@ -25,8 +26,9 @@ struct Marquee {
 };
 
 void drawArt(QPainter& p, const QRect& well, const Palette& palette, const QImage& art);
-// A display field, with `line`'s text from its `step`th character in the fixed font.
-void drawDisplay(QPainter& p, const QRect& rect, const Palette& palette, const Marquee& line);
+// A display field, with `line`'s text from its `step`th character in `font`.
+void drawDisplay(
+    QPainter& p, const QRect& rect, const Palette& palette, const Marquee& line, const QFont& font);
 // The time played at the left, the track's length at the right.
 void drawTimes(QPainter& p, const QRect& rect, const Palette& palette,
     std::chrono::microseconds played, std::chrono::microseconds length);

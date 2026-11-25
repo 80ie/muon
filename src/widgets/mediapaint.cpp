@@ -1,6 +1,5 @@
 #include "widgets/mediapaint.h"
 #include "paint/bevel.h"
-#include "paint/font.h"
 #include "palette/palette.h"
 #include "widgets/medialayout.h"
 
@@ -49,8 +48,10 @@ int baseline(const QRect& r, const QFontMetrics& metrics)
 
 QFont styled(QFont font, const Run& run)
 {
-    font.setBold(run.bold);
-    font.setItalic(run.italic);
+    if (run.bold)
+        font.setBold(true);
+    if (run.italic)
+        font.setItalic(true);
     return font;
 }
 
@@ -83,10 +84,10 @@ void drawArt(QPainter& p, const QRect& well, const Palette& palette, const QImag
         box.top() + (box.height() - scaled.height()) / 2, scaled);
 }
 
-void drawDisplay(QPainter& p, const QRect& rect, const Palette& palette, const Marquee& line)
+void drawDisplay(
+    QPainter& p, const QRect& rect, const Palette& palette, const Marquee& line, const QFont& font)
 {
     paint::textField(p, rect, palette);
-    const QFont font = paint::fixedFont();
     p.save();
     p.setFont(font);
     p.setPen(palette.ink);

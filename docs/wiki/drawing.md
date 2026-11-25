@@ -136,14 +136,17 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
   last. Pressed swaps bevel and face. `paint::button` stays for the edit-mode bar.
 - **Media**: Photon's CD Player, in 1 px of margin above, 2 px each side and
   2 px below.
-  - Display: a text field `width - 4` wide and 21 tall; a second under it,
-    1 px apart, when the subtitle gives text. The text is the fixed font in
-    ink, its origin 2 px in (the first glyph's ink lands 3 in) and the
-    baseline at `(21 + capHeight) / 2` from the field's top, clipped to the
-    fill. It always scrolls, a character every 500 ms, through
+  - Display: a text field `width - 4` wide and 21 tall, grown by
+    `paint::boxHeight` for the field's font; a second under it, 1 px apart,
+    when the subtitle gives text. Each field is in its own font, the fixed
+    one by default, so the two can differ in height. The text is in ink, its
+    origin 2 px in (the first glyph's ink lands 3 in) and the baseline at
+    `(height + capHeight) / 2` from the field's top, clipped to the fill. It
+    always scrolls, a character every 500 ms, through
     `t ...   t ...   t ...  ` (the last with two spaces), t being the title
     format's text, or `CD Player` with no track. Bold and italic runs
-    survive the rotation.
+    survive the rotation, and set bold and italic on the font's style
+    without taking a bold style off.
   - Cover: when there is art, in its well as wide as the fields, 1 px under
     them.
   - Buttons: four 23 px wide, the setting's height (17), no gap, 1 px under

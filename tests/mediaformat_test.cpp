@@ -1,4 +1,5 @@
 #include "media/player.h"
+#include "paint/font.h"
 #include "widgets/itemstore.h"
 #include "widgets/media.h"
 #include "widgets/mediaformat.h"
@@ -187,11 +188,25 @@ private slots:
         ItemStore store(u"media"_s,
             { { u"source"_s, u"vlc"_s }, { u"title"_s, u"%artist% - %title%"_s },
                 { u"subtitle"_s, u"%album% (%year%)"_s }, { u"buttonHeight"_s, u"30"_s },
-                { u"trackbar"_s, u"true"_s } });
+                { u"trackbar"_s, u"true"_s }, { u"titleFont"_s, u"Text"_s },
+                { u"titleStyle"_s, u"Bold"_s }, { u"titleQuality"_s, u"smooth"_s },
+                { u"titlePoints"_s, u"14"_s }, { u"subtitlePoints"_s, u"6"_s } });
+        paint::FontChoice subtitleFont = paint::fixedChoice();
+        subtitleFont.points = 6;
         QCOMPARE(readMediaSettings(store),
-            (MediaSettings { u"vlc"_s, u"%artist% - %title%"_s, u"%album% (%year%)"_s, 30, true }));
+            (MediaSettings { u"vlc"_s, u"%artist% - %title%"_s, u"%album% (%year%)"_s,
+                { u"Text"_s, u"Bold"_s, paint::FontQuality::Smooth, 14 }, subtitleFont, 30,
+                true }));
         ItemStore empty(u"media"_s, { });
         QCOMPARE(readMediaSettings(empty), MediaSettings());
+    }
+
+    void fontsDefaultToTheFixedOne()
+    {
+        ItemStore store(u"media"_s, { });
+        const MediaSettings settings = readMediaSettings(store);
+        QCOMPARE(settings.titleFont, paint::fixedChoice());
+        QCOMPARE(settings.subtitleFont, paint::fixedChoice());
     }
 
     void emptyLinesStayEmpty()

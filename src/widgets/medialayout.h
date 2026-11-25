@@ -25,11 +25,11 @@ struct MediaLayout {
     int height = 0;
 };
 
-// The layout `width` wide, with a display field for each of the title and the subtitle that is
-// shown `fieldHeight` tall, a well in the proportions of `art` if it is not empty, and buttons
-// `buttonHeight` tall.
-MediaLayout mediaLayout(int width, std::array<bool, 2> fields, QSize art, bool track,
-    int buttonHeight, int fieldHeight);
+// The layout `width` wide, with a display field for the title and for the subtitle as tall as
+// `fieldHeights` say, none for a 0, a well in the proportions of `art` if it is not empty, and
+// buttons `buttonHeight` tall.
+MediaLayout mediaLayout(
+    int width, std::array<int, 2> fieldHeights, QSize art, bool track, int buttonHeight);
 
 // What a full trackbar's fill counts.
 constexpr int trackRange = 1000;

@@ -119,7 +119,9 @@ Settings, by the item's type:
 
 - `media`: `source` (a player's key; empty follows whichever played last),
   `title` (default `%title%`) and `subtitle` (default empty: no second field)
-  as formats, `buttonHeight` (default 17, at least 1) and `trackbar` (a flag,
+  as formats, each with a font in the four keys `titleFont`, `titleStyle`,
+  `titleQuality` and `titlePoints`, and `subtitleFont` and the rest (default the
+  fixed font), `buttonHeight` (default 17, at least 1) and `trackbar` (a flag,
   default off). `titleSize` and `subtitleSize` are no longer read and drop when
   Media is made.
 - `sound`: `iconSize` is the height of the speaker and of the outputs' icons,
