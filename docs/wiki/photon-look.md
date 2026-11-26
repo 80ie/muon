@@ -255,6 +255,37 @@ the screenshots do.
   and columns: the strips, the rule, the sample box and the control rows land on the screenshot's
   offsets. The check boxes lie 2 px left and the combos' drawing is Fusion's, until the chunk that
   draws them.
+- **Item header** (`clock-settings.png`, `separator-settings.png`, `worldview-settings.png`,
+  `settings-launcher.png`, `settings-shelf.png`). Rows and columns from the page's top left, which
+  is inside the pane's bevel and under its strip (image x 8, y 21 in the clock, 233 and 35 in
+  World View). The header is 96 rows, `ItemHeader`.
+  - The name field is a text field's etch, outline and fill, 159×27 at (53,4). Its text starts
+    at x 58 with the cap's last row at 20, two rows over where Qt centres it in the fill.
+  - `Name:` has its ink from x 12, the capitals' last row 18. `Type:` starts at x 220 with its last
+    row 17, a row over the others. The type's name is a label after it, in the place `Type: `'s
+    advance gives, its last row 18. Photon does not kern: its `Ty` has a column between, where Qt
+    puts the `y` under the `T`.
+  - The white divider is one row, face+20, across the page at y 36. Nothing darker above it.
+  - The icon's top left is at (8,45) whatever its size: 34×48 (`new_plugin`, `new_sep`) and 41×46
+    (`new_shelf`) matched with 0 differing pixels (a tolerance of 9 on each channel).
+  - The description starts at x 62, its first line's capitals ending in row 60 (ascenders from 51),
+    a line every 16 rows. A line breaks where Photon's does, as clock and shelf show, wrapped 8 px
+    short of the right edge.
+  - Under a page with no section strips (separator, World View, launcher) a black divider, 3 rows
+    from y 96: face−20, the outline, face+20, across the page. The page below starts at y 99; the
+    launcher's field cell is 7 px from the left and its Browse… cell ends 4 px short of the right
+    edge; the first ascender is 5 rows (World View) or 7 (launcher) under the divider. jian gives
+    such a page margins of 7, 5, 4 and 0. With strips the first section's divider is at y 96 and
+    its strip under it, so the header has no divider of its own.
+  - The foot of the page, measured in the clock's 357 rows: a divider (face−20 then face+20,
+    2 rows) at y 321, 35 rows above the page's last, `Remove` 60×25 with its etch at y 328 (5 rows
+    under the divider's last), 4 rows above the bottom. `Apply`, 59 wide, is 2 px right of it and
+    ends 2 px short of the right edge; jian has no `Apply` there, and `Remove` takes its place.
+  - Checked by drawing the header at 411 px on an offscreen widget with the default palette, in
+    the window's font, rounding to 5-6-5 and comparing: 5 pixels differ from rows 0 to 95 of
+    `clock-settings.png` (the last row of a few letters' feet, where PrimaSans BT's outline gives
+    one pixel more or less than Photon's bitmap) and 4 from rows 0 to 98 of
+    `separator-settings.png`, divider included.
 - **Placement picture.** `icons/bin__shelf__cfg_shelf.wgtp__000.png` is the
   91×91 base, opaque, all four edges unlit; `001` to `008` are 14×65
   (vertical) and 65×14 (horizontal) edges laid over it, true colors. The
@@ -301,6 +332,8 @@ the screenshots do.
   color, a closed node's triangle in none, a Separator row in one pixel of its text.
 - To check: a node with no icon (Palette's) starts its text at the icon's place; nothing shows it.
 - To check: the font of the ask-to-save box and the menus, which take the application's 11 px.
+- To check: kerning. Photon does not kern; `paint::font` leaves it on, so a pair like `Ty` stands closer
+  in the shelf's text, the tree and the labels. Only the item header turns it off.
 - To check: Photon's ghost pattern. Its docs say an image is drawn with
   "the ghost bitmap as a transparency mask"; the pattern is not measured.
 

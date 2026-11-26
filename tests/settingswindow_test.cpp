@@ -3,6 +3,8 @@
 #include "panel/config.h"
 #include "panel/panel.h"
 #include "plugindir.h"
+#include "sdk/section.h"
+#include "settings/itemheader.h"
 #include "settings/paletteeditor.h"
 #include "settings/settingswindow.h"
 #include "widgets/catalog.h"
@@ -50,11 +52,27 @@ public:
     QWidget* settingsPage() override { return nullptr; }
 };
 
-// Items called "gone" cannot run, and "bare" has no page of its own.
+// A page of sections, whose strips divide it from the header.
+class Striped : public Plain {
+public:
+    using Plain::Plain;
+
+    QWidget* settingsPage() override
+    {
+        static const Palette palette;
+        auto* page = new Sections(palette);
+        page->add(new Section(u"Options"_s, palette));
+        return page;
+    }
+};
+
+// Items called "gone" cannot run, "bare" has no page of its own and "striped" has sections.
 ShelfWidget* create(const QString& id, QWidget* parent)
 {
     if (id == u"bare"_s)
         return new Bare(parent);
+    if (id == u"striped"_s)
+        return new Striped(parent);
     return id == u"gone"_s ? nullptr : new Plain(parent);
 }
 
@@ -243,14 +261,23 @@ private slots:
         w.panel.arrange({ u"a"_s, u"bare"_s, u"gone"_s }, { });
         for (const QString& name : { u"a"_s, u"bare"_s, u"gone"_s }) {
             QWidget* page = w.page(name);
+            QVERIFY(page->findChild<ItemHeader*>());
             QVERIFY(page->findChild<QLineEdit*>());
             QCOMPARE(page->findChild<QLineEdit*>()->text(), name);
-            QVERIFY(page->findChild<QCheckBox*>());
+            QVERIFY(!page->findChild<QCheckBox*>());
             QVERIFY(Window::button(page, u"Remove"_s));
         }
         QVERIFY(w.page(u"a"_s)->findChild<QWidget*>(u"own"_s));
         QVERIFY(!w.page(u"bare"_s)->findChild<QWidget*>(u"own"_s));
-        QVERIFY(!w.page(u"gone"_s)->findChild<QCheckBox*>()->isEnabled());
+    }
+
+    void aPageOfSectionsHasNoBlackDivider()
+    {
+        Window w;
+        w.panel.arrange({ u"a"_s, u"striped"_s }, { });
+        const int plain = w.page(u"a"_s)->findChild<ItemHeader*>()->height();
+        const int striped = w.page(u"striped"_s)->findChild<ItemHeader*>()->height();
+        QVERIFY(striped < plain);
     }
 
     void renamingFollowsInTheTreeTheWindowAndTheConfig()
@@ -278,21 +305,6 @@ private slots:
         QCOMPARE(w.config.name(u"a"_s), QString());
         QVERIFY(w.config.items.empty());
         QCOMPARE(w.node(u"a"_s), w.tree->currentItem());
-    }
-
-    void theWindowBoxFollowsTheItem()
-    {
-        Window w;
-        QCheckBox* box = w.page(u"a"_s)->findChild<QCheckBox*>();
-        QVERIFY(!box->isChecked());
-        box->click();
-        QCOMPARE(w.panel.poppedOut(), (QStringList { u"a"_s }));
-        box->click();
-        QVERIFY(w.panel.poppedOut().isEmpty());
-        w.panel.popOut(u"b"_s);
-        QVERIFY(w.page(u"b"_s)->findChild<QCheckBox*>()->isChecked());
-        w.panel.dock(u"b"_s);
-        QVERIFY(!w.page(u"b"_s)->findChild<QCheckBox*>()->isChecked());
     }
 
     void addIsForTheShelfAndItsItems()

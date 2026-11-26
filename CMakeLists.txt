@@ -48,6 +48,7 @@ add_library(jiancore SHARED
     src/settings/exportspage.cpp
     src/settings/historypage.cpp
     src/settings/imagepage.cpp
+    src/settings/itemheader.cpp
     src/settings/itempage.cpp
     src/settings/layoutpage.cpp
     src/settings/newitempage.cpp

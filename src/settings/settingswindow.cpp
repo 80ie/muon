@@ -301,7 +301,8 @@ void SettingsWindow::makeWidgetPages()
         for (const QString& key : m_panel.order()) {
             ShelfWidget* widget = m_panel.widget(key);
             QWidget* own = widget ? widget->settingsPage() : nullptr;
-            auto* page = new ItemPage(m_panel, m_config, m_configPath, key, own, m_stack);
+            auto* page = new ItemPage(
+                m_panel, m_config, m_configPath, key, own, m_palette.edited(), m_stack);
             QTreeWidgetItem* node = addNode(m_shelf, m_panel.name(key), page);
             node->setData(0, keyRole, key);
             node->setFlags(node->flags() | Qt::ItemIsDragEnabled);

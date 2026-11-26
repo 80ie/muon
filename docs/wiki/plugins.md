@@ -238,19 +238,21 @@ wins. `panel_test` renders through the modules of that directory and compares th
 
 ## The item page
 
-Built (14.2): `src/settings/itempage.cpp`, the page of every item node under the shelf, which
-the settings window makes in `makeWidgetPages()` for each placed item, with or without a
-widget that can run. It holds, top to bottom, `Name` and `Type: <type's name>`, the icon and
-the type's description, a `Window` box, and under them `ShelfWidget::settingsPage()` where the
-plug-in has one (the page becomes the item page's child, so deleting the node's page deletes
-it too; there is no shared empty page for an item any more). Typing in the name goes at once
-to `Config::setName`, `config.toml` and `Panel::retitle`; an emptied field, or the type's own
-name typed in, keeps no name, and the field takes the displayed name when editing ends. `Window`
-calls `Panel::popOut` or `Panel::dock` and follows `Panel::arranged`, which also covers a
-pop-out closed on its own; it is disabled for an item that cannot run
-here. Built (14.3): `Remove` sits at the bottom of every item's page, also of one that cannot run,
-and calls `Panel::remove`, so the item's settings stay in the config; the tree falls back to the
-Shelf node. Tested in `tests/settingswindow_test.cpp`.
+Built (14.2, 16.3a): `src/settings/itempage.cpp`, the page of every item node under the shelf,
+which the settings window makes in `makeWidgetPages()` for each placed item, with or without a
+widget that can run. Top to bottom: `ItemHeader` (`src/settings/itemheader.cpp`: `Name:` with its
+field, `Type: <type's name>`, the type's large icon from `Catalog::icon` and its description, with
+a black divider under it when the page below has no `Section` strips); then
+`ShelfWidget::settingsPage()` where the plug-in has one (the page becomes the item page's child,
+so deleting the node's page deletes it too), in margins of Photon's unless it is a `Section` or
+`Sections`; then a rule and `Remove`. The header can show the name read-only, through
+`ItemHeader::name()`, for the nodes whose names are fixed. Typing in the name goes at once to
+`Config::setName`, `config.toml` and `Panel::retitle`; an emptied field, or the type's own name
+typed in, keeps no name, and the field takes the displayed name when editing ends. The `Window`
+box is gone: Pop out and Dock are in the item's menu (`Panel::showMenu`), which shows one of them
+by whether the item is in a window. Built (14.3): `Remove` sits at the bottom of every item's
+page, also of one that cannot run, and calls `Panel::remove`, so the item's settings stay in the
+config; the tree falls back to the Shelf node. Tested in `tests/settingswindow_test.cpp`.
 
 ## The tree edits the shelf
 
@@ -390,6 +392,6 @@ a virtual changed the vtable plug-ins are built against, so the IID went from `j
   its module, `qobject_cast` would compare the program's meta object and fail, and ASan's
   ODR check would object to the doubled globals. Reasoned, not run.
 - Browse… ("anywhere") is not built; nor is a plug-in's own icon on screen: the catalog gives
-  each type's icons, but the item page and New Item still show the plain plug (`icons/plug.png`)
-  until the tree and the header strip (step 16) use them.
+  each type's icons, and the item page shows its type's large one; New Item still shows the plain
+  plug (`icons/plug.png`) until its chunk of step 16.
 - A plug-in author writes `CMAKE_AUTOMOC ON` and the IID literal; no CMake helper does it.
