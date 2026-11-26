@@ -133,9 +133,11 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
 - **Task icon**: the largest of the program's own that fits 24x18 in screen
   pixels, drawn as it is, centred in a slot at (5, 1), lowered by half
   what a bigger title font adds to the button; scaled down only
-  when none fits. The title starts at 33 in ink, in the item's title font,
-  cut with three dots 4 px clear of the inner ring, and shows as a tooltip only
-  when cut. Rows and tiles both draw it in that font.
+  when none fits. If none of its own is as wide or as tall as the slot, the
+  theme icon (x11.md, Task icons) is rendered to fit instead. The title
+  starts at 33 in ink, in the item's title font, cut with three dots 4 px
+  clear of the inner ring, and shows as a tooltip only when cut. Rows and
+  tiles both draw it in that font.
 - **Tile**: a task button, 1 px from the next. A tile less than twice as
   wide as tall is its icon alone, in a box three quarters of its height,
   and its title is the tooltip. Icons are chosen as in a row, for that box.

@@ -4,15 +4,13 @@
 #include "x11/requests.h"
 #include "x11/trace.h"
 
-#include <QIcon>
+#include <QStandardPaths>
 
 #include <algorithm>
 #include <ranges>
 
 namespace {
 
-// What a theme icon is drawn at, large enough to be scaled down to any task.
-constexpr int themeIconSize = 128;
 // A change of page or focus arrives as events spread over a millisecond or two, which one update
 // should take in together.
 constexpr int gatherMs = 5;
@@ -52,14 +50,11 @@ QString title(const PropertyReply& netName, const PropertyReply& name)
     return QString::fromUtf8(bytes(name));
 }
 
-std::vector<QImage> themeIcon(const Client& client)
+QString themeIconOf(const std::vector<DesktopEntry>& apps, const Client& client)
 {
-    for (const QString& name : { client.windowClass, client.windowClass.toLower(), client.instance,
-             client.instance.toLower() }) {
-        const QIcon icon = QIcon::fromTheme(name);
-        if (!name.isEmpty() && !icon.isNull())
-            return { icon.pixmap(QSize(themeIconSize, themeIconSize), 1).toImage() };
-    }
+    for (const QString& name : iconNames(apps, client.instance, client.windowClass))
+        if (!appIcon(name).isNull())
+            return name;
     return { };
 }
 
@@ -73,6 +68,8 @@ void selectEvents(xcb_connection_t* c, quint32 window, quint32 events)
 WindowModel::WindowModel(XConnection& x)
     : m_x(x)
     , m_screen(0, 0, x.screen().width_in_pixels, x.screen().height_in_pixels)
+    , m_apps(readDesktopEntries(
+          QStandardPaths::standardLocations(QStandardPaths::ApplicationsLocation)))
 {
     m_update.setSingleShot(true);
     m_update.setInterval(gatherMs);
@@ -306,8 +303,7 @@ void WindowModel::applyFields(const std::vector<FieldRequest>& requests)
             client->instance = QString::fromLatin1(names.value(0));
             client->windowClass = QString::fromLatin1(names.value(1));
             client->icons = decodeIcons(values(reply));
-            if (client->icons.empty())
-                client->icons = themeIcon(*client);
+            client->themeIcon = themeIconOf(m_apps, *client);
             break;
         }
         case Field::State: {

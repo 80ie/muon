@@ -5,6 +5,7 @@
 #include "sdk/fontgroup.h"
 #include "sdk/section.h"
 #include "widgets/itemstore.h"
+#include "x11/appicons.h"
 #include "x11/requests.h"
 #include "x11/thumbnails.h"
 #include "x11/trace.h"
@@ -91,12 +92,14 @@ void drawButton(QPainter& p, const QRect& r, const Client& client, const Palette
 }
 
 // The icon that fits `box` in the screen's pixels is drawn as it is, centred; one that does not
-// is scaled down.
-void drawIcon(QPainter& p, const std::vector<QImage>& icons, const QRect& box)
+// is scaled down. A theme icon is rendered to fit.
+void drawIcon(QPainter& p, const Client& client, const QRect& box)
 {
     const qreal ratio = p.device()->devicePixelRatioF();
     const QSize room(qRound(box.width() * ratio), qRound(box.height() * ratio));
-    QImage icon = iconFor(icons, room);
+    QImage icon = prefersThemeIcon(client, room)
+        ? appIcon(client.themeIcon).pixmap(room, 1).toImage()
+        : iconFor(client.icons, room);
     if (icon.width() > room.width() || icon.height() > room.height())
         icon = icon.scaled(room, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     icon.setDevicePixelRatio(ratio);
@@ -365,8 +368,8 @@ void Tasks::paintTask(QPainter& p, const Layout& layout, std::size_t task) const
     drawButton(p, r, client, m_palette);
 
     const QRect icon = parts.icon.translated(client.focused ? 1 : 0, 0);
-    if (!client.icons.empty()) {
-        drawIcon(p, client.icons, icon);
+    if (!client.icons.empty() || !client.themeIcon.isEmpty()) {
+        drawIcon(p, client, icon);
     } else if (client.pinned) {
         p.setPen(m_palette.ink);
         p.drawText(icon, Qt::AlignCenter, client.title.isEmpty() ? u"?"_s : client.title.left(1));

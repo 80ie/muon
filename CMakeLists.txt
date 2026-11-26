@@ -71,6 +71,7 @@ add_library(jiancore SHARED
     src/widgets/foreignslot.cpp
     src/widgets/itemstore.cpp
     src/widgets/shelfwidget.h
+    src/x11/appicons.cpp
     src/x11/atoms.cpp
     src/x11/client.cpp
     src/x11/connection.cpp
@@ -100,6 +101,7 @@ target_sources(jiancore PUBLIC FILE_SET HEADERS BASE_DIRS src FILES
     src/widgets/foreignslot.h
     src/widgets/itemstore.h
     src/widgets/shelfwidget.h
+    src/x11/appicons.h
     src/x11/atoms.h
     src/x11/client.h
     src/x11/connection.h

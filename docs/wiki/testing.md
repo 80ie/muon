@@ -32,5 +32,5 @@ Build and test commands are in AGENTS.md.
     `xmessage` (which takes focus) serve as clients. `xdotool` clicks the
     shelf.
 - Qt Test for pure logic: layout, palette derivation and files, export
-  substitution, task ordering and overflow, `_NET_WM_ICON` decoding,
-  formats.
+  substitution, task ordering and overflow, `_NET_WM_ICON` decoding, icon
+  names from `.desktop` files, formats.

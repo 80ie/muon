@@ -1,5 +1,6 @@
 #pragma once
 
+#include "x11/appicons.h"
 #include "x11/client.h"
 #include "x11/pages.h"
 
@@ -83,6 +84,7 @@ private:
     std::vector<quint32> m_stacking;
     std::vector<Client> m_clients;
     std::vector<Client> m_shown;
+    std::vector<DesktopEntry> m_apps;
     World m_world;
     quint64 m_minimizations = 0;
     std::set<xcb_atom_t> m_staleRoot;

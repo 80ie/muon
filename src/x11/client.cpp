@@ -40,3 +40,11 @@ QImage iconFor(const std::vector<QImage>& icons, QSize box)
         return *std::ranges::max_element(fitting, { }, area);
     return icons.empty() ? QImage() : *std::ranges::min_element(icons, { }, area);
 }
+
+bool prefersThemeIcon(const Client& client, QSize box)
+{
+    const auto reaches = [box](const QImage& icon) {
+        return icon.width() >= box.width() || icon.height() >= box.height();
+    };
+    return !client.themeIcon.isEmpty() && std::ranges::none_of(client.icons, reaches);
+}

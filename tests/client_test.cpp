@@ -4,6 +4,8 @@
 
 #include <vector>
 
+using namespace Qt::StringLiterals;
+
 namespace {
 
 const QRect screen(0, 0, 1600, 900);
@@ -107,6 +109,33 @@ private slots:
             icons.emplace_back(size, size, QImage::Format_ARGB32);
         QCOMPARE(iconFor(icons, box).width(), width);
         QVERIFY(iconFor({ }, box).isNull());
+    }
+
+    void prefersThemeIconWhenOwnIsTooSmall_data()
+    {
+        QTest::addColumn<QList<int>>("own");
+        QTest::addColumn<QString>("theme");
+        QTest::addColumn<bool>("prefers");
+        const QString theme = u"spotify-client"_s;
+        QTest::newRow("16 in 24 slot") << QList<int> { 16 } << theme << true;
+        QTest::newRow("none own") << QList<int> { } << theme << true;
+        QTest::newRow("fills the slot") << QList<int> { 16, 24 } << theme << false;
+        QTest::newRow("bigger than the slot") << QList<int> { 48 } << theme << false;
+        QTest::newRow("fills the height only") << QList<int> { 18 } << theme << false;
+        QTest::newRow("no theme icon") << QList<int> { 16 } << QString() << false;
+        QTest::newRow("neither") << QList<int> { } << QString() << false;
+    }
+
+    void prefersThemeIconWhenOwnIsTooSmall()
+    {
+        QFETCH(QList<int>, own);
+        QFETCH(QString, theme);
+        QFETCH(bool, prefers);
+        Client client;
+        client.themeIcon = theme;
+        for (int size : own)
+            client.icons.emplace_back(size, size, QImage::Format_ARGB32);
+        QCOMPARE(prefersThemeIcon(client, QSize(24, 18)), prefers);
     }
 };
 
