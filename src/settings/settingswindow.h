@@ -14,8 +14,8 @@ class QLabel;
 class QPushButton;
 class QStackedWidget;
 class QTreeWidget;
-class QTreeWidgetItem;
 class Services;
+class ShelfItems;
 
 // The settings window: the tree of shelves and palette beside the selected node's page, with
 // Cancel, Apply and Done in a well below. The pages edit what the panel draws from; the tree edits
@@ -44,21 +44,10 @@ protected:
     void closeEvent(QCloseEvent* event) override;
 
 private:
-    void makeTree();
+    // The tree of nodes with their pages; `catalog` and `services` are the constructor's.
+    void makeTree(Catalog& catalog, const Services& services);
     // The two panes and the well, with the tree's box and the buttons in them.
     void makeFrame();
-    // A node under `parent`, or at the top, showing `page`, with the icon at the resource `icon`
-    // if there is one.
-    QTreeWidgetItem* addNode(
-        QTreeWidgetItem* parent, const QString& name, QWidget* page, const QString& icon = { });
-    // One node under the shelf for each placed item, with its page.
-    void makeWidgetPages();
-    QTreeWidgetItem* nodeOf(const QString& key) const;
-    // The key of the first item after `node` under the shelf, empty if there is none.
-    QString keyAfter(QTreeWidgetItem* node) const;
-    void showName(const QString& key);
-    // Each item shows its type's icon, or a warning where the shelf cuts it off.
-    void showCutOff();
     void showPage();
     void refreshState();
     // The config differs from the copy taken when the window opened, or the palette is unsaved.
@@ -67,17 +56,6 @@ private:
     bool keepChanges();
     // Cancel's work: the config and the palette as they were when the window opened.
     void undoChanges();
-    // Puts a New Item before or after the selected node, or at the shelf's start or end.
-    void addBeside(bool after);
-    // Takes the New Item away once another node is selected.
-    void dropNewItem();
-    // The New Item becomes an item of `type`.
-    void place(const QString& type);
-    // The New Item becomes an item of the type the plug-in `file` offers, which is added to the
-    // catalog and kept for the next start.
-    void browse(const QString& file);
-    // The node `node` has been dropped on the shelf.
-    void moved(QTreeWidgetItem* node);
 
     Panel& m_panel;
     Config& m_config;
@@ -85,15 +63,12 @@ private:
     Config m_opened;
     QString m_configPath;
     PaletteEditor& m_palette;
-    Catalog& m_catalog;
-    const Services& m_services;
     QWidget* m_left;
     QWidget* m_right;
     QWidget* m_well;
     QTreeWidget* m_tree;
     QStackedWidget* m_stack;
-    QTreeWidgetItem* m_shelf = nullptr;
-    QTreeWidgetItem* m_newItem = nullptr;
+    ShelfItems* m_items = nullptr;
     QPushButton* m_before;
     QPushButton* m_after;
     QLabel* m_state;

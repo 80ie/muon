@@ -58,6 +58,7 @@ add_library(jiancore SHARED
     src/settings/presetspage.cpp
     src/settings/rampstrip.cpp
     src/settings/settingswindow.cpp
+    src/settings/shelfitems.cpp
     src/settings/shelftree.cpp
     src/palette/export.cpp
     src/palette/extract.cpp

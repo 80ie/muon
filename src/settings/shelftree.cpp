@@ -1,7 +1,9 @@
 #include "settings/shelftree.h"
 #include "palette/palette.h"
 
+#include <QIcon>
 #include <QPainter>
+#include <QStackedWidget>
 #include <QStyledItemDelegate>
 
 #include <cstdlib>
@@ -33,6 +35,16 @@ QRect bandOf(const QRect& row)
 {
     return QRect(row.left(), row.top() + bandAbove, row.width(), bandHeight);
 }
+
+// A node and the page it shows. A drag writes a node's data out, which a page pointer cannot be.
+struct Node : QTreeWidgetItem {
+    explicit Node(QWidget* page)
+        : page(page)
+    {
+    }
+
+    QWidget* const page;
+};
 
 class NodeDelegate : public QStyledItemDelegate {
 public:
@@ -128,3 +140,22 @@ void ShelfTree::paintBranches(QPainter& p, const QRect& row, const QModelIndex& 
         p.setOpacity(1);
     }
 }
+
+QTreeWidgetItem* addNode(QTreeWidget& tree, QStackedWidget& stack, QTreeWidgetItem* parent,
+    const QString& name, QWidget* page, const QString& icon)
+{
+    auto* node = new Node(page);
+    node->setText(0, name);
+    if (!icon.isEmpty())
+        node->setIcon(0, QIcon(icon));
+    node->setFlags(node->flags() & ~(Qt::ItemIsDragEnabled | Qt::ItemIsDropEnabled));
+    if (parent)
+        parent->addChild(node);
+    else
+        tree.addTopLevelItem(node);
+    if (stack.indexOf(page) < 0)
+        stack.addWidget(page);
+    return node;
+}
+
+QWidget* pageOf(const QTreeWidgetItem* node) { return static_cast<const Node*>(node)->page; }
