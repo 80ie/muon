@@ -16,11 +16,9 @@
 #include <vector>
 
 class CoverArt;
-class FontGroup;
 class ItemStore;
 class Mpris;
 class QLayout;
-class QLineEdit;
 struct Palette;
 
 struct MediaSettings {
@@ -28,11 +26,11 @@ struct MediaSettings {
     // last.
     QString source;
     // Formats for the two display fields. The title's takes no field while it is empty, the
-    // subtitle's while it gives no text. Each field has its font.
+    // subtitle's while it gives no text.
     QString title = QStringLiteral("%title%");
     QString subtitle;
-    paint::FontChoice titleFont = paint::fixedChoice();
-    paint::FontChoice subtitleFont = paint::fixedChoice();
+    // The font of both fields.
+    paint::FontChoice font = paint::fixedChoice();
     int buttonHeight = 17;
     bool trackbar = false;
 
@@ -52,7 +50,7 @@ public:
 
     QString id() const override;
     int heightForWidth(int width) const override;
-    // The source, as the widget's own context menu chooses it, the formats and their fonts, the
+    // The source, as the widget's own context menu chooses it, the formats, their font, the
     // buttons' height and the trackbar.
     QWidget* settingsPage() override;
     // The sources.
@@ -84,8 +82,7 @@ private:
     // Automatic, each player by its key, and the chosen one if it is not running.
     std::vector<Source> sources() const;
     void setSettings(const MediaSettings& settings);
-    QLayout* formatField(QLineEdit* edit, QString MediaSettings::* format);
-    FontGroup* fontGroup(QLineEdit* title, QLineEdit* subtitle, QWidget* page);
+    QLayout* formatField(QString MediaSettings::* format, QWidget* page);
     void act(Transport which);
 
     const Palette& m_palette;

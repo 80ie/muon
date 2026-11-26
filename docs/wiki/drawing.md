@@ -154,9 +154,9 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
 - **Media**: Photon's CD Player, in 1 px of margin above, 2 px each side and
   2 px below.
   - Display: a text field `width - 4` wide and 21 tall, grown by
-    `paint::boxHeight` for the field's font; a second under it, 1 px apart,
-    when the subtitle gives text. Each field is in its own font, the fixed
-    one by default, so the two can differ in height. The text is in ink, its
+    `paint::boxHeight` for the item's font; a second under it, 1 px apart,
+    when the subtitle gives text. Both fields are in that one font, the fixed
+    one by default, and so as tall as each other. The text is in ink, its
     origin 2 px in (the first glyph's ink lands 3 in) and the baseline at
     `(height + capHeight) / 2` from the field's top, clipped to the fill. It
     always scrolls, a character every 500 ms, through

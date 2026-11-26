@@ -24,7 +24,7 @@ constexpr int trackGap = 6;
 } // namespace
 
 MediaLayout mediaLayout(
-    int width, std::array<int, 2> fieldHeights, QSize art, bool track, int buttonHeight)
+    int width, std::array<bool, 2> fields, QSize art, bool track, int buttonHeight, int fieldHeight)
 {
     MediaLayout l;
     int y = top;
@@ -33,11 +33,11 @@ MediaLayout mediaLayout(
         y += height + below;
         return r;
     };
-    const auto [title, subtitle] = fieldHeights;
-    if (title > 0)
-        l.title = row(margin, title, gap);
-    if (subtitle > 0)
-        l.subtitle = row(margin, subtitle, gap);
+    const auto [title, subtitle] = fields;
+    if (title)
+        l.title = row(margin, fieldHeight, gap);
+    if (subtitle)
+        l.subtitle = row(margin, fieldHeight, gap);
     if (!art.isEmpty()) {
         const int inner = width - 2 * margin;
         l.art

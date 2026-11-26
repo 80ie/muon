@@ -105,7 +105,7 @@ A font in an item's settings is four keys, each with the prefix the item names f
 and `font`, `style`, `quality` and `points` with no prefix. `Font` is a family, or `Text` or
 `Fixed` for the desktop's fonts; `Style` is one of the family's styles; `Quality` is `desktop`,
 `smooth` or `plain`; `Points` is 4 to 72. A key that is missing takes the item's default, and so
-does a bad one, with a warning. Media's title, say:
+does a bad one, with a warning. Media's, say:
 
 ```toml
 [items.media.settings]
@@ -119,11 +119,11 @@ Settings, by the item's type:
 
 - `media`: `source` (a player's key; empty follows whichever played last),
   `title` (default `%title%`) and `subtitle` (default empty: no second field)
-  as formats, each with a font in the four keys `titleFont`, `titleStyle`,
-  `titleQuality` and `titlePoints`, and `subtitleFont` and the rest (default the
-  fixed font), `buttonHeight` (default 17, at least 1) and `trackbar` (a flag,
-  default off). `titleSize` and `subtitleSize` are no longer read and drop when
-  Media is made.
+  as formats, the one font of both in the four keys `titleFont`, `titleStyle`,
+  `titleQuality` and `titlePoints` (default the fixed font), `buttonHeight`
+  (default 17, at least 1) and `trackbar` (a flag, default off). `titleSize`,
+  `subtitleSize` and `subtitleFont`, `subtitleStyle`, `subtitleQuality` and
+  `subtitlePoints` are no longer read and drop when Media is made.
 - `sound`: `iconSize` is the height of the speaker and of the outputs' icons,
   16 to 48 (default 16; a value outside it takes 16). Each output has two
   keys, `<sink>/icon` and `<sink>/name`; an output with neither says nothing

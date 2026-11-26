@@ -190,23 +190,18 @@ private slots:
                 { u"subtitle"_s, u"%album% (%year%)"_s }, { u"buttonHeight"_s, u"30"_s },
                 { u"trackbar"_s, u"true"_s }, { u"titleFont"_s, u"Text"_s },
                 { u"titleStyle"_s, u"Bold"_s }, { u"titleQuality"_s, u"smooth"_s },
-                { u"titlePoints"_s, u"14"_s }, { u"subtitlePoints"_s, u"6"_s } });
-        paint::FontChoice subtitleFont = paint::fixedChoice();
-        subtitleFont.points = 6;
+                { u"titlePoints"_s, u"14"_s } });
         QCOMPARE(readMediaSettings(store),
             (MediaSettings { u"vlc"_s, u"%artist% - %title%"_s, u"%album% (%year%)"_s,
-                { u"Text"_s, u"Bold"_s, paint::FontQuality::Smooth, 14 }, subtitleFont, 30,
-                true }));
+                { u"Text"_s, u"Bold"_s, paint::FontQuality::Smooth, 14 }, 30, true }));
         ItemStore empty(u"media"_s, { });
         QCOMPARE(readMediaSettings(empty), MediaSettings());
     }
 
-    void fontsDefaultToTheFixedOne()
+    void fontDefaultsToTheFixedOne()
     {
         ItemStore store(u"media"_s, { });
-        const MediaSettings settings = readMediaSettings(store);
-        QCOMPARE(settings.titleFont, paint::fixedChoice());
-        QCOMPARE(settings.subtitleFont, paint::fixedChoice());
+        QCOMPARE(readMediaSettings(store).font, paint::fixedChoice());
     }
 
     void emptyLinesStayEmpty()
@@ -239,7 +234,9 @@ private slots:
     {
         ItemStore store(u"media"_s,
             { { u"buttonHeight"_s, u"22"_s }, { u"titleSize"_s, u"12"_s },
-                { u"subtitleSize"_s, u"big"_s } });
+                { u"subtitleSize"_s, u"big"_s }, { u"subtitleFont"_s, u"Text"_s },
+                { u"subtitleStyle"_s, u"Bold"_s }, { u"subtitleQuality"_s, u"smooth"_s },
+                { u"subtitlePoints"_s, u"6"_s } });
         QCOMPARE(readMediaSettings(store).buttonHeight, 22);
         QCOMPARE(store.values(), (QVariantMap { { u"buttonHeight"_s, u"22"_s } }));
     }

@@ -2,7 +2,6 @@
 #include "widgets/media.h"
 #include "widgets/mediaformat.h"
 
-#include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFormLayout>
@@ -72,13 +71,14 @@ QWidget* Media::settingsPage()
     form->addRow(u"Player"_s, source);
     auto* trackbar = new QCheckBox(page);
     trackbar->setChecked(m_settings.trackbar);
-    auto* title = new QLineEdit(m_settings.title, page);
-    auto* subtitle = new QLineEdit(m_settings.subtitle, page);
-    form->addRow(u"Title"_s, formatField(title, &MediaSettings::title));
-    form->addRow(u"Subtitle"_s, formatField(subtitle, &MediaSettings::subtitle));
+    form->addRow(u"Title"_s, formatField(&MediaSettings::title, page));
+    form->addRow(u"Subtitle"_s, formatField(&MediaSettings::subtitle, page));
     form->addRow(u"Button height"_s, height);
     form->addRow(u"Trackbar"_s, trackbar);
-    form->addRow(fontGroup(title, subtitle, page));
+    auto* font = new FontGroup(u"Media font"_s, page);
+    font->setChoice(m_settings.font);
+    font->setPreview(preview(lines()[0], m_settings.title));
+    form->addRow(font);
     connect(source, &QComboBox::activated, this, [this, source] {
         MediaSettings settings = m_settings;
         settings.source = source->currentData().toString();
@@ -94,41 +94,18 @@ QWidget* Media::settingsPage()
         settings.trackbar = on;
         setSettings(settings);
     });
+    connect(font, &FontGroup::chosen, this, [this](const paint::FontChoice& choice) {
+        MediaSettings settings = m_settings;
+        settings.font = choice;
+        setSettings(settings);
+    });
     return page;
 }
 
-// The group shows the font of the field whose format was last in focus.
-FontGroup* Media::fontGroup(QLineEdit* title, QLineEdit* subtitle, QWidget* page)
+QLayout* Media::formatField(QString MediaSettings::* format, QWidget* page)
 {
-    auto* font = new FontGroup(QString(), page);
-    const auto follow = [this, font](bool forSubtitle) {
-        font->disconnect(this);
-        font->setTitle(forSubtitle ? u"Subtitle font"_s : u"Title font"_s);
-        font->setChoice(forSubtitle ? m_settings.subtitleFont : m_settings.titleFont);
-        font->setPreview(
-            preview(lines()[forSubtitle], forSubtitle ? m_settings.subtitle : m_settings.title));
-        connect(
-            font, &FontGroup::chosen, this, [this, forSubtitle](const paint::FontChoice& choice) {
-                MediaSettings settings = m_settings;
-                (forSubtitle ? settings.subtitleFont : settings.titleFont) = choice;
-                setSettings(settings);
-            });
-    };
-    follow(false);
-    connect(
-        qApp, &QApplication::focusChanged, font, [follow, title, subtitle](QWidget*, QWidget* now) {
-            if (now == title || now == subtitle)
-                follow(now == subtitle);
-        });
-    for (bool forSubtitle : { false, true })
-        connect(forSubtitle ? subtitle : title, &QLineEdit::textChanged, font,
-            [follow, forSubtitle] { follow(forSubtitle); });
-    return font;
-}
-
-QLayout* Media::formatField(QLineEdit* edit, QString MediaSettings::* format)
-{
-    auto* insert = new QToolButton(edit->parentWidget());
+    auto* edit = new QLineEdit(m_settings.*format, page);
+    auto* insert = new QToolButton(page);
     insert->setIcon(QIcon::fromTheme(u"list-add"_s));
     insert->setToolTip(u"Insert"_s);
     insert->setPopupMode(QToolButton::InstantPopup);

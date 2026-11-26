@@ -26,14 +26,6 @@ QString labelOf(const Player& player)
     return player.identity.isEmpty() ? playerKey(player.service) : player.identity;
 }
 
-// 0 for a display that is not shown.
-int heightOf(const Marquee& line, const paint::FontChoice& choice)
-{
-    if (line.text.empty())
-        return 0;
-    return paint::boxHeight(fieldHeight, paint::font(choice), paint::fixedFont());
-}
-
 void setText(Marquee& line, const std::vector<Run>& text)
 {
     if (line.text != text)
@@ -44,13 +36,13 @@ void setText(Marquee& line, const std::vector<Run>& text)
 
 MediaSettings readMediaSettings(ItemStore& store)
 {
-    store.remove({ u"titleSize"_s, u"subtitleSize"_s });
+    store.remove({ u"titleSize"_s, u"subtitleSize"_s, u"subtitleFont"_s, u"subtitleStyle"_s,
+        u"subtitleQuality"_s, u"subtitlePoints"_s });
     MediaSettings settings;
     settings.source = store.value(u"source"_s).toString();
     settings.title = store.value(u"title"_s, settings.title).toString();
     settings.subtitle = store.value(u"subtitle"_s, settings.subtitle).toString();
-    settings.titleFont = readFont(store, u"title"_s, settings.titleFont);
-    settings.subtitleFont = readFont(store, u"subtitle"_s, settings.subtitleFont);
+    settings.font = readFont(store, u"title"_s, settings.font);
     settings.buttonHeight = store.integer(u"buttonHeight"_s, 1).value_or(settings.buttonHeight);
     settings.trackbar = store.flag(u"trackbar"_s).value_or(settings.trackbar);
     return settings;
@@ -111,13 +103,14 @@ void Media::paintEvent(QPaintEvent* event)
 {
     const MediaLayout l = layout(width());
     const Player* current = player();
+    const QFont font = paint::font(m_settings.font);
     QPainter p(this);
     p.fillRect(rect(), m_palette.face);
 
     if (!l.title.isNull())
-        drawDisplay(p, l.title, m_palette, m_title, paint::font(m_settings.titleFont));
+        drawDisplay(p, l.title, m_palette, m_title, font);
     if (!l.subtitle.isNull())
-        drawDisplay(p, l.subtitle, m_palette, m_subtitle, paint::font(m_settings.subtitleFont));
+        drawDisplay(p, l.subtitle, m_palette, m_subtitle, font);
     // The marquee repaints the lines many times a second, and scaling the art is not free.
     if (!l.art.isNull() && event->rect().intersects(l.art))
         drawArt(p, l.art, m_palette, m_art);
@@ -196,9 +189,10 @@ bool Media::showsTrack() const
 
 MediaLayout Media::layout(int width) const
 {
-    return mediaLayout(width,
-        { heightOf(m_title, m_settings.titleFont), heightOf(m_subtitle, m_settings.subtitleFont) },
-        m_art.size(), showsTrack(), m_settings.buttonHeight);
+    const int height
+        = paint::boxHeight(fieldHeight, paint::font(m_settings.font), paint::fixedFont());
+    return mediaLayout(width, { !m_title.text.empty(), !m_subtitle.text.empty() }, m_art.size(),
+        showsTrack(), m_settings.buttonHeight, height);
 }
 
 // With no track the title is Photon's own, "CD Player", and there is no subtitle.
@@ -255,8 +249,7 @@ void Media::setSettings(const MediaSettings& settings)
     QVariantMap values { { u"source"_s, settings.source }, { u"title"_s, settings.title },
         { u"subtitle"_s, settings.subtitle }, { u"buttonHeight"_s, settings.buttonHeight },
         { u"trackbar"_s, settings.trackbar } };
-    values.insert(fontValues(u"title"_s, settings.titleFont));
-    values.insert(fontValues(u"subtitle"_s, settings.subtitleFont));
+    values.insert(fontValues(u"title"_s, settings.font));
     m_store->set(values);
     refresh(before);
 }
