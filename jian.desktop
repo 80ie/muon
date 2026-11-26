@@ -2,9 +2,9 @@
 Type=Application
 Name=Jian
 GenericName=Panel
-Comment=Panel settings
-Exec=jian --settings
+Comment=Desktop shelves
+Exec=jian
 Icon=preferences-desktop
 Terminal=false
-Categories=Settings;DesktopSettings;
-StartupWMClass=jian-settings
+Categories=Utility;
+StartupWMClass=jian
