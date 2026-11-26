@@ -36,14 +36,19 @@ void setText(Marquee& line, const std::vector<Run>& text)
 
 MediaSettings readMediaSettings(ItemStore& store)
 {
-    store.remove({ u"titleSize"_s, u"subtitleSize"_s, u"subtitleFont"_s, u"subtitleStyle"_s,
-        u"subtitleQuality"_s, u"subtitlePoints"_s });
+    store.remove({ u"buttonHeight"_s, u"titleSize"_s, u"subtitleSize"_s, u"subtitleFont"_s,
+        u"subtitleStyle"_s, u"subtitleQuality"_s, u"subtitlePoints"_s });
     MediaSettings settings;
     settings.source = store.value(u"source"_s).toString();
     settings.title = store.value(u"title"_s, settings.title).toString();
     settings.subtitle = store.value(u"subtitle"_s, settings.subtitle).toString();
     settings.font = readFont(store, u"title"_s, settings.font);
-    settings.buttonHeight = store.integer(u"buttonHeight"_s, 1).value_or(settings.buttonHeight);
+    settings.buttonWidthShare
+        = store.integer(u"buttonWidthShare"_s, leastButtonWidth, mostButtonWidth)
+              .value_or(settings.buttonWidthShare);
+    settings.buttonHeightShare
+        = store.integer(u"buttonHeightShare"_s, leastButtonHeight, mostButtonHeight)
+              .value_or(settings.buttonHeightShare);
     settings.trackbar = store.flag(u"trackbar"_s).value_or(settings.trackbar);
     return settings;
 }
@@ -192,7 +197,7 @@ MediaLayout Media::layout(int width) const
     const int height
         = paint::boxHeight(fieldHeight, paint::font(m_settings.font), paint::fixedFont());
     return mediaLayout(width, { !m_title.text.empty(), !m_subtitle.text.empty() }, m_art.size(),
-        showsTrack(), m_settings.buttonHeight, height);
+        showsTrack(), m_settings.buttonWidthShare, m_settings.buttonHeightShare, height);
 }
 
 // With no track the title is Photon's own, "CD Player", and there is no subtitle.
@@ -247,7 +252,8 @@ void Media::setSettings(const MediaSettings& settings)
     const int before = heightForWidth(width());
     m_settings = settings;
     QVariantMap values { { u"source"_s, settings.source }, { u"title"_s, settings.title },
-        { u"subtitle"_s, settings.subtitle }, { u"buttonHeight"_s, settings.buttonHeight },
+        { u"subtitle"_s, settings.subtitle }, { u"buttonWidthShare"_s, settings.buttonWidthShare },
+        { u"buttonHeightShare"_s, settings.buttonHeightShare },
         { u"trackbar"_s, settings.trackbar } };
     values.insert(fontValues(u"title"_s, settings.font));
     m_store->set(values);

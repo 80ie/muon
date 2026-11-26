@@ -166,8 +166,12 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
     without taking a bold style off.
   - Cover: when there is art, in its well as wide as the fields, 1 px under
     them.
-  - Buttons: four 23 px wide, the setting's height (17), no gap, 1 px under
-    what is above, centred with the odd pixel on the left. Glyphs are
+  - Buttons: four, no gap, 1 px under what is above, centred with the odd
+    pixel on the left. The row is `Button width` (75 %) of the field's width,
+    so each is `qRound(share / 100 * field / 4)` wide, and
+    `qRound(share / 100 * its width)` tall for `Button height` (75 %). At
+    width 127 the field is 123 and the defaults give Photon's 23x17, 18 px
+    in (`MediaLayoutTest::photonsItem`); a wider item grows them. Glyphs are
     Photon's bitmaps (`#` is ink) centred in the face inside the bevel,
     floored: rewind and fast-forward 8x7, stop 6x6, play 4x7, pause 5x7 with
     its last row blank. Pressed, the glyph moves 1 px down and right;

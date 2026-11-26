@@ -7,7 +7,9 @@ using namespace std::chrono;
 
 namespace {
 
-constexpr int buttonHeight = 17;
+// The default shares, and the buttons they make at 153 px: 28 wide, 21 tall.
+constexpr int share = 75;
+constexpr int buttonHeight = 21;
 constexpr int fieldHeight = 21;
 // The title's field, and both.
 using Fields = std::array<bool, 2>;
@@ -29,7 +31,7 @@ private slots:
     void photonsItem()
     {
         // 129 pixels less the box: the field 123 wide, the buttons at 18 and 109 in.
-        const MediaLayout l = mediaLayout(127, title, QSize(), false, buttonHeight, fieldHeight);
+        const MediaLayout l = mediaLayout(127, title, QSize(), false, share, share, fieldHeight);
         QCOMPARE(l.height, 42);
         QCOMPARE(l.title, QRect(2, 1, 123, 21));
         QCOMPARE(l.buttons.front(), QRect(18, 23, 23, 17));
@@ -48,10 +50,10 @@ private slots:
         QTest::newRow("trackbar") << 153 << title << QSize() << true << bare + trackbar;
         // The well is as wide as the fields.
         QTest::newRow("square art") << 153 << title << QSize(300, 300) << false << bare + well(149);
-        QTest::newRow("wide art") << 150 << title << QSize(320, 180) << true
-                                  << bare + well(82) + trackbar;
+        QTest::newRow("wide art") << 153 << title << QSize(320, 180) << true
+                                  << bare + well(84) + trackbar;
         QTest::newRow("tall art stays square")
-            << 150 << title << QSize(100, 400) << false << bare + well(146);
+            << 153 << title << QSize(100, 400) << false << bare + well(149);
     }
 
     void height()
@@ -61,7 +63,7 @@ private slots:
         QFETCH(QSize, art);
         QFETCH(bool, track);
         QFETCH(int, height);
-        const MediaLayout l = mediaLayout(width, fields, art, track, buttonHeight, fieldHeight);
+        const MediaLayout l = mediaLayout(width, fields, art, track, share, share, fieldHeight);
         QCOMPARE(l.height, height);
         QCOMPARE(l.art.isNull(), art.isEmpty());
         QCOMPARE(l.track.isNull(), !track);
@@ -71,7 +73,7 @@ private slots:
     void rows()
     {
         const MediaLayout l
-            = mediaLayout(153, both, QSize(300, 200), true, buttonHeight, fieldHeight);
+            = mediaLayout(153, both, QSize(300, 200), true, share, share, fieldHeight);
         for (const QRect& r : { l.title, l.subtitle, l.art }) {
             QCOMPARE(r.left(), 2);
             QCOMPARE(r.right(), 153 - 1 - 2);
@@ -89,7 +91,7 @@ private slots:
         QCOMPARE(l.times.top(), l.track.bottom() + 1 + 2);
         QCOMPARE(l.height, l.times.bottom() + 1 + 2);
 
-        const MediaLayout bare = mediaLayout(153, both, QSize(), false, buttonHeight, fieldHeight);
+        const MediaLayout bare = mediaLayout(153, both, QSize(), false, share, share, fieldHeight);
         QCOMPARE(bare.buttons.front().top(), bare.subtitle.bottom() + 1 + 1);
         QCOMPARE(bare.height, bare.buttons.front().bottom() + 1 + 2);
     }
@@ -108,21 +110,22 @@ private slots:
     {
         QFETCH(Fields, fields);
         QFETCH(int, buttonsTop);
-        const MediaLayout l = mediaLayout(153, fields, QSize(), false, buttonHeight, fieldHeight);
+        const MediaLayout l = mediaLayout(153, fields, QSize(), false, share, share, fieldHeight);
         QCOMPARE(l.title.isNull(), !fields[0]);
         QCOMPARE(l.subtitle.isNull(), !fields[1]);
         QCOMPARE(l.buttons.front().top(), buttonsTop);
         QCOMPARE(l.height, buttonsTop + buttonHeight + 2);
     }
 
-    void buttonsAreFixedAndCentred()
+    void buttonsAreEqualAndCentred()
     {
         for (const int width : { 127, 128, 153 }) {
             const MediaLayout l
-                = mediaLayout(width, both, QSize(), false, buttonHeight, fieldHeight);
+                = mediaLayout(width, both, QSize(), false, share, share, fieldHeight);
+            const int each = l.buttons.front().width();
             for (int i = 0; i < 4; ++i) {
-                QCOMPARE(l.buttons[i].width(), 23);
-                QCOMPARE(l.buttons[i].left(), l.buttons.front().left() + 23 * i);
+                QCOMPARE(l.buttons[i].width(), each);
+                QCOMPARE(l.buttons[i].left(), l.buttons.front().left() + each * i);
             }
             // The odd pixel goes to the left.
             const int left = l.buttons.front().left();
@@ -131,25 +134,45 @@ private slots:
         }
     }
 
-    void narrowWidthKeepsTheButtonsOnTheWidget()
+    void buttonsGrowWithTheItem_data()
     {
-        const MediaLayout l = mediaLayout(60, both, QSize(), false, buttonHeight, fieldHeight);
-        QCOMPARE(l.buttons.front().left(), 0);
+        QTest::addColumn<int>("width");
+        QTest::addColumn<int>("widthShare");
+        QTest::addColumn<int>("heightShare");
+        QTest::addColumn<QSize>("size");
+        // Photon's own, the field being 123 wide.
+        QTest::newRow("photon's") << 127 << 75 << 75 << QSize(23, 17);
+        QTest::newRow("wider") << 153 << 75 << 75 << QSize(28, 21);
+        QTest::newRow("wider still") << 203 << 75 << 75 << QSize(37, 28);
+        QTest::newRow("the field's whole width") << 127 << 100 << 100 << QSize(31, 31);
+        QTest::newRow("narrow and low") << 127 << 25 << 50 << QSize(8, 4);
     }
 
-    void buttonsTakeTheirHeight()
+    void buttonsGrowWithTheItem()
     {
-        const MediaLayout l = mediaLayout(153, both, QSize(), true, 30, fieldHeight);
+        QFETCH(int, width);
+        QFETCH(int, widthShare);
+        QFETCH(int, heightShare);
+        QFETCH(QSize, size);
+        const MediaLayout l
+            = mediaLayout(width, title, QSize(), false, widthShare, heightShare, fieldHeight);
         for (const QRect& button : l.buttons)
-            QCOMPARE(button.height(), 30);
-        QCOMPARE(l.height,
-            mediaLayout(153, both, QSize(), true, buttonHeight, fieldHeight).height - buttonHeight
-                + 30);
+            QCOMPARE(button.size(), size);
+        QCOMPARE(l.height, l.buttons.front().bottom() + 1 + 2);
+    }
+
+    void buttonsStayOnTheItem()
+    {
+        for (const int width : { 20, 60, 127, 300 }) {
+            const MediaLayout l = mediaLayout(width, title, QSize(), false, 100, 100, fieldHeight);
+            QVERIFY(l.buttons.front().left() >= 0);
+            QVERIFY(l.buttons.back().right() < width);
+        }
     }
 
     void fieldsTakeTheirHeight()
     {
-        const MediaLayout l = mediaLayout(153, both, QSize(), false, buttonHeight, 30);
+        const MediaLayout l = mediaLayout(153, both, QSize(), false, share, share, 30);
         QCOMPARE(l.title, QRect(2, 1, 149, 30));
         QCOMPARE(l.subtitle, QRect(2, 32, 149, 30));
         QCOMPARE(l.buttons.front().top(), 63);

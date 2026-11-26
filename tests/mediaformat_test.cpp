@@ -187,13 +187,13 @@ private slots:
     {
         ItemStore store(u"media"_s,
             { { u"source"_s, u"vlc"_s }, { u"title"_s, u"%artist% - %title%"_s },
-                { u"subtitle"_s, u"%album% (%year%)"_s }, { u"buttonHeight"_s, u"30"_s },
-                { u"trackbar"_s, u"true"_s }, { u"titleFont"_s, u"Text"_s },
-                { u"titleStyle"_s, u"Bold"_s }, { u"titleQuality"_s, u"smooth"_s },
-                { u"titlePoints"_s, u"14"_s } });
+                { u"subtitle"_s, u"%album% (%year%)"_s }, { u"buttonWidthShare"_s, u"90"_s },
+                { u"buttonHeightShare"_s, u"120"_s }, { u"trackbar"_s, u"true"_s },
+                { u"titleFont"_s, u"Text"_s }, { u"titleStyle"_s, u"Bold"_s },
+                { u"titleQuality"_s, u"smooth"_s }, { u"titlePoints"_s, u"14"_s } });
         QCOMPARE(readMediaSettings(store),
             (MediaSettings { u"vlc"_s, u"%artist% - %title%"_s, u"%album% (%year%)"_s,
-                { u"Text"_s, u"Bold"_s, paint::FontQuality::Smooth, 14 }, 30, true }));
+                { u"Text"_s, u"Bold"_s, paint::FontQuality::Smooth, 14 }, 90, 120, true }));
         ItemStore empty(u"media"_s, { });
         QCOMPARE(readMediaSettings(empty), MediaSettings());
     }
@@ -216,8 +216,9 @@ private slots:
     {
         QTest::addColumn<QString>("key");
         QTest::addColumn<QString>("text");
-        QTest::newRow("button height") << u"buttonHeight"_s << u"0"_s;
-        QTest::newRow("text for a button height") << u"buttonHeight"_s << u"tall"_s;
+        QTest::newRow("button width") << u"buttonWidthShare"_s << u"24"_s;
+        QTest::newRow("button height") << u"buttonHeightShare"_s << u"151"_s;
+        QTest::newRow("text for a button height") << u"buttonHeightShare"_s << u"tall"_s;
         QTest::newRow("trackbar") << u"trackbar"_s << u"yes"_s;
     }
 
@@ -237,8 +238,8 @@ private slots:
                 { u"subtitleSize"_s, u"big"_s }, { u"subtitleFont"_s, u"Text"_s },
                 { u"subtitleStyle"_s, u"Bold"_s }, { u"subtitleQuality"_s, u"smooth"_s },
                 { u"subtitlePoints"_s, u"6"_s } });
-        QCOMPARE(readMediaSettings(store).buttonHeight, 22);
-        QCOMPARE(store.values(), (QVariantMap { { u"buttonHeight"_s, u"22"_s } }));
+        QCOMPARE(readMediaSettings(store), MediaSettings());
+        QVERIFY(store.values().isEmpty());
     }
 };
 

@@ -30,7 +30,8 @@ struct MediaSettings {
     QString subtitle;
     // The font of both fields.
     paint::FontChoice font = paint::fixedChoice();
-    int buttonHeight = 17;
+    int buttonWidthShare = 75;
+    int buttonHeightShare = 75;
     bool trackbar = false;
 
     bool operator==(const MediaSettings&) const = default;
@@ -50,7 +51,7 @@ public:
     QString id() const override;
     int heightForWidth(int width) const override;
     // The source, as the widget's own context menu chooses it, the formats, their font, the
-    // buttons' height and the trackbar.
+    // buttons' sizes and the trackbar.
     QWidget* settingsPage() override;
     // The sources.
     void addMenuEntries(QMenu& menu, QPoint at) override;

@@ -30,7 +30,7 @@ position = [ 1220, 300 ]
 window = true
 
 [items.media.settings]
-buttonHeight = 28
+buttonHeightShare = 100
 source = "spotify"
 title = "%title%"
 
@@ -120,10 +120,12 @@ Settings, by the item's type:
 - `media`: `source` (a player's key; empty follows whichever played last),
   `title` (default `%title%`) and `subtitle` (default empty: no second field)
   as formats, the one font of both in the four keys `titleFont`, `titleStyle`,
-  `titleQuality` and `titlePoints` (default the fixed font), `buttonHeight`
-  (default 17, at least 1) and `trackbar` (a flag, default off). `titleSize`,
-  `subtitleSize` and `subtitleFont`, `subtitleStyle`, `subtitleQuality` and
-  `subtitlePoints` are no longer read and drop when Media is made.
+  `titleQuality` and `titlePoints` (default the fixed font),
+  `buttonWidthShare` (25 to 100, default 75) and `buttonHeightShare` (50 to
+  150, default 75) in percent, and `trackbar` (a flag, default off).
+  `buttonHeight` (pixels), `titleSize`, `subtitleSize` and `subtitleFont`,
+  `subtitleStyle`, `subtitleQuality` and `subtitlePoints` are no longer read
+  and drop when Media is made.
 - `sound`: `iconSize` is the height of the speaker and of the outputs' icons,
   16 to 48 (default 16; a value outside it takes 16). Each output has two
   keys, `<sink>/icon` and `<sink>/name`; an output with neither says nothing

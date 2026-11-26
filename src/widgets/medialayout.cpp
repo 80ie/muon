@@ -14,7 +14,6 @@ constexpr int margin = 2;
 constexpr int top = 1;
 constexpr int gap = 1;
 constexpr int bottom = 2;
-constexpr int buttonWidth = 23;
 constexpr int trackInset = 6;
 constexpr int trackHeight = 16;
 constexpr int timesHeight = 16;
@@ -23,11 +22,12 @@ constexpr int trackGap = 6;
 
 } // namespace
 
-MediaLayout mediaLayout(
-    int width, std::array<bool, 2> fields, QSize art, bool track, int buttonHeight, int fieldHeight)
+MediaLayout mediaLayout(int width, std::array<bool, 2> fields, QSize art, bool track,
+    int widthShare, int heightShare, int fieldHeight)
 {
     MediaLayout l;
     int y = top;
+    const int inner = width - 2 * margin;
     const auto row = [&](int inset, int height, int below) {
         const QRect r(inset, y, width - 2 * inset, height);
         y += height + below;
@@ -38,12 +38,12 @@ MediaLayout mediaLayout(
         l.title = row(margin, fieldHeight, gap);
     if (subtitle)
         l.subtitle = row(margin, fieldHeight, gap);
-    if (!art.isEmpty()) {
-        const int inner = width - 2 * margin;
+    if (!art.isEmpty())
         l.art
             = row(margin, std::min(inner, qRound(double(inner) * art.height() / art.width())), gap);
-    }
-    const int left = std::max(0, (width - 4 * buttonWidth + 1) / 2);
+    const int buttonWidth = qRound(widthShare / 100.0 * inner / 4);
+    const int buttonHeight = qRound(heightShare / 100.0 * buttonWidth);
+    const int left = (width - 4 * buttonWidth + 1) / 2;
     for (int i = 0; i < 4; ++i)
         l.buttons[i] = QRect(left + i * buttonWidth, y, buttonWidth, buttonHeight);
     y += buttonHeight + (track ? trackGap : bottom);

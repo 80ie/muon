@@ -7,9 +7,11 @@
 #include <array>
 #include <chrono>
 
-// The range the transport buttons' height is chosen from.
-constexpr int smallestButton = 16;
-constexpr int largestButton = 48;
+// The ranges, in percent, the transport buttons' width and height are chosen from.
+constexpr int leastButtonWidth = 25;
+constexpr int mostButtonWidth = 100;
+constexpr int leastButtonHeight = 50;
+constexpr int mostButtonHeight = 150;
 
 // Where each part of the media widget goes, top to bottom.
 struct MediaLayout {
@@ -26,10 +28,11 @@ struct MediaLayout {
 };
 
 // The layout `width` wide, with a display field for each of the title and the subtitle that is
-// shown `fieldHeight` tall, a well in the proportions of `art` if it is not empty, and buttons
-// `buttonHeight` tall.
+// shown `fieldHeight` tall, a well in the proportions of `art` if it is not empty, and buttons that
+// together are `widthShare` percent of the fields' width, each `heightShare` percent as tall as it
+// is wide.
 MediaLayout mediaLayout(int width, std::array<bool, 2> fields, QSize art, bool track,
-    int buttonHeight, int fieldHeight);
+    int widthShare, int heightShare, int fieldHeight);
 
 // What a full trackbar's fill counts.
 constexpr int trackRange = 1000;

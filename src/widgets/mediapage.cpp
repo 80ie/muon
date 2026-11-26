@@ -68,16 +68,27 @@ QWidget* Media::settingsPage()
         if (key == m_settings.source)
             source->setCurrentIndex(source->count() - 1);
     }
-    auto* height = new QSpinBox(options);
-    height->setRange(smallestButton, largestButton);
-    height->setValue(m_settings.buttonHeight);
-    height->setSuffix(u" px"_s);
+    const auto share = [this, options](int MediaSettings::* member, int least, int most) {
+        auto* spin = new QSpinBox(options);
+        spin->setRange(least, most);
+        spin->setValue(m_settings.*member);
+        spin->setSuffix(u" %"_s);
+        connect(spin, &QSpinBox::valueChanged, this, [this, member](int value) {
+            MediaSettings settings = m_settings;
+            settings.*member = value;
+            setSettings(settings);
+        });
+        return spin;
+    };
     auto* trackbar = new QCheckBox(u"Trackbar"_s, options);
     trackbar->setChecked(m_settings.trackbar);
     rows->add(u"Player:"_s, source);
     rows->add(u"Title:"_s, formatField(&MediaSettings::title, options));
     rows->add(u"Subtitle:"_s, formatField(&MediaSettings::subtitle, options));
-    rows->add(u"Button height:"_s, height);
+    rows->add(u"Button height:"_s,
+        share(&MediaSettings::buttonHeightShare, leastButtonHeight, mostButtonHeight));
+    rows->add(u"Button width:"_s,
+        share(&MediaSettings::buttonWidthShare, leastButtonWidth, mostButtonWidth));
     rows->add(trackbar);
     auto* font = new FontGroup(m_palette);
     font->setChoice(m_settings.font);
@@ -91,11 +102,6 @@ QWidget* Media::settingsPage()
     connect(source, &QComboBox::activated, this, [this, source] {
         MediaSettings settings = m_settings;
         settings.source = source->currentData().toString();
-        setSettings(settings);
-    });
-    connect(height, &QSpinBox::valueChanged, this, [this](int value) {
-        MediaSettings settings = m_settings;
-        settings.buttonHeight = value;
         setSettings(settings);
     });
     connect(trackbar, &QCheckBox::toggled, this, [this](bool on) {
