@@ -62,6 +62,7 @@ Clock::Clock(const Palette& palette, ItemStore* store, QWidget* parent)
     , m_font(readFont(*store, QString()))
 {
     setFont(paint::font(drawnFont()));
+    connect(this, &ShelfWidget::workspaceFontChanged, this, &Clock::useFont);
     m_timer.setSingleShot(true);
     m_timer.setTimerType(Qt::PreciseTimer);
     connect(&m_timer, &QTimer::timeout, this, &Clock::tick);
@@ -74,7 +75,14 @@ int Clock::heightForWidth(int width) const
     return clockLayout(width, QFontMetrics(font()), m_texts, lineHeight()).height;
 }
 
-paint::FontChoice Clock::drawnFont() const { return paint::filled(m_font, paint::textChoice()); }
+paint::FontChoice Clock::drawnFont() const { return paint::filled(m_font, workspaceFont()); }
+
+void Clock::useFont()
+{
+    setFont(paint::font(drawnFont()));
+    emit heightChanged();
+    update();
+}
 
 // Photon's box of 23 less its two edges, for a line in its font.
 int Clock::lineHeight() const { return paint::boxHeight(21, font(), paint::textFont()); }
@@ -98,10 +106,11 @@ QWidget* Clock::settingsPage()
     check(u"Show Seconds"_s, &ClockParts::seconds);
     check(u"AM/PM format"_s, &ClockParts::ampm);
     auto* font = new FontGroup(m_palette);
-    font->setBase(paint::textChoice());
+    font->setBase(workspaceFont());
     font->setParts(m_font);
     font->setPreview(m_texts.value(0));
     connect(font, &FontGroup::chosen, this, &Clock::setTextFont);
+    connect(this, &ShelfWidget::workspaceFontChanged, font, &FontGroup::setBase);
     page->add(options);
     page->add(font, 1);
     return page;
@@ -121,9 +130,7 @@ void Clock::setParts(const ClockParts& parts)
 void Clock::setTextFont(const paint::FontParts& parts)
 {
     m_font = parts;
-    setFont(paint::font(drawnFont()));
-    emit heightChanged();
-    update();
+    useFont();
     m_store->set(fontValues(QString(), parts));
 }
 

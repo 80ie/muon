@@ -156,6 +156,7 @@ Tasks::Tasks(const Palette& palette, ItemStore* store, WindowModel* model, QWidg
     , m_model(model)
 {
     useTitleFont();
+    connect(this, &ShelfWidget::workspaceFontChanged, this, &Tasks::useTitleFont);
     if (m_model) {
         connect(m_model, &WindowModel::changed, this, [this] { setClients(m_model->shown()); });
         setClients(m_model->shown());
@@ -199,7 +200,7 @@ QWidget* Tasks::settingsPage()
     themeIcons->setToolTip(u"Prefer theme icons?"_s);
     rows->add(themeIcons);
     auto* title = new FontGroup(m_palette);
-    title->setBase(paint::textChoice());
+    title->setBase(workspaceFont());
     title->setParts(m_settings.titleFont);
     title->setPreview(previewOf(m_tasks));
     page->add(options);
@@ -218,6 +219,7 @@ QWidget* Tasks::settingsPage()
         connect(box, &QSpinBox::valueChanged, this, chosen);
     connect(themeIcons, &QCheckBox::toggled, this, chosen);
     connect(title, &FontGroup::chosen, this, chosen);
+    connect(this, &ShelfWidget::workspaceFontChanged, title, &FontGroup::setBase);
     return page;
 }
 
@@ -225,8 +227,6 @@ void Tasks::setSettings(const TaskSettings& settings)
 {
     m_settings = settings;
     useTitleFont();
-    emit heightChanged();
-    update();
     QVariantMap values { { u"taskHeight"_s, settings.taskHeight }, { u"tile"_s, settings.tile },
         { u"thumbnail"_s, settings.thumbnailHeight }, { u"floor"_s, settings.thumbnailFloor },
         { u"themeIcons"_s, settings.themeIcons } };
@@ -236,9 +236,11 @@ void Tasks::setSettings(const TaskSettings& settings)
 
 void Tasks::useTitleFont()
 {
-    const QFont title = paint::font(paint::filled(m_settings.titleFont, paint::textChoice()));
+    const QFont title = paint::font(paint::filled(m_settings.titleFont, workspaceFont()));
     setFont(title);
     m_buttonHeight = paint::boxHeight(m_settings.taskHeight, title, paint::textFont());
+    emit heightChanged();
+    update();
 }
 
 int Tasks::minimumHeightForWidth(int width) const

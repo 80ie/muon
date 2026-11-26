@@ -50,8 +50,10 @@ What `ShelfWidget` asks of a widget today carries over:
 - `workspaceFont()`, the workspace's font (config.md), which the panel hands every widget,
   docked or in a window, with `setWorkspaceFont()` when it makes it and whenever it changes
   (`Panel::make`, `Panel::setWorkspaceFont`; `main`'s `apply` and `--only`, `renderPanel`).
-  A change emits `workspaceFontChanged(font)`. The member changed `ShelfWidget`'s layout, so
-  the IID went to `jian.Item/4`.
+  A change emits `workspaceFontChanged(font)`, a signal rather than a virtual so that an
+  item's Font group on an open settings page follows it too, connected for as long as both
+  live; the item connects its own re-layout to it. The member changed `ShelfWidget`'s
+  layout, so the IID went to `jian.Item/4`.
 - `paletteChanged` repaints; `paletteSettled` hands colors to other programs
   once the palette has held still for 300 ms, so a drag in the editor
   repaints at every step but sends fvwm or the tray only the color it stops
@@ -89,21 +91,22 @@ file.
 
 `paint/font.h` has `FontChoice` (family, style, quality, points) and `font(choice)`, which gives
 the `QFont`; `textChoice()` and `fixedChoice()` are the shelf's own two. An item keeps its font as
-`FontParts`, the same four parts each optional, and draws in `filled(parts, base)`: each unset
-part is `base`'s, and a style the resulting family lacks becomes the family's regular face, the
-first that `QFontDatabase::font(family, style)` gives normal weight and `QFont::StyleNormal`
-(`QFontDatabase::italic()` says false for PrimaSans BT's Oblique), else its first (`font_test`).
-`sdk/fontgroup.h` has Photon's font selector, `FontGroup(palette)`, a section titled Font Style &
-Size, and the two functions that keep the parts in an item's store: `readFont(store, prefix)` and
-`fontValues(prefix, parts)`, for `ItemStore::set`, an unset part as an invalid value so that its
-key goes. The keys are in config.md. An item's group gets `setBase(base)`, the font its unset
-parts take: Font, Style and Quality then start with Default, and Size shows Default at one below
-its least (`setSpecialValueText`), the box widened from Photon's 60 px to its size hint so that
-the word fits. Without a base the group has no Default. Style lists the faces of the family in
-effect, the item's own or the base's, and a style that family lacks shows as the face it draws
-in. `setParts()` does not announce, `chosen(parts)` follows the user's changes, the sample shows
-the parts over the base, and the item sets its text. An item keeps one font, whatever kinds of
-text it draws: Media's is the title's and the subtitle's.
+`FontParts`, the same four parts each optional, and draws in `filled(parts, workspaceFont())`: each
+unset part is the workspace's, and a style the resulting family lacks becomes the family's regular
+face, the first that `QFontDatabase::font(family, style)` gives normal weight and
+`QFont::StyleNormal` (`QFontDatabase::italic()` says false for PrimaSans BT's Oblique), else its
+first (`font_test`). `sdk/fontgroup.h` has Photon's font selector, `FontGroup(palette)`, a section
+titled Font Style & Size, and the two functions that keep the parts in an item's store:
+`readFont(store, prefix)` and `fontValues(prefix, parts)`, for `ItemStore::set`, an unset part as
+an invalid value so that its key goes. The keys are in config.md. An item's group gets
+`setBase(workspaceFont())`, the font its unset parts take, and follows `workspaceFontChanged` with
+it: Font, Style and Quality then start with Default, and Size shows Default at one below its least
+(`setSpecialValueText`), the box widened from Photon's 60 px to its size hint so that the word
+fits. Without a base, as on the Workspace page (`settings/workspacepage.cpp`), the group has no
+Default. Style lists the faces of the family in effect, the item's own or the base's, and a style
+that family lacks shows as the face it draws in. `setParts()` does not announce, `chosen(parts)`
+follows the user's changes, the sample shows the parts over the base, and the item sets its text.
+An item keeps one font, whatever kinds of text it draws: Media's is the title's and the subtitle's.
 
 ## Sections on a page
 

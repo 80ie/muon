@@ -46,7 +46,10 @@ private slots:
 
     void onlyTextThatDoesNotFitScrolls_data()
     {
-        const int advance = QFontMetrics(paint::fixedFont()).horizontalAdvance(title);
+        // The default title is bold.
+        QFont bold = paint::textFont();
+        bold.setBold(true);
+        const int advance = QFontMetrics(bold).horizontalAdvance(title);
         QTest::addColumn<QString>("title");
         QTest::addColumn<int>("width");
         QTest::addColumn<bool>("scrolls");

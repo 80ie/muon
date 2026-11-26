@@ -97,6 +97,9 @@ Media's trackbar; each gets a setting that gives back Photon's look.
        inner side.
     8. Done: New Item as Photon's: `New Type:` beside a list of types, Browse…
        under the label.
+    9. Done: The Workspace page: the workspace's font, PrimaSans BT, Roman,
+       Plain, 8 pt. Every control of an item's Font group starts on Default,
+       the workspace's part; media leaves PrimaSansMono BT.
 17. Groups, titlebars (Photon's 19 px header), collapsing.
 18. Drawers and flyouts.
 19. Shelf sets with their monitor and palette, several shelves, horizontal

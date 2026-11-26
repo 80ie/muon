@@ -86,6 +86,12 @@ Media::Media(const Palette& palette, ItemStore* store, Mpris* mpris, QWidget* pa
         restartTimers();
     });
     setLines();
+    connect(this, &ShelfWidget::workspaceFontChanged, this, [this] {
+        setLines();
+        emit heightChanged();
+        restartTimers();
+        update();
+    });
     if (!m_mpris)
         return;
 
@@ -209,7 +215,7 @@ bool Media::showsTrack() const
 
 QFont Media::displayFont() const
 {
-    return paint::font(paint::filled(m_settings.font, paint::fixedChoice()));
+    return paint::font(paint::filled(m_settings.font, workspaceFont()));
 }
 
 MediaLayout Media::layout(int width) const

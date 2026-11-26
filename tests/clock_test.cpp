@@ -6,6 +6,7 @@
 #include "widgets/itemstore.h"
 
 #include <QFontMetrics>
+#include <QSignalSpy>
 #include <QTest>
 
 using namespace Qt::StringLiterals;
@@ -197,6 +198,23 @@ private slots:
         QVERIFY(clock.heightForWidth(500) > 21);
         QCOMPARE(readFont(store, QString()),
             (paint::FontParts { u"PrimaSans BT"_s, u"Bold"_s, paint::FontQuality::Plain, 16 }));
+    }
+
+    void theWorkspacesFontFillsTheClocksUnsetParts()
+    {
+        paint::addFonts();
+        const Palette palette;
+        ItemStore store(u"clock"_s, { });
+        Clock clock(palette, &store, nullptr);
+        clock.setTime(QDateTime(QDate(2026, 11, 13), QTime(9, 41)));
+        QSignalSpy changed(&clock, &ShelfWidget::heightChanged);
+        paint::FontChoice big = paint::textChoice();
+        big.points = 16;
+        clock.setWorkspaceFont(big);
+        QCOMPARE(changed.count(), 1);
+        QVERIFY(clock.heightForWidth(500) > 21);
+        clock.setTextFont({ .points = 8 });
+        QCOMPARE(clock.heightForWidth(500), 21);
     }
 
     void theOldKeysAreDropped()

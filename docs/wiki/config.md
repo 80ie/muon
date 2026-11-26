@@ -57,7 +57,8 @@ style = "Roman"
 - `[workspace]` is written in full: the workspace's font (`Config::font`, default PrimaSans
   BT, Roman, plain, 8) in the four keys and forms of an item's font with no prefix, read through
   the same `readFont` (so a bad one warns `workspace/<key>: bad value`). A missing or bad key
-  keeps its default. An item's font takes from it each part it leaves unset.
+  keeps its default. An item's font takes from it each part it leaves unset. An item that wrote all four of its
+  font's keys before they were optional keeps them as its own until each is set back to Default.
 - `[items.<key>]` is one table per item that has anything to say, on the
   shelf or not: a removed item keeps its settings. `type` is only there where
   it differs from the key (an item's type is its key otherwise, so
@@ -115,7 +116,7 @@ A font in an item's settings is four keys, each with the prefix the item names f
 and `font`, `style`, `quality` and `points` with no prefix. `Font` is a family, or `Text` or
 `Fixed` for the desktop's fonts; `Style` is one of the family's styles; `Quality` is `desktop`,
 `smooth` or `plain`; `Points` is 4 to 72. Each key is optional: a part whose key is missing is
-the item's default, and so is one whose key is bad, with a warning. Writing an unset part removes
+Default, the workspace's (`[workspace]`), and so is one whose key is bad, with a warning. Writing an unset part removes
 its key (`ItemStore::set` takes an invalid value as a removal). Media's, say:
 
 ```toml
@@ -132,7 +133,7 @@ Settings, by the item's type:
   `title` (default `<b>%title%</b>`) and `subtitle` (default `%artist%`;
   empty for no second field)
   as formats, the one font of both in the four keys `titleFont`, `titleStyle`,
-  `titleQuality` and `titlePoints` (each part default the fixed font's),
+  `titleQuality` and `titlePoints` (each part default the workspace's),
   `buttonWidthShare` (25 to 100, default 75) and `buttonHeightShare` (50 to
   150, default 75) in percent, and `trackbar` (a flag, default off).
   `buttonHeight` (pixels), `titleSize`, `subtitleSize` and `subtitleFont`,
@@ -147,12 +148,13 @@ Settings, by the item's type:
   alone.
 - `clock`: `showDate` (default on), `showSeconds` (off) and `ampm` (on), flags. `formats`,
   `time`, `date`, `timeSize` and `dateSize` are no longer read and drop when the clock is
-  made. The font is `font`, `style`, `quality` and `points`, with no prefix.
-- `tasks`: `taskHeight` (24; 22 to 64; a row's button at the default font),
+  made. The font is `font`, `style`, `quality` and `points`, with no prefix (each part default
+  the workspace's).
+- `tasks`: `taskHeight` (24; 22 to 64; a row's button at Photon's 8 pt PrimaSans BT),
   `tile` (32, a pinned tile's height), `thumbnail` (136) and `floor` (80),
   each of the last three at least 1; `themeIcons`, a flag (off); and the
   title's font as `titleFont`, `titleStyle`, `titleQuality` and
-  `titlePoints` (each part default Photon's text font's). `pinnedAtBottom` and
+  `titlePoints` (each part default the workspace's). `pinnedAtBottom` and
   `minimizedAtBottom` are no longer read and drop when Tasks is made: the
   pinned strip stays on top, minimized rows in opening order.
 

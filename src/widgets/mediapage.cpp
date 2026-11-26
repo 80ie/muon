@@ -91,7 +91,7 @@ QWidget* Media::settingsPage()
         share(&MediaSettings::buttonWidthShare, leastButtonWidth, mostButtonWidth));
     rows->add(trackbar);
     auto* font = new FontGroup(m_palette);
-    font->setBase(paint::fixedChoice());
+    font->setBase(workspaceFont());
     font->setParts(m_settings.font);
     font->setPreview(preview(lines()[0], m_settings.title));
     auto* column = new QVBoxLayout(page);
@@ -115,6 +115,7 @@ QWidget* Media::settingsPage()
         settings.font = parts;
         setSettings(settings);
     });
+    connect(this, &ShelfWidget::workspaceFontChanged, font, &FontGroup::setBase);
     return page;
 }
 

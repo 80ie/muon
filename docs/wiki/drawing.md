@@ -23,10 +23,13 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
   No white fields: a field is for typing, and the shelf has nothing to type
   into. A button's face runs from a top to a bottom tone the palette holds,
   both +1 by default; a +3 to -3 gradient under text read worse.
-- **Fonts.** Each item's font is `paint::FontParts` laid over a default with
-  `paint::filled`, the default Photon's own, shipped in `fonts/` whatever the
-  desktop sets: PrimaSans BT, Roman, 8 pt (`TextFont08`), and PrimaSansMono BT
-  for the CD Player's display.
+- **Fonts.** Each item's font is `paint::FontParts` laid over the workspace's
+  font with `paint::filled`, so an item whose parts are all Default draws in
+  it. The workspace's defaults to Photon's own, shipped in `fonts/` whatever
+  the desktop sets: PrimaSans BT, Roman, 8 pt (`TextFont08`). Photon's CD
+  Player drew in PrimaSansMono BT; media now starts on the workspace's font
+  like every item, and the mono font stays the measure its display field
+  grows from.
   Text is regular, never semibold. Points are pixels as at 96 dpi,
   `qRound(points * 96 / 72)`, 8 pt being 11 px, and set as pixels so that a
   scale of 2 draws a real 22 px font. Quality: Plain is `NoAntialias` and full
@@ -159,8 +162,11 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
   2 px below.
   - Display: a text field `width - 4` wide and 21 tall, grown by
     `paint::boxHeight` for the item's font; a second under it, 1 px apart,
-    when the subtitle gives text. Both fields are in that one font, the fixed
-    one by default, and so as tall as each other. The text is in ink, its
+    when the subtitle gives text. Both fields are in that one font, the
+    workspace's by default, and so as tall as each other. The 21 is Photon's
+    for PrimaSansMono BT 8 pt, which `boxHeight` measures against; PrimaSans
+    BT 8 pt is no taller, so the fields kept their height when media left
+    the mono font (the panel render moved only in the fields' text). The text is in ink, its
     origin 2 px in (the first glyph's ink lands 3 in) and the baseline at
     `(height + capHeight) / 2` from the field's top, clipped to the fill. Text
     whose advance, runs in their own styles, is at most the field's width less

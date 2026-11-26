@@ -52,6 +52,7 @@ protected:
 private:
     void tick();
     paint::FontChoice drawnFont() const;
+    void useFont();
     int lineHeight() const;
 
     const Palette& m_palette;
