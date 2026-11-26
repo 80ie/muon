@@ -26,10 +26,18 @@ QString labelOf(const Player& player)
     return player.identity.isEmpty() ? playerKey(player.service) : player.identity;
 }
 
-void setText(Marquee& line, const std::vector<Run>& text)
+// `line` says `runs`, scrolling them if they do not fit a field `width` wide. It keeps its step
+// while it says the same.
+void setText(Marquee& line, bool shown, const std::vector<Run>& runs, int width, const QFont& font)
 {
-    if (line.text != text)
-        line = { text };
+    Marquee next;
+    next.shown = shown;
+    if (shown) {
+        next.scrolls = !fitsDisplay(width, font, runs);
+        next.text = next.scrolls ? scrollText(runs) : runs;
+    }
+    if (line.text != next.text || line.shown != next.shown)
+        line = next;
 }
 
 } // namespace
@@ -64,7 +72,8 @@ Media::Media(const Palette& palette, ItemStore* store, Mpris* mpris, QWidget* pa
     m_marquee.setInterval(marqueeMs);
     connect(&m_marquee, &QTimer::timeout, this, [this] {
         for (Marquee* line : { &m_title, &m_subtitle })
-            line->step = marqueeStep(line->step, int(characters(line->text)));
+            if (line->scrolls)
+                line->step = marqueeStep(line->step, int(characters(line->text)));
         const MediaLayout l = layout(width());
         update(l.title.united(l.subtitle));
     });
@@ -128,6 +137,12 @@ void Media::paintEvent(QPaintEvent* event)
         drawTrack(p, *m_trackStyle, l.track, m_palette, trackFill(played, *current->length));
         drawTimes(p, l.times, m_palette, played, *current->length);
     }
+}
+
+void Media::resizeEvent(QResizeEvent*)
+{
+    setLines();
+    restartTimers();
 }
 
 void Media::showEvent(QShowEvent*) { restartTimers(); }
@@ -196,8 +211,8 @@ MediaLayout Media::layout(int width) const
 {
     const int height
         = paint::boxHeight(fieldHeight, paint::font(m_settings.font), paint::fixedFont());
-    return mediaLayout(width, { !m_title.text.empty(), !m_subtitle.text.empty() }, m_art.size(),
-        showsTrack(), m_settings.buttonWidthShare, m_settings.buttonHeightShare, height);
+    return mediaLayout(width, { m_title.shown, m_subtitle.shown }, m_art.size(), showsTrack(),
+        m_settings.buttonWidthShare, m_settings.buttonHeightShare, height);
 }
 
 // With no track the title is Photon's own, "CD Player", and there is no subtitle.
@@ -212,8 +227,10 @@ std::array<std::vector<Run>, 2> Media::lines() const
 void Media::setLines()
 {
     const auto [title, subtitle] = lines();
-    setText(m_title, m_settings.title.isEmpty() ? std::vector<Run>() : scrollText(title));
-    setText(m_subtitle, subtitle.empty() ? std::vector<Run>() : scrollText(subtitle));
+    const int field = displayWidth(width());
+    const QFont font = paint::font(m_settings.font);
+    setText(m_title, !m_settings.title.isEmpty(), title, field, font);
+    setText(m_subtitle, !subtitle.empty(), subtitle, field, font);
 }
 
 void Media::refresh(int heightBefore)
@@ -230,11 +247,11 @@ void Media::refresh(int heightBefore)
     update();
 }
 
-// The marquee runs while a display is shown, the progress timer while the time moves; neither
+// The marquee runs while a display scrolls, the progress timer while the time moves; neither
 // while hidden.
 void Media::restartTimers()
 {
-    if ((m_title.text.empty() && m_subtitle.text.empty()) || !isVisible())
+    if (!(m_title.scrolls || m_subtitle.scrolls) || !isVisible())
         m_marquee.stop();
     else if (!m_marquee.isActive())
         m_marquee.start();

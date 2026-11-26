@@ -18,14 +18,18 @@ struct Palette;
 
 enum class Transport { Previous, Stop, PlayPause, Next };
 
-// What a display scrolls through, and how many characters it has scrolled by. Empty for a display
-// that is not shown.
+// What a display says, and for one that scrolls, how many characters it has scrolled by. The text
+// is empty for a display that says nothing, or is not shown.
 struct Marquee {
     std::vector<Run> text;
+    bool shown = false;
+    bool scrolls = false;
     int step = 0;
 };
 
 void drawArt(QPainter& p, const QRect& well, const Palette& palette, const QImage& art);
+// Whether `runs` in `font` fit a display field `width` wide, so that it need not scroll them.
+bool fitsDisplay(int width, const QFont& font, const std::vector<Run>& runs);
 // A display field, with `line`'s text from its `step`th character in `font`.
 void drawDisplay(
     QPainter& p, const QRect& rect, const Palette& palette, const Marquee& line, const QFont& font);

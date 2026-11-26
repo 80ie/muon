@@ -14,6 +14,8 @@ namespace {
 constexpr int artInset = 4;
 // Where a display's text starts, from the field's left: its first glyph's ink is 3 px in.
 constexpr int textInset = 2;
+// How far the fill, which has the etch and the outline on its right, ends from the field's edge.
+constexpr int fillRight = 2;
 
 // Photon's transport glyphs, as cdplayer.so holds them. A # is ink.
 constexpr std::string_view rewindBits[] { "...#...#", "..##..##", ".###.###", "########",
@@ -84,6 +86,14 @@ void drawArt(QPainter& p, const QRect& well, const Palette& palette, const QImag
         box.top() + (box.height() - scaled.height()) / 2, scaled);
 }
 
+bool fitsDisplay(int width, const QFont& font, const std::vector<Run>& runs)
+{
+    int advance = 0;
+    for (const Run& run : runs)
+        advance += QFontMetrics(styled(font, run)).horizontalAdvance(run.text);
+    return advance <= width - textInset - fillRight;
+}
+
 void drawDisplay(
     QPainter& p, const QRect& rect, const Palette& palette, const Marquee& line, const QFont& font)
 {
@@ -92,7 +102,7 @@ void drawDisplay(
     p.setFont(font);
     p.setPen(palette.ink);
     // The fill, which has the etch, the outline and the bevel on its left and top.
-    p.setClipRect(rect.adjusted(3, 3, -2, -2));
+    p.setClipRect(rect.adjusted(3, 3, -fillRight, -2));
     drawRuns(p, rect.left() + textInset, baseline(rect, p.fontMetrics()), font,
         rotated(line.text, line.step));
     p.restore();

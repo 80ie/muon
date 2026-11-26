@@ -34,6 +34,9 @@ struct MediaLayout {
 MediaLayout mediaLayout(int width, std::array<bool, 2> fields, QSize art, bool track,
     int widthShare, int heightShare, int fieldHeight);
 
+// How wide a display field is in an item `width` wide.
+int displayWidth(int width);
+
 // What a full trackbar's fill counts.
 constexpr int trackRange = 1000;
 // How far `position` is into a track `length` long, out of trackRange.

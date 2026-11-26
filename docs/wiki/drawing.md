@@ -160,12 +160,16 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
     when the subtitle gives text. Both fields are in that one font, the fixed
     one by default, and so as tall as each other. The text is in ink, its
     origin 2 px in (the first glyph's ink lands 3 in) and the baseline at
-    `(height + capHeight) / 2` from the field's top, clipped to the fill. It
-    always scrolls, a character every 500 ms, through
-    `t ...   t ...   t ...  ` (the last with two spaces), t being the title
-    format's text, or `CD Player` with no track. Bold and italic runs
-    survive the rotation, and set bold and italic on the font's style
-    without taking a bold style off.
+    `(height + capHeight) / 2` from the field's top, clipped to the fill. Text
+    whose advance, runs in their own styles, is at most the field's width less
+    4 (the origin and the 2 px the fill ends short) is drawn as it is. Longer
+    text scrolls, a character every 500 ms, through
+    `t ...   t ...   t ...  ` (the last with two spaces), t being the
+    format's text, or `CD Player` with no track. Photon scrolls always, jian
+    only what does not fit. That is decided again when the item resizes or
+    the track or settings change, and the 500 ms timer runs only while a
+    shown field scrolls. Bold and italic runs survive the rotation, and set
+    bold and italic on the font's style without taking a bold style off.
   - Cover: when there is art, in its well as wide as the fields, 1 px under
     them.
   - Buttons: four, no gap, 1 px under what is above, centred with the odd

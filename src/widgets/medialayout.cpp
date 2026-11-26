@@ -22,12 +22,14 @@ constexpr int trackGap = 6;
 
 } // namespace
 
+int displayWidth(int width) { return width - 2 * margin; }
+
 MediaLayout mediaLayout(int width, std::array<bool, 2> fields, QSize art, bool track,
     int widthShare, int heightShare, int fieldHeight)
 {
     MediaLayout l;
     int y = top;
-    const int inner = width - 2 * margin;
+    const int inner = displayWidth(width);
     const auto row = [&](int inset, int height, int below) {
         const QRect r(inset, y, width - 2 * inset, height);
         y += height + below;
