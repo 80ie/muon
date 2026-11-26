@@ -32,8 +32,8 @@ signals:
     void reparented();
     // The window held changed its size or place.
     void configured();
-    // The window held was destroyed or taken out of the slot.
-    void lost();
+    // `window`, which the slot held, was destroyed or taken out of it.
+    void lost(quint32 window);
 
 protected:
     void resizeEvent(QResizeEvent* event) override;

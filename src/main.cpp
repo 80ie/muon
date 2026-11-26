@@ -225,6 +225,8 @@ int runPanel(const QDir& dir, Config config, bool imported, Catalog& catalog, Se
 
 int main(int argc, char* argv[])
 {
+    // Stamped, so that a line of the session log can be matched to a process's start time.
+    qSetMessagePattern(u"%{time hh:mm:ss.zzz} %{if-category}%{category}: %{endif}%{message}"_s);
     QApplication::setApplicationName(u"jian"_s);
     QCommandLineParser parser;
     const QCommandLineOption renderOption(

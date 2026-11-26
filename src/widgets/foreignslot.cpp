@@ -61,7 +61,7 @@ void ForeignSlot::handle(const xcb_generic_event_t* event)
         const auto* destroy = reinterpret_cast<const xcb_destroy_notify_event_t*>(event);
         if (destroy->window == m_window) {
             release();
-            emit lost();
+            emit lost(destroy->window);
         }
         break;
     }
@@ -74,7 +74,7 @@ void ForeignSlot::handle(const xcb_generic_event_t* event)
             emit reparented();
         } else {
             release();
-            emit lost();
+            emit lost(reparent->window);
         }
         break;
     }

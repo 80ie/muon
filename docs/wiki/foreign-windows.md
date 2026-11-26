@@ -90,5 +90,11 @@ stalonetray --config /dev/null --parent-bg --geometry Nx1 --max-geometry Nx0 \
   back; `KillClient` killed a GTK `StatusIcon`'s program with an X error.
 - Height: icons counted with `QueryTree` and one batch of `GetGeometry`
   (one child per icon plus two 1x1 windows of its own).
+- Log: category `jian.tray`, info and up without a filter rule, on jian's
+  stderr. `main` stamps every line with the time (`QT_MESSAGE_PATTERN`
+  overrides), to be matched against `ps -o lstart`. One line each for: took
+  back a tray (window, `--geometry`), started stalonetray (pid, `--geometry`),
+  embedded a window, asked a tray to close, a tray gone (as asked, or a
+  warning if not). Nothing per resize.
 - A native XEmbed host stays rejected, for the reason in the Python
   `photon_tray.py`.

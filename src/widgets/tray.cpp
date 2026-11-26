@@ -5,6 +5,7 @@
 #include "x11/reply.h"
 #include "x11/windowmodel.h"
 
+#include <QLoggingCategory>
 #include <QPainter>
 #include <QProcess>
 
@@ -16,9 +17,17 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
+Q_LOGGING_CATEGORY(trayLog, "jian.tray", QtInfoMsg)
+
 constexpr int iconSize = 22;
 constexpr int slotSize = 26;
 constexpr int inset = 6;
+
+QString geometryOf(const QStringList& arguments)
+{
+    const qsizetype at = arguments.indexOf(u"--geometry"_s);
+    return at < 0 ? QString() : arguments.value(at + 1);
+}
 
 } // namespace
 
@@ -57,16 +66,19 @@ Tray::Tray(const Palette& palette, WindowModel* windows, QWidget* parent)
     m_measure.setSingleShot(true);
     connect(&m_measure, &QTimer::timeout, this, &Tray::measure);
     connect(m_slot, &ForeignSlot::embedded, this, [this] {
+        qCInfo(trayLog, "embedded tray 0x%x", m_slot->window());
         mark();
         m_measure.start();
         reconcile();
     });
     connect(m_slot, &ForeignSlot::reparented, this, &Tray::recolor);
     connect(m_slot, &ForeignSlot::configured, &m_measure, qOverload<>(&QTimer::start));
-    connect(m_slot, &ForeignSlot::lost, this, [this] {
+    connect(m_slot, &ForeignSlot::lost, this, [this](quint32 window) {
         const bool stopped = std::exchange(m_stopping, false);
-        if (!stopped)
-            qWarning("tray: stalonetray exited");
+        if (stopped)
+            qCInfo(trayLog, "tray 0x%x exited, as asked", window);
+        else
+            qCWarning(trayLog, "tray 0x%x exited, not asked", window);
         m_arguments.clear();
         setIcons(0);
         if (stopped)
@@ -112,6 +124,8 @@ void Tray::adopt()
         if (value.isEmpty() || !m_arguments.isEmpty())
             continue;
         m_arguments = QString::fromUtf8(value).split(u'\n');
+        qCInfo(trayLog, "took back tray 0x%x, geometry %s", window,
+            qUtf8Printable(geometryOf(m_arguments)));
         m_slot->embed(window);
     }
 }
@@ -136,10 +150,13 @@ void Tray::reconcile()
 // In a session of its own, so that it lives on when the panel dies.
 void Tray::start(const QStringList& arguments)
 {
-    if (!QProcess::startDetached(u"stalonetray"_s, arguments)) {
-        qWarning("tray: cannot start stalonetray");
+    qint64 pid = 0;
+    if (!QProcess::startDetached(u"stalonetray"_s, arguments, QString(), &pid)) {
+        qCWarning(trayLog, "cannot start stalonetray");
         return;
     }
+    qCInfo(trayLog, "started stalonetray, pid %lld, geometry %s", pid,
+        qUtf8Printable(geometryOf(arguments)));
     m_arguments = arguments;
     m_slot->find(u"stalonetray"_s);
 }
@@ -148,6 +165,7 @@ void Tray::start(const QStringList& arguments)
 // Killed outright, it takes some programs' icons down with it.
 void Tray::stop()
 {
+    qCInfo(trayLog, "asking tray 0x%x to close", m_slot->window());
     m_stopping = true;
     const XConnection& x = m_windows->connection();
     xcb_client_message_event_t message { };
