@@ -71,17 +71,22 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
   bottom outline.
   With no separator the spare room is plain face at the shelf's end.
 - **Clock**: the clock's font, by default the text font, ink on face, in
-  the C locale. The first format of the list whose every line is no wider
-  than the widget, each line centred; none fits, nothing is drawn. One line
-  is 21 px tall, grown by `boxHeight` for a bigger font, capitals on rows 6
-  to 13; each line more adds the font's line spacing. Checked: ink
-  on rows 7 to 14 of the box in the render and in `sidepanel-top.png`.
-  Settings page: the `Formats` edit with a `+` tool button beside it whose
-  menu lists the tokens of the Syntax sheet (`syntaxTokens`, the same list),
-  each as the token and what it gives now, tab-separated, so Qt sets the
-  second in a column of its own; a choice replaces the selection with the
-  token, `\n` written as a backslash and an n, as in the edit. Under them
-  the Font group, `Clock font`, its preview the first format's text.
+  the C locale. Photon's `ddd-dd hh:mmAP` with only the parts that are on
+  (`clockTexts`), as a chain of texts: the full one, then each part that was
+  on dropped in turn, date, then seconds, then AM/PM. The first no wider
+  than the widget is drawn, centred; none fits, nothing. Photon's own chain
+  was `ddd-dd hh:mmAP`, `hh:mm AP`, `HH:mm`, which the defaults give, so the
+  date goes with its glued `AP` and what is left is `hh:mm AP`, and without
+  AM/PM the time is 24-hour, `HH:mm`. Seconds add `:ss` before the `AP`. To check: where
+  Photon puts the seconds; the screenshots show none.
+  The clock ticks each second with Show Seconds on, each minute otherwise.
+  One line is 21 px tall, grown by `boxHeight` for a bigger font, capitals on
+  rows 6 to 13; a text with a newline adds a line's spacing for each line
+  more (`clockLayout`; none of the chain has one). Checked: ink on rows 7 to
+  14 of the box in the render and in `sidepanel-top.png`.
+  Settings page: the checkboxes Show Date, Show Seconds and AM/PM format
+  (Photon's labels, `clock-settings.png`) over the Font group, `Clock font`,
+  its preview the longest text.
 - **World View** (not the pager): the whole slot, a pane as tall as its grid
   needs. Pane: a raised 1 px box in `sunk` ±`edge` (corners dark) on `sunk`.
   Inside it, from the top left: 2 px of `sunk`, the rim (face −`button` on

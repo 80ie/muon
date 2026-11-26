@@ -398,13 +398,12 @@ private slots:
     {
         Window w;
         w.config.setType(u"clock2"_s, u"clock"_s);
-        w.config.setSettings(u"clock2"_s, { { u"formats"_s, QStringList { u"HH:mm"_s } } });
+        w.config.setSettings(u"clock2"_s, { { u"showSeconds"_s, true } });
         w.panel.arrange({ u"clock"_s }, { });
         Window::button(&w.window, u"After"_s)->click();
         w.choose(u"Clock"_s);
         QCOMPARE(w.panel.order(), (QStringList { u"clock"_s, u"clock2"_s }));
-        QCOMPARE(w.config.settings(u"clock2"_s).value(u"formats"_s),
-            QVariant(QStringList { u"HH:mm"_s }));
+        QCOMPARE(w.config.settings(u"clock2"_s).value(u"showSeconds"_s), QVariant(true));
     }
 
     void removeTakesTheItemOffAndKeepsItsSettings()

@@ -12,20 +12,12 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-// Where each column starts in `line`: at its start and after each run of two spaces or more.
-QList<qsizetype> columnStarts(const QString& line)
-{
-    QList<qsizetype> starts { 0 };
-    for (qsizetype i = 2; i < line.size(); ++i)
-        if (line[i] != u' ' && line[i - 1] == u' ' && line[i - 2] == u' ')
-            starts.append(i);
-    return starts;
-}
-
 constexpr int line = 21;
 
-// Photon's chain, longest first.
-const QStringList chain { u"Fri-13 09:41AM"_s, u"09:41 AM"_s, u"09:41"_s };
+const QDateTime friday(QDate(2026, 11, 13), QTime(9, 41, 5));
+
+// Photon's chain with the default parts, longest first.
+const QStringList chain = clockTexts(friday, ClockParts());
 
 } // namespace
 
@@ -34,24 +26,6 @@ class ClockTest : public QObject {
 
 private slots:
     void initTestCase() { paint::addFonts(); }
-
-    void showsSeconds_data()
-    {
-        QTest::addColumn<QString>("format");
-        QTest::addColumn<bool>("seconds");
-        QTest::newRow("minutes") << "hh:mmAP" << false;
-        QTest::newRow("seconds") << "HH:mm:ss" << true;
-        QTest::newRow("quoted") << "h 'seconds'" << false;
-        QTest::newRow("after an escaped quote") << "h 'o''clock' ss" << true;
-        QTest::newRow("date") << "ddd MM.dd" << false;
-    }
-
-    void showsSeconds()
-    {
-        QFETCH(QString, format);
-        QFETCH(bool, seconds);
-        QCOMPARE(::showsSeconds(format), seconds);
-    }
 
     void msecsToNextTick_data()
     {
@@ -72,65 +46,71 @@ private slots:
         QCOMPARE(::msecsToNextTick(now, seconds), msecs);
     }
 
-    void syntaxColumnsLineUp_data()
+    void textsDropWhatIsOn_data()
     {
-        QTest::addColumn<QDate>("day");
-        QTest::newRow("May") << QDate(2026, 5, 6);
-        QTest::newRow("November") << QDate(2026, 11, 18);
+        QTest::addColumn<ClockParts>("parts");
+        QTest::addColumn<QStringList>("texts");
+        QTest::newRow("Photon's default")
+            << ClockParts() << QStringList { u"Fri-13 09:41AM"_s, u"09:41 AM"_s, u"09:41"_s };
+        QTest::newRow("all on") << ClockParts { true, true, true }
+                                << QStringList { u"Fri-13 09:41:05AM"_s, u"09:41:05 AM"_s,
+                                       u"09:41 AM"_s, u"09:41"_s };
+        QTest::newRow("no date") << ClockParts { false, true, true }
+                                 << QStringList { u"09:41:05 AM"_s, u"09:41 AM"_s, u"09:41"_s };
+        QTest::newRow("24 hours") << ClockParts { true, true,
+            false } << QStringList { u"Fri-13 09:41:05"_s, u"09:41:05"_s, u"09:41"_s };
+        QTest::newRow("date and time")
+            << ClockParts { true, false, false } << QStringList { u"Fri-13 09:41"_s, u"09:41"_s };
+        QTest::newRow("time and AM/PM")
+            << ClockParts { false, false, true } << QStringList { u"09:41 AM"_s, u"09:41"_s };
+        QTest::newRow("time") << ClockParts { false, false, false } << QStringList { u"09:41"_s };
     }
 
-    void syntaxColumnsLineUp()
+    void textsDropWhatIsOn()
     {
-        QFETCH(QDate, day);
-        const QStringList lines = syntaxSheet(QDateTime(day, QTime(9, 5))).split(u'\n');
-        QCOMPARE(lines.size(), 8);
-        const QList<qsizetype> starts = columnStarts(lines.front());
-        QCOMPARE(starts.size(), 6);
-        for (const QString& line : lines)
-            QCOMPARE(starts.first(columnStarts(line).size()), columnStarts(line));
+        QFETCH(ClockParts, parts);
+        QFETCH(QStringList, texts);
+        QCOMPARE(clockTexts(friday, parts), texts);
     }
 
-    void sheetListsTheTokens()
+    void afternoonsAreTwelveHoursOnlyWithAmPm()
     {
-        const QDateTime now(QDate(2026, 11, 18), QTime(9, 5));
-        const QList<std::pair<QString, QString>> tokens = syntaxTokens(now);
-        QVERIFY(tokens.contains({ u"mm"_s, u"05"_s }));
-        QVERIFY(tokens.contains({ u"\\n"_s, u"new line"_s }));
-        const QString sheet = syntaxSheet(now);
-        for (const auto& [token, gives] : tokens)
-            QVERIFY2(sheet.contains(token + u"  "_s), qPrintable(token));
+        const QDateTime evening(QDate(2026, 11, 24), QTime(21, 17));
+        QCOMPARE(clockTexts(evening, ClockParts()).front(), u"Tue-24 09:17PM"_s);
+        QCOMPARE(clockTexts(evening, { true, false, false }).front(), u"Tue-24 21:17"_s);
     }
 
-    void formatLinesRoundTrip()
+    void firstThatFitsWins_data()
     {
-        const QStringList formats { u"ddd-dd hh:mmAP"_s, u"hh:mm\nAP"_s, u"HH:mm"_s };
-        QCOMPARE(formatLines(formats), u"ddd-dd hh:mmAP\nhh:mm\\nAP\nHH:mm"_s);
-        QCOMPARE(formatsFromLines(formatLines(formats)), formats);
-    }
-
-    void emptyLinesAreNoFormat()
-    {
-        QCOMPARE(formatsFromLines(u"\nHH:mm\n\n"_s), QStringList { u"HH:mm"_s });
-        QVERIFY(formatsFromLines(QString()).isEmpty());
+        QTest::addColumn<ClockParts>("parts");
+        QTest::newRow("default") << ClockParts();
+        QTest::newRow("all on") << ClockParts { true, true, true };
+        QTest::newRow("24 hours") << ClockParts { true, true, false };
     }
 
     void firstThatFitsWins()
     {
+        QFETCH(ClockParts, parts);
+        const QStringList texts = clockTexts(friday, parts);
         const QFontMetrics metrics(paint::textFont());
-        for (const QString& text : chain) {
+        for (const QString& text : texts) {
             const ClockLayout l
-                = clockLayout(metrics.horizontalAdvance(text), metrics, chain, line);
+                = clockLayout(metrics.horizontalAdvance(text), metrics, texts, line);
             QCOMPARE(l.lines.size(), 1u);
             QCOMPARE(l.lines.front().text, text);
         }
-        QCOMPARE(clockLayout(500, metrics, chain, line).lines.front().text, chain.front());
+        QCOMPARE(clockLayout(500, metrics, texts, line).lines.front().text, texts.front());
     }
+
+    void noneFittingShowsNothing_data() { firstThatFitsWins_data(); }
 
     void noneFittingShowsNothing()
     {
+        QFETCH(ClockParts, parts);
+        const QStringList texts = clockTexts(friday, parts);
         const QFontMetrics metrics(paint::textFont());
         const ClockLayout l
-            = clockLayout(metrics.horizontalAdvance(chain.back()) - 1, metrics, chain, line);
+            = clockLayout(metrics.horizontalAdvance(texts.back()) - 1, metrics, texts, line);
         QVERIFY(l.lines.empty());
         QCOMPARE(l.height, 21);
         QVERIFY(clockLayout(500, metrics, { }, line).lines.empty());
@@ -174,40 +154,35 @@ private slots:
         QCOMPARE(three.lines[2].origin.x(), centred);
     }
 
-    void formatsComeFromTheStore_data()
+    void partsComeFromTheStore_data()
     {
         QTest::addColumn<QVariantMap>("values");
-        QTest::addColumn<QStringList>("formats");
-        const QStringList standard { u"ddd-dd hh:mmAP"_s, u"hh:mm AP"_s, u"HH:mm"_s };
-        QTest::newRow("absent") << QVariantMap() << standard;
-        QTest::newRow("none") << QVariantMap { { u"formats"_s, QString() } } << standard;
-        QTest::newRow("empty strings")
-            << QVariantMap { { u"formats"_s, QStringList { QString(), QString() } } } << standard;
-        QTest::newRow("one") << QVariantMap { { u"formats"_s, u"HH:mm"_s } }
-                             << QStringList { u"HH:mm"_s };
-        QTest::newRow("empty ones are dropped") << QVariantMap {
-            { u"formats"_s, QStringList { u"HH:mm"_s, QString(), u"hh:mm AP"_s } }
-        } << QStringList { u"HH:mm"_s, u"hh:mm AP"_s };
+        QTest::addColumn<ClockParts>("parts");
+        QTest::newRow("absent") << QVariantMap() << ClockParts();
+        QTest::newRow("all off") << QVariantMap { { u"showDate"_s, false },
+            { u"showSeconds"_s, false }, { u"ampm"_s, false } }
+                                 << ClockParts { false, false, false };
+        QTest::newRow("seconds") << QVariantMap { { u"showSeconds"_s, true } }
+                                 << ClockParts { true, true, true };
     }
 
-    void formatsComeFromTheStore()
+    void partsComeFromTheStore()
     {
         QFETCH(QVariantMap, values);
-        QFETCH(QStringList, formats);
+        QFETCH(ClockParts, parts);
         ItemStore store(u"clock"_s, values);
-        QCOMPARE(readFormats(store), formats);
+        QCOMPARE(readParts(store), parts);
     }
 
-    void chosenFormatsAreWrittenToTheStore()
+    void chosenPartsAreWrittenToTheStore()
     {
         const Palette palette;
         ItemStore store(u"clock"_s, { });
         Clock clock(palette, &store, nullptr);
-        const QStringList formats { u"HH:mm:ss"_s, u"MM.dd.yyyy\ndddd"_s, u"dddd, MMM d"_s };
-        clock.setFormats(formats);
-        QCOMPARE(readFormats(store), formats);
-        clock.setFormats({ u"HH:mm"_s });
-        QCOMPARE(readFormats(store), QStringList { u"HH:mm"_s });
+        clock.setParts({ false, true, false });
+        QCOMPARE(readParts(store), (ClockParts { false, true, false }));
+        clock.setParts(ClockParts());
+        QCOMPARE(readParts(store), ClockParts());
     }
 
     void aBiggerFontMakesATallerClock()
@@ -228,9 +203,10 @@ private slots:
     {
         ItemStore store(u"clock"_s,
             { { u"time"_s, u"HH:mm"_s }, { u"date"_s, u"dddd"_s }, { u"timeSize"_s, u"big"_s },
-                { u"dateSize"_s, u"0"_s }, { u"formats"_s, u"HH:mm"_s } });
-        readFormats(store);
-        QCOMPARE(store.values(), (QVariantMap { { u"formats"_s, u"HH:mm"_s } }));
+                { u"dateSize"_s, u"0"_s }, { u"formats"_s, QStringList { u"HH:mm"_s } },
+                { u"showSeconds"_s, true } });
+        QCOMPARE(readParts(store), (ClockParts { true, true, true }));
+        QCOMPARE(store.values(), (QVariantMap { { u"showSeconds"_s, true } }));
     }
 };
 

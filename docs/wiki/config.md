@@ -131,12 +131,9 @@ Settings, by the item's type:
 - `worldview`: `pager` (default off) swaps World View's own drawing for
   FvwmPager; `currentDesk` and `deskHeight` (at least 1) are the pager's
   alone.
-- `clock`: `formats` is the clock's list of QDateTime formats, the first that
-  fits shown (default `ddd-dd hh:mmAP`, `hh:mm AP`, `HH:mm`), an array of
-  text; empty strings are dropped, and an empty array gives the default.
-  `time`, `date`, `timeSize` and `dateSize` are no longer read and drop when
-  the clock is made. The font is `font`, `style`, `quality` and `points`,
-  with no prefix.
+- `clock`: `showDate` (default on), `showSeconds` (off) and `ampm` (on), flags. `formats`,
+  `time`, `date`, `timeSize` and `dateSize` are no longer read and drop when the clock is
+  made. The font is `font`, `style`, `quality` and `points`, with no prefix.
 - `tasks`: `tile`, `thumbnail` and `floor` (each at least 1), and the title's
   font as `titleFont`, `titleStyle`, `titleQuality` and `titlePoints` (default
   Photon's text font). `pinnedAtBottom` and `minimizedAtBottom` are no longer
