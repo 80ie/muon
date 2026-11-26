@@ -52,6 +52,7 @@ add_library(jiancore SHARED
     src/settings/itempage.cpp
     src/settings/layoutpage.cpp
     src/settings/newitempage.cpp
+    src/settings/pagefooter.cpp
     src/settings/paletteeditor.cpp
     src/settings/palettepage.cpp
     src/settings/placement.cpp

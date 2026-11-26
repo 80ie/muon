@@ -18,9 +18,6 @@ public:
     ItemPage(Panel& panel, Config& config, QString configPath, QString key, QWidget* own,
         const Palette& palette, QWidget* parent);
 
-protected:
-    void paintEvent(QPaintEvent* event) override;
-
 private:
     void rename(const QString& text);
 
@@ -28,7 +25,5 @@ private:
     Config& m_config;
     QString m_configPath;
     QString m_key;
-    const Palette& m_palette;
     QLineEdit* m_name;
-    QWidget* m_footer;
 };
