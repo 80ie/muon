@@ -91,9 +91,14 @@ first that `QFontDatabase::font(family, style)` gives normal weight and `QFont::
 `sdk/fontgroup.h` has Photon's font selector, `FontGroup(palette)`, a section titled Font Style &
 Size, and the two functions that keep the parts in an item's store: `readFont(store, prefix)` and
 `fontValues(prefix, parts)`, for `ItemStore::set`, an unset part as an invalid value so that its
-key goes. The keys are in config.md. The group's `chosen(choice)` follows the user's changes,
-`setChoice()` does not announce, and the item sets the text of the sample. An item keeps one font,
-whatever kinds of text it draws: Media's is the title's and the subtitle's.
+key goes. The keys are in config.md. An item's group gets `setBase(base)`, the font its unset
+parts take: Font, Style and Quality then start with Default, and Size shows Default at one below
+its least (`setSpecialValueText`), the box widened from Photon's 60 px to its size hint so that
+the word fits. Without a base the group has no Default. Style lists the faces of the family in
+effect, the item's own or the base's, and a style that family lacks shows as the face it draws
+in. `setParts()` does not announce, `chosen(parts)` follows the user's changes, the sample shows
+the parts over the base, and the item sets its text. An item keeps one font, whatever kinds of
+text it draws: Media's is the title's and the subtitle's.
 
 ## Sections on a page
 

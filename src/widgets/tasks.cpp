@@ -199,18 +199,18 @@ QWidget* Tasks::settingsPage()
     themeIcons->setToolTip(u"Prefer theme icons?"_s);
     rows->add(themeIcons);
     auto* title = new FontGroup(m_palette);
-    title->setChoice(paint::filled(m_settings.titleFont, paint::textChoice()));
+    title->setBase(paint::textChoice());
+    title->setParts(m_settings.titleFont);
     title->setPreview(previewOf(m_tasks));
     page->add(options);
     page->add(title, 1);
     const auto chosen = [this, task, tile, thumbnail, floor, themeIcons, title] {
-        const paint::FontChoice font = title->choice();
         setSettings({ .taskHeight = task->value(),
             .tile = tile->value(),
             .thumbnailHeight = thumbnail->value(),
             .thumbnailFloor = floor->value(),
             .themeIcons = themeIcons->isChecked(),
-            .titleFont = { font.family, font.style, font.quality, font.points } });
+            .titleFont = title->parts() });
         thumbnail->setMinimum(rowHeight(m_buttonHeight));
         floor->setMinimum(rowHeight(m_buttonHeight));
     };

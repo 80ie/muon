@@ -2,8 +2,10 @@
 #include "sdk/fontgroup.h"
 #include "widgets/itemstore.h"
 
+#include <QComboBox>
 #include <QFontDatabase>
 #include <QSignalSpy>
+#include <QSpinBox>
 #include <QTest>
 
 using namespace Qt::StringLiterals;
@@ -95,12 +97,68 @@ private slots:
         const Palette palette;
         FontGroup group(palette);
         QSignalSpy chosen(&group, &FontGroup::chosen);
-        const FontChoice choice { u"PrimaSans BT"_s, styles.last(), FontQuality::Smooth, 12 };
-        group.setChoice(choice);
-        QCOMPARE(group.choice(), choice);
-        group.setChoice(fallback);
-        QCOMPARE(group.choice().family, fallback.family);
+        const FontParts parts { u"PrimaSans BT"_s, styles.last(), FontQuality::Smooth, 12 };
+        group.setParts(parts);
+        QCOMPARE(group.parts(), parts);
+        group.setParts({ u"Text"_s, u"Roman"_s, FontQuality::Plain, 8 });
+        QCOMPARE(group.parts().family, u"Text"_s);
         QCOMPARE(chosen.count(), 0);
+    }
+
+    void withoutABaseThereIsNoDefault()
+    {
+        const Palette palette;
+        const FontGroup group(palette);
+        for (const QComboBox* box : group.findChildren<QComboBox*>())
+            QCOMPARE(box->findText(u"Default"_s), -1);
+        QVERIFY(group.findChild<QSpinBox*>()->specialValueText().isEmpty());
+    }
+
+    void anItemsGroupLeavesPartsToItsBase()
+    {
+        paint::addFonts();
+        const Palette palette;
+        FontGroup group(palette);
+        group.setBase(paint::textChoice());
+        group.setParts({ });
+        QCOMPARE(group.parts(), FontParts());
+        for (const QComboBox* box : group.findChildren<QComboBox*>())
+            QCOMPARE(box->currentText(), u"Default"_s);
+        QCOMPARE(group.findChild<QSpinBox*>()->text(), u"Default"_s);
+        const FontParts some { .family = u"PrimaSansMono BT"_s, .quality = FontQuality::Smooth };
+        group.setParts(some);
+        QCOMPARE(group.parts(), some);
+    }
+
+    void theStylesAreTheFamilyInEffects()
+    {
+        paint::addFonts();
+        const Palette palette;
+        FontGroup group(palette);
+        group.setBase(paint::textChoice());
+        group.setParts({ .style = u"Bold"_s });
+        const QComboBox* style = group.findChildren<QComboBox*>().at(1);
+        const auto styles = [style] {
+            QStringList texts;
+            for (int i = 0; i < style->count(); ++i)
+                texts.append(style->itemText(i));
+            return texts;
+        };
+        QCOMPARE(styles(), QStringList(u"Default"_s) + QFontDatabase::styles(u"PrimaSans BT"_s));
+        group.setBase(paint::fixedChoice());
+        QCOMPARE(
+            styles(), QStringList(u"Default"_s) + QFontDatabase::styles(u"PrimaSansMono BT"_s));
+        QCOMPARE(group.parts().style, u"Bold"_s);
+    }
+
+    void aStyleTheFamilyLacksShowsAsItsRegular()
+    {
+        paint::addFonts();
+        const Palette palette;
+        FontGroup group(palette);
+        group.setBase(paint::fixedChoice());
+        group.setParts({ .style = u"Oblique"_s });
+        QCOMPARE(group.parts().style, u"Roman"_s);
     }
 };
 

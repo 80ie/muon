@@ -11,6 +11,7 @@
 #include <QSignalBlocker>
 #include <QSpinBox>
 
+#include <algorithm>
 #include <array>
 
 using namespace Qt::StringLiterals;
@@ -22,6 +23,9 @@ namespace {
 
 constexpr int fewestPoints = 4;
 constexpr int mostPoints = 72;
+constexpr QLatin1StringView defaultText = "Default"_L1;
+// The data of Quality's Default, which no FontQuality has.
+constexpr int unsetQuality = -1;
 // Photon's sample box.
 constexpr int sampleHeight = 57;
 constexpr int sampleInset = 4;
@@ -168,47 +172,94 @@ FontGroup::FontGroup(const Palette& palette, QWidget* parent)
     body()->addLayout(grid);
 
     connect(m_family, &QComboBox::activated, this, [this] {
-        fillStyles(m_style->currentText());
+        fillStyles(style());
         change();
     });
     connect(m_style, &QComboBox::activated, this, &FontGroup::change);
     connect(m_quality, &QComboBox::activated, this, &FontGroup::change);
     connect(m_points, &QSpinBox::valueChanged, this, &FontGroup::change);
-    setChoice(paint::textChoice());
+    const FontChoice text = paint::textChoice();
+    setParts({ text.family, text.style, text.quality, text.points });
 }
 
-void FontGroup::setChoice(const FontChoice& choice)
+void FontGroup::setBase(const FontChoice& base)
+{
+    const FontParts kept = parts();
+    if (!m_base) {
+        m_family->insertItem(0, defaultText);
+        m_quality->insertItem(0, defaultText, unsetQuality);
+        m_points->setMinimum(fewestPoints - 1);
+        m_points->setSpecialValueText(defaultText);
+        m_points->setFixedWidth(std::max(spinWidth, m_points->sizeHint().width()));
+    }
+    m_base = base;
+    setParts(kept);
+}
+
+void FontGroup::setParts(const FontParts& parts)
 {
     const QSignalBlocker points(m_points);
-    int row = m_family->findText(choice.family);
-    if (row < 0) {
-        m_family->addItem(choice.family);
-        row = m_family->count() - 1;
+    if (!parts.family) {
+        m_family->setCurrentIndex(0);
+    } else if (const int row = m_family->findText(*parts.family); row >= 0) {
+        m_family->setCurrentIndex(row);
+    } else {
+        m_family->addItem(*parts.family);
+        m_family->setCurrentIndex(m_family->count() - 1);
     }
-    m_family->setCurrentIndex(row);
-    fillStyles(choice.style);
-    m_quality->setCurrentIndex(m_quality->findData(int(choice.quality)));
-    m_points->setValue(choice.points);
-    m_sample->setFont(paint::font(choice));
+    fillStyles(parts.style);
+    m_quality->setCurrentIndex(
+        m_quality->findData(parts.quality ? int(*parts.quality) : unsetQuality));
+    m_points->setValue(parts.points.value_or(m_points->minimum()));
+    m_sample->setFont(paint::font(drawn()));
 }
 
-FontChoice FontGroup::choice() const
+FontParts FontGroup::parts() const
 {
-    return { m_family->currentText(), m_style->currentText(),
-        FontQuality(m_quality->currentData().toInt()), m_points->value() };
+    const int quality = m_quality->currentData().toInt();
+    const bool defaultPoints = m_base && m_points->value() == m_points->minimum();
+    return { family(), style(),
+        quality == unsetQuality ? std::nullopt : std::optional(FontQuality(quality)),
+        defaultPoints ? std::nullopt : std::optional(m_points->value()) };
 }
 
 void FontGroup::setPreview(const QString& text) { m_sample->setText(text); }
 
-void FontGroup::fillStyles(const QString& keep)
+std::optional<QString> FontGroup::family() const
 {
+    if (m_base && m_family->currentIndex() == 0)
+        return std::nullopt;
+    return m_family->currentText();
+}
+
+std::optional<QString> FontGroup::style() const
+{
+    if (m_base && m_style->currentIndex() == 0)
+        return std::nullopt;
+    return m_style->currentText();
+}
+
+FontChoice FontGroup::drawn() const
+{
+    return paint::filled(parts(), m_base.value_or(paint::textChoice()));
+}
+
+// A style the family lacks shows as the face it draws in.
+void FontGroup::fillStyles(const std::optional<QString>& keep)
+{
+    const QString inEffect = family().value_or(m_base ? m_base->family : QString());
     m_style->clear();
-    m_style->addItems(QFontDatabase::styles(paint::resolvedFamily(m_family->currentText())));
-    m_style->setCurrentIndex(qMax(0, m_style->findText(keep)));
+    if (m_base)
+        m_style->addItem(defaultText);
+    m_style->addItems(QFontDatabase::styles(paint::resolvedFamily(inEffect)));
+    if (keep)
+        m_style->setCurrentIndex(
+            m_style->findText(paint::filled({ .family = inEffect, .style = keep }, { }).style));
+    m_style->setCurrentIndex(qMax(0, m_style->currentIndex()));
 }
 
 void FontGroup::change()
 {
-    m_sample->setFont(paint::font(choice()));
-    emit chosen(choice());
+    m_sample->setFont(paint::font(drawn()));
+    emit chosen(parts());
 }

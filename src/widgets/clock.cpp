@@ -98,11 +98,10 @@ QWidget* Clock::settingsPage()
     check(u"Show Seconds"_s, &ClockParts::seconds);
     check(u"AM/PM format"_s, &ClockParts::ampm);
     auto* font = new FontGroup(m_palette);
-    font->setChoice(drawnFont());
+    font->setBase(paint::textChoice());
+    font->setParts(m_font);
     font->setPreview(m_texts.value(0));
-    connect(font, &FontGroup::chosen, this, [this](const paint::FontChoice& choice) {
-        setTextFont({ choice.family, choice.style, choice.quality, choice.points });
-    });
+    connect(font, &FontGroup::chosen, this, &Clock::setTextFont);
     page->add(options);
     page->add(font, 1);
     return page;

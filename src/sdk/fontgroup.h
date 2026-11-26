@@ -5,6 +5,8 @@
 
 #include <QVariantMap>
 
+#include <optional>
+
 class ItemStore;
 class QComboBox;
 class QSpinBox;
@@ -17,27 +19,35 @@ paint::FontParts readFont(const ItemStore& store, const QString& prefix);
 // The keys of `parts`, for ItemStore::set, which removes those of the parts left unset.
 QVariantMap fontValues(const QString& prefix, const paint::FontParts& parts);
 
-// Photon's font selector, the section Font Style & Size: the controls of a font choice and a
-// sample of text in it.
+// Photon's font selector, the section Font Style & Size: the controls of a font's parts and a
+// sample of text in it. An item's group has a base, whose part each control's Default stands for;
+// without one every part is chosen.
 class FontGroup : public Section {
     Q_OBJECT
 
 public:
     explicit FontGroup(const Palette& palette, QWidget* parent = nullptr);
 
+    // Puts Default first in each control, for `base`'s part, or changes what it stands for.
+    void setBase(const paint::FontChoice& base);
     // Sets the controls without announcing it.
-    void setChoice(const paint::FontChoice& choice);
-    paint::FontChoice choice() const;
+    void setParts(const paint::FontParts& parts);
+    paint::FontParts parts() const;
     void setPreview(const QString& text);
 
 signals:
     // The user changed a control.
-    void chosen(const paint::FontChoice& choice);
+    void chosen(const paint::FontParts& parts);
 
 private:
-    void fillStyles(const QString& keep);
+    std::optional<QString> family() const;
+    std::optional<QString> style() const;
+    // The parts over the base, as the sample shows them.
+    paint::FontChoice drawn() const;
+    void fillStyles(const std::optional<QString>& keep);
     void change();
 
+    std::optional<paint::FontChoice> m_base;
     QComboBox* m_family;
     QComboBox* m_style;
     QComboBox* m_quality;
