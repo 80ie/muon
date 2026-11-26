@@ -26,8 +26,8 @@ struct MediaSettings {
     QString source;
     // Formats for the two display fields. The title's takes no field while it is empty, the
     // subtitle's while it gives no text.
-    QString title = QStringLiteral("%title%");
-    QString subtitle;
+    QString title = QStringLiteral("<b>%title%</b>");
+    QString subtitle = QStringLiteral("%artist%");
     // The font of both fields.
     paint::FontChoice font = paint::fixedChoice();
     int buttonWidthShare = 75;

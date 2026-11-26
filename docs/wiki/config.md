@@ -118,7 +118,8 @@ titleStyle = "Bold"
 Settings, by the item's type:
 
 - `media`: `source` (a player's key; empty follows whichever played last),
-  `title` (default `%title%`) and `subtitle` (default empty: no second field)
+  `title` (default `<b>%title%</b>`) and `subtitle` (default `%artist%`;
+  empty for no second field)
   as formats, the one font of both in the four keys `titleFont`, `titleStyle`,
   `titleQuality` and `titlePoints` (default the fixed font),
   `buttonWidthShare` (25 to 100, default 75) and `buttonHeightShare` (50 to
