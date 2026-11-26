@@ -163,7 +163,7 @@ void SettingsWindow::makeTree()
         allShelvesIcon);
     QTreeWidgetItem* workspace = addNode(all, u"Workspace"_s,
         nodePage(palette, u"Workspace"_s, QString(), QString(), nullptr, m_stack), workspaceIcon);
-    auto* layoutPage = new LayoutPage(m_panel, m_config, m_configPath, m_stack);
+    auto* layoutPage = new LayoutPage(m_panel, m_config, m_configPath, m_palette, m_stack);
     m_shelf = addNode(workspace, u"Shelf"_s,
         nodePage(palette, u"Shelf"_s, shelfLarge,
             u"A shelf is a resizable container which is attached to the edge of a workspace."_s,

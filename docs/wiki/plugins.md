@@ -311,8 +311,9 @@ Built (14.3), in `SettingsWindow` (`src/settings/settingswindow.cpp`) and `NewIt
   `Cut off`.
   Seen with 70 clocks in the config on a 1000 px screen: the nodes past the panel's bottom were marked, the
   others not.
-- The Layout page holds Side, Width and Spacing. It still follows
-  `widgetsChanged`, which a config read again from disk comes through, to show the new width.
+- The shelf's page (`LayoutPage`) holds Placement and Spacing; the width is set only by dragging
+  the shelf. It follows `widgetsChanged`, which a config read again from disk comes through, and
+  the palette's `changed`, which recolors the Placement picture.
 
 ## Cancel and Done
 
@@ -325,8 +326,8 @@ Built (14.4), in `SettingsWindow` and `askToSave`.
 - Changes are the config differing from the copy, or the palette unsaved. Config edits are still
   written to `config.toml` at once, so the panel and a crash see them; the window only compares.
   `[*]` in the title follows changes where the window hears of one: the palette's `changed`, and
-  the panel's `arranged`, `renamed` and `widthDragged`. A width or spacing from
-  the Layout page, Export on save and an item's own settings write the config without a signal,
+  the panel's `arranged`, `renamed` and `widthDragged`. A spacing from
+  the shelf's page, Export on save and an item's own settings write the config without a signal,
   so the mark catches up at the next one of those; closing, Done, Cancel and quitting compare
   afresh and are exact.
 - Done saves the palette only if it is unsaved (`PaletteEditor::save`, which writes a copy into
@@ -380,7 +381,7 @@ a virtual changed the vtable plug-ins are built against, so the IID went from `j
   selection alone for an empty or unknown key. The shelf's `Settings…` opens the window as it
   stands. `Remove` is `Panel::remove`, the item page's too, so `arranged` writes the config and
   the item's settings stay in it.
-- Dock left and right are gone from the menu; the side is the Layout page's, and
+- Dock left and right are gone from the menu; the side is the shelf's page's, and
   `Panel::sideSwitched` went with the menu.
 - A foreign window's own right click is its program's, the item's face round it gives the menu:
   seen with the tray, a right click inside stalonetray's window opened no menu of the panel's.

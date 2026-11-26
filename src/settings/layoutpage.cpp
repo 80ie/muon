@@ -1,79 +1,67 @@
 #include "settings/layoutpage.h"
 #include "panel/config.h"
 #include "panel/panel.h"
+#include "settings/paletteeditor.h"
+#include "settings/placement.h"
 
-#include <QFormLayout>
-#include <QHBoxLayout>
-#include <QRadioButton>
 #include <QSignalBlocker>
 #include <QSpinBox>
-#include <QVBoxLayout>
 
 #include <utility>
 
 using namespace Qt::StringLiterals;
 
-LayoutPage::LayoutPage(Panel& panel, Config& config, QString configPath, QWidget* parent)
-    : QWidget(parent)
+namespace {
+
+// Photon's picture is 27 px from its section's left edge and 13 under the strip, in a section of
+// 147 px (settings-shelf.png).
+constexpr int pictureLeft = 27;
+constexpr int pictureTop = 13;
+constexpr int pictureRight = 29;
+
+} // namespace
+
+LayoutPage::LayoutPage(Panel& panel, Config& config, QString configPath, PaletteEditor& palette,
+    QWidget* parent)
+    : Sections(palette.edited(), parent)
     , m_panel(panel)
     , m_config(config)
     , m_configPath(std::move(configPath))
-    , m_left(new QRadioButton(u"Left"_s, this))
-    , m_right(new QRadioButton(u"Right"_s, this))
-    , m_width(new QSpinBox(this))
+    , m_palette(palette)
+    , m_placement(new Placement(this))
     , m_spacing(new QSpinBox(this))
 {
-    auto* sides = new QHBoxLayout;
-    sides->addWidget(m_left);
-    sides->addWidget(m_right);
-    sides->addStretch();
-    m_width->setRange(narrowestPanel, widestPanel);
-    m_width->setSuffix(u" px"_s);
-    m_width->setKeyboardTracking(false);
+    auto* placement = new Section(u"Placement"_s, palette.edited(), this);
+    placement->setInsets(pictureLeft, pictureTop, pictureRight);
+    placement->body()->addWidget(m_placement, 0, Qt::AlignLeft);
+    auto* options = new Section(u"Options"_s, palette.edited(), this);
+    auto* rows = new Rows;
+    options->body()->addLayout(rows);
     m_spacing->setRange(0, tallestSpacing);
-    m_spacing->setSuffix(u" px"_s);
+    m_spacing->setAlignment(Qt::AlignRight);
+    m_spacing->setFixedWidth(spinWidth);
     m_spacing->setKeyboardTracking(false);
-    auto* form = new QFormLayout;
-    form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
-    form->addRow(u"Side"_s, sides);
-    form->addRow(u"Width"_s, m_width);
-    form->addRow(u"Spacing"_s, m_spacing);
+    rows->add(u"Spacing:"_s, m_spacing);
+    add(placement);
+    add(options, 1);
 
-    auto* layout = new QVBoxLayout(this);
-    layout->addLayout(form);
-    layout->addStretch(1);
-
-    connect(m_left, &QRadioButton::toggled, this, [this](bool on) {
-        if (on)
-            setSide(Qt::LeftEdge);
-    });
-    connect(m_right, &QRadioButton::toggled, this, [this](bool on) {
-        if (on)
-            setSide(Qt::RightEdge);
-    });
-    connect(m_width, &QSpinBox::valueChanged, this, [this](int width) {
-        m_config.width = width;
-        m_panel.setWidth(width);
-        save();
-    });
+    connect(m_placement, &Placement::chosen, this, &LayoutPage::setSide);
     connect(m_spacing, &QSpinBox::valueChanged, this, [this](int spacing) {
         m_config.spacing = spacing;
         m_panel.setSpacing(spacing);
         save();
     });
-    // A config read again from disk arranges the panel anew, with its width and spacing.
+    // A config read again from disk arranges the panel anew, with its side and spacing.
     connect(&m_panel, &Panel::widgetsChanged, this, &LayoutPage::refresh);
-    connect(&m_panel, &Panel::widthDragged, this, &LayoutPage::refresh);
+    connect(&m_palette, &PaletteEditor::changed, this, &LayoutPage::refresh);
     refresh();
 }
 
 void LayoutPage::refresh()
 {
-    const QSignalBlocker blockers[] { QSignalBlocker(m_left), QSignalBlocker(m_right),
-        QSignalBlocker(m_width), QSignalBlocker(m_spacing) };
-    m_left->setChecked(m_panel.side() == Qt::LeftEdge);
-    m_right->setChecked(m_panel.side() == Qt::RightEdge);
-    m_width->setValue(m_panel.width());
+    const QSignalBlocker blocker(m_spacing);
+    m_placement->setColors(m_palette.edited());
+    m_placement->setEdge(m_panel.side());
     m_spacing->setValue(m_config.spacing);
 }
 

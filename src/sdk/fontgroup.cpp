@@ -21,9 +21,8 @@ namespace {
 
 constexpr int fewestPoints = 4;
 constexpr int mostPoints = 72;
-// Photon's sample box, and the width of its Size.
+// Photon's sample box.
 constexpr int sampleHeight = 57;
-constexpr int sizeWidth = 60;
 constexpr int sampleInset = 4;
 
 constexpr std::array<std::pair<FontQuality, QLatin1StringView>, 3> qualities { {
@@ -147,7 +146,7 @@ FontGroup::FontGroup(const Palette& palette, QWidget* parent)
 {
     m_points->setRange(fewestPoints, mostPoints);
     m_points->setAlignment(Qt::AlignRight);
-    m_points->setFixedWidth(sizeWidth);
+    m_points->setFixedWidth(spinWidth);
 
     auto* grid = new QGridLayout;
     grid->setContentsMargins(0, 0, 0, 0);

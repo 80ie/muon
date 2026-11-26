@@ -24,9 +24,16 @@ Section::Section(const QString& title, const Palette& palette, QWidget* parent)
     , m_palette(palette)
     , m_body(new QVBoxLayout(this))
 {
-    m_body->setContentsMargins(15, dividerHeight + paint::stripHeight + 15, 13, 12);
+    m_body->setContentsMargins(0, 0, 0, 12);
+    setInsets(15, 15, 13);
     m_body->setSpacing(3);
     m_body->setAlignment(Qt::AlignTop);
+}
+
+void Section::setInsets(int left, int top, int right)
+{
+    m_body->setContentsMargins(
+        left, dividerHeight + paint::stripHeight + top, right, m_body->contentsMargins().bottom());
 }
 
 void Section::paintEvent(QPaintEvent*)

@@ -11,6 +11,8 @@ class QCheckBox;
 // Photon's controls are this tall, with their etch, and this far from their labels.
 constexpr int controlHeight = 27;
 constexpr int labelGap = 5;
+// Photon's spin box, its arrows in a column at the right.
+constexpr int spinWidth = 60;
 
 // A part of an item's page: Photon's title strip over the controls, which go in `body()`.
 class Section : public QWidget {
@@ -18,6 +20,8 @@ public:
     Section(const QString& title, const Palette& palette, QWidget* parent = nullptr);
 
     QVBoxLayout* body() const { return m_body; }
+    // Where the controls start: `left` and `right` from the section's edges, `top` under its strip.
+    void setInsets(int left, int top, int right);
 
 protected:
     void paintEvent(QPaintEvent* event) override;

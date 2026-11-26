@@ -309,8 +309,8 @@ the screenshots do.
   - The nodes that are no items have the same header with the name read-only, the type's name the
     same, and no `Remove`: All Shelves (`Icon.wgti__001`, `This item describes your global
     settings.`), Workspace (no icon, no description, a black divider), Shelf (`new_shelf`, `A shelf
-    is a resizable container which is attached to the edge of a workspace.`, over the Layout page
-    as it was) and New Item (`new_plugin`, `Please choose the type of this item.`, over the types'
+    is a resizable container which is attached to the edge of a workspace.`, over the shelf's
+    page) and New Item (`new_plugin`, `Please choose the type of this item.`, over the types'
     list). New Item's name field is where Photon takes the new item's name; it is read-only here.
     The spec's table says `Icon.wgti__001` for All Shelves, a 48×48 painted scene, but
     `settings-overview.png` shows the vase of `new_shelf` there: laid on the screenshot's face, it
@@ -360,6 +360,9 @@ the screenshots do.
   field and chrome, 39×24 at the same place, with no shadow or icons. Top
   and bottom, unavailable, are the unlit bar under a 1 px checker of the
   face.
+- **On the shelf's page.** In `settings-shelf.png` the Placement section is 147 px wide; the
+  picture's left edge is 27 px from the section's and its top 13 under the strip. Options holds
+  `Spacing:`, a spin box of 60 px like the Font group's Size.
 - **Tree checked** by shooting jian on the default palette at scale 1 and rounding to 5-6-5: the
   rows All Shelves, Workspace, Shelf and Clock differ from the screenshot in no pixel but the rim's
   color, a closed node's triangle in none, a Separator row in one pixel of its text.

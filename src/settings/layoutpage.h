@@ -1,19 +1,21 @@
 #pragma once
 
-#include <QWidget>
+#include "sdk/section.h"
 
 class Panel;
-class QRadioButton;
+class PaletteEditor;
+class Placement;
 class QSpinBox;
 struct Config;
 
-// Where the panel sits: its side, its width and the spacing between its widgets. A change goes to
-// the panel at once and into config.toml.
-class LayoutPage : public QWidget {
+// The shelf's page: Photon's picture of its side, and the spacing between its widgets. A change
+// goes to the panel at once and into config.toml.
+class LayoutPage : public Sections {
     Q_OBJECT
 
 public:
-    LayoutPage(Panel& panel, Config& config, QString configPath, QWidget* parent);
+    LayoutPage(Panel& panel, Config& config, QString configPath, PaletteEditor& palette,
+        QWidget* parent);
 
 private:
     void refresh();
@@ -23,8 +25,7 @@ private:
     Panel& m_panel;
     Config& m_config;
     QString m_configPath;
-    QRadioButton* m_left;
-    QRadioButton* m_right;
-    QSpinBox* m_width;
+    PaletteEditor& m_palette;
+    Placement* m_placement;
     QSpinBox* m_spacing;
 };
