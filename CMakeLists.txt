@@ -52,6 +52,7 @@ add_library(jiancore SHARED
     src/settings/newitempage.cpp
     src/settings/paletteeditor.cpp
     src/settings/palettepage.cpp
+    src/settings/placement.cpp
     src/settings/presetspage.cpp
     src/settings/rampstrip.cpp
     src/settings/settingswindow.cpp

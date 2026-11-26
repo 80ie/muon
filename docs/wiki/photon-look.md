@@ -179,6 +179,49 @@ the screenshots do.
   (face−40, `b0`), and `c6c7c6` (face−20) between. `Light`, `Dark`, `Mid` and `Shadow` take
   these, but Fusion draws its own edge from the window color, darker(140) (`9a`), so its
   buttons' edges are lighter than Photon's. Left to the chunk that draws the buttons.
+- **Placement picture.** `icons/bin__shelf__cfg_shelf.wgtp__000.png` is the
+  91×91 base, opaque, all four edges unlit; `001` to `008` are 14×65
+  (vertical) and 65×14 (horizontal) edges laid over it, true colors. The
+  unlit four (`002`, `004`, `006`, `008`) equal the base's bars to the
+  pixel, at both ends (0 differing pixels), so only the lit ones draw:
+  `005` left at (0,13), `001` right at (77,13), `007` top at (13,0), `003`
+  bottom at (13,77). The groove runs on the inner side of each lit bar
+  (`005` x 10-11, `001` x 2-3, `007` y 10-11, `003` y 2-3). `007` is `005`
+  transposed to the pixel; `003` is `001` transposed but for its outer row
+  (`92` and `83` for `a9`). Bottom is fixed by `settings-shelf.png`, where the
+  picture at (30,149) is the base with `003` at (13,77) to within 7 per
+  channel (5-6-5), nowhere more; left and right follow from the groove.
+- **Grid.** Outline `00` on rows and columns 0, 13, 77, 90. Cells: corners
+  12×12 at 1 and 78, bars 12×63, desktop 63×63 at (14,14).
+- **Greys,** in face `d8` ± n: lit bevel +8 (`e0`), plate −12 (`cc`), dark
+  −53 (`a3`) and −47 (`a9`), groove −70 (`92`), its lower end −85 (`83`),
+  unlit fill −46 (`aa`).
+- **Corner.** Plate; light top row and left column, dark bottom row and
+  right column, the top-right pixel dark and the bottom-left light.
+- **Unlit bar.** Fill −46; top row and left column −94 (`7a`) on a
+  horizontal bar, −80 (`88`) on a vertical one.
+- **Lit bar.** Plate, light on the first row and column, dark on the last
+  column (`a3` on the left bar, `a9` on the right), `a9` on the last row, and
+  a groove, a dark line (−70) and a light one beside it, in column 9 of the
+  left bar and 1 of the right, ending in −85 and plate. The few corner
+  pixels are in `litBar`.
+- **Desktop.** Greys follow x+y mod 4: −56, −46, −48, −59 (`a0 aa a8 9d`)
+  inside; first row and column −89 −95 −94 −97, second (from 15) −61 −46
+  −56 −61, last row and column −81 −65 −69 −76. The four corner pixels
+  and (15,15), (76,15), (15,76) are odd greys.
+- **Miniature.** A browser window of 39×24 at (28,26): a 1 px frame (about
+  `5e` above, `27` below), 2 title rows of inactive grey, a page of light
+  greys; a shadow of 1 px at each side and 2 below. Four desktop icons:
+  three in x 17-23, y 17-41, one in x 68-73, y 67-73.
+- **jian's picture** (`src/settings/placement.cpp`) was rendered offscreen
+  at scale 1 and compared with the rasters composed by `magick`: the
+  corners and the left and right bars, lit and unlit, have 0 differing
+  pixels, the desktop but for the miniature and icons 7 (those pixels). The frame is the ink; the miniature is a window of outline,
+  field and chrome, 39×24 at the same place, with no shadow or icons. Top
+  and bottom, unavailable, are the unlit bar under a 1 px checker of the
+  face.
+- To check: Photon's ghost pattern. Its docs say an image is drawn with
+  "the ghost bitmap as a transparency mask"; the pattern is not measured.
 
 ## Fonts and icons
 

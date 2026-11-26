@@ -1,9 +1,9 @@
-foreach(name asktosave font fontgroup palette widgetpalette export extract library scheme paletteeditor palettepage settingswindow sheet bevel layout order config configini itemstore dock clock client pages tasklayout thumbnails tray worldlayout worldview panel player pulse coverart mediaformat medialayout soundlayout registry)
+foreach(name asktosave font fontgroup palette widgetpalette export extract library scheme paletteeditor palettepage placement settingswindow sheet bevel layout order config configini itemstore dock clock client pages tasklayout thumbnails tray worldlayout worldview panel player pulse coverart mediaformat medialayout soundlayout registry)
     add_executable(${name}_test ${name}_test.cpp)
     target_link_libraries(${name}_test PRIVATE jiancore Qt6::Test)
     add_test(NAME ${name} COMMAND ${name}_test)
 endforeach()
-set_tests_properties(asktosave font fontgroup settingswindow palettepage sheet clock worldview panel registry PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+set_tests_properties(asktosave font fontgroup settingswindow palettepage placement sheet clock worldview panel registry PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 # The tests of an item's own code link its widget library.
 target_link_libraries(clock_test PRIVATE clockwidget)
