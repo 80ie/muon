@@ -82,7 +82,6 @@ void LayoutPage::setSide(Qt::Edge side)
     m_config.side = side;
     m_panel.setSide(side);
     save();
-    emit sideChanged();
 }
 
 void LayoutPage::save() { saveConfig(m_config, m_configPath); }

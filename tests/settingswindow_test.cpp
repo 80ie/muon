@@ -9,10 +9,12 @@
 #include "widgets/shelfwidget.h"
 
 #include <QCheckBox>
+#include <QImage>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMessageBox>
+#include <QPixmap>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QRegularExpression>
@@ -293,16 +295,6 @@ private slots:
         QVERIFY(!w.page(u"b"_s)->findChild<QCheckBox*>()->isChecked());
     }
 
-    void shelfShowsItsEdge()
-    {
-        Window w;
-        QCOMPARE(w.node(u"Shelf"_s)->text(1), u"right"_s);
-        for (QRadioButton* button : w.window.findChildren<QRadioButton*>())
-            if (button->text() == u"Left"_s)
-                button->click();
-        QCOMPARE(w.node(u"Shelf"_s)->text(1), u"left"_s);
-    }
-
     void addIsForTheShelfAndItsItems()
     {
         Window w;
@@ -439,19 +431,30 @@ private slots:
         QCOMPARE(w.tree->currentItem(), w.node(u"gone"_s));
     }
 
-    void itemsTheShelfCutsOffAreMarked()
+    void itemsTheShelfCutsOffGetAWarning()
     {
         Window w;
+        const auto icon
+            = [&w](const QString& name) { return w.node(name)->icon(0).pixmap(18, 17).toImage(); };
+        const QImage plain = icon(u"a"_s);
+        const QImage warning = QPixmap(u":/icons/warning.png"_s).toImage();
+        QVERIFY(plain != warning);
+        QCOMPARE(w.tree->columnCount(), 1);
         w.panel.resize(200, 20);
         w.panel.arrange({ u"a"_s, u"b"_s, u"c"_s, u"gone"_s }, { });
-        QCOMPARE(w.node(u"a"_s)->text(1), QString());
-        QCOMPARE(w.node(u"b"_s)->text(1), u"cut off"_s);
-        QCOMPARE(w.node(u"c"_s)->text(1), u"cut off"_s);
-        QCOMPARE(w.node(u"gone"_s)->text(1), QString());
+        QCOMPARE(icon(u"a"_s), plain);
+        QCOMPARE(w.node(u"a"_s)->toolTip(0), QString());
+        for (const QString& key : { u"b"_s, u"c"_s }) {
+            QCOMPARE(w.node(key)->toolTip(0), u"Cut off"_s);
+            QCOMPARE(icon(key), warning);
+        }
+        QCOMPARE(w.node(u"gone"_s)->toolTip(0), QString());
         w.panel.resize(200, 480);
         w.panel.setSpacing(0);
-        QCOMPARE(w.node(u"b"_s)->text(1), QString());
-        QCOMPARE(w.node(u"c"_s)->text(1), QString());
+        for (const QString& key : { u"b"_s, u"c"_s }) {
+            QCOMPARE(w.node(key)->toolTip(0), QString());
+            QCOMPARE(icon(key), plain);
+        }
     }
 
     void doneSavesThePaletteAndCloses()

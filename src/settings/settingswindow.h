@@ -7,7 +7,6 @@
 
 #include <functional>
 
-class LayoutPage;
 class Panel;
 class PaletteEditor;
 class QLabel;
@@ -41,19 +40,22 @@ protected:
     void closeEvent(QCloseEvent* event) override;
 
 private:
-    LayoutPage* makeTree();
+    void makeTree();
     // The two panes and the well, with the tree's box and the buttons in them.
     void makeFrame();
-    QTreeWidgetItem* addNode(QTreeWidgetItem* parent, const QString& name, QWidget* page);
+    // A node under `parent`, or at the top, showing `page`, with the icon at the resource `icon`
+    // if there is one.
+    QTreeWidgetItem* addNode(
+        QTreeWidgetItem* parent, const QString& name, QWidget* page, const QString& icon = { });
     // One node under the shelf for each placed item, with its page.
     void makeWidgetPages();
     QTreeWidgetItem* nodeOf(const QString& key) const;
     // The key of the first item after `node` under the shelf, empty if there is none.
     QString keyAfter(QTreeWidgetItem* node) const;
     void showName(const QString& key);
+    // Each item shows its type's icon, or a warning where the shelf cuts it off.
     void showCutOff();
     void showPage();
-    void showEdge();
     void refreshState();
     // The config differs from the copy taken when the window opened, or the palette is unsaved.
     bool changed() const;

@@ -15,10 +15,6 @@ class LayoutPage : public QWidget {
 public:
     LayoutPage(Panel& panel, Config& config, QString configPath, QWidget* parent);
 
-signals:
-    // The user chose the other side.
-    void sideChanged();
-
 private:
     void refresh();
     void setSide(Qt::Edge side);

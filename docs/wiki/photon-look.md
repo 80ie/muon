@@ -171,13 +171,25 @@ the screenshots do.
 
 - **Window, buttons, labels:** the face (`dedbde` shown). **Text fields** and the tree pane: the
   field color (`f7f7f7` shown).
-- **Tree rows:** every 22 px, 19 px of `efefef` and 3 px of the pane between. `ef` is face+20
-  (`ec`), the button amount, so `Midlight` and `AlternateBase`. The banding is the tree's own
-  to draw.
+- **Tree rows:** every 22 px, 19 px of `efefef` and 3 px of the pane between: 1 above a band,
+  2 below. `ef` is face+20 (`ec`), the button amount, so `Midlight`. `ShelfTree` draws them.
+- **Tree nodes.** Each level is 13 px, the first column holding a top node's triangle and the cell
+  after it its icon and text. The 18×17 icon is 2 px into the cell and 1 under the band's top;
+  matched against 12 rows of `settings-overview.png` it differs in no pixel, and at scale 2 Qt
+  draws it as exact 2×2 blocks. The text starts 2 px after the icon, its baseline 14 px under
+  the row's top. A node with nothing under it has no triangle. Open, the triangle points down: 9
+  wide, 5 tall, centered on the level's column and the band. Closed, it points right: 5 wide, 9
+  tall, from 1 px left of the center, each row's last pixel on the slant at 40% (`a5a2a5` shown on
+  `ef`, which a blend of ink+50 and `ec` at 0.4 fits). Its color shows `313031`: ink+50 (`32`).
+- **Guide lines.** 1 px, `e7e3e7` shown, so field−20 (`e0`). One at the center of each open node's
+  column, from the row under the triangle's tip to the bottom of the node's last descendant,
+  over the selection bar. None at a closed node, and none joining a node to its next sibling.
 - **Selected row:** a bar `9c9a84` with white text, and in `settings-overview.png` a `949aff`
-  rim. desk−44 (`989984`) shows exactly; desk−40, the bevel amount, shows `9c9e8c`, 4 and 8 off in
-  green and blue, and the desktop `bdbdaa` fits at −35 to −37. Kept desk−44. The text is the
-  ramp's lightest tone.
+  rim round the bar, which `settings-launcher.png` and `worldview-settings.png` do not show:
+  it marks the focus. jian draws it in the palette's `window` (`8c8cff`), which shows 8 and 14
+  off in red and green, and not otherwise. desk−44 (`989984`) shows exactly; desk−40, the bevel
+  amount, shows `9c9e8c`, 4 and 8 off in green and blue, and the desktop `bdbdaa` fits at −35 to
+  −37. Kept desk−44. The text is the ramp's lightest tone.
 - **Disabled text** (Before, After, Remove, Font…): `7b7d7b` with a white copy 1 px down and right.
   outline+50 (`7d`) shows exactly; `Disabled` text roles take it. Fusion draws no white copy.
 - **Button edges:** outline `4a494a` shown (`4b`), bevel light `ff` (face+40), dark `b5b2b5`
@@ -258,6 +270,10 @@ the screenshots do.
   field and chrome, 39×24 at the same place, with no shadow or icons. Top
   and bottom, unavailable, are the unlit bar under a 1 px checker of the
   face.
+- **Tree checked** by shooting jian on the default palette at scale 1 and rounding to 5-6-5: the
+  rows All Shelves, Workspace, Shelf and Clock differ from the screenshot in no pixel but the rim's
+  color, a closed node's triangle in none, a Separator row in one pixel of its text.
+- To check: a node with no icon (Palette's) starts its text at the icon's place; nothing shows it.
 - To check: the font of the ask-to-save box and the menus, which take the application's 11 px.
 - To check: Photon's ghost pattern. Its docs say an image is drawn with
   "the ghost bitmap as a transparency mask"; the pattern is not measured.
@@ -271,6 +287,11 @@ the screenshots do.
   Group names are bold. The config stores the alias, so changing a desktop
   font moves every item that uses it.
 - **Icons.**
+  - `icons/warning.png`, the triangle on an item cut off the end of the shelf, is the 15×14 content
+    of `qnx-vm/usr/share/icons/topics/warning_symbol.gif` (24×18) at (2,2) of 18×17, made with
+    `magick "warning_symbol.gif[0]" -trim +repage -background none -gravity northwest -splice 2x2
+    -extent 18x17`; its content differs from the gif's in 0 pixels. No screenshot shows one in the
+    tree, so its place is only fitted to the shelf icon's bottom row.
   - `icons/plug.png`, the plain plug that stands for a type with no icon of its
     own, is `qnx-vm/usr/share/icons/topics/plug.gif` (24×18) converted with
     `magick plug.gif plug.png`; `magick compare -metric AE` between the two

@@ -288,7 +288,8 @@ Built (14.3), in `SettingsWindow` (`src/settings/settingswindow.cpp`) and `NewIt
 - Cut off: `Panel::relayout` takes the slots `cutOffSlots(area, rects)` (`panel/layout.h`) finds
   to end below the bottom of the layout's area, keeps their ids as `Panel::cutOff()` and emits
   `cutOffChanged` when the list changes. A popped-out item or one that cannot run is no docked
-  slot, so is never listed. The tree writes `cut off` in the second column of those nodes.
+  slot, so is never listed. The tree shows the warning icon on those nodes, with the tooltip
+  `Cut off`.
   Seen with 70 clocks in the config on a 1000 px screen: the nodes past the panel's bottom were marked, the
   others not.
 - The Layout page holds Side, Width and Spacing. It still follows

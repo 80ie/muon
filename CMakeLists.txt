@@ -56,6 +56,7 @@ add_library(jiancore SHARED
     src/settings/presetspage.cpp
     src/settings/rampstrip.cpp
     src/settings/settingswindow.cpp
+    src/settings/shelftree.cpp
     src/palette/export.cpp
     src/palette/extract.cpp
     src/palette/library.cpp
@@ -117,7 +118,7 @@ qt_add_resources(jiancore icons PREFIX / FILES icons/plug.png icons/speaker.png 
     icons/bin__shelf__db.wgtp__011.png icons/bin__shelf__db.wgtp__012.png
     icons/bin__shelf__Icon.wgti__001.png icons/bin__shelf__new_shelf.wgtp__000.png
     icons/bin__shelf__new_plugin.wgtp__000.png icons/bin__shelf__new_sep.wgtp__000.png
-    icons/bin__shelf__new_world.wgtp__000.png icons/bin__phplay__Icon.wgti__000.png)
+    icons/bin__shelf__new_world.wgtp__000.png icons/bin__phplay__Icon.wgti__000.png icons/warning.png)
 qt_add_resources(jiancore fonts PREFIX / FILES
     fonts/tt2001m_.ttf fonts/tt2002m_.ttf fonts/tt2003m_.ttf fonts/tt2004m_.ttf
     fonts/tt2009m_.ttf fonts/tt2011m_.ttf)
