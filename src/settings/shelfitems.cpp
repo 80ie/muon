@@ -139,7 +139,8 @@ void ShelfItems::addBeside(bool after)
     const int row = beside == &m_shelf ? (after ? m_shelf.childCount() : 0)
                                        : m_shelf.indexOfChild(beside) + (after ? 1 : 0);
     auto* types = new NewItemPage(m_panel, m_palette, &m_stack);
-    connect(types, &NewItemPage::chosen, this, &ShelfItems::place);
+    connect(types, &NewItemPage::chosen, this,
+        [this](const QString& type) { place(type, keyAfter(m_newItem)); });
     connect(types, &NewItemPage::browsed, this, &ShelfItems::browse);
     m_newItem = addNode(*m_tree, m_stack, &m_shelf, u"New Item"_s,
         nodePage(m_palette, u"New Item"_s, newItemLarge, u"Please choose the type of this item."_s,
@@ -157,11 +158,11 @@ void ShelfItems::dropNewItem()
     delete std::exchange(m_newItem, nullptr);
 }
 
-void ShelfItems::place(const QString& type)
+void ShelfItems::place(const QString& type, const QString& before)
 {
     const QString key = m_config.newKey(type, m_panel.order());
     m_config.setType(key, type);
-    m_panel.put(key, keyAfter(m_newItem));
+    m_panel.put(key, before);
     if (QTreeWidgetItem* node = nodeOf(key))
         m_tree->setCurrentItem(node);
 }
@@ -171,9 +172,11 @@ void ShelfItems::browse(const QString& file)
     const QString type = m_catalog.add(file, pluginDirectories().last());
     if (type.isEmpty())
         return;
+    // Taken first: widgets that setOffered makes rebuild the nodes, the New Item with them.
+    const QString before = keyAfter(m_newItem);
     m_panel.setOffered(m_catalog.offered(m_services));
     if (m_panel.fitting().contains(type))
-        place(type);
+        place(type, before);
     else
         qWarning("%s: cannot be added here", qUtf8Printable(type));
 }

@@ -67,6 +67,22 @@ QStringList Panel::fitting() const
     return m_catalog.fitting(u"side", m_offered, placed);
 }
 
+void Panel::setOffered(QStringList offered)
+{
+    m_offered = std::move(offered);
+    bool made = false;
+    for (Slot& slot : m_slots) {
+        if (!slot.widget) {
+            slot = make(slot.id);
+            made = made || slot.widget;
+        }
+    }
+    if (!made)
+        return;
+    relayout();
+    emit widgetsChanged();
+}
+
 QString Panel::name(QStringView id) const
 {
     const QString key = id.toString();

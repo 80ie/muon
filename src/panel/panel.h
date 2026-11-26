@@ -51,7 +51,8 @@ public:
 
     Qt::Edge side() const { return m_side; }
     const QStringList& offered() const { return m_offered; }
-    void setOffered(QStringList offered) { m_offered = std::move(offered); }
+    // Makes the widgets that could not run, which a newly offered type may now let run.
+    void setOffered(QStringList offered);
     // The types New Item lists: those that fit the shelf and are offered, leaving out single ones
     // that are placed.
     QStringList fitting() const;

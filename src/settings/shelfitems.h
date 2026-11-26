@@ -45,8 +45,8 @@ private:
     void showCutOff();
     // Takes the New Item away once another node is selected.
     void dropNewItem();
-    // The New Item becomes an item of `type`.
-    void place(const QString& type);
+    // The New Item becomes an item of `type`, put in front of `before`.
+    void place(const QString& type, const QString& before);
     // The New Item becomes an item of the type the plug-in `file` offers, which is added to the
     // catalog and kept for the next start.
     void browse(const QString& file);

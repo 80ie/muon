@@ -174,6 +174,24 @@ private slots:
         panel.arrange({ u"a"_s, u"gone"_s, u"b"_s, u"c"_s }, { });
         QCOMPARE(panel.cutOff(), (QStringList { u"c"_s }));
     }
+
+    void aWidgetIsMadeOnceItsTypeIsOffered()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        const Config config;
+        bool canRun = false;
+        Panel panel(palette, none, config, { }, [&canRun](const QString& id, QWidget* parent) {
+            return id == u"new"_s && !canRun ? nullptr : new Tall(parent);
+        });
+        panel.arrange({ u"a"_s, u"new"_s }, { });
+        QVERIFY(!panel.widget(u"new"_s));
+        QSignalSpy changed(&panel, &Panel::widgetsChanged);
+        canRun = true;
+        panel.setOffered({ u"new"_s });
+        QVERIFY(panel.widget(u"new"_s));
+        QCOMPARE(changed.count(), 1);
+    }
 };
 
 QTEST_MAIN(PanelTest)

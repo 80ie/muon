@@ -393,7 +393,7 @@ a virtual changed the vtable plug-ins are built against, so the IID went from `j
 ## Browse…
 
 Built (16.8b), `Catalog::add(file, linkDirectory)`, `linkPlugin(file, directory)` and
-`SettingsWindow::browse`. The constructor reads each directory's files through the same `add`,
+`ShelfItems::browse`. The constructor reads each directory's files through the same `add`,
 so a file is checked one way whether the directory or Browse… gives it: the refusals above, one
 warning, and the first of an id wins (a file whose id is in the catalog gives that type and
 changes nothing). Browse… on the New Item page opens a file dialog for `*.so`; the window calls
@@ -408,10 +408,11 @@ anything else of that name is there, a dangling link included. A link is never r
 
 After `add` the window asks the catalog again which types can run (`Panel::setOffered`) and
 places the type only if `Panel::fitting()` lists it, as a click on a listed type does. A single
-type that is placed already, or one that cannot run here, gives `<id>: cannot be added here`
-and the New Item stays; the type is in the catalog and, if new, linked. Items of the type that
-the config already held and that could not run (the module was missing) stay unavailable until
-the panel arranges its items again.
+type that is placed already, or one that cannot run here, gives `<id>: cannot be added here`;
+the type is in the catalog and, if new, linked. `setOffered` makes the items that could not run
+(the module was missing), so those of the new type run at once; where it made one, the nodes are
+made again and the New Item goes with them, which is why `browse` takes the key it goes before
+first. Tested in `tests/panel_test.cpp` (`aWidgetIsMadeOnceItsTypeIsOffered`).
 
 Tested in `tests/registry_test.cpp` (`add` and `linkPlugin` in temporary directories) and
 `tests/settingswindow_test.cpp` (a known type, a refused file, a placed single type; no test
