@@ -6,6 +6,8 @@
 #include "widgets/itemstore.h"
 #include "widgets/shelfwidget.h"
 
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QImage>
 #include <QJsonArray>
@@ -144,6 +146,99 @@ private slots:
         const auto clock = std::ranges::find(catalog.types(), u"clock"_s, &ItemType::id);
         QCOMPARE(QFileInfo(clock->loader->fileName()).canonicalPath(),
             QFileInfo(copy.path()).canonicalFilePath());
+    }
+
+    void addsTheTypeAFileOffers()
+    {
+        Catalog catalog(QStringList { });
+        const QString file = buildPluginDirectory() + u"/clock.so"_s;
+        QCOMPARE(catalog.add(file), u"clock"_s);
+        QCOMPARE(ids(catalog), (QStringList { u"clock"_s }));
+        QCOMPARE(catalog.name(u"clock"), u"Clock"_s);
+        QCOMPARE(catalog.add(buildPluginDirectory() + u"/separator.so"_s), u"separator"_s);
+        QCOMPARE(ids(catalog), (QStringList { u"clock"_s, u"separator"_s }));
+        QCOMPARE(catalog.add(file), u"clock"_s);
+        QCOMPARE(catalog.types().size(), 2);
+    }
+
+    void aFileForAnotherInterfaceAddsNothing()
+    {
+        QTest::failOnWarning();
+        QTest::ignoreMessage(QtWarningMsg,
+            QRegularExpression(
+                u"oldiid\\.so: refused: built for jian\\.Item/0, not jian\\.Item/3$"_s));
+        Catalog catalog(QStringList { });
+        const QTemporaryDir kept;
+        const QString file
+            = QCoreApplication::applicationDirPath() + u"/../lib/jian/refused/oldiid.so"_s;
+        QVERIFY(catalog.add(file, kept.filePath(u"plugins"_s)).isEmpty());
+        QVERIFY(catalog.types().empty());
+        QVERIFY(!QFileInfo::exists(kept.filePath(u"plugins"_s)));
+    }
+
+    void aNewTypeIsLinkedWhereItIsKept()
+    {
+        const QTemporaryDir kept;
+        const QString plugins = kept.filePath(u"plugins"_s);
+        Catalog catalog(QStringList { });
+        const QString file = buildPluginDirectory() + u"/clock.so"_s;
+        QCOMPARE(catalog.add(file, plugins), u"clock"_s);
+        const QFileInfo link(plugins + u"/clock.so"_s);
+        QVERIFY(link.isSymLink());
+        QCOMPARE(link.canonicalFilePath(), QFileInfo(file).canonicalFilePath());
+        QCOMPARE(Catalog({ plugins }).types().size(), 1);
+    }
+
+    void aTypeAlreadyThereIsNotLinked()
+    {
+        const QTemporaryDir copy;
+        const QTemporaryDir kept;
+        QVERIFY(QFile::copy(buildPluginDirectory() + u"/clock.so"_s, copy.filePath(u"clock.so"_s)));
+        Catalog catalog({ buildPluginDirectory() });
+        QCOMPARE(catalog.add(copy.filePath(u"clock.so"_s), kept.path()), u"clock"_s);
+        QCOMPARE(catalog.types().size(), 7);
+        QVERIFY(QDir(kept.path()).isEmpty());
+    }
+
+    void linkingKeepsAFileOfThatNameAndAddsNothing()
+    {
+        const QTemporaryDir kept;
+        QVERIFY(QFile::copy(buildPluginDirectory() + u"/tray.so"_s, kept.filePath(u"clock.so"_s)));
+        QTest::ignoreMessage(QtWarningMsg,
+            QRegularExpression(u"clock\\.so: not replaced by a link to .*clock\\.so$"_s));
+        Catalog catalog(QStringList { });
+        QVERIFY(catalog.add(buildPluginDirectory() + u"/clock.so"_s, kept.path()).isEmpty());
+        QVERIFY(catalog.types().empty());
+        QVERIFY(!QFileInfo(kept.filePath(u"clock.so"_s)).isSymLink());
+    }
+
+    void linkingMakesTheDirectoryAndIsDoneOnce()
+    {
+        const QTemporaryDir kept;
+        const QString plugins = kept.filePath(u"a/b"_s);
+        const QString file = buildPluginDirectory() + u"/clock.so"_s;
+        QVERIFY(linkPlugin(file, plugins));
+        QVERIFY(QFileInfo(plugins + u"/clock.so"_s).isSymLink());
+        QVERIFY(linkPlugin(file, plugins));
+        QCOMPARE(QDir(plugins).count(), 3);
+    }
+
+    void aFileThatIsAlreadyInTheDirectoryNeedsNoLink()
+    {
+        const QTemporaryDir kept;
+        const QString file = kept.filePath(u"clock.so"_s);
+        QVERIFY(QFile::copy(buildPluginDirectory() + u"/clock.so"_s, file));
+        QVERIFY(linkPlugin(file, kept.path()));
+        QVERIFY(!QFileInfo(file).isSymLink());
+    }
+
+    void aDanglingLinkOfThatNameIsKept()
+    {
+        const QTemporaryDir kept;
+        QVERIFY(QFile::link(kept.filePath(u"nowhere.so"_s), kept.filePath(u"clock.so"_s)));
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(u"not replaced by a link"_s));
+        QVERIFY(!linkPlugin(buildPluginDirectory() + u"/clock.so"_s, kept.path()));
+        QVERIFY(!QFileInfo(kept.filePath(u"clock.so"_s)).exists());
     }
 
     void createsTheTypeTheMetadataNames()

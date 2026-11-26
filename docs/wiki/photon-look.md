@@ -254,8 +254,11 @@ the screenshots do.
   638, etch 566 to 639), and the list ends 4 px short of the pane's inner edge, as that button does
   (etch 639, bevel 644). The list is a `ShelfTree` without the triangles' column in an etch and an
   outline: rows, icons and bar as the tree's, the label's baseline on the first row's. It fills the
-  room to 12 px above the bottom, as a section's body does. To check: the list's own size and rows
-  against the owner's screenshot, which no file holds.
+  room to 12 px above the bottom, as a section's body does. `Browse…` is a button of that cell
+  (74×27: in `settings-launcher.png` the outline is 72×25, x 567 to 638 and y 160 to 184, with the
+  etch round it), 3 px under the label, as far apart as two rows. To check: the list's own size
+  and rows against the owner's screenshot, which no file holds, and how far under the label
+  Photon puts the button.
 - To check: Sound's rows for each output (a label, an icon, a name field and Reset) on a machine
   with sound sinks; the test X server has none.
 - **Display Options.** Check boxes 14×14 at x 25 (17 from the section) and y 155 (17 into the

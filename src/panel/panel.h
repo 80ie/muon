@@ -10,6 +10,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 class Catalog;
@@ -50,6 +51,10 @@ public:
 
     Qt::Edge side() const { return m_side; }
     const QStringList& offered() const { return m_offered; }
+    void setOffered(QStringList offered) { m_offered = std::move(offered); }
+    // The types New Item lists: those that fit the shelf and are offered, leaving out single ones
+    // that are placed.
+    QStringList fitting() const;
     const Catalog& catalog() const { return m_catalog; }
     // What the user calls the widget `id`: its name in the config, or else its type's.
     QString name(QStringView id) const;

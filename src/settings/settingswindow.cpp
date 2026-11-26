@@ -5,6 +5,7 @@
 #include "panel/config.h"
 #include "panel/panel.h"
 #include "panel/windowclass.h"
+#include "sdk/services.h"
 #include "settings/asktosave.h"
 #include "settings/exportspage.h"
 #include "settings/historypage.h"
@@ -92,12 +93,15 @@ void paintPane(QPainter& p, const QRect& r, const QString& title, const Palette&
 
 } // namespace
 
-SettingsWindow::SettingsWindow(Panel& panel, Config& config, PaletteEditor& palette)
+SettingsWindow::SettingsWindow(Panel& panel, Config& config, PaletteEditor& palette,
+    Catalog& catalog, const Services& services)
     : m_panel(panel)
     , m_config(config)
     , m_opened(config)
     , m_configPath(palette.dir().filePath(u"config.toml"_s))
     , m_palette(palette)
+    , m_catalog(catalog)
+    , m_services(services)
     , m_left(new QWidget(this))
     , m_right(new QWidget(this))
     , m_well(new QWidget(this))
@@ -414,8 +418,9 @@ void SettingsWindow::addBeside(bool after)
     dropNewItem();
     const int row = beside == m_shelf ? (after ? m_shelf->childCount() : 0)
                                       : m_shelf->indexOfChild(beside) + (after ? 1 : 0);
-    auto* types = new NewItemPage(m_panel, m_config, m_palette.edited(), m_stack);
+    auto* types = new NewItemPage(m_panel, m_palette.edited(), m_stack);
     connect(types, &NewItemPage::chosen, this, &SettingsWindow::place);
+    connect(types, &NewItemPage::browsed, this, &SettingsWindow::browse);
     m_newItem = addNode(m_shelf, u"New Item"_s,
         nodePage(m_palette.edited(), u"New Item"_s, newItemLarge,
             u"Please choose the type of this item."_s, types, m_stack),
@@ -439,6 +444,18 @@ void SettingsWindow::place(const QString& type)
     m_panel.put(key, keyAfter(m_newItem));
     if (QTreeWidgetItem* node = nodeOf(key))
         m_tree->setCurrentItem(node);
+}
+
+void SettingsWindow::browse(const QString& file)
+{
+    const QString type = m_catalog.add(file, pluginDirectories().last());
+    if (type.isEmpty())
+        return;
+    m_panel.setOffered(m_catalog.offered(m_services));
+    if (m_panel.fitting().contains(type))
+        place(type);
+    else
+        qWarning("%s: cannot be added here", qUtf8Printable(type));
 }
 
 void SettingsWindow::moved(QTreeWidgetItem* node)

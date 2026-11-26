@@ -118,8 +118,8 @@ void listen(QLocalServer& server, const QString& socket)
         qWarning("%s: %s", qUtf8Printable(socket), qUtf8Printable(server.errorString()));
 }
 
-int runPanel(const QDir& dir, Config config, bool imported, const Catalog& catalog,
-    Services& services, const QString& socket, bool openSettings)
+int runPanel(const QDir& dir, Config config, bool imported, Catalog& catalog, Services& services,
+    const QString& socket, bool openSettings)
 {
     const QString configPath = dir.filePath(u"config.toml"_s);
     const QString palettePath = dir.filePath(u"palette.ini"_s);
@@ -159,7 +159,7 @@ int runPanel(const QDir& dir, Config config, bool imported, const Catalog& catal
     // `item` is the item whose page to show, if any.
     const auto showSettings = [&](const QString& item = QString()) {
         if (!settings) {
-            settings = std::make_unique<SettingsWindow>(panel, config, editor);
+            settings = std::make_unique<SettingsWindow>(panel, config, editor, catalog, services);
             QObject::connect(settings.get(), &SettingsWindow::configRestored, &panel, apply);
         }
         settings->show();
@@ -283,7 +283,7 @@ int main(int argc, char* argv[])
         return 2;
     }
 
-    const Catalog catalog(pluginDirectories());
+    Catalog catalog(pluginDirectories());
     if (rendering) {
         const std::optional<Palette> palette
             = parser.isSet(paletteOption) ? loadPalette(parser.value(paletteOption)) : Palette();

@@ -194,8 +194,9 @@ order and then by id. `Catalog` owns the loaders and answers `types()`, `offered
 `name(id)` and `create(type, context)`. The program makes one in `main()` from
 `pluginDirectories()`, `<program's dir>/../lib/jian/plugins` and `~/.local/lib/jian/plugins`
 in that order, and hands it by const reference to `Panel`, `renderPanel` and the functions
-of `main.cpp`; the names are read once, with no static. Only `Panel` keeps it, and gives it out as `Panel::catalog()` for a type's
-name and description. An item's own name is `Panel::name(key)`: the `name` the config holds
+of `main.cpp`, and by reference to the settings window, the one that adds to it; the names are
+read once, with no static. Only `Panel` keeps it, and gives it out as `Panel::catalog()` for a
+type's name and description. An item's own name is `Panel::name(key)`: the `name` the config holds
 for the item, else its type's name from the catalog (the type being `Config::typeOf(key)`, so a
 second clock is "Clock" and not "clock2"). `Panel` takes the `Config` by const reference and reads
 it each time, so it holds no copy of a name; the settings window asks
@@ -388,6 +389,37 @@ a virtual changed the vtable plug-ins are built against, so the IID went from `j
   and the frame's; Pop out, the same menu from the window with Dock, then Dock; Remove from a
   window; `Settings…` from a window opened on that item's node.
 
+## Browse…
+
+Built (16.8b), `Catalog::add(file, linkDirectory)`, `linkPlugin(file, directory)` and
+`SettingsWindow::browse`. The constructor reads each directory's files through the same `add`,
+so a file is checked one way whether the directory or Browse… gives it: the refusals above, one
+warning, and the first of an id wins (a file whose id is in the catalog gives that type and
+changes nothing). Browse… on the New Item page opens a file dialog for `*.so`; the window calls
+`add(file, <the user's directory>)`, the last of `pluginDirectories()`.
+
+A new type is linked before it is added, so that the item is there at the next start without a
+line of config: a symbolic link of the file's own name in `~/.local/lib/jian/plugins`, made with
+the directory if need be, to the path as chosen. It is a link and not a copy so that a rebuilt
+plug-in is the one loaded. `linkPlugin` is true where a link to the file is there afterwards or
+the file is itself in the directory, and false, with one warning and nothing added, where
+anything else of that name is there, a dangling link included. A link is never replaced.
+
+After `add` the window asks the catalog again which types can run (`Panel::setOffered`) and
+places the type only if `Panel::fitting()` lists it, as a click on a listed type does. A single
+type that is placed already, or one that cannot run here, gives `<id>: cannot be added here`
+and the New Item stays; the type is in the catalog and, if new, linked. Items of the type that
+the config already held and that could not run (the module was missing) stay unavailable until
+the panel arranges its items again.
+
+Tested in `tests/registry_test.cpp` (`add` and `linkPlugin` in temporary directories) and
+`tests/settingswindow_test.cpp` (a known type, a refused file, a placed single type; no test
+links into `~/.local`, since only a new id links and the window test's file is a known one).
+Seen, 2026-11-25: a copy of the dev build tree under the worktree (`/tmp` is noexec) without
+`sound.so`, run with a scratch `HOME` on an `Xvfb`; Browse…, the file typed into Qt's dialog
+and Return gave `$HOME/.local/lib/jian/plugins/sound.so` as a symbolic link to the chosen path,
+and a Sound item placed after the selected one, written to `config.toml` as type `sound`.
+
 ## To check
 
 - That a right click inside FvwmPager opens no menu of the panel's, as with the tray. Reasoned,
@@ -399,7 +431,4 @@ a virtual changed the vtable plug-ins are built against, so the IID went from `j
 - Why `render` sets canned data by name: with a copy of a class in the program and another in
   its module, `qobject_cast` would compare the program's meta object and fail, and ASan's
   ODR check would object to the doubled globals. Reasoned, not run.
-- Browse… ("anywhere") is not built; nor is a plug-in's own icon on screen: the catalog gives
-  each type's icons, and the item page shows its type's large one; New Item still shows the plain
-  plug (`icons/plug.png`) until its chunk of step 16.
 - A plug-in author writes `CMAKE_AUTOMOC ON` and the IID literal; no CMake helper does it.

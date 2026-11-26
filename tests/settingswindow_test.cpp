@@ -4,7 +4,9 @@
 #include "panel/panel.h"
 #include "plugindir.h"
 #include "sdk/section.h"
+#include "sdk/services.h"
 #include "settings/itemheader.h"
+#include "settings/newitempage.h"
 #include "settings/paletteeditor.h"
 #include "settings/settingswindow.h"
 #include "widgets/catalog.h"
@@ -97,10 +99,11 @@ ShelfWidget* create(const QString& id, QWidget* parent)
 struct Window {
     Window()
         : catalog({ buildPluginDirectory() })
+        , services(nullptr)
         , panel(live, catalog, config, { u"clock"_s, u"worldview"_s, u"separator"_s, u"tray"_s },
               create)
         , editor(live, QDir(dir.path()))
-        , window(panel, config, editor)
+        , window(panel, config, editor, catalog, services)
         , tree(window.findChild<QTreeWidget*>())
     {
         config.widgets = { u"a"_s, u"b"_s, u"gone"_s };
@@ -199,6 +202,7 @@ struct Window {
     Palette live;
     Config config;
     Catalog catalog;
+    Services services;
     Panel panel;
     PaletteEditor editor;
     SettingsWindow window;
@@ -424,6 +428,40 @@ private slots:
         QCOMPARE(w.tree->currentItem(), w.node(u"Clock"_s));
         QVERIFY(w.config.items.empty());
         QVERIFY(arranged.count() > 0);
+    }
+
+    void browsingForAKnownTypeChoosesIt()
+    {
+        Window w;
+        w.tree->setCurrentItem(w.node(u"b"_s));
+        Window::button(&w.window, u"Before"_s)->click();
+        emit w.window.findChild<NewItemPage*>()->browsed(buildPluginDirectory() + u"/tasks.so"_s);
+        QCOMPARE(w.panel.order(), (QStringList { u"a"_s, u"tasks"_s, u"b"_s, u"gone"_s }));
+        QCOMPARE(w.items(), (QStringList { u"a"_s, u"Tasks"_s, u"b"_s, u"gone"_s }));
+        QVERIFY(w.panel.offered().contains(u"tasks"_s));
+    }
+
+    void browsingForAFileThatIsRefusedChangesNothing()
+    {
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(u"oldiid\\.so: refused"_s));
+        Window w;
+        w.tree->setCurrentItem(w.node(u"a"_s));
+        Window::button(&w.window, u"After"_s)->click();
+        emit w.window.findChild<NewItemPage*>()->browsed(
+            QCoreApplication::applicationDirPath() + u"/../lib/jian/refused/oldiid.so"_s);
+        QCOMPARE(w.items(), (QStringList { u"a"_s, u"New Item"_s, u"b"_s, u"gone"_s }));
+        QCOMPARE(w.panel.order(), (QStringList { u"a"_s, u"b"_s, u"gone"_s }));
+    }
+
+    void browsingForASingleTypeThatIsPlacedChangesNothing()
+    {
+        Window w;
+        w.panel.arrange({ u"a"_s, u"tray"_s }, { });
+        Window::button(&w.window, u"After"_s)->click();
+        QTest::ignoreMessage(QtWarningMsg, "tray: cannot be added here");
+        emit w.window.findChild<NewItemPage*>()->browsed(buildPluginDirectory() + u"/tray.so"_s);
+        QCOMPARE(w.panel.order(), (QStringList { u"a"_s, u"tray"_s }));
+        QVERIFY(w.node(u"New Item"_s));
     }
 
     void aSecondItemOfATypeHasAKeyOfItsOwn()

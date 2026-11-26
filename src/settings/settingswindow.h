@@ -7,6 +7,7 @@
 
 #include <functional>
 
+class Catalog;
 class Panel;
 class PaletteEditor;
 class QLabel;
@@ -14,6 +15,7 @@ class QPushButton;
 class QStackedWidget;
 class QTreeWidget;
 class QTreeWidgetItem;
+class Services;
 
 // The settings window: the tree of shelves and palette beside the selected node's page, with
 // Cancel, Apply and Done in a well below. The pages edit what the panel draws from; the tree edits
@@ -22,7 +24,9 @@ class SettingsWindow : public QWidget {
     Q_OBJECT
 
 public:
-    SettingsWindow(Panel& panel, Config& config, PaletteEditor& palette);
+    // `catalog` is the panel's, which Browse… adds types to; `services` decides which can run.
+    SettingsWindow(Panel& panel, Config& config, PaletteEditor& palette, Catalog& catalog,
+        const Services& services);
 
     // Shows the page of the item `key`, if it has one.
     void select(const QString& key);
@@ -69,6 +73,9 @@ private:
     void dropNewItem();
     // The New Item becomes an item of `type`.
     void place(const QString& type);
+    // The New Item becomes an item of the type the plug-in `file` offers, which is added to the
+    // catalog and kept for the next start.
+    void browse(const QString& file);
     // The node `node` has been dropped on the shelf.
     void moved(QTreeWidgetItem* node);
 
@@ -78,6 +85,8 @@ private:
     Config m_opened;
     QString m_configPath;
     PaletteEditor& m_palette;
+    Catalog& m_catalog;
+    const Services& m_services;
     QWidget* m_left;
     QWidget* m_right;
     QWidget* m_well;

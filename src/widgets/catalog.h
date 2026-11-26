@@ -31,12 +31,22 @@ struct ItemType {
 // Where plug-ins are looked for: beside the program's `lib`, then the user's.
 QStringList pluginDirectories();
 
+// A symbolic link to `file` in `directory`, which is made if need be, so that the next start finds
+// the plug-in there. True if one is there afterwards, made now or before, or if `file` is itself
+// there. False after a warning if a different file of that name is there, or none can be made.
+bool linkPlugin(const QString& file, const QString& directory);
+
 // The item types the plug-ins in some directories offer, in the panel's default order. Each
 // plug-in's metadata is read without loading it, and the first of an id wins. A plug-in built for
 // another jian or Qt is refused with a warning.
 class Catalog {
 public:
     explicit Catalog(const QStringList& directories);
+
+    // Adds the type the plug-in `file` offers and gives its id, the same as an id already there, or
+    // none after a warning if it is refused. A new type is first linked in `linkDirectory`, if
+    // given, and not added if that fails.
+    QString add(const QString& file, const QString& linkDirectory = { });
 
     const std::vector<ItemType>& types() const { return m_types; }
     // The types that can run here. World View needs fvwm and the tray stalonetray, when there is

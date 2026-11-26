@@ -59,6 +59,14 @@ Panel::Panel(const Palette& palette, const Catalog& catalog, const Config& confi
 // A window takes its widget with it; the docked ones go with the panel.
 Panel::~Panel() = default;
 
+QStringList Panel::fitting() const
+{
+    QStringList placed;
+    for (const QString& key : order())
+        placed.append(m_config.typeOf(key));
+    return m_catalog.fitting(u"side", m_offered, placed);
+}
+
 QString Panel::name(QStringView id) const
 {
     const QString key = id.toString();

@@ -3,6 +3,8 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QPluginLoader>
@@ -74,6 +76,24 @@ QStringList pluginDirectories()
         QDir::homePath() + u"/.local/lib/jian/plugins"_s };
 }
 
+bool linkPlugin(const QString& file, const QString& directory)
+{
+    const QFileInfo target(file);
+    const QString link = QDir(directory).filePath(target.fileName());
+    const QFileInfo there(link);
+    if (there.canonicalFilePath() == target.canonicalFilePath())
+        return true;
+    if (there.exists() || there.isSymLink()) {
+        qWarning("%s: not replaced by a link to %s", qUtf8Printable(link), qUtf8Printable(file));
+        return false;
+    }
+    if (!QDir().mkpath(directory) || !QFile::link(target.absoluteFilePath(), link)) {
+        qWarning("%s: cannot be linked to %s", qUtf8Printable(link), qUtf8Printable(file));
+        return false;
+    }
+    return true;
+}
+
 Catalog::Catalog(const QStringList& directories)
 {
     QStringList seen;
@@ -83,23 +103,30 @@ Catalog::Catalog(const QStringList& directories)
         if (dir.canonicalPath().isEmpty() || seen.contains(dir.canonicalPath()))
             continue;
         seen.append(dir.canonicalPath());
-        for (const QString& file : dir.entryList({ u"*.so"_s }, QDir::Files, QDir::Name)) {
-            auto loader = std::make_unique<QPluginLoader>(dir.filePath(file));
-            if (const QString why = refusal(*loader); !why.isEmpty()) {
-                qWarning(
-                    "%s: refused: %s", qUtf8Printable(loader->fileName()), qUtf8Printable(why));
-                continue;
-            }
-            const QJsonObject item = loader->metaData().value("MetaData"_L1).toObject();
-            const QString id = item.value("id"_L1).toString();
-            if (std::ranges::find(m_types, id, &ItemType::id) == m_types.end())
-                m_types.push_back(typeOf(item, std::move(loader)));
-        }
+        for (const QString& file : dir.entryList({ u"*.so"_s }, QDir::Files, QDir::Name))
+            add(dir.filePath(file));
     }
+}
+
+QString Catalog::add(const QString& file, const QString& linkDirectory)
+{
+    auto loader = std::make_unique<QPluginLoader>(file);
+    if (const QString why = refusal(*loader); !why.isEmpty()) {
+        qWarning("%s: refused: %s", qUtf8Printable(loader->fileName()), qUtf8Printable(why));
+        return { };
+    }
+    const QJsonObject item = loader->metaData().value("MetaData"_L1).toObject();
+    const QString id = item.value("id"_L1).toString();
+    if (std::ranges::find(m_types, id, &ItemType::id) != m_types.end())
+        return id;
+    if (!linkDirectory.isEmpty() && !linkPlugin(file, linkDirectory))
+        return { };
+    m_types.push_back(typeOf(item, std::move(loader)));
     const auto rank = [](const ItemType& type) {
         return std::pair(std::ranges::find(order, type.id) - order.begin(), type.id);
     };
     std::ranges::sort(m_types, { }, rank);
+    return id;
 }
 
 QStringList Catalog::offered(const Services& services) const
