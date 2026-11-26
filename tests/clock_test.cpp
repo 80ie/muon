@@ -195,8 +195,8 @@ private slots:
         QCOMPARE(clock.heightForWidth(500), 21);
         clock.setTextFont({ u"PrimaSans BT"_s, u"Bold"_s, paint::FontQuality::Plain, 16 });
         QVERIFY(clock.heightForWidth(500) > 21);
-        QCOMPARE(readFont(store, QString(), paint::textChoice()),
-            (paint::FontChoice { u"PrimaSans BT"_s, u"Bold"_s, paint::FontQuality::Plain, 16 }));
+        QCOMPARE(readFont(store, QString()),
+            (paint::FontParts { u"PrimaSans BT"_s, u"Bold"_s, paint::FontQuality::Plain, 16 }));
     }
 
     void theOldKeysAreDropped()

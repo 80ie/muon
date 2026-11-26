@@ -31,7 +31,7 @@ struct TaskSettings {
     int thumbnailHeight = 136;
     int thumbnailFloor = 80;
     bool themeIcons = false;
-    paint::FontChoice titleFont = paint::textChoice();
+    paint::FontParts titleFont { };
 
     bool operator==(const TaskSettings&) const = default;
 };

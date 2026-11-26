@@ -203,17 +203,16 @@ private slots:
     void theTitleFontIsKeptInTheStore()
     {
         ItemStore empty(u"tasks"_s, { });
-        QCOMPARE(readTaskSettings(empty).titleFont, paint::textChoice());
+        QCOMPARE(readTaskSettings(empty).titleFont, paint::FontParts());
 
-        const paint::FontChoice choice { u"Fixed"_s, u"Bold"_s, paint::FontQuality::Smooth, 14 };
+        const paint::FontParts parts { u"Fixed"_s, u"Bold"_s, paint::FontQuality::Smooth, 14 };
         ItemStore written(u"tasks"_s, { });
-        written.set(fontValues(u"title"_s, choice));
-        QCOMPARE(readTaskSettings(written).titleFont, choice);
+        written.set(fontValues(u"title"_s, parts));
+        QCOMPARE(readTaskSettings(written).titleFont, parts);
 
         ItemStore store(u"tasks"_s, { { u"titleFont"_s, u"Fixed"_s }, { u"titlePoints"_s, 14 } });
         QCOMPARE(readTaskSettings(store).titleFont,
-            (paint::FontChoice {
-                u"Fixed"_s, paint::textChoice().style, paint::textChoice().quality, 14 }));
+            (paint::FontParts { .family = u"Fixed"_s, .points = 14 }));
     }
 
     void badSettingsFallBack_data()

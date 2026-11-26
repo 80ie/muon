@@ -28,6 +28,7 @@ public:
     // Likewise `true` or `false`.
     std::optional<bool> flag(const QString& key) const;
 
+    // A value that is not valid removes its key.
     void set(const QVariantMap& values);
     void remove(const QStringList& keys);
 

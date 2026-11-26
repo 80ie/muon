@@ -50,7 +50,7 @@ MediaSettings readMediaSettings(ItemStore& store)
     settings.source = store.value(u"source"_s).toString();
     settings.title = store.value(u"title"_s, settings.title).toString();
     settings.subtitle = store.value(u"subtitle"_s, settings.subtitle).toString();
-    settings.font = readFont(store, u"title"_s, settings.font);
+    settings.font = readFont(store, u"title"_s);
     settings.buttonWidthShare
         = store.integer(u"buttonWidthShare"_s, leastButtonWidth, mostButtonWidth)
               .value_or(settings.buttonWidthShare);
@@ -117,7 +117,7 @@ void Media::paintEvent(QPaintEvent* event)
 {
     const MediaLayout l = layout(width());
     const Player* current = player();
-    const QFont font = paint::font(m_settings.font);
+    const QFont font = displayFont();
     QPainter p(this);
     p.fillRect(rect(), m_palette.face);
 
@@ -207,10 +207,14 @@ bool Media::showsTrack() const
     return m_settings.trackbar && current && current->canSeek && current->length;
 }
 
+QFont Media::displayFont() const
+{
+    return paint::font(paint::filled(m_settings.font, paint::fixedChoice()));
+}
+
 MediaLayout Media::layout(int width) const
 {
-    const int height
-        = paint::boxHeight(fieldHeight, paint::font(m_settings.font), paint::fixedFont());
+    const int height = paint::boxHeight(fieldHeight, displayFont(), paint::fixedFont());
     return mediaLayout(width, { m_title.shown, m_subtitle.shown }, m_art.size(), showsTrack(),
         m_settings.buttonWidthShare, m_settings.buttonHeightShare, height);
 }
@@ -228,7 +232,7 @@ void Media::setLines()
 {
     const auto [title, subtitle] = lines();
     const int field = displayWidth(width());
-    const QFont font = paint::font(m_settings.font);
+    const QFont font = displayFont();
     setText(m_title, !m_settings.title.isEmpty(), title, field, font);
     setText(m_subtitle, !subtitle.empty(), subtitle, field, font);
 }

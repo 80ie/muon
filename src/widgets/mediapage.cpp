@@ -91,7 +91,7 @@ QWidget* Media::settingsPage()
         share(&MediaSettings::buttonWidthShare, leastButtonWidth, mostButtonWidth));
     rows->add(trackbar);
     auto* font = new FontGroup(m_palette);
-    font->setChoice(m_settings.font);
+    font->setChoice(paint::filled(m_settings.font, paint::fixedChoice()));
     font->setPreview(preview(lines()[0], m_settings.title));
     auto* column = new QVBoxLayout(page);
     column->setContentsMargins(0, 0, 0, 0);
@@ -111,7 +111,7 @@ QWidget* Media::settingsPage()
     });
     connect(font, &FontGroup::chosen, this, [this](const paint::FontChoice& choice) {
         MediaSettings settings = m_settings;
-        settings.font = choice;
+        settings.font = { choice.family, choice.style, choice.quality, choice.points };
         setSettings(settings);
     });
     return page;

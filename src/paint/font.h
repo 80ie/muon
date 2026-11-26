@@ -4,6 +4,8 @@
 #include <QFontMetrics>
 #include <QString>
 
+#include <optional>
+
 namespace paint {
 
 // How a font is drawn: Desktop leaves it to the desktop's settings, Smooth smooths the glyphs, and
@@ -23,6 +25,20 @@ struct FontChoice {
 
     bool operator==(const FontChoice&) const = default;
 };
+
+// A font as an item keeps it: each part it leaves unset is another font's.
+struct FontParts {
+    std::optional<QString> family = std::nullopt;
+    std::optional<QString> style = std::nullopt;
+    std::optional<FontQuality> quality = std::nullopt;
+    std::optional<int> points = std::nullopt;
+
+    bool operator==(const FontParts&) const = default;
+};
+
+// `parts` over `base`: each part it leaves unset is `base`'s, and a style the family lacks is the
+// family's regular face, the upright one of normal weight.
+FontChoice filled(const FontParts& parts, const FontChoice& base);
 
 // Registers PrimaSans BT and PrimaSansMono BT, which come with the program.
 void addFonts();

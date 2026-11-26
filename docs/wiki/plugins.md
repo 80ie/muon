@@ -66,7 +66,8 @@ value reads back as it was written. That is a list of text of any length (a `QVa
 becomes one), a flag, a number (`qlonglong`, whatever integral type was set), a real, or
 text. `value()`, `integer(key, least, most)` and `flag(key)` read (the last two give none
 for a missing key and warn `<item key>/<key>: bad value` for a wrong one, and take the
-number or flag in its own form or as text), `set()` and `remove()` write, and `changed()`
+number or flag in its own form or as text), `set()` and `remove()` write (`set()` removes a key
+whose value is invalid, so that one write can both set and drop), and `changed()`
 follows a write that changed something, a change of form included. The program makes one in
 `createItem` (main.cpp) from `Config::settings(key)`, connects `changed` to
 `Config::setSettings` and `saveConfig`, hands it to the item's constructor and gives it to
@@ -82,13 +83,17 @@ file.
 ## Fonts for items
 
 `paint/font.h` has `FontChoice` (family, style, quality, points) and `font(choice)`, which gives
-the `QFont`; `textChoice()` and `fixedChoice()` are the shelf's own two and the defaults an item
-starts from. `sdk/fontgroup.h` has Photon's font selector, `FontGroup(palette)`, a section titled Font Style &
-Size, and the two functions that keep a choice in an item's store: `readFont(store, prefix,
-fallback)` and `fontValues(prefix, choice)`, for `ItemStore::set`. The keys are in config.md. The
-group's `chosen(choice)` follows the user's changes, `setChoice()` does not announce, and the item
-sets the text of the sample. An item keeps one font, whatever kinds of text it draws: Media's
-is the title's and the subtitle's.
+the `QFont`; `textChoice()` and `fixedChoice()` are the shelf's own two. An item keeps its font as
+`FontParts`, the same four parts each optional, and draws in `filled(parts, base)`: each unset
+part is `base`'s, and a style the resulting family lacks becomes the family's regular face, the
+first that `QFontDatabase::font(family, style)` gives normal weight and `QFont::StyleNormal`
+(`QFontDatabase::italic()` says false for PrimaSans BT's Oblique), else its first (`font_test`).
+`sdk/fontgroup.h` has Photon's font selector, `FontGroup(palette)`, a section titled Font Style &
+Size, and the two functions that keep the parts in an item's store: `readFont(store, prefix)` and
+`fontValues(prefix, parts)`, for `ItemStore::set`, an unset part as an invalid value so that its
+key goes. The keys are in config.md. The group's `chosen(choice)` follows the user's changes,
+`setChoice()` does not announce, and the item sets the text of the sample. An item keeps one font,
+whatever kinds of text it draws: Media's is the title's and the subtitle's.
 
 ## Sections on a page
 

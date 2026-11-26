@@ -40,7 +40,7 @@ TaskSettings readTaskSettings(ItemStore& store)
     settings.thumbnailHeight = store.integer(u"thumbnail"_s, 1).value_or(settings.thumbnailHeight);
     settings.thumbnailFloor = store.integer(u"floor"_s, 1).value_or(settings.thumbnailFloor);
     settings.themeIcons = store.flag(u"themeIcons"_s).value_or(settings.themeIcons);
-    settings.titleFont = readFont(store, u"title"_s, settings.titleFont);
+    settings.titleFont = readFont(store, u"title"_s);
     return settings;
 }
 

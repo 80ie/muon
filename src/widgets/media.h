@@ -29,7 +29,7 @@ struct MediaSettings {
     QString title = QStringLiteral("<b>%title%</b>");
     QString subtitle = QStringLiteral("%artist%");
     // The font of both fields.
-    paint::FontChoice font = paint::fixedChoice();
+    paint::FontParts font;
     int buttonWidthShare = 75;
     int buttonHeightShare = 75;
     bool trackbar = false;
@@ -70,6 +70,7 @@ protected:
 private:
     const Player* player() const;
     bool showsTrack() const;
+    QFont displayFont() const;
     MediaLayout layout(int width) const;
     // What the title and the subtitle say, before they scroll.
     std::array<std::vector<Run>, 2> lines() const;

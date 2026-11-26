@@ -75,6 +75,10 @@ void ItemStore::set(const QVariantMap& values)
 {
     bool differs = false;
     for (const auto& [key, value] : values.asKeyValueRange()) {
+        if (!value.isValid()) {
+            differs |= m_values.remove(key) > 0;
+            continue;
+        }
         const QVariant kept = stored(value);
         const auto found = m_values.constFind(key);
         if (found != m_values.cend() && found->metaType() == kept.metaType() && *found == kept)

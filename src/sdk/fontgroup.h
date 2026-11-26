@@ -12,11 +12,10 @@ class FontSample;
 
 // The font `prefix` names in `store`, from the keys `<prefix>Font`, `<prefix>Style`,
 // `<prefix>Quality` and `<prefix>Points`, or `font`, `style`, `quality` and `points` for no prefix.
-// Each key that is missing or bad takes its field of `fallback`.
-paint::FontChoice readFont(
-    const ItemStore& store, const QString& prefix, const paint::FontChoice& fallback);
-// The keys of `choice`, for ItemStore::set.
-QVariantMap fontValues(const QString& prefix, const paint::FontChoice& choice);
+// A key that is missing leaves its part unset, and so does a bad one, with a warning.
+paint::FontParts readFont(const ItemStore& store, const QString& prefix);
+// The keys of `parts`, for ItemStore::set, which removes those of the parts left unset.
+QVariantMap fontValues(const QString& prefix, const paint::FontParts& parts);
 
 // Photon's font selector, the section Font Style & Size: the controls of a font choice and a
 // sample of text in it.

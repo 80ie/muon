@@ -59,9 +59,9 @@ Clock::Clock(const Palette& palette, ItemStore* store, QWidget* parent)
     , m_palette(palette)
     , m_store(store)
     , m_parts(readParts(*store))
-    , m_font(readFont(*store, QString(), paint::textChoice()))
+    , m_font(readFont(*store, QString()))
 {
-    setFont(paint::font(m_font));
+    setFont(paint::font(drawnFont()));
     m_timer.setSingleShot(true);
     m_timer.setTimerType(Qt::PreciseTimer);
     connect(&m_timer, &QTimer::timeout, this, &Clock::tick);
@@ -73,6 +73,8 @@ int Clock::heightForWidth(int width) const
 {
     return clockLayout(width, QFontMetrics(font()), m_texts, lineHeight()).height;
 }
+
+paint::FontChoice Clock::drawnFont() const { return paint::filled(m_font, paint::textChoice()); }
 
 // Photon's box of 23 less its two edges, for a line in its font.
 int Clock::lineHeight() const { return paint::boxHeight(21, font(), paint::textFont()); }
@@ -96,9 +98,11 @@ QWidget* Clock::settingsPage()
     check(u"Show Seconds"_s, &ClockParts::seconds);
     check(u"AM/PM format"_s, &ClockParts::ampm);
     auto* font = new FontGroup(m_palette);
-    font->setChoice(m_font);
+    font->setChoice(drawnFont());
     font->setPreview(m_texts.value(0));
-    connect(font, &FontGroup::chosen, this, &Clock::setTextFont);
+    connect(font, &FontGroup::chosen, this, [this](const paint::FontChoice& choice) {
+        setTextFont({ choice.family, choice.style, choice.quality, choice.points });
+    });
     page->add(options);
     page->add(font, 1);
     return page;
@@ -115,13 +119,13 @@ void Clock::setParts(const ClockParts& parts)
         { u"ampm"_s, parts.ampm } });
 }
 
-void Clock::setTextFont(const paint::FontChoice& choice)
+void Clock::setTextFont(const paint::FontParts& parts)
 {
-    m_font = choice;
-    setFont(paint::font(choice));
+    m_font = parts;
+    setFont(paint::font(drawnFont()));
     emit heightChanged();
     update();
-    m_store->set(fontValues(QString(), choice));
+    m_store->set(fontValues(QString(), parts));
 }
 
 void Clock::setTime(const QDateTime& time)

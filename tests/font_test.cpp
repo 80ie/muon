@@ -60,6 +60,32 @@ private slots:
             22 + QFontMetrics(big).height() - QFontMetrics(photon).height());
     }
 
+    void unsetPartsAreTheBases()
+    {
+        paint::addFonts();
+        const paint::FontChoice base { u"PrimaSans BT"_s, u"Bold"_s, paint::FontQuality::Smooth,
+            10 };
+        QCOMPARE(paint::filled({ }, base), base);
+        QCOMPARE(paint::filled({ .family = u"PrimaSansMono BT"_s, .points = 12 }, base),
+            (paint::FontChoice {
+                u"PrimaSansMono BT"_s, u"Bold"_s, paint::FontQuality::Smooth, 12 }));
+    }
+
+    void aStyleTheFamilyHasIsKept()
+    {
+        paint::addFonts();
+        const paint::FontChoice base = paint::textChoice();
+        QCOMPARE(paint::filled({ .style = u"Bold Oblique"_s }, base).style, u"Bold Oblique"_s);
+    }
+
+    void aStyleTheFamilyLacksIsItsRegular()
+    {
+        paint::addFonts();
+        const paint::FontChoice base { u"PrimaSans BT"_s, u"Bold Oblique"_s };
+        QCOMPARE(paint::filled({ .family = u"PrimaSansMono BT"_s }, base).style, u"Roman"_s);
+        QCOMPARE(paint::filled({ .style = u"Oblique"_s }, paint::fixedChoice()).style, u"Roman"_s);
+    }
+
     void qualityIsHowGlyphsAreDrawn()
     {
         const QFont plain = fontOf(u"Text"_s, paint::FontQuality::Plain);

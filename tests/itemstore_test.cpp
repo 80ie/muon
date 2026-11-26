@@ -52,6 +52,17 @@ private slots:
         QVERIFY(store.values().isEmpty());
     }
 
+    void anInvalidValueRemovesItsKey()
+    {
+        ItemStore store(u"x"_s, { { u"a"_s, qlonglong(1) } });
+        QSignalSpy changed(&store, &ItemStore::changed);
+        store.set({ { u"b"_s, QVariant() } });
+        QCOMPARE(changed.count(), 0);
+        store.set({ { u"a"_s, QVariant() }, { u"c"_s, 2 } });
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(store.values(), (QVariantMap { { u"c"_s, qlonglong(2) } }));
+    }
+
     void valueFallsBackOnlyWhereThereIsNone()
     {
         ItemStore store(u"x"_s, { { u"empty"_s, QString() } });

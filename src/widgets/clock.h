@@ -42,7 +42,7 @@ public:
     // Shows `time` until the next tick. Ticks follow the wall clock while the clock is visible.
     Q_INVOKABLE void setTime(const QDateTime& time);
     void setParts(const ClockParts& parts);
-    void setTextFont(const paint::FontChoice& choice);
+    void setTextFont(const paint::FontParts& parts);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -51,12 +51,13 @@ protected:
 
 private:
     void tick();
+    paint::FontChoice drawnFont() const;
     int lineHeight() const;
 
     const Palette& m_palette;
     ItemStore* m_store;
     ClockParts m_parts;
-    paint::FontChoice m_font;
+    paint::FontParts m_font;
     // The time as `clockTexts` gives it.
     QStringList m_texts;
     QTimer m_timer;

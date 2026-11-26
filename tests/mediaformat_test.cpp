@@ -198,10 +198,10 @@ private slots:
         QCOMPARE(readMediaSettings(empty), MediaSettings());
     }
 
-    void fontDefaultsToTheFixedOne()
+    void fontLeavesEveryPartUnset()
     {
         ItemStore store(u"media"_s, { });
-        QCOMPARE(readMediaSettings(store).font, paint::fixedChoice());
+        QCOMPARE(readMediaSettings(store).font, paint::FontParts());
     }
 
     void emptyLinesStayEmpty()

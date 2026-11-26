@@ -25,6 +25,23 @@ QString resolvedFamily(const QString& family)
     return family;
 }
 
+FontChoice filled(const FontParts& parts, const FontChoice& base)
+{
+    FontChoice choice { parts.family.value_or(base.family), parts.style.value_or(base.style),
+        parts.quality.value_or(base.quality), parts.points.value_or(base.points) };
+    const QString family = resolvedFamily(choice.family);
+    const QStringList styles = QFontDatabase::styles(family);
+    if (styles.isEmpty() || styles.contains(choice.style))
+        return choice;
+    // QFontDatabase::italic() is false for an oblique face.
+    const auto regular = std::ranges::find_if(styles, [&family](const QString& style) {
+        const QFont face = QFontDatabase::font(family, style, -1);
+        return face.weight() == QFont::Normal && face.style() == QFont::StyleNormal;
+    });
+    choice.style = regular == styles.end() ? styles.front() : *regular;
+    return choice;
+}
+
 QFont font(const FontChoice& choice)
 {
     const QString family = resolvedFamily(choice.family);

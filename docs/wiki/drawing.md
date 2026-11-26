@@ -23,9 +23,10 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
   No white fields: a field is for typing, and the shelf has nothing to type
   into. A button's face runs from a top to a bottom tone the palette holds,
   both +1 by default; a +3 to -3 gradient under text read worse.
-- **Fonts.** Each item's font is a `paint::FontChoice`, by default Photon's
-  own, shipped in `fonts/` whatever the desktop sets: PrimaSans BT, Roman,
-  8 pt (`TextFont08`), and PrimaSansMono BT for the CD Player's display.
+- **Fonts.** Each item's font is `paint::FontParts` laid over a default with
+  `paint::filled`, the default Photon's own, shipped in `fonts/` whatever the
+  desktop sets: PrimaSans BT, Roman, 8 pt (`TextFont08`), and PrimaSansMono BT
+  for the CD Player's display.
   Text is regular, never semibold. Points are pixels as at 96 dpi,
   `qRound(points * 96 / 72)`, 8 pt being 11 px, and set as pixels so that a
   scale of 2 draws a real 22 px font. Quality: Plain is `NoAntialias` and full

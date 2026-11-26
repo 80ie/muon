@@ -15,6 +15,7 @@
 
 using namespace Qt::StringLiterals;
 using paint::FontChoice;
+using paint::FontParts;
 using paint::FontQuality;
 
 namespace {
@@ -38,22 +39,22 @@ QString key(const QString& prefix, QString field)
     return prefix + field;
 }
 
-FontQuality readQuality(const ItemStore& store, const QString& name, FontQuality fallback)
+std::optional<FontQuality> readQuality(const ItemStore& store, const QString& name)
 {
     const QVariant value = store.value(name);
     if (!value.isValid())
-        return fallback;
+        return std::nullopt;
     for (const auto& [quality, text] : qualities)
         if (value.toString() == text)
             return quality;
     qWarning("%s/%s: bad value", qUtf8Printable(store.group()), qUtf8Printable(name));
-    return fallback;
+    return std::nullopt;
 }
 
-QString nonEmpty(const QVariant& value, const QString& fallback)
+std::optional<QString> nonEmpty(const QVariant& value)
 {
     const QString text = value.toString();
-    return text.isEmpty() ? fallback : text;
+    return text.isEmpty() ? std::nullopt : std::optional(text);
 }
 
 QComboBox* familyBox(QWidget* parent)
@@ -111,28 +112,28 @@ private:
     QString m_text;
 };
 
-FontChoice readFont(const ItemStore& store, const QString& prefix, const FontChoice& fallback)
+FontParts readFont(const ItemStore& store, const QString& prefix)
 {
-    const QString points = key(prefix, u"points"_s);
     return {
-        nonEmpty(store.value(key(prefix, u"font"_s)), fallback.family),
-        store.value(key(prefix, u"style"_s), fallback.style).toString(),
-        readQuality(store, key(prefix, u"quality"_s), fallback.quality),
-        store.integer(points, fewestPoints, mostPoints).value_or(fallback.points),
+        nonEmpty(store.value(key(prefix, u"font"_s))),
+        nonEmpty(store.value(key(prefix, u"style"_s))),
+        readQuality(store, key(prefix, u"quality"_s)),
+        store.integer(key(prefix, u"points"_s), fewestPoints, mostPoints),
     };
 }
 
-QVariantMap fontValues(const QString& prefix, const FontChoice& choice)
+QVariantMap fontValues(const QString& prefix, const FontParts& parts)
 {
-    QString quality;
+    const auto value = [](const auto& part) { return part ? QVariant(*part) : QVariant(); };
+    QVariant quality;
     for (const auto& [kind, text] : qualities)
-        if (kind == choice.quality)
-            quality = text;
+        if (kind == parts.quality)
+            quality = QString(text);
     return {
-        { key(prefix, u"font"_s), choice.family },
-        { key(prefix, u"style"_s), choice.style },
+        { key(prefix, u"font"_s), value(parts.family) },
+        { key(prefix, u"style"_s), value(parts.style) },
         { key(prefix, u"quality"_s), quality },
-        { key(prefix, u"points"_s), choice.points },
+        { key(prefix, u"points"_s), value(parts.points) },
     };
 }
 
