@@ -64,3 +64,16 @@ Options tried or weighed, and why they lost. Newest first within a topic.
   `WM_DELETE_WINDOW`.
 - **`EwmhBaseStruts`**, `--print-struts`, `--adjust-width` were dropped once
   fvwm3 was shown to honor struts.
+
+## Icons
+
+- **Per-image classification by a vision model** over all 1292 Photon
+  pixmaps (2026-11-26) lost to the name-based rule in icons.md: it put 80
+  icons in `misc`, split button state faces between `control` and `status`,
+  and invented categories jian does not use (`people`, `time`). Its output
+  cannot be audited file by file; `icons/phab/manifest.tsv` can.
+- **Nesting the sorted tree by app and module** would be 287 directories.
+  The lookup is by kind, and the filename already carries app and module.
+- **Short icon names** (`stop.png`, `selected.png`) collide: widget name
+  plus size gives 903 keys, 166 of them shared by 555 files across
+  programs. The original `app__module__NNN.png` names stay.

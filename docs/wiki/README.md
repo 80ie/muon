@@ -23,4 +23,5 @@ fact recorded here, change the page in the same commit. Distilled on
 - [testing.md](testing.md): renders, goldens, `fvwm-rig`
 - [photon.md](photon.md): how QNX Photon's shelf works, read from its files
 - [photon-look.md](photon-look.md): Photon's look pixel by pixel, the default theme's target
+- [icons.md](icons.md): Photon's icons as files, the sorted tree and the rule that sorted it
 - [decisions.md](decisions.md): rejected options
