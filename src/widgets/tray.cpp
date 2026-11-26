@@ -5,11 +5,17 @@
 #include "x11/reply.h"
 #include "x11/windowmodel.h"
 
+#include <QFile>
+#include <QFileInfo>
 #include <QLoggingCategory>
 #include <QPainter>
 #include <QProcess>
+#include <QRegularExpression>
+
+#include <xcb/res.h>
 
 #include <algorithm>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -29,6 +35,49 @@ QString geometryOf(const QStringList& arguments)
     return at < 0 ? QString() : arguments.value(at + 1);
 }
 
+// The arguments with the number each starts with, a column count or a size, taken out.
+QStringList shapeOf(QStringList arguments)
+{
+    const QRegularExpression number(u"^\\d+"_s);
+    for (QString& argument : arguments)
+        argument.replace(number, u"#"_s);
+    return arguments;
+}
+
+// The command line of process `pid`, or nothing if it has gone.
+QStringList commandLineOf(quint32 pid)
+{
+    QFile file(u"/proc/%1/cmdline"_s.arg(pid));
+    if (!file.open(QIODevice::ReadOnly))
+        return { };
+    QStringList words;
+    for (const QByteArray& word : file.readAll().split('\0'))
+        words.append(QString::fromLocal8Bit(word));
+    if (!words.isEmpty() && words.last().isEmpty())
+        words.removeLast();
+    return words;
+}
+
+// The process the server says owns the window `cookie` asked about, or 0.
+quint32 ownerOf(xcb_connection_t* c, xcb_res_query_client_ids_cookie_t cookie)
+{
+    const auto reply = take(c, xcb_res_query_client_ids_reply, cookie);
+    if (!reply)
+        return 0;
+    const xcb_res_client_id_value_iterator_t ids
+        = xcb_res_query_client_ids_ids_iterator(reply.get());
+    if (ids.rem == 0 || xcb_res_client_id_value_value_length(ids.data) < 1)
+        return 0;
+    return xcb_res_client_id_value_value(ids.data)[0];
+}
+
+// A stalonetray window, and what asks whether it is one of jian's.
+struct Candidate {
+    quint32 window;
+    xcb_get_property_cookie_t mark;
+    std::optional<xcb_res_query_client_ids_cookie_t> owner;
+};
+
 } // namespace
 
 QStringList trayArguments(int columns, qreal ratio)
@@ -38,6 +87,12 @@ QStringList trayArguments(int columns, qreal ratio)
         QString::number(qRound(iconSize * ratio)), u"--slot-size"_s,
         QString::number(qRound(slotSize * ratio)), u"--kludges"_s, u"force_icons_size"_s,
         u"--skip-taskbar"_s };
+}
+
+bool isJianTray(const QStringList& commandLine)
+{
+    return !commandLine.isEmpty() && QFileInfo(commandLine.first()).fileName() == u"stalonetray"_s
+        && shapeOf(commandLine.mid(1)) == shapeOf(trayArguments(1, 1));
 }
 
 int trayColumns(int width) { return std::max(1, (width - 2 * inset) / slotSize); }
@@ -121,26 +176,52 @@ void Tray::showEvent(QShowEvent*)
         m_reconcile.start();
 }
 
-// Takes back a stalonetray an earlier panel launched, which its mark tells from anyone else's.
+// Takes back a stalonetray an earlier panel launched. Its mark tells it from anyone else's; one
+// that never got it, its panel having died before embedding it, is known by its command line.
 void Tray::adopt()
 {
     xcb_connection_t* c = m_windows->connection().xcb();
     const xcb_atom_t atom = m_windows->connection().atoms().trayArguments;
-    std::vector<std::pair<quint32, xcb_get_property_cookie_t>> cookies;
-    for (const Client& client : m_windows->clients())
-        if (client.instance == u"stalonetray")
-            cookies.emplace_back(client.window,
-                xcb_get_property(c, false, client.window, atom, XCB_ATOM_ANY, 0, 1024));
-    for (const auto& [window, cookie] : cookies) {
-        const auto reply = take(c, xcb_get_property_reply, cookie);
-        const QByteArrayView value = bytes(reply);
-        if (value.isEmpty() || !m_arguments.isEmpty())
+    const xcb_query_extension_reply_t* resource = xcb_get_extension_data(c, &xcb_res_id);
+    std::vector<Candidate> candidates;
+    for (const Client& client : m_windows->clients()) {
+        if (client.instance != u"stalonetray")
             continue;
-        m_arguments = QString::fromUtf8(value).split(u'\n');
-        qCInfo(trayLog, "took back tray 0x%x, geometry %s", window,
-            qUtf8Printable(geometryOf(m_arguments)));
-        m_slot->embed(window);
+        const xcb_res_client_id_spec_t spec { client.window,
+            XCB_RES_CLIENT_ID_MASK_LOCAL_CLIENT_PID };
+        candidates.push_back(
+            { client.window, xcb_get_property(c, false, client.window, atom, XCB_ATOM_ANY, 0, 1024),
+                resource && resource->present ? std::optional(xcb_res_query_client_ids(c, 1, &spec))
+                                              : std::nullopt });
     }
+    std::vector<std::pair<quint32, quint32>> unmarked;
+    for (const Candidate& candidate : candidates) {
+        const auto reply = take(c, xcb_get_property_reply, candidate.mark);
+        const quint32 pid = candidate.owner ? ownerOf(c, *candidate.owner) : 0;
+        const QByteArrayView value = bytes(reply);
+        if (value.isEmpty() && pid)
+            unmarked.emplace_back(candidate.window, pid);
+        else if (!value.isEmpty() && m_arguments.isEmpty())
+            takeBack(candidate.window, QString::fromUtf8(value).split(u'\n'));
+    }
+    if (!m_arguments.isEmpty())
+        return;
+    for (const auto& [window, pid] : unmarked) {
+        const QStringList commandLine = commandLineOf(pid);
+        if (isJianTray(commandLine)) {
+            qCInfo(trayLog, "tray 0x%x, pid %u, has jian's arguments and no mark", window, pid);
+            takeBack(window, commandLine.mid(1));
+            return;
+        }
+    }
+}
+
+void Tray::takeBack(quint32 window, const QStringList& arguments)
+{
+    m_arguments = arguments;
+    qCInfo(
+        trayLog, "took back tray 0x%x, geometry %s", window, qUtf8Printable(geometryOf(arguments)));
+    m_slot->embed(window);
 }
 
 // Brings the tray to the arguments the width calls for, by way of a new stalonetray if need be.

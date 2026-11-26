@@ -75,6 +75,41 @@ private slots:
         QCOMPARE(trayHeight(width, icons), height);
     }
 
+    void jianTray_data()
+    {
+        const auto command = [](const QString& program, const QStringList& arguments) {
+            return QStringList { program } + arguments;
+        };
+        QStringList otherRows = trayArguments(3, 1);
+        otherRows[otherRows.indexOf("--geometry") + 1] = "3x2";
+        QStringList another = trayArguments(3, 1);
+        another.removeAt(another.indexOf("--config"));
+        another.removeAt(another.indexOf("/dev/null"));
+
+        QTest::addColumn<QStringList>("commandLine");
+        QTest::addColumn<bool>("jians");
+        QTest::newRow("six columns") << command("stalonetray", trayArguments(6, 1)) << true;
+        QTest::newRow("three columns") << command("stalonetray", trayArguments(3, 1)) << true;
+        QTest::newRow("scaled") << command("stalonetray", trayArguments(5, 2)) << true;
+        QTest::newRow("by path") << command("/usr/bin/stalonetray", trayArguments(6, 1)) << true;
+        QTest::newRow("another program") << command("xclock", trayArguments(6, 1)) << false;
+        QTest::newRow("no arguments") << QStringList { "stalonetray" } << false;
+        QTest::newRow("its own geometry")
+            << command("stalonetray", { "--config", "/dev/null", "--geometry", "2x1" }) << false;
+        QTest::newRow("an rc file") << command("stalonetray", another) << false;
+        QTest::newRow("more rows") << command("stalonetray", otherRows) << false;
+        QTest::newRow("one more argument")
+            << command("stalonetray", trayArguments(6, 1) + QStringList { "--sticky" }) << false;
+        QTest::newRow("none") << QStringList { } << false;
+    }
+
+    void jianTray()
+    {
+        QFETCH(QStringList, commandLine);
+        QFETCH(bool, jians);
+        QCOMPARE(isJianTray(commandLine), jians);
+    }
+
     void icons()
     {
         const std::vector<QRect> children { QRect(2, 28, 22, 22), QRect(28, 2, 22, 22),

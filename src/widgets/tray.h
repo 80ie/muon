@@ -16,6 +16,10 @@ struct Palette;
 // to each of Qt's. It names no rc file, so that nothing but these arguments sets it up, and no
 // color, since it takes the slot's.
 QStringList trayArguments(int columns, qreal ratio);
+// Whether `commandLine`, a program and its arguments, is stalonetray started the way
+// `trayArguments` does at any width and scale, which the arguments alone tell from another
+// program's stalonetray.
+bool isJianTray(const QStringList& commandLine);
 // How many icons fit across a tray widget `width` wide, less its inset on each side.
 int trayColumns(int width);
 // The height of a tray widget `width` wide holding `icons`, at least one row.
@@ -45,6 +49,7 @@ protected:
 
 private:
     void adopt();
+    void takeBack(quint32 window, const QStringList& arguments);
     void reconcile();
     void start(const QStringList& arguments);
     void stop();

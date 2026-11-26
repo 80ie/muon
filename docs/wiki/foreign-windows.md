@@ -95,6 +95,19 @@ stalonetray --config /dev/null --parent-bg --geometry Nx1 --max-geometry Nx0 \
   restart one zero-interval timer, whose shot decides if the widget is
   visible. A Tray gone before the shot starts nothing. A popped-out tray
   decided at the window's width (6x1 in the rig).
+- A tray without the mark is told by its command line. The mark is written
+  on embedding, so a panel that dies between starting a tray and embedding
+  it leaves one without, which the next panel took for someone else's and
+  left holding the selection. `adopt()` asks X-Resource
+  (`ResQueryClientIds`, `LOCAL_CLIENT_PID`, one request per stalonetray
+  window, sent with the mark's) which process owns each unmarked window,
+  reads `/proc/<pid>/cmdline` and takes the window if it is `stalonetray`
+  with the arguments of `trayArguments` and no others, whatever the columns
+  and sizes (`isJianTray`: a number an argument starts with is ignored).
+  Another program's, with another `--config`, rows or none, is left alone.
+  A marked one comes first; of several the first is taken, the rest left.
+  Taken back, it is marked and replaced if its columns are wrong, as any.
+  Without X-Resource only marked ones are taken.
 - Replaced when N changes: the new one starts once the old window is gone, so
   the selection is free. Stopped with `WM_DELETE_WINDOW`, which hands icons
   back; `KillClient` killed a GTK `StatusIcon`'s program with an X error.
@@ -103,8 +116,22 @@ stalonetray --config /dev/null --parent-bg --geometry Nx1 --max-geometry Nx0 \
 - Log: category `jian.tray`, info and up without a filter rule, on jian's
   stderr. `main` stamps every line with the time (`QT_MESSAGE_PATTERN`
   overrides), to be matched against `ps -o lstart`. One line each for: took
-  back a tray (window, `--geometry`), started stalonetray (pid, `--geometry`),
+  back a tray (window, `--geometry`; an unmarked one says so first), started stalonetray (pid, `--geometry`),
   embedded a window, asked a tray to close, a tray gone (as asked, or a
   warning if not). Nothing per resize.
 - A native XEmbed host stays rejected, for the reason in the Python
   `photon_tray.py`.
+
+Verified in `fvwm-rig` (Xvfb, which answered `ResQueryClientIds` with no
+`ResQueryVersion` first): jian killed with SIGKILL as its log said it started
+a tray left one unmarked, and the next jian logged that it had jian's
+arguments and no mark and embedded it; a `3x1` started by hand with jian's
+arguments was taken back and replaced by a `6x1`, one stalonetray left; one
+with `--geometry 2x1` was left alone, jian starting its own beside it.
+
+**To check**: X-Resource's version on the live Xorg; the pid when jian and
+the server are in different pid namespaces (a flatpak, say), where `/proc`
+could name another process, which only passes if it has jian's arguments;
+the user's own sequence (Quit, relaunch, a `3x1` started 2 s before the new
+jian), reproduced here only by rewriting `config.toml` of a running panel;
+Dock from a popped-out tray's menu, only the reload's re-dock was run.
