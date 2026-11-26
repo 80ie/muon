@@ -44,10 +44,6 @@ ItemHeader::ItemHeader(const Palette& palette, const QString& name, const QStrin
     , m_description(description)
     , m_name(new QLineEdit(name, this))
 {
-    // Photon does not kern its text: its "Ty" stands apart.
-    QFont unkerned = font();
-    unkerned.setKerning(false);
-    setFont(unkerned);
     m_name->setFrame(false);
     m_name->setTextMargins(0, 0, 0, 2 * fieldTextLift);
     m_name->setGeometry(nameCell.marginsRemoved(fillInset));

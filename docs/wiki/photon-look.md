@@ -365,8 +365,6 @@ the screenshots do.
   color, a closed node's triangle in none, a Separator row in one pixel of its text.
 - To check: a node with no icon (Palette's) starts its text at the icon's place; nothing shows it.
 - To check: the font of the ask-to-save box and the menus, which take the application's 11 px.
-- To check: kerning. Photon does not kern; `paint::font` leaves it on, so a pair like `Ty` stands closer
-  in the shelf's text, the tree and the labels. Only the item header turns it off.
 - To check: Photon's ghost pattern. Its docs say an image is drawn with
   "the ghost bitmap as a transparency mask"; the pattern is not measured.
 
