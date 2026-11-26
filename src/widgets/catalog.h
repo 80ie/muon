@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QPixmap>
 #include <QPluginLoader>
 #include <QStringList>
 
@@ -15,6 +16,10 @@ struct ItemType {
     QString id;
     QString name;
     QString description;
+    // Resource paths of the icon the item page shows large and of the tree's. A path into the
+    // plug-in's own resources does not resolve before it is loaded.
+    QString icon;
+    QString treeIcon;
     // The shelves it fits: "side".
     QStringList fits;
     // At most one on a shelf.
@@ -45,6 +50,10 @@ public:
     QString name(QStringView id) const;
     // The one sentence on what the type `id` does, empty where there is no such type.
     QString description(QStringView id) const;
+    // The large icon and the tree's of the type `id`; the generic plug-in's where there is no
+    // such type, or where it names none.
+    QPixmap icon(QStringView id) const;
+    QPixmap treeIcon(QStringView id) const;
     // A new item of the type `type`, or nullptr if there is none or it cannot run here.
     ShelfWidget* create(QStringView type, const ItemContext& context) const;
 

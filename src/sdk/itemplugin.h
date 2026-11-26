@@ -18,8 +18,8 @@ struct ItemContext {
     QWidget* parent;
 };
 
-// A type of item. Its metadata, id, name, description, which shelves it fits and whether there can
-// be only one, comes in the plug-in's JSON, which the program reads without loading the plug-in.
+// A type of item. Its metadata, id, name, description, icons, which shelves it fits and whether
+// there can be only one, comes in the plug-in's JSON, which the program reads without loading it.
 class ItemPlugin {
 public:
     virtual ~ItemPlugin() = default;

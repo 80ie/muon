@@ -1,7 +1,7 @@
 {
   "id": "media",
   "name": "Media",
-  "description": "The playing track, with buttons to control it.",
+  "icon": ":/icons/bin__phplay__Icon.wgti__000.png",
   "fits": ["side"],
   "single": false
 }

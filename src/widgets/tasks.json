@@ -1,7 +1,6 @@
 {
   "id": "tasks",
   "name": "Tasks",
-  "description": "A button for each window.",
   "fits": ["side"],
   "single": false
 }

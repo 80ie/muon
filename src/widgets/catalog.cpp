@@ -20,6 +20,9 @@ namespace {
 constexpr std::array<QStringView, 7> order { u"clock", u"worldview", u"tasks", u"separator",
     u"media", u"sound", u"tray" };
 
+constexpr QLatin1StringView pluginIcon = ":/icons/bin__shelf__new_plugin.wgtp__000.png"_L1;
+constexpr QLatin1StringView pluginTreeIcon = ":/icons/settings_tree_plugin.png"_L1;
+
 // Why this jian cannot use the plug-in, or empty if it can. One for another Qt keeps its metadata
 // and has Qt's reason as its error; a good one has the error a new loader has.
 QString refusal(const QPluginLoader& loader)
@@ -41,6 +44,17 @@ QStringList fitsOf(const QJsonObject& item)
     for (const QJsonValue& shelf : item.value("fits"_L1).toArray())
         fits.append(shelf.toString());
     return fits;
+}
+
+ItemType typeOf(const QJsonObject& item, std::unique_ptr<QPluginLoader> loader)
+{
+    return { item.value("id"_L1).toString(), item.value("name"_L1).toString(),
+        item.value("description"_L1)
+            .toString(u"This item type is a plugin. A shelf plug-in adds functionality to your "
+                      "shelf."_s),
+        item.value("icon"_L1).toString(pluginIcon),
+        item.value("treeIcon"_L1).toString(pluginTreeIcon), fitsOf(item),
+        item.value("single"_L1).toBool(), std::move(loader) };
 }
 
 const ItemPlugin* pluginOf(const ItemType& type)
@@ -79,9 +93,7 @@ Catalog::Catalog(const QStringList& directories)
             const QJsonObject item = loader->metaData().value("MetaData"_L1).toObject();
             const QString id = item.value("id"_L1).toString();
             if (std::ranges::find(m_types, id, &ItemType::id) == m_types.end())
-                m_types.push_back(
-                    { id, item.value("name"_L1).toString(), item.value("description"_L1).toString(),
-                        fitsOf(item), item.value("single"_L1).toBool(), std::move(loader) });
+                m_types.push_back(typeOf(item, std::move(loader)));
         }
     }
     const auto rank = [](const ItemType& type) {
@@ -121,6 +133,18 @@ QString Catalog::description(QStringView id) const
 {
     const auto type = std::ranges::find(m_types, id, &ItemType::id);
     return type == m_types.end() ? QString() : type->description;
+}
+
+QPixmap Catalog::icon(QStringView id) const
+{
+    const auto type = std::ranges::find(m_types, id, &ItemType::id);
+    return QPixmap(type == m_types.end() ? QString(pluginIcon) : type->icon);
+}
+
+QPixmap Catalog::treeIcon(QStringView id) const
+{
+    const auto type = std::ranges::find(m_types, id, &ItemType::id);
+    return QPixmap(type == m_types.end() ? QString(pluginTreeIcon) : type->treeIcon);
 }
 
 ShelfWidget* Catalog::create(QStringView type, const ItemContext& context) const

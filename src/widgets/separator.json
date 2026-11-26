@@ -1,7 +1,9 @@
 {
   "id": "separator",
   "name": "Separator",
-  "description": "The room the shelf has left over.",
+  "description": "A separator takes up unused space.",
+  "icon": ":/icons/bin__shelf__new_sep.wgtp__000.png",
+  "treeIcon": ":/icons/bin__shelf__db.wgtp__011.png",
   "fits": ["side"],
   "single": false
 }

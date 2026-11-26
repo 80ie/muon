@@ -98,11 +98,28 @@ context, so the connection goes with the page.
 if it can, and `create(const ItemContext&)`, which makes the item from the
 palette, its `ItemStore`, the services and its parent. The JSON holds `id`
 (the type's id, which an item names in `type`, or by its key where it has none; the
-item's key is separate), `name`, `description`, `fits` (`["side"]`) and `single`. `Catalog` keeps
-`name`, `description`, `fits` and `single` in each `ItemType`, read from the metadata without
-loading the plug-in, and `fitting(shelf, offered, placed)` gives the ids that fit `shelf`, are in
-`offered` and are not a `single` one whose id is in `placed`, in the catalog's order
-(`registry_test`).
+item's key is separate), `name`, `description`, `icon`, `treeIcon`, `fits` (`["side"]`) and
+`single`. `Catalog` keeps `name`, `description`, `icon`, `treeIcon`, `fits` and `single` in each
+`ItemType`, read from the metadata without loading the plug-in, and `fitting(shelf, offered,
+placed)` gives the ids that fit `shelf`, are in `offered` and are not a `single` one whose id is
+in `placed`, in the catalog's order (`registry_test`).
+
+`description` is Photon's flavor text for the type, one sentence; one with none gets Photon's
+generic one, `This item type is a plugin. A shelf plug-in adds functionality to your shelf.`
+(settings.md, Icons). Only Separator has its own, `A separator takes up unused space.`
+`icon` is the resource path of the large picture the item's page shows beside the description,
+and `treeIcon` that of the small one in the settings tree. A type that names none gets
+`:/icons/bin__shelf__new_plugin.wgtp__000.png` and `:/icons/settings_tree_plugin.png`, Photon's
+generic plug-in pair, as does an id the catalog does not know. `Catalog::icon(id)` and
+`treeIcon(id)` give them as `QPixmap`s. The built-ins name theirs in the resources of
+`libjian.so` under Photon's file names: Separator both (`new_sep`, `db.wgtp__011`), World View
+the large one (`new_world`), Media the large one (`bin__phplay__Icon.wgti__000`).
+
+The metadata is read without loading the plug-in, so a path into the plug-in's own resources
+does not resolve until it loads, and `Catalog::icon` gives a null pixmap for it. A plug-in that
+wants its own picture before then names a path in jian's resources, or none. (The large pairs of
+Separator and plug-in, and of World View and Shelf, are the same pixels in Photon's files, so a
+test cannot tell them apart by their pixels; `magick compare -metric AE` gives 0 for both.)
 
 `src/sdk/services.h` is what the program runs once: the window list (null without
 X), and `pulse()` and `mpris()`, each made on the first request, shared by every
@@ -364,6 +381,7 @@ a virtual changed the vtable plug-ins are built against, so the IID went from `j
 - Why `render` sets canned data by name: with a copy of a class in the program and another in
   its module, `qobject_cast` would compare the program's meta object and fail, and ASan's
   ODR check would object to the doubled globals. Reasoned, not run.
-- Browse… ("anywhere") is not built; nor is a plug-in's own icon: every type shows the
-  plain plug (`icons/plug.png`).
+- Browse… ("anywhere") is not built; nor is a plug-in's own icon on screen: the catalog gives
+  each type's icons, but the item page and New Item still show the plain plug (`icons/plug.png`)
+  until the tree and the header strip (step 16) use them.
 - A plug-in author writes `CMAKE_AUTOMOC ON` and the IID literal; no CMake helper does it.

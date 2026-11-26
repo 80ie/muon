@@ -7,8 +7,10 @@
 #include "widgets/shelfwidget.h"
 
 #include <QFileInfo>
+#include <QImage>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QPixmap>
 #include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTest>
@@ -51,13 +53,44 @@ private slots:
             const QJsonObject type = found.loader->metaData().value("MetaData"_L1).toObject();
             const QString id = found.id;
             QVERIFY2(!type.value("name"_L1).toString().isEmpty(), qPrintable(id));
-            QVERIFY2(type.value("description"_L1).toString().endsWith(u'.'), qPrintable(id));
-            QCOMPARE(catalog.description(id), type.value("description"_L1).toString());
+            QVERIFY2(catalog.description(id).endsWith(u'.'), qPrintable(id));
+            QVERIFY2(!catalog.icon(id).isNull(), qPrintable(id));
+            QVERIFY2(!catalog.treeIcon(id).isNull(), qPrintable(id));
             const QJsonArray fits = type.value("fits"_L1).toArray();
             QVERIFY2(!fits.isEmpty(), qPrintable(id));
             for (const QJsonValue& shelf : fits)
                 QVERIFY2(shelf.toString() == u"side", qPrintable(id));
             QVERIFY2(type.value("single"_L1).isBool(), qPrintable(id));
+        }
+    }
+
+    void aTypeThatNamesNoneIsAPlugin()
+    {
+        const Catalog catalog({ buildPluginDirectory() });
+        const QImage icon = QPixmap(u":/icons/bin__shelf__new_plugin.wgtp__000.png"_s).toImage();
+        const QImage treeIcon = QPixmap(u":/icons/settings_tree_plugin.png"_s).toImage();
+        QVERIFY(!icon.isNull() && !treeIcon.isNull());
+        for (const QString& id : { u"clock"_s, u"tray"_s, u"nosuchtype"_s }) {
+            QCOMPARE(catalog.icon(id).toImage(), icon);
+            QCOMPARE(catalog.treeIcon(id).toImage(), treeIcon);
+        }
+        QCOMPARE(catalog.description(u"clock"),
+            u"This item type is a plugin. A shelf plug-in adds functionality to your shelf."_s);
+        QCOMPARE(catalog.description(u"nosuchtype"), QString());
+    }
+
+    void aTypeCanNameItsOwnIcons()
+    {
+        const Catalog catalog({ buildPluginDirectory() });
+        const QImage plugin = catalog.icon(u"nosuchtype").toImage();
+        const QImage pluginTree = catalog.treeIcon(u"nosuchtype").toImage();
+        QCOMPARE(catalog.description(u"separator"), u"A separator takes up unused space."_s);
+        QVERIFY(!catalog.icon(u"separator").isNull());
+        QVERIFY(!catalog.treeIcon(u"separator").isNull());
+        QVERIFY(catalog.treeIcon(u"separator").toImage() != pluginTree);
+        for (const QString& id : { u"worldview"_s, u"media"_s }) {
+            QVERIFY2(catalog.icon(id).toImage() != plugin, qPrintable(id));
+            QCOMPARE(catalog.treeIcon(id).toImage(), pluginTree);
         }
     }
 

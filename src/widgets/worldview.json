@@ -1,7 +1,7 @@
 {
   "id": "worldview",
   "name": "World View",
-  "description": "The pages of the desk, with the windows on them.",
+  "icon": ":/icons/bin__shelf__new_world.wgtp__000.png",
   "fits": ["side"],
   "single": false
 }

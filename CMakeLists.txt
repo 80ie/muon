@@ -111,7 +111,13 @@ qt_add_resources(jiancore exports PREFIX / FILES
     exports/kde/target.ini exports/kde/template
     exports/qt5ct/target.ini exports/qt5ct/template
     exports/qt6ct/target.ini exports/qt6ct/template)
-qt_add_resources(jiancore icons PREFIX / FILES icons/plug.png icons/speaker.png icons/speaker-muted.png)
+qt_add_resources(jiancore icons PREFIX / FILES icons/plug.png icons/speaker.png icons/speaker-muted.png
+    icons/settings_tree_all-shelves.png icons/settings_tree_shelf-set.png
+    icons/settings_tree_shelf.png icons/settings_tree_plugin.png
+    icons/bin__shelf__db.wgtp__011.png icons/bin__shelf__db.wgtp__012.png
+    icons/bin__shelf__Icon.wgti__001.png icons/bin__shelf__new_shelf.wgtp__000.png
+    icons/bin__shelf__new_plugin.wgtp__000.png icons/bin__shelf__new_sep.wgtp__000.png
+    icons/bin__shelf__new_world.wgtp__000.png icons/bin__phplay__Icon.wgti__000.png)
 qt_add_resources(jiancore fonts PREFIX / FILES
     fonts/tt2001m_.ttf fonts/tt2002m_.ttf fonts/tt2003m_.ttf fonts/tt2004m_.ttf
     fonts/tt2009m_.ttf fonts/tt2011m_.ttf)
