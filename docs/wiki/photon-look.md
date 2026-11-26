@@ -74,10 +74,11 @@ Outside in: etch, outline, bevel.
   on the left are `c0`−50 (`8e`), and the rest is `c0`. No light edge and
   no line on the right. The item above ends in its dark row (`a6`) on the
   top outline, the one below starts with its light row (`ff`). The dark
-  column is always the left one. The taskbar's own empty room looks the
-  same. Measured in
+  column is the left one on either side of the screen. The taskbar's own
+  empty room looks the same. Measured in
   `Screenshot_qnxnc621_2026-11-24_13:59:11.png`, rows 237 to 427 of a
-  right-hand shelf.
+  right-hand shelf, and in `leftsidebar.png`, row 200 of a left-hand one
+  (x 0 `8c`, x 128 `c6`). jian puts it on the inner side instead.
 - **Task button.** 125×22, 1 px apart, on a raised plate of face that fills
   the item. Two rings: outer sunk, inner raised, both ±50; fill flat `d9`.
   - Focused: the inner ring becomes a black outline plus face−50 on top and
