@@ -100,10 +100,20 @@ Media's trackbar; each gets a setting that gives back Photon's look.
     9. Done: The Workspace page: the workspace's font, PrimaSans BT, Roman,
        Plain, 8 pt. Every control of an item's Font group starts on Default,
        the workspace's part; media leaves PrimaSansMono BT.
-17. Groups, titlebars (Photon's 19 px header), collapsing.
-18. Drawers and flyouts.
-19. Shelf sets with their monitor and palette, several shelves, horizontal
+17. **Palette settings as Photon's.** In steps, each green:
+    1. Done: Palette under Workspace, its pages with the header; icons and
+       descriptions are the owner's to supply.
+    2. Photon's colour selector in place of QColorDialog: Red, Green, Blue,
+       well and dropper; Palettes (picker.pal, copied as-is) and Patches (RGB,
+       HLS) tabs; Cancel and Ok. Colour wells as on Photon's Taskbar page.
+    3. From Image, Presets, History and Exports as section and footer pages.
+    4. The Palette page: Face (ramp, Contrast, Chroma) and Shades (Edge,
+       Button, Bevel, Dim) over wells in Shelf, Text and Desktop. The button
+       tones, derived swatches and the ramp's Reset button go.
+18. Groups, titlebars (Photon's 19 px header), collapsing.
+19. Drawers and flyouts.
+20. Shelf sets with their monitor and palette, several shelves, horizontal
     shelves (Photon's taskbar rows).
-20. Closing a shelf, auto-show, standard increments of a tray slot; the
+21. Closing a shelf, auto-show, standard increments of a tray slot; the
     shelf page's three options.
-21. Collapsed mode.
+22. Collapsed mode.
