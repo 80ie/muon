@@ -87,8 +87,9 @@ QStringList iconNames(
     appendIcons(names, entries, &DesktopEntry::wmClass, { instance, windowClass });
     appendIcons(names, entries, &DesktopEntry::id,
         { instance, windowClass, instance.toLower(), windowClass.toLower() });
+    // Any client sets its WM_CLASS, so only a .desktop file may name an image file.
     for (const QString& name : { windowClass, windowClass.toLower(), instance, instance.toLower() })
-        if (!name.isEmpty())
+        if (!name.isEmpty() && !name.contains(u'/'))
             names.append(name);
     names.removeDuplicates();
     return names;

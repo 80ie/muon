@@ -109,6 +109,11 @@ private slots:
         QCOMPARE(iconNames({ }, u"kitty"_s, u"kitty"_s), (QStringList { u"kitty"_s }));
         QCOMPARE(iconNames({ }, { }, { }), QStringList());
     }
+
+    void aWindowCannotNameAFile()
+    {
+        QCOMPARE(iconNames({ }, u"/tmp/x.png"_s, u"../x"_s), QStringList());
+    }
 };
 
 QTEST_GUILESS_MAIN(AppIconsTest)
