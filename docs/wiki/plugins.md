@@ -98,6 +98,14 @@ between each two: a section with a stretch of 0 keeps its natural width, the oth
 A page is a `Sections`; `FontGroup` is a `Section`. They keep the palette by reference, as items
 do. Measured in photon-look.md.
 
+`Rows` is the form layout for a section's controls: a label with its control, the labels
+right-aligned, the controls `controlHeight` (27) tall and 3 px apart, a check box 24 tall so that
+check boxes also fall 27 apart. Give each label its colon. `Body` is the page of an item with no
+font, a `Rows` with its labels left-aligned under no strip. Tasks is `Sections` of Display Options
+and the font group. Media, whose title and subtitle fields are too wide for a column beside the
+font group (its page would open the window 44 px wider), stacks them in one column: each section
+paints its own divider above its strip. Sound and World View are a `Body`.
+
 ## The item interface and services
 
 `src/sdk/itemplugin.h` is the interface, `Q_DECLARE_INTERFACE(ItemPlugin,

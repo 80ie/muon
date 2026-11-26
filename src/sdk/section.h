@@ -1,10 +1,16 @@
 #pragma once
 
 #include <QBoxLayout>
+#include <QFormLayout>
 #include <QString>
 #include <QWidget>
 
 struct Palette;
+class QCheckBox;
+
+// Photon's controls are this tall, with their etch, and this far from their labels.
+constexpr int controlHeight = 27;
+constexpr int labelGap = 5;
 
 // A part of an item's page: Photon's title strip over the controls, which go in `body()`.
 class Section : public QWidget {
@@ -36,4 +42,25 @@ protected:
 private:
     const Palette& m_palette;
     QHBoxLayout* m_row;
+};
+
+// Photon's rows of a label and its control: labels right-aligned, controls and check boxes the
+// same distance apart. Give it a parent before adding rows.
+class Rows : public QFormLayout {
+public:
+    explicit Rows(QWidget* parent = nullptr);
+
+    void add(const QString& label, QWidget* field);
+    void add(QCheckBox* box);
+};
+
+// A page with no sections: Photon's controls under the header, with nothing to title them.
+class Body : public QWidget {
+public:
+    explicit Body(QWidget* parent = nullptr);
+
+    Rows* rows() const { return m_rows; }
+
+private:
+    Rows* m_rows;
 };

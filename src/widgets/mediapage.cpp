@@ -1,4 +1,5 @@
 #include "sdk/fontgroup.h"
+#include "sdk/section.h"
 #include "widgets/media.h"
 #include "widgets/mediaformat.h"
 
@@ -10,6 +11,7 @@
 #include <QMenu>
 #include <QSpinBox>
 #include <QToolButton>
+#include <QVBoxLayout>
 
 using namespace Qt::StringLiterals;
 
@@ -56,29 +58,36 @@ QMenu* insertMenu(QLineEdit* edit, QWidget* parent)
 QWidget* Media::settingsPage()
 {
     auto* page = new QWidget;
-    auto* source = new QComboBox(page);
+    auto* options = new Section(u"Display Options"_s, m_palette);
+    auto* rows = new Rows;
+    options->body()->addLayout(rows);
+    rows->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
+    auto* source = new QComboBox(options);
     for (const auto& [label, key] : sources()) {
         source->addItem(label, key);
         if (key == m_settings.source)
             source->setCurrentIndex(source->count() - 1);
     }
-    auto* height = new QSpinBox(page);
+    auto* height = new QSpinBox(options);
     height->setRange(smallestButton, largestButton);
     height->setValue(m_settings.buttonHeight);
     height->setSuffix(u" px"_s);
-    auto* form = new QFormLayout(page);
-    form->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
-    form->addRow(u"Player"_s, source);
-    auto* trackbar = new QCheckBox(page);
+    auto* trackbar = new QCheckBox(u"Trackbar"_s, options);
     trackbar->setChecked(m_settings.trackbar);
-    form->addRow(u"Title"_s, formatField(&MediaSettings::title, page));
-    form->addRow(u"Subtitle"_s, formatField(&MediaSettings::subtitle, page));
-    form->addRow(u"Button height"_s, height);
-    form->addRow(u"Trackbar"_s, trackbar);
+    rows->add(u"Player:"_s, source);
+    rows->add(u"Title:"_s, formatField(&MediaSettings::title, options));
+    rows->add(u"Subtitle:"_s, formatField(&MediaSettings::subtitle, options));
+    rows->add(u"Button height:"_s, height);
+    rows->add(trackbar);
     auto* font = new FontGroup(m_palette);
     font->setChoice(m_settings.font);
     font->setPreview(preview(lines()[0], m_settings.title));
-    form->addRow(font);
+    auto* column = new QVBoxLayout(page);
+    column->setContentsMargins(0, 0, 0, 0);
+    column->setSpacing(0);
+    column->addWidget(options);
+    column->addWidget(font);
+    column->addStretch(1);
     connect(source, &QComboBox::activated, this, [this, source] {
         MediaSettings settings = m_settings;
         settings.source = source->currentData().toString();
@@ -102,15 +111,18 @@ QWidget* Media::settingsPage()
     return page;
 }
 
-QLayout* Media::formatField(QString MediaSettings::* format, QWidget* page)
+QWidget* Media::formatField(QString MediaSettings::* format, QWidget* parent)
 {
-    auto* edit = new QLineEdit(m_settings.*format, page);
-    auto* insert = new QToolButton(page);
+    auto* field = new QWidget(parent);
+    auto* edit = new QLineEdit(m_settings.*format, field);
+    edit->setMinimumHeight(controlHeight);
+    auto* insert = new QToolButton(field);
     insert->setIcon(QIcon::fromTheme(u"list-add"_s));
     insert->setToolTip(u"Insert"_s);
     insert->setPopupMode(QToolButton::InstantPopup);
     insert->setMenu(insertMenu(edit, insert));
-    auto* row = new QHBoxLayout;
+    auto* row = new QHBoxLayout(field);
+    row->setContentsMargins(0, 0, 0, 0);
     row->addWidget(edit);
     row->addWidget(insert);
     connect(edit, &QLineEdit::textChanged, this, [this, format](const QString& text) {
@@ -118,5 +130,5 @@ QLayout* Media::formatField(QString MediaSettings::* format, QWidget* page)
         settings.*format = text;
         setSettings(settings);
     });
-    return row;
+    return field;
 }

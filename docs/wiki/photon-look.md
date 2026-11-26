@@ -241,6 +241,15 @@ the screenshots do.
   section takes its natural width: 143 px of 411 in the clock, 136 of 410 in the taskbar, about
   147 of 408 in the shelf, the rest to the right one. The body starts on the row under the strip
   (y 138) and ends 12 rows above the divider.
+- **Plain body** (`worldview-settings.png`, `settings-launcher.png`), a page with no sections.
+  Under the header's divider (rows 131 to 133 in the World View, 132 to 134 in the Launcher), the
+  first label's capitals start 5 to 6 rows below it and its ink 10 px from the pane's inner edge
+  (x 233); a text field's edge is 7 px in. Radio buttons are 14 px rings 20 to 22 px in and 21 px
+  apart; a label above a field puts the field's top 18 rows under the label's capitals. jian's
+  `Body` has its rows 10 px in and 2 px down, labels left-aligned beside the controls. Measured on
+  the pixels of both screenshots.
+- To check: Sound's rows for each output (a label, an icon, a name field and Reset) on a machine
+  with sound sinks; the test X server has none.
 - **Display Options.** Check boxes 14×14 at x 25 (17 from the section) and y 155 (17 into the
   body), 27 px apart, their text 6 px after the box.
 - **Font Style & Size.** Labels right-aligned, their ink ending 10 px before the controls, which

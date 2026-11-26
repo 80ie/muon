@@ -2,6 +2,7 @@
 #include "paint/bevel.h"
 #include "palette/palette.h"
 
+#include <QCheckBox>
 #include <QPainter>
 
 namespace {
@@ -10,6 +11,10 @@ constexpr int dividerHeight = 2;
 constexpr int titleIndent = 3;
 constexpr int titleBaseline = 12;
 constexpr int ruleWidth = 2;
+constexpr int rowGap = 3;
+constexpr int bodyIndent = 10;
+constexpr int bodyTop = 2;
+constexpr int checkHeight = 24;
 
 } // namespace
 
@@ -54,4 +59,35 @@ void Sections::paintEvent(QPaintEvent*)
         // Across the rule the divider above the strips is dark in both columns.
         p.fillRect(x + 1, 0, 1, 1, shade(m_palette.face, -m_palette.button));
     }
+}
+
+Rows::Rows(QWidget* parent)
+    : QFormLayout(parent)
+{
+    setContentsMargins(0, 0, 0, 0);
+    setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    setFormAlignment(Qt::AlignLeft | Qt::AlignTop);
+    setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
+    setHorizontalSpacing(labelGap);
+    setVerticalSpacing(rowGap);
+}
+
+void Rows::add(const QString& label, QWidget* field)
+{
+    field->setMinimumHeight(controlHeight);
+    addRow(label, field);
+}
+
+void Rows::add(QCheckBox* box)
+{
+    box->setMinimumHeight(checkHeight);
+    addRow(box);
+}
+
+Body::Body(QWidget* parent)
+    : QWidget(parent)
+    , m_rows(new Rows(this))
+{
+    m_rows->setContentsMargins(bodyIndent, bodyTop, 0, 0);
+    m_rows->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
 }

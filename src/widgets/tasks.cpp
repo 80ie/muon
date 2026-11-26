@@ -3,13 +3,13 @@
 #include "paint/font.h"
 #include "palette/palette.h"
 #include "sdk/fontgroup.h"
+#include "sdk/section.h"
 #include "widgets/itemstore.h"
 #include "x11/requests.h"
 #include "x11/thumbnails.h"
 #include "x11/trace.h"
 #include "x11/windowmodel.h"
 
-#include <QFormLayout>
 #include <QHelpEvent>
 #include <QMenu>
 #include <QPainter>
@@ -167,27 +167,29 @@ int Tasks::heightForWidth(int width) const
 
 QWidget* Tasks::settingsPage()
 {
-    auto* page = new QWidget;
-    const auto spinBox = [page](int value, int least, int most) {
-        auto* box = new QSpinBox(page);
+    auto* page = new Sections(m_palette);
+    auto* options = new Section(u"Display Options"_s, m_palette);
+    auto* rows = new Rows;
+    options->body()->addLayout(rows);
+    const auto spinBox = [options, rows](const QString& label, int value, int least, int most) {
+        auto* box = new QSpinBox(options);
         box->setRange(least, most);
         box->setValue(value);
         box->setSuffix(u" px"_s);
+        rows->add(label, box);
         return box;
     };
-    auto* tile = spinBox(m_settings.tile, smallestTile, largestTile);
+    auto* tile = spinBox(u"Tile size:"_s, m_settings.tile, smallestTile, largestTile);
     const int least = rowHeight(m_buttonHeight);
-    auto* thumbnail = spinBox(m_settings.thumbnailHeight, least, largestCapture);
-    auto* floor = spinBox(m_settings.thumbnailFloor, least, largestCapture);
+    auto* thumbnail
+        = spinBox(u"Thumbnail height:"_s, m_settings.thumbnailHeight, least, largestCapture);
+    auto* floor
+        = spinBox(u"Smallest thumbnail:"_s, m_settings.thumbnailFloor, least, largestCapture);
     auto* title = new FontGroup(m_palette);
     title->setChoice(m_settings.titleFont);
     title->setPreview(previewOf(m_tasks));
-    auto* form = new QFormLayout(page);
-    form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
-    form->addRow(u"Tile size"_s, tile);
-    form->addRow(u"Thumbnail height"_s, thumbnail);
-    form->addRow(u"Smallest thumbnail"_s, floor);
-    form->addRow(title);
+    page->add(options);
+    page->add(title, 1);
     const auto chosen = [this, tile, thumbnail, floor, title] {
         setSettings({ tile->value(), thumbnail->value(), floor->value(), title->choice() });
     };

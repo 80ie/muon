@@ -18,7 +18,6 @@
 class CoverArt;
 class ItemStore;
 class Mpris;
-class QLayout;
 struct Palette;
 
 struct MediaSettings {
@@ -82,7 +81,7 @@ private:
     // Automatic, each player by its key, and the chosen one if it is not running.
     std::vector<Source> sources() const;
     void setSettings(const MediaSettings& settings);
-    QLayout* formatField(QString MediaSettings::* format, QWidget* page);
+    QWidget* formatField(QString MediaSettings::* format, QWidget* parent);
     void act(Transport which);
 
     const Palette& m_palette;

@@ -25,8 +25,6 @@ constexpr int mostPoints = 72;
 constexpr int sampleHeight = 57;
 constexpr int sizeWidth = 60;
 constexpr int sampleInset = 4;
-constexpr int labelGap = 5;
-constexpr int controlHeight = 27;
 
 constexpr std::array<std::pair<FontQuality, QLatin1StringView>, 3> qualities { {
     { FontQuality::Desktop, "desktop"_L1 },

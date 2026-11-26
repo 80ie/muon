@@ -1,6 +1,7 @@
 #include "widgets/worldview.h"
 #include "paint/bevel.h"
 #include "palette/palette.h"
+#include "sdk/section.h"
 #include "widgets/foreignslot.h"
 #include "widgets/itemstore.h"
 #include "widgets/worldpaint.h"
@@ -10,7 +11,6 @@
 #include <QComboBox>
 #include <QFontInfo>
 #include <QFontMetrics>
-#include <QFormLayout>
 #include <QGuiApplication>
 #include <QMouseEvent>
 #include <QPainter>
@@ -196,7 +196,7 @@ int WorldView::heightForWidth(int width) const
 
 QWidget* WorldView::settingsPage()
 {
-    auto* page = new QWidget;
+    auto* page = new Body;
     auto* pager = new QCheckBox(u"Pager"_s, page);
     pager->setChecked(m_settings.pager);
     auto* desks = new QComboBox(page);
@@ -209,14 +209,13 @@ QWidget* WorldView::settingsPage()
     height->setSpecialValueText(u"Screen"_s);
     height->setToolTip(u"Percent of the desk's width"_s);
     height->setValue(m_settings.deskHeight.value_or(0));
-    auto* form = new QFormLayout(page);
-    form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
-    form->addRow(pager);
-    form->addRow(u"Desks"_s, desks);
-    form->addRow(u"Desk height"_s, height);
-    const auto showPagerRows = [form, desks, height](bool shown) {
-        form->setRowVisible(desks, shown);
-        form->setRowVisible(height, shown);
+    Rows* rows = page->rows();
+    rows->add(pager);
+    rows->add(u"Desks:"_s, desks);
+    rows->add(u"Desk height:"_s, height);
+    const auto showPagerRows = [rows, desks, height](bool shown) {
+        rows->setRowVisible(desks, shown);
+        rows->setRowVisible(height, shown);
     };
     showPagerRows(m_settings.pager);
     connect(pager, &QCheckBox::toggled, this, [this, showPagerRows](bool checked) {

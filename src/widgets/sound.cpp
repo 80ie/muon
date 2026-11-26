@@ -1,12 +1,12 @@
 #include "widgets/sound.h"
 #include "paint/bevel.h"
 #include "palette/palette.h"
+#include "sdk/section.h"
 #include "widgets/itemstore.h"
 
 #include <KIconDialog>
 
 #include <QDir>
-#include <QFormLayout>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLineEdit>
@@ -168,17 +168,16 @@ QString Sound::label(const Output& output) const
 
 QWidget* Sound::settingsPage()
 {
-    auto* page = new QWidget;
-    auto* form = new QFormLayout(page);
-    form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
+    auto* page = new Body;
     auto* size = new QSpinBox(page);
     size->setRange(smallestSoundIcon, largestSoundIcon);
     size->setValue(m_iconSize);
     size->setSuffix(u" px"_s);
     connect(size, &QSpinBox::valueChanged, this, &Sound::setIconSize);
-    form->addRow(u"Icon size"_s, size);
+    page->rows()->add(u"Icon size:"_s, size);
     for (const Output& output : m_sinks.outputs)
-        form->addRow(QString(output.description).replace(u'&', u"&&"_s), outputField(output, page));
+        page->rows()->add(
+            QString(output.description).replace(u'&', u"&&"_s) + u':', outputField(output, page));
     return page;
 }
 
@@ -189,6 +188,7 @@ QWidget* Sound::outputField(const Output& output, QWidget* page)
     auto* icon = new QToolButton(field);
     icon->setIconSize(buttonIconSize);
     auto* name = new QLineEdit(look(sink).name, field);
+    name->setMinimumHeight(controlHeight);
     name->setPlaceholderText(output.description);
     auto* reset = new QPushButton(u"Reset"_s, field);
     auto* row = new QHBoxLayout(field);
