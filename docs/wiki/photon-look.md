@@ -303,6 +303,19 @@ the screenshots do.
     `clock-settings.png` (the last row of a few letters' feet, where PrimaSans BT's outline gives
     one pixel more or less than Photon's bitmap) and 4 from rows 0 to 98 of
     `separator-settings.png`, divider included.
+  - The nodes that are no items have the same header with the name read-only, the type's name the
+    same, and no `Remove`: All Shelves (`Icon.wgti__001`, `This item describes your global
+    settings.`), Workspace (no icon, no description, a black divider), Shelf (`new_shelf`, `A shelf
+    is a resizable container which is attached to the edge of a workspace.`, over the Layout page
+    as it was) and New Item (`new_plugin`, `Please choose the type of this item.`, over the types'
+    list). New Item's name field is where Photon takes the new item's name; it is read-only here.
+    The spec's table says `Icon.wgti__001` for All Shelves, a 48×48 painted scene, but
+    `settings-overview.png` shows the vase of `new_shelf` there: laid on the screenshot's face, it
+    differs from the screenshot at (242,82) in 0 pixels (a tolerance of 30 on the channels' sum).
+    jian follows the spec until the owner says otherwise.
+  - A page that has a section strip anywhere in it, in whatever widget (Media's is a plain widget
+    round two sections), is divided from the header by the first strip's own divider, so the black
+    divider is not drawn.
 - **Placement picture.** `icons/bin__shelf__cfg_shelf.wgtp__000.png` is the
   91×91 base, opaque, all four edges unlit; `001` to `008` are 14×65
   (vertical) and 65×14 (horizontal) edges laid over it, true colors. The
@@ -373,6 +386,15 @@ the screenshots do.
     `magick plug.gif plug.png`; `magick compare -metric AE` between the two
     gives 0 differing pixels, and the corners stay transparent. The item page
     shows it unscaled in a 32×32 cell.
+  - `new_shelf` and `new_world` (the same picture, 0 differing pixels) are opaque, with Photon's
+    face `d9` baked in, so on another face they show as a square. The face is now transparent,
+    flood-filled from the corners (872 of its 1886 pixels, none left over). Its shadow and the
+    anti-aliased edge of the outline, black over `d9` as grey pixels from `60` up joined to the
+    face, are black with the alpha that gives the same grey on `d9` (0 pixels differ by over 1%
+    from the old picture on `d9`); on `c2`, `f0` and `70` they show no light streaks, which the
+    old greys (above `c2`) left. The other shipped tree and large icons have transparent corners;
+    `Icon.wgti__001` and `bin__phplay__Icon.wgti__000` are painted 48×48 scenes in a dark frame,
+    opaque as drawn.
   - The settings tree uses eight 18×17 icons, and each page has a 34×48 or
     41×46 picture.
   - Launchers and task buttons show each program's own icon, 24×18 or

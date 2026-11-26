@@ -33,3 +33,12 @@ private:
     QLineEdit* m_name;
     bool m_divided = false;
 };
+
+// Whether `page`, if there is one, has section strips, which then divide it from the header.
+bool hasSections(const QWidget* page);
+
+// The page of a node that is no item: the header over `body`, or over nothing if `body` is null.
+// The name is fixed and is the type's, whose large icon is the file `icon` of the resources, if
+// any.
+QWidget* nodePage(const Palette& palette, const QString& name, const QString& icon,
+    const QString& description, QWidget* body, QWidget* parent);

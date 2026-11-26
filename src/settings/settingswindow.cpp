@@ -9,6 +9,7 @@
 #include "settings/exportspage.h"
 #include "settings/historypage.h"
 #include "settings/imagepage.h"
+#include "settings/itemheader.h"
 #include "settings/itempage.h"
 #include "settings/layoutpage.h"
 #include "settings/newitempage.h"
@@ -55,6 +56,10 @@ constexpr QLatin1StringView workspaceIcon = ":/icons/settings_tree_shelf-set.png
 constexpr QLatin1StringView shelfIcon = ":/icons/settings_tree_shelf.png"_L1;
 constexpr QLatin1StringView newItemIcon = ":/icons/bin__shelf__db.wgtp__012.png"_L1;
 constexpr QLatin1StringView warningIcon = ":/icons/warning.png"_L1;
+// The pages' large icons.
+constexpr QLatin1StringView allShelvesLarge = ":/icons/bin__shelf__Icon.wgti__001.png"_L1;
+constexpr QLatin1StringView shelfLarge = ":/icons/bin__shelf__new_shelf.wgtp__000.png"_L1;
+constexpr QLatin1StringView newItemLarge = ":/icons/bin__shelf__new_plugin.wgtp__000.png"_L1;
 
 // A node and the page it shows. A drag writes a node's data out, which a page pointer cannot be.
 struct Node : QTreeWidgetItem {
@@ -98,7 +103,6 @@ SettingsWindow::SettingsWindow(Panel& panel, Config& config, PaletteEditor& pale
     , m_well(new QWidget(this))
     , m_tree(new ShelfTree(palette.edited(), m_left))
     , m_stack(new QStackedWidget(m_right))
-    , m_empty(new QWidget(m_stack))
     , m_before(makeButton(u"Before"_s, narrowButton, m_left))
     , m_after(makeButton(u"After"_s, narrowButton, m_left))
     , m_state(new QLabel(m_well))
@@ -148,10 +152,19 @@ void SettingsWindow::makeTree()
     m_tree->setDragDropMode(QAbstractItemView::InternalMove);
     // The tree takes a drop between top-level nodes unless its root says no.
     m_tree->invisibleRootItem()->setFlags(Qt::NoItemFlags);
-    QTreeWidgetItem* all = addNode(nullptr, u"All Shelves"_s, m_empty, allShelvesIcon);
-    QTreeWidgetItem* workspace = addNode(all, u"Workspace"_s, m_empty, workspaceIcon);
+    const Palette& palette = m_palette.edited();
+    QTreeWidgetItem* all = addNode(nullptr, u"All Shelves"_s,
+        nodePage(palette, u"All Shelves"_s, allShelvesLarge,
+            u"This item describes your global settings."_s, nullptr, m_stack),
+        allShelvesIcon);
+    QTreeWidgetItem* workspace = addNode(all, u"Workspace"_s,
+        nodePage(palette, u"Workspace"_s, QString(), QString(), nullptr, m_stack), workspaceIcon);
     auto* layoutPage = new LayoutPage(m_panel, m_config, m_configPath, m_stack);
-    m_shelf = addNode(workspace, u"Shelf"_s, layoutPage, shelfIcon);
+    m_shelf = addNode(workspace, u"Shelf"_s,
+        nodePage(palette, u"Shelf"_s, shelfLarge,
+            u"A shelf is a resizable container which is attached to the edge of a workspace."_s,
+            layoutPage, m_stack),
+        shelfIcon);
     m_shelf->setFlags(m_shelf->flags() | Qt::ItemIsDropEnabled);
     QTreeWidgetItem* palettes = addNode(nullptr, u"Palette"_s, new PalettePage(m_palette, m_stack));
     addNode(palettes, u"From image"_s, new ImagePage(m_palette, m_stack));
@@ -401,9 +414,12 @@ void SettingsWindow::addBeside(bool after)
     dropNewItem();
     const int row = beside == m_shelf ? (after ? m_shelf->childCount() : 0)
                                       : m_shelf->indexOfChild(beside) + (after ? 1 : 0);
-    auto* page = new NewItemPage(m_panel, m_config, m_palette.edited(), m_stack);
-    connect(page, &NewItemPage::chosen, this, &SettingsWindow::place);
-    m_newItem = addNode(m_shelf, u"New Item"_s, page, newItemIcon);
+    auto* types = new NewItemPage(m_panel, m_config, m_palette.edited(), m_stack);
+    connect(types, &NewItemPage::chosen, this, &SettingsWindow::place);
+    m_newItem = addNode(m_shelf, u"New Item"_s,
+        nodePage(m_palette.edited(), u"New Item"_s, newItemLarge,
+            u"Please choose the type of this item."_s, types, m_stack),
+        newItemIcon);
     m_shelf->insertChild(row, m_shelf->takeChild(m_shelf->childCount() - 1));
     m_tree->setCurrentItem(m_newItem);
 }

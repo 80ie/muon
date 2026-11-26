@@ -1,9 +1,13 @@
 #include "settings/itemheader.h"
 #include "paint/bevel.h"
 #include "palette/palette.h"
+#include "sdk/section.h"
 
 #include <QLineEdit>
 #include <QPainter>
+#include <QVBoxLayout>
+
+#include <algorithm>
 
 using namespace Qt::StringLiterals;
 
@@ -78,4 +82,32 @@ void ItemHeader::paintEvent(QPaintEvent*)
         p.fillRect(0, headerHeight + 1, width(), 1, m_palette.outline);
         p.fillRect(0, headerHeight + 2, width(), 1, shade(m_palette.face, m_palette.button));
     }
+}
+
+// A page built of sections starts with one, wherever its root widget puts them.
+bool hasSections(const QWidget* page)
+{
+    if (!page)
+        return false;
+    const auto isSection
+        = [](const QWidget* widget) { return dynamic_cast<const Section*>(widget); };
+    return isSection(page) || std::ranges::any_of(page->findChildren<QWidget*>(), isSection);
+}
+
+QWidget* nodePage(const Palette& palette, const QString& name, const QString& icon,
+    const QString& description, QWidget* body, QWidget* parent)
+{
+    auto* page = new QWidget(parent);
+    auto* header = new ItemHeader(palette, name, name, QPixmap(icon), description, page);
+    header->name()->setReadOnly(true);
+    header->setDivided(!hasSections(body));
+    auto* layout = new QVBoxLayout(page);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+    layout->addWidget(header);
+    if (body)
+        layout->addWidget(body, 1);
+    else
+        layout->addStretch(1);
+    return page;
 }

@@ -83,7 +83,6 @@ private:
     QWidget* m_well;
     QTreeWidget* m_tree;
     QStackedWidget* m_stack;
-    QWidget* m_empty;
     QTreeWidgetItem* m_shelf = nullptr;
     QTreeWidgetItem* m_newItem = nullptr;
     QPushButton* m_before;

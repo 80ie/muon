@@ -3,7 +3,6 @@
 #include "palette/palette.h"
 #include "panel/config.h"
 #include "panel/panel.h"
-#include "sdk/section.h"
 #include "settings/itemheader.h"
 #include "widgets/catalog.h"
 
@@ -27,11 +26,6 @@ constexpr int removeRight = 2;
 constexpr int removeBottom = 4;
 // Round a page that has no section strips of its own.
 constexpr QMargins plainMargins(7, 5, 4, 0);
-
-bool hasSections(const QWidget* page)
-{
-    return dynamic_cast<const Section*>(page) || dynamic_cast<const Sections*>(page);
-}
 
 } // namespace
 

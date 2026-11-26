@@ -25,6 +25,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTreeWidget>
+#include <QVBoxLayout>
 
 using namespace Qt::StringLiterals;
 
@@ -65,11 +66,29 @@ public:
     }
 };
 
-// Items called "gone" cannot run, "bare" has no page of its own and "striped" has sections.
+// A page of sections inside a plain widget, as Media's.
+class Nested : public Plain {
+public:
+    using Plain::Plain;
+
+    QWidget* settingsPage() override
+    {
+        static const Palette palette;
+        auto* page = new QWidget;
+        auto* column = new QVBoxLayout(page);
+        column->addWidget(new Section(u"Options"_s, palette));
+        return page;
+    }
+};
+
+// Items called "gone" cannot run, "bare" has no page of its own, "striped" has sections and
+// "nested" has them in a plain widget.
 ShelfWidget* create(const QString& id, QWidget* parent)
 {
     if (id == u"bare"_s)
         return new Bare(parent);
+    if (id == u"nested"_s)
+        return new Nested(parent);
     if (id == u"striped"_s)
         return new Striped(parent);
     return id == u"gone"_s ? nullptr : new Plain(parent);
@@ -277,6 +296,30 @@ private slots:
         const int plain = w.page(u"a"_s)->findChild<ItemHeader*>()->height();
         const int striped = w.page(u"striped"_s)->findChild<ItemHeader*>()->height();
         QVERIFY(striped < plain);
+    }
+
+    void sectionsInAPlainWidgetHaveNoBlackDividerEither()
+    {
+        Window w;
+        w.panel.arrange({ u"striped"_s, u"nested"_s }, { });
+        QCOMPARE(w.page(u"nested"_s)->findChild<ItemHeader*>()->height(),
+            w.page(u"striped"_s)->findChild<ItemHeader*>()->height());
+    }
+
+    void everyNodeOfTheShelvesHasTheStripWithAFixedName()
+    {
+        Window w;
+        for (const QString& name : { u"All Shelves"_s, u"Workspace"_s, u"Shelf"_s }) {
+            QWidget* page = w.page(name);
+            QVERIFY(page->findChild<ItemHeader*>());
+            QCOMPARE(page->findChild<QLineEdit*>()->text(), name);
+            QVERIFY(page->findChild<QLineEdit*>()->isReadOnly());
+            QVERIFY(!Window::button(page, u"Remove"_s));
+        }
+        Window::button(&w.window, u"After"_s)->click();
+        QWidget* page = w.page(u"New Item"_s);
+        QVERIFY(page->findChild<ItemHeader*>());
+        QVERIFY(page->findChild<QLineEdit*>()->isReadOnly());
     }
 
     void renamingFollowsInTheTreeTheWindowAndTheConfig()
