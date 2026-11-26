@@ -13,8 +13,14 @@ Separator::Separator(const Palette& palette, QWidget* parent)
 
 QString Separator::id() const { return u"separator"_s; }
 
+void Separator::setSide(Qt::Edge side)
+{
+    m_side = side;
+    update();
+}
+
 void Separator::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
-    paint::separator(p, rect(), m_palette);
+    paint::separator(p, rect(), m_palette, m_side);
 }

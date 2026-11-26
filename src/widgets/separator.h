@@ -16,10 +16,12 @@ public:
     bool wantsSpare() const override { return true; }
     bool wantsBox() const override { return false; }
     bool wantsSpacing() const override { return false; }
+    void setSide(Qt::Edge side) override;
 
 protected:
     void paintEvent(QPaintEvent* event) override;
 
 private:
     const Palette& m_palette;
+    Qt::Edge m_side = Qt::RightEdge;
 };

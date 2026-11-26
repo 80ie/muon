@@ -63,9 +63,12 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
   keep their natural height and shrink only when short of it.
 - **Separator**: the whole slot, no box, as tall as the room the shelf has
   left, none when there is none (it shrinks first). Row 0 and the last row
-  are the outline; row 1 and column 0, down to the last row but one, are
-  the sunk base -`edge`; the rest is the sunk base. No light edge. Too short
-  for that, it keeps its top rows: under 3 rows there is no bottom outline.
+  are the outline; row 1 and the column on the inner side, down to the last
+  row but one, are the sunk base -`edge`; the rest is the sunk base. The
+  inner column is the left one on a right-hand shelf and the right one on a
+  left-hand shelf; Photon's is always the left one (photon-look.md). No light
+  edge. Too short for that, it keeps its top rows: under 3 rows there is no
+  bottom outline.
   With no separator the spare room is plain face at the shelf's end.
 - **Clock**: the clock's font, by default the text font, ink on face, in
   the C locale. The first format of the list whose every line is no wider

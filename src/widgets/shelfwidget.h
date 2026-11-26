@@ -30,6 +30,9 @@ public:
     virtual bool wantsBox() const { return true; }
     // Keeps the panel's spacing between itself and the rules and edges beside it.
     virtual bool wantsSpacing() const { return true; }
+    // The side of the screen the shelf is on, when the widget is put on it and when the shelf
+    // changes sides.
+    virtual void setSide(Qt::Edge) { }
     virtual void paletteChanged() { update(); }
     // Where a widget hands colors to another program, which would fall behind a drag in the editor.
     virtual void paletteSettled() { }

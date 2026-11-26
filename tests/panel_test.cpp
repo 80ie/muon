@@ -29,6 +29,17 @@ public:
     int settled = 0;
 };
 
+class Sided : public ShelfWidget {
+public:
+    using ShelfWidget::ShelfWidget;
+
+    QString id() const override { return u"sided"_s; }
+    int heightForWidth(int) const override { return 10; }
+    void setSide(Qt::Edge side) override { sides.append(side); }
+
+    QList<Qt::Edge> sides;
+};
+
 class Tall : public ShelfWidget {
 public:
     using ShelfWidget::ShelfWidget;
@@ -78,6 +89,23 @@ private slots:
         QTRY_COMPARE(counting->settled, 1);
         QTest::qWait(500);
         QCOMPARE(counting->settled, 1);
+    }
+
+    void widgetsLearnTheShelfsSide()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        const Config config;
+        Sided* sided = nullptr;
+        Panel panel(palette, none, config, { }, [&sided](const QString&, QWidget* parent) {
+            sided = new Sided(parent);
+            return sided;
+        });
+        panel.setSide(Qt::LeftEdge);
+        panel.arrange({ u"a"_s }, { });
+        QCOMPARE(sided->sides, (QList<Qt::Edge> { Qt::LeftEdge }));
+        panel.setSide(Qt::RightEdge);
+        QCOMPARE(sided->sides, (QList<Qt::Edge> { Qt::LeftEdge, Qt::RightEdge }));
     }
 
     void putAndRemoveArrange()

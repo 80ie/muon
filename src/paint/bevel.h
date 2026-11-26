@@ -50,8 +50,9 @@ void minimizedMark(QPainter& p, const QRect& r, const Palette& palette);
 // `ruleHeight` rows tall.
 void rule(QPainter& p, const QRect& r, const Palette& palette);
 // Photon's empty room: an outline above and below, a dark row and column inside, the sunk base
-// elsewhere. A rect too short for that keeps its top rows.
-void separator(QPainter& p, const QRect& r, const Palette& palette);
+// elsewhere. The column is on the inner side of a shelf at `side`, where Photon's is always on the
+// left. A rect too short for that keeps its top rows.
+void separator(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge side);
 // One 2x2 mark of a scale.
 void tick(QPainter& p, QPoint at);
 

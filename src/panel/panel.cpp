@@ -89,6 +89,9 @@ void Panel::setWindowPositions(const std::map<QString, QPoint>& positions)
 void Panel::setSide(Qt::Edge side)
 {
     m_side = side;
+    for (const Slot& slot : m_slots)
+        if (slot.widget)
+            slot.widget->setSide(side);
     place(width());
     m_grip.setGeometry(frameRect());
     relayout();
@@ -318,6 +321,7 @@ Panel::Slot Panel::make(const QString& id)
     slot.widget = m_create(id, this);
     if (slot.widget) {
         connect(slot.widget, &ShelfWidget::heightChanged, this, &Panel::relayout);
+        slot.widget->setSide(m_side);
         slot.widget->show();
     }
     return slot;

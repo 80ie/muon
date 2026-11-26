@@ -8,16 +8,16 @@
 
 namespace {
 
-// A separator `height` rows tall on a ground of marked rows above and below, read as a letter per
-// pixel, a row to a word: outline, dark, sunk, or the ground.
-QString separatorRows(int height)
+// A separator `height` rows tall on a shelf at `side`, on a ground of marked rows above and below,
+// read as a letter per pixel, a row to a word: outline, dark, sunk, or the ground.
+QString separatorRows(int height, Qt::Edge side)
 {
     const Palette palette;
     const QColor ground(1, 2, 3);
     QImage image(2, height + 2, QImage::Format_RGB32);
     image.fill(ground);
     QPainter p(&image);
-    paint::separator(p, QRect(0, 1, 2, height), palette);
+    paint::separator(p, QRect(0, 1, 2, height), palette, side);
     p.end();
 
     const QHash<QRgb, QChar> letters { { palette.outline.rgb(), u'o' },
@@ -56,12 +56,14 @@ private slots:
     void separatorKeepsToItsTopRows_data()
     {
         QTest::addColumn<int>("height");
+        QTest::addColumn<Qt::Edge>("side");
         QTest::addColumn<QString>("rows");
-        QTest::newRow("none") << 0 << ".. ..";
-        QTest::newRow("outline") << 1 << ".. oo ..";
-        QTest::newRow("shadow") << 2 << ".. oo dd ..";
-        QTest::newRow("both outlines") << 3 << ".. oo dd oo ..";
-        QTest::newRow("room") << 5 << ".. oo dd ds ds oo ..";
+        QTest::newRow("none") << 0 << Qt::RightEdge << ".. ..";
+        QTest::newRow("outline") << 1 << Qt::RightEdge << ".. oo ..";
+        QTest::newRow("shadow") << 2 << Qt::RightEdge << ".. oo dd ..";
+        QTest::newRow("both outlines") << 3 << Qt::RightEdge << ".. oo dd oo ..";
+        QTest::newRow("room") << 5 << Qt::RightEdge << ".. oo dd ds ds oo ..";
+        QTest::newRow("room, left shelf") << 5 << Qt::LeftEdge << ".. oo dd sd sd oo ..";
     }
 
     void textFieldGoesOutsideIn()
@@ -185,8 +187,9 @@ private slots:
     void separatorKeepsToItsTopRows()
     {
         QFETCH(int, height);
+        QFETCH(Qt::Edge, side);
         QFETCH(QString, rows);
-        QCOMPARE(separatorRows(height), rows);
+        QCOMPARE(separatorRows(height, side), rows);
     }
 };
 

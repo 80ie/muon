@@ -66,6 +66,16 @@ void tasks(QPainter& p, const QRect& r, const Palette& palette)
     paint::minimizedMark(p, minimized, palette);
 }
 
+void separatorRight(QPainter& p, const QRect& r, const Palette& palette)
+{
+    paint::separator(p, r, palette, Qt::RightEdge);
+}
+
+void separatorLeft(QPainter& p, const QRect& r, const Palette& palette)
+{
+    paint::separator(p, r, palette, Qt::LeftEdge);
+}
+
 void scale(QPainter& p, const QRect& r, const Palette&)
 {
     for (int i = 0; i < 5; ++i)
@@ -104,7 +114,8 @@ QImage paint::sheet(const Palette& palette)
         { u"thumb"_s, { 11, 18 }, thumb },
         { u"task"_s, { sampleWidth, 22 }, tasks },
         { u"rule"_s, { sampleWidth, ruleHeight }, rule },
-        { u"separator"_s, { sampleWidth, 12 }, separator },
+        { u"sep. right"_s, { sampleWidth, 12 }, separatorRight },
+        { u"sep. left"_s, { sampleWidth, 12 }, separatorLeft },
         { u"tick"_s, { sampleWidth, 2 }, scale },
     };
     int height = margin + rampHeight + margin;

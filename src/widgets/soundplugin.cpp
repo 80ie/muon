@@ -6,7 +6,7 @@
 
 class SoundPlugin : public QObject, public ItemPlugin {
     Q_OBJECT
-    Q_PLUGIN_METADATA(IID "jian.Item/2" FILE "sound.json")
+    Q_PLUGIN_METADATA(IID "jian.Item/3" FILE "sound.json")
     Q_INTERFACES(ItemPlugin)
 
 public:
