@@ -85,6 +85,16 @@ stalonetray --config /dev/null --parent-bg --geometry Nx1 --max-geometry Nx0 \
   the save set. jian marks the window with `_JIAN_TRAY_ARGUMENTS` (the
   command line, newline-joined), and a new jian takes back a marked tray,
   keeping it if the arguments still fit.
+- N is decided once the widget is laid out and shown, not on the first
+  resize. A widget made while the panel is up (a config reload that
+  rearranges, New Item) is resized to Qt's 100 px, which is 3 columns,
+  before the panel gives it its slot. Deciding on that resize started
+  `stalonetray --geometry 3x1` (`jian.tray` log, `fvwm-rig`, rewriting
+  `spacing` in `config.toml` of a running panel); the same at the real
+  width now starts 6x1 only. Resizes, a show, an embed and an exit
+  restart one zero-interval timer, whose shot decides if the widget is
+  visible. A Tray gone before the shot starts nothing. A popped-out tray
+  decided at the window's width (6x1 in the rig).
 - Replaced when N changes: the new one starts once the old window is gone, so
   the selection is free. Stopped with `WM_DELETE_WINDOW`, which hands icons
   back; `KillClient` killed a GTK `StatusIcon`'s program with an X error.

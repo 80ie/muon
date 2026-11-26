@@ -41,6 +41,7 @@ public:
 protected:
     void paintEvent(QPaintEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    void showEvent(QShowEvent* event) override;
 
 private:
     void adopt();
@@ -60,4 +61,5 @@ private:
     bool m_stopping = false;
     int m_icons = 0;
     QTimer m_measure;
+    QTimer m_reconcile;
 };

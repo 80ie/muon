@@ -65,11 +65,18 @@ Tray::Tray(const Palette& palette, WindowModel* windows, QWidget* parent)
     m_slot = new ForeignSlot(*m_windows, this);
     m_measure.setSingleShot(true);
     connect(&m_measure, &QTimer::timeout, this, &Tray::measure);
+    // A new widget is resized to Qt's 100 px before the panel lays it out, so the columns are
+    // decided once the event loop is back, and only for a widget that is shown.
+    m_reconcile.setSingleShot(true);
+    connect(&m_reconcile, &QTimer::timeout, this, [this] {
+        if (isVisible())
+            reconcile();
+    });
     connect(m_slot, &ForeignSlot::embedded, this, [this] {
         qCInfo(trayLog, "embedded tray 0x%x", m_slot->window());
         mark();
         m_measure.start();
-        reconcile();
+        m_reconcile.start();
     });
     connect(m_slot, &ForeignSlot::reparented, this, &Tray::recolor);
     connect(m_slot, &ForeignSlot::configured, &m_measure, qOverload<>(&QTimer::start));
@@ -82,7 +89,7 @@ Tray::Tray(const Palette& palette, WindowModel* windows, QWidget* parent)
         m_arguments.clear();
         setIcons(0);
         if (stopped)
-            reconcile();
+            m_reconcile.start();
     });
 }
 
@@ -105,7 +112,13 @@ void Tray::resizeEvent(QResizeEvent*)
     if (!m_slot)
         return;
     m_slot->setGeometry(inset, 0, trayColumns(width()) * slotSize, height());
-    reconcile();
+    m_reconcile.start();
+}
+
+void Tray::showEvent(QShowEvent*)
+{
+    if (m_slot)
+        m_reconcile.start();
 }
 
 // Takes back a stalonetray an earlier panel launched, which its mark tells from anyone else's.
