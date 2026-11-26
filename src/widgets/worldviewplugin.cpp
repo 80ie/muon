@@ -8,7 +8,7 @@ using namespace Qt::StringLiterals;
 
 class WorldViewPlugin : public QObject, public ItemPlugin {
     Q_OBJECT
-    Q_PLUGIN_METADATA(IID "jian.Item/3" FILE "worldview.json")
+    Q_PLUGIN_METADATA(IID "jian.Item/4" FILE "worldview.json")
     Q_INTERFACES(ItemPlugin)
 
 public:

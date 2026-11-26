@@ -113,8 +113,10 @@ struct Window {
             config.widgets = panel.order();
             config.poppedOut = panel.poppedOut();
         });
-        QObject::connect(&window, &SettingsWindow::configRestored, &panel,
-            [this] { panel.arrange(config.widgets, config.poppedOut); });
+        QObject::connect(&window, &SettingsWindow::configRestored, &panel, [this] {
+            panel.setWorkspaceFont(config.font);
+            panel.arrange(config.widgets, config.poppedOut);
+        });
         window.show();
     }
 
@@ -622,6 +624,20 @@ private slots:
         QVERIFY(w.live == Palette());
         QCOMPARE(w.items(), (QStringList { u"a"_s, u"b"_s, u"gone"_s }));
         QVERIFY(!w.window.isVisible());
+    }
+
+    void theWorkspacesFontGoesToTheItemsAndCancelPutsItBack()
+    {
+        Window w;
+        QSpinBox* size = w.page(u"Workspace"_s)->findChild<QSpinBox*>();
+        size->setValue(12);
+        QCOMPARE(w.config.font.points, 12);
+        QCOMPARE(w.panel.widget(u"a"_s)->workspaceFont().points, 12);
+        QCOMPARE(loadConfig(w.dir.filePath(u"config.toml"_s))->font.points, 12);
+        w.press(u"Cancel"_s);
+        QCOMPARE(w.config.font, paint::textChoice());
+        QCOMPARE(w.panel.widget(u"a"_s)->workspaceFont(), paint::textChoice());
+        QCOMPARE(size->value(), paint::textChoice().points);
     }
 
     void cancelBringsBackWhatAPlaceAddedAndTheTypeOfAnItem()

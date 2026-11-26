@@ -4,6 +4,8 @@
 
 #include <QWidget>
 
+#include <utility>
+
 class QMenu;
 
 // What the panel asks of the widget in each slot. A widget paints only its own rectangle and
@@ -33,6 +35,14 @@ public:
     // The side of the screen the shelf is on, when the widget is put on it and when the shelf
     // changes sides.
     virtual void setSide(Qt::Edge) { }
+    // The workspace's font, which the panel gives the widget when it is made and when it changes.
+    // An item's font takes from it each part it leaves unset.
+    const paint::FontChoice& workspaceFont() const { return m_workspaceFont; }
+    void setWorkspaceFont(const paint::FontChoice& font)
+    {
+        if (std::exchange(m_workspaceFont, font) != font)
+            emit workspaceFontChanged(font);
+    }
     virtual void paletteChanged() { update(); }
     // Where a widget hands colors to another program, which would fall behind a drag in the editor.
     virtual void paletteSettled() { }
@@ -45,4 +55,8 @@ public:
 
 signals:
     void heightChanged();
+    void workspaceFontChanged(const paint::FontChoice& font);
+
+private:
+    paint::FontChoice m_workspaceFont = paint::textChoice();
 };

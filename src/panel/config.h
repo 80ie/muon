@@ -1,5 +1,7 @@
 #pragma once
 
+#include "paint/font.h"
+
 #include <QPoint>
 #include <QString>
 #include <QStringList>
@@ -42,6 +44,8 @@ struct Config {
     // was.
     std::map<QString, ItemConfig> items;
     bool exportOnSave = false;
+    // The workspace's: an item's font takes from it each part it leaves unset.
+    paint::FontChoice font = paint::textChoice();
 
     // The type of the item `key`, which is the key where the config says nothing else.
     QString typeOf(const QString& key) const;

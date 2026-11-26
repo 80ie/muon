@@ -47,6 +47,8 @@ public:
     // Pixels of face above and below each widget that wants spacing, around a rule between
     // widgets. None, and no rule, at 0.
     void setSpacing(int spacing);
+    // Gives every widget, docked or in a window, `font` as the workspace's.
+    void setWorkspaceFont(const paint::FontChoice& font);
     void paletteChanged();
 
     Qt::Edge side() const { return m_side; }
@@ -146,6 +148,7 @@ private:
     Create m_create;
     Qt::Edge m_side = Qt::RightEdge;
     int m_spacing = 0;
+    paint::FontChoice m_workspaceFont = paint::textChoice();
     std::vector<Slot> m_slots;
     QStringList m_cutOff;
     std::map<QString, QPoint> m_windowPositions;

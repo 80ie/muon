@@ -6,7 +6,7 @@
 
 class MediaPlugin : public QObject, public ItemPlugin {
     Q_OBJECT
-    Q_PLUGIN_METADATA(IID "jian.Item/3" FILE "media.json")
+    Q_PLUGIN_METADATA(IID "jian.Item/4" FILE "media.json")
     Q_INTERFACES(ItemPlugin)
 
 public:

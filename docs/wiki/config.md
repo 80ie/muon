@@ -43,11 +43,21 @@ items = [ "clock", "worldview", "tasks", "separator", "media", "sound", "tray" ]
 scale = 1
 spacing = 0
 width = 179
+
+[workspace]
+font = "PrimaSans BT"
+points = 8
+quality = "plain"
+style = "Roman"
 ```
 
 - `[shelf]` is written in full: `edge` (`left`, or `right` by default),
   `width`, `spacing` (0 to `tallestSpacing`), `scale` (1 to `largestScale`)
   and `items`, the keys of the items in order.
+- `[workspace]` is written in full: the workspace's font (`Config::font`, default PrimaSans
+  BT, Roman, plain, 8) in the four keys and forms of an item's font with no prefix, read through
+  the same `readFont` (so a bad one warns `workspace/<key>: bad value`). A missing or bad key
+  keeps its default. An item's font takes from it each part it leaves unset.
 - `[items.<key>]` is one table per item that has anything to say, on the
   shelf or not: a removed item keeps its settings. `type` is only there where
   it differs from the key (an item's type is its key otherwise, so

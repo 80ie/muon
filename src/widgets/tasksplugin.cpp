@@ -6,7 +6,7 @@
 
 class TasksPlugin : public QObject, public ItemPlugin {
     Q_OBJECT
-    Q_PLUGIN_METADATA(IID "jian.Item/3" FILE "tasks.json")
+    Q_PLUGIN_METADATA(IID "jian.Item/4" FILE "tasks.json")
     Q_INTERFACES(ItemPlugin)
 
 public:

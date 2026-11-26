@@ -74,6 +74,7 @@ private slots:
             { "future", { "separator", { }, { { "kept", "as is" } } } },
         };
         changed.exportOnSave = true;
+        changed.font = { "Fixed", "Bold", paint::FontQuality::Smooth, 12 };
         QTest::newRow("changed") << changed;
         Config empty;
         empty.widgets.clear();
@@ -185,6 +186,9 @@ private slots:
         Config roomy;
         roomy.spacing = 10;
         QTest::newRow("spacing") << QByteArray("[shelf]\nspacing = 10\n") << roomy;
+        Config bigger;
+        bigger.font.points = 10;
+        QTest::newRow("workspace") << QByteArray("[workspace]\npoints = 10\n") << bigger;
         Config unknown;
         unknown.exportOnSave = true;
         QTest::newRow("unknown keys") << QByteArray("[exports]\nonsave = true\nmore = 1\n"
@@ -243,6 +247,19 @@ private slots:
         QTest::newRow("onsave") << QByteArray("[exports]\nonsave = \"yes\"\n") << "exports.onsave"
                                 << Config();
         QTest::newRow("exports") << QByteArray("exports = 1\n") << "exports" << Config();
+        QTest::newRow("workspace") << QByteArray("workspace = 1\n") << "workspace" << Config();
+    }
+
+    void aBadPartOfTheWorkspacesFontTakesItsDefault()
+    {
+        QTest::failOnWarning();
+        QTest::ignoreMessage(QtWarningMsg, "workspace/quality: bad value");
+        const std::optional<Config> loaded
+            = loadText("[workspace]\nfont = \"Fixed\"\nquality = \"crisp\"\n");
+        QVERIFY(loaded);
+        Config expected;
+        expected.font.family = "Fixed";
+        QVERIFY(*loaded == expected);
     }
 
     void aBadValueTakesItsDefault()

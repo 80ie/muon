@@ -140,6 +140,7 @@ QImage renderPanel(const Palette& palette, const Config& config, const Catalog& 
     panel.setSide(config.side);
     panel.setWidth(config.width);
     panel.setSpacing(config.spacing);
+    panel.setWorkspaceFont(config.font);
     panel.arrange(config.widgets, { });
     panel.resize(panel.width(), height);
     return panel.grab().toImage();

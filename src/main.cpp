@@ -76,6 +76,7 @@ int runWidget(QStringView id, const Palette& palette, const Config& config, cons
         catalog.create(config.typeOf(id.toString()), { palette, &store, services, nullptr }));
     if (!widget)
         return 1;
+    widget->setWorkspaceFont(config.font);
     const int width = config.width - paint::frameWidth - 2 * paint::boxEdge;
     widget->resize(width, widget->heightForWidth(width));
     QObject::connect(widget.get(), &ShelfWidget::heightChanged, widget.get(),
@@ -137,6 +138,7 @@ int runPanel(const QDir& dir, Config config, bool imported, Catalog& catalog, Se
         panel.setSide(config.side);
         panel.setWidth(config.width);
         panel.setSpacing(config.spacing);
+        panel.setWorkspaceFont(config.font);
         panel.setWindowPositions(config.windowPositions);
         panel.arrange(config.widgets, config.poppedOut);
     };

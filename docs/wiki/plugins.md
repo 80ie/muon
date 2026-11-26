@@ -25,7 +25,7 @@ found in the plug-in directories are built.
 `QPluginLoader` with `Q_PLUGIN_METADATA(IID … FILE "item.json")`. The JSON
 is readable without loading the library (`QPluginLoader::metaData()`), so
 New Item can list types, icons, descriptions and orientations without
-running plug-in code. Version the IID (`jian.Item/3`) and bump it when the
+running plug-in code. Version the IID (`jian.Item/4`) and bump it when the
 interface breaks: Qt then refuses a mismatched plug-in before any call. The
 loader also refuses one built against an incompatible Qt.
 
@@ -47,6 +47,11 @@ What `ShelfWidget` asks of a widget today carries over:
   whenever the shelf changes sides (`Panel::make`, `Panel::setSide`). Only the separator
   uses it, to put its dark column on the inner side (drawing.md). Adding it changed the
   vtable, so the IID went to `jian.Item/3`.
+- `workspaceFont()`, the workspace's font (config.md), which the panel hands every widget,
+  docked or in a window, with `setWorkspaceFont()` when it makes it and whenever it changes
+  (`Panel::make`, `Panel::setWorkspaceFont`; `main`'s `apply` and `--only`, `renderPanel`).
+  A change emits `workspaceFontChanged(font)`. The member changed `ShelfWidget`'s layout, so
+  the IID went to `jian.Item/4`.
 - `paletteChanged` repaints; `paletteSettled` hands colors to other programs
   once the palette has held still for 300 ms, so a drag in the editor
   repaints at every step but sends fvwm or the tray only the color it stops
@@ -119,7 +124,7 @@ paints its own divider above its strip. Sound and World View are a `Body`.
 ## The item interface and services
 
 `src/sdk/itemplugin.h` is the interface, `Q_DECLARE_INTERFACE(ItemPlugin,
-"jian.Item/3")`: `unavailable(const Services&)`, why the type cannot run, empty
+"jian.Item/4")`: `unavailable(const Services&)`, why the type cannot run, empty
 if it can, and `create(const ItemContext&)`, which makes the item from the
 palette, its `ItemStore`, the services and its parent. The JSON holds `id`
 (the type's id, which an item names in `type`, or by its key where it has none; the
@@ -173,7 +178,7 @@ works in the tree and out of it). The list is the closure of what the seven buil
 include that is not their own: `sdk/`, `widgets/{shelfwidget,itemstore,foreignslot}.h`,
 `palette/palette.h`, `paint/{bevel,font}.h`, `media/{pulse,mpris,player,coverart}.h` and
 `x11/*` the window model needs. A header a built-in starts to include must join the list.
-The interface id is `Q_DECLARE_INTERFACE(ItemPlugin, "jian.Item/3")` in
+The interface id is `Q_DECLARE_INTERFACE(ItemPlugin, "jian.Item/4")` in
 `sdk/itemplugin.h`; a plug-in repeats the literal in its `Q_PLUGIN_METADATA`, since moc
 reads no constant, and one that does not match is refused when found.
 
@@ -198,7 +203,7 @@ which parses the file's ELF note without `dlopen`). A plug-in is refused with on
 `qWarning` naming the file and the reason, and its type is not listed, when Qt gives no
 metadata or an error (another Qt: Qt keeps the metadata and gives the reason as the
 loader's error, so the check is that the error is the one a new loader has), when its IID
-is not `jian.Item/3`, or when it has no `id`. The first plug-in of an `id` wins, silently.
+is not `jian.Item/4`, or when it has no `id`. The first plug-in of an `id` wins, silently.
 The same directory twice (`~/.local` is both) is read once. Types are sorted by the built-ins'
 order and then by id. `Catalog` owns the loaders and answers `types()`, `offered(services)`,
 `name(id)` and `create(type, context)`. The program makes one in `main()` from

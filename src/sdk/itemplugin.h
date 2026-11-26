@@ -29,4 +29,4 @@ public:
     virtual ShelfWidget* create(const ItemContext& context) const = 0;
 };
 
-Q_DECLARE_INTERFACE(ItemPlugin, "jian.Item/3")
+Q_DECLARE_INTERFACE(ItemPlugin, "jian.Item/4")

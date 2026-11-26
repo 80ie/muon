@@ -16,6 +16,7 @@
 #include "settings/presetspage.h"
 #include "settings/shelfitems.h"
 #include "settings/shelftree.h"
+#include "settings/workspacepage.h"
 
 #include <QCloseEvent>
 #include <QGuiApplication>
@@ -127,7 +128,9 @@ void SettingsWindow::makeTree(Catalog& catalog, const Services& services)
             u"This item describes your global settings."_s, nullptr, m_stack),
         allShelvesIcon);
     QTreeWidgetItem* workspace = addNode(*m_tree, *m_stack, all, u"Workspace"_s,
-        nodePage(palette, u"Workspace"_s, QString(), QString(), nullptr, m_stack), workspaceIcon);
+        nodePage(palette, u"Workspace"_s, QString(), QString(),
+            workspacePage(m_panel, m_config, m_configPath, palette, m_stack), m_stack),
+        workspaceIcon);
     auto* layoutPage = new LayoutPage(m_panel, m_config, m_configPath, m_palette, m_stack);
     QTreeWidgetItem* shelf = addNode(*m_tree, *m_stack, workspace, u"Shelf"_s,
         nodePage(palette, u"Shelf"_s, shelfLarge,

@@ -108,6 +108,24 @@ private slots:
         QCOMPARE(sided->sides, (QList<Qt::Edge> { Qt::LeftEdge, Qt::RightEdge }));
     }
 
+    void widgetsLearnTheWorkspacesFont()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        const Config config;
+        Panel panel(palette, none, config, { },
+            [](const QString&, QWidget* parent) { return new Tall(parent); });
+        const paint::FontChoice fixed = paint::fixedChoice();
+        panel.setWorkspaceFont(fixed);
+        panel.arrange({ u"a"_s, u"b"_s }, { u"b"_s });
+        QCOMPARE(panel.widget(u"a"_s)->workspaceFont(), fixed);
+        QCOMPARE(panel.widget(u"b"_s)->workspaceFont(), fixed);
+        const paint::FontChoice big { fixed.family, fixed.style, fixed.quality, 14 };
+        panel.setWorkspaceFont(big);
+        QCOMPARE(panel.widget(u"a"_s)->workspaceFont(), big);
+        QCOMPARE(panel.widget(u"b"_s)->workspaceFont(), big);
+    }
+
     void putAndRemoveArrange()
     {
         const Palette palette;

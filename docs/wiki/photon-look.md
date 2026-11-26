@@ -308,9 +308,10 @@ the screenshots do.
     `separator-settings.png`, divider included.
   - The nodes that are no items have the same header with the name read-only, the type's name the
     same, and no `Remove`: All Shelves (`Icon.wgti__001`, `This item describes your global
-    settings.`), Workspace (no icon, no description, a black divider), Shelf (`new_shelf`, `A shelf
-    is a resizable container which is attached to the edge of a workspace.`, over the shelf's
-    page) and New Item (`new_plugin`, `Please choose the type of this item.`, over the types'
+    settings.`), Workspace (no icon, no description, over its Font group, whose sample is the
+    clock's in `clock-settings.png`, `Lazy brown cow jumped over the quick fox`), Shelf
+    (`new_shelf`, `A shelf is a resizable container which is attached to the edge of a
+    workspace.`, over the shelf's page) and New Item (`new_plugin`, `Please choose the type of this item.`, over the types'
     list). New Item's name field is where Photon takes the new item's name; it is read-only here.
     The spec's table says `Icon.wgti__001` for All Shelves, a 48×48 painted scene, but
     `settings-overview.png` shows the vase of `new_shelf` there: laid on the screenshot's face, it

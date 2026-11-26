@@ -1,4 +1,6 @@
 #include "panel/config.h"
+#include "sdk/fontgroup.h"
+#include "widgets/itemstore.h"
 
 #include <QFile>
 #include <QSaveFile>
@@ -206,6 +208,16 @@ void readItem(const Reader& read, const QString& key, const toml::table& table, 
         config.items[key] = item;
 }
 
+// The font in the keys an item's font is kept in, each missing part the default's.
+void readWorkspace(const Reader& read, const toml::table& workspace, Config& config)
+{
+    const paint::FontParts font
+        = readFont(ItemStore(u"workspace"_s, read.settings(workspace, u"workspace"_s)), QString());
+    const paint::FontChoice& base = config.font;
+    config.font = { font.family.value_or(base.family), font.style.value_or(base.style),
+        font.quality.value_or(base.quality), font.points.value_or(base.points) };
+}
+
 toml::array stringArray(const QStringList& strings)
 {
     toml::array array;
@@ -244,6 +256,16 @@ void putSetting(toml::table& table, const QString& key, const QVariant& value)
     default:
         table.insert_or_assign(name, value.toString().toStdString());
     }
+}
+
+toml::table workspaceTable(const paint::FontChoice& font)
+{
+    toml::table table;
+    const QVariantMap values
+        = fontValues(QString(), { font.family, font.style, font.quality, font.points });
+    for (const auto& [key, value] : values.asKeyValueRange())
+        putSetting(table, key, value);
+    return table;
 }
 
 // The tables of the items that have anything to say.
@@ -308,6 +330,8 @@ std::optional<Config> loadConfig(const QString& path)
             config.poppedOut.append(key);
     if (const toml::table* exports = read.table(parsed.table(), "exports", u"exports"_s))
         config.exportOnSave = read.flag(*exports, "onsave", u"exports.onsave"_s).value_or(false);
+    if (const toml::table* workspace = read.table(parsed.table(), "workspace", u"workspace"_s))
+        readWorkspace(read, *workspace, config);
     return config;
 }
 
@@ -324,6 +348,7 @@ bool saveConfig(const Config& config, const QString& path)
     if (toml::table items = itemTables(config); !items.empty())
         root.insert_or_assign("items", std::move(items));
     root.insert_or_assign("shelf", std::move(shelf));
+    root.insert_or_assign("workspace", workspaceTable(config.font));
 
     toml::toml_formatter formatter(root, toml::format_flags::allow_unicode_strings);
     std::ostringstream text;

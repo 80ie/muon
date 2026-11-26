@@ -60,6 +60,7 @@ add_library(jiancore SHARED
     src/settings/settingswindow.cpp
     src/settings/shelfitems.cpp
     src/settings/shelftree.cpp
+    src/settings/workspacepage.cpp
     src/palette/export.cpp
     src/palette/extract.cpp
     src/palette/library.cpp

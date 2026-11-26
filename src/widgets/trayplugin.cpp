@@ -9,7 +9,7 @@ using namespace Qt::StringLiterals;
 
 class TrayPlugin : public QObject, public ItemPlugin {
     Q_OBJECT
-    Q_PLUGIN_METADATA(IID "jian.Item/3" FILE "tray.json")
+    Q_PLUGIN_METADATA(IID "jian.Item/4" FILE "tray.json")
     Q_INTERFACES(ItemPlugin)
 
 public:

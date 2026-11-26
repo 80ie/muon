@@ -130,6 +130,14 @@ void Panel::setSpacing(int spacing)
     relayout();
 }
 
+void Panel::setWorkspaceFont(const paint::FontChoice& font)
+{
+    m_workspaceFont = font;
+    for (const Slot& slot : m_slots)
+        if (slot.widget)
+            slot.widget->setWorkspaceFont(font);
+}
+
 void Panel::paletteChanged()
 {
     update();
@@ -346,6 +354,7 @@ Panel::Slot Panel::make(const QString& id)
     if (slot.widget) {
         connect(slot.widget, &ShelfWidget::heightChanged, this, &Panel::relayout);
         slot.widget->setSide(m_side);
+        slot.widget->setWorkspaceFont(m_workspaceFont);
         slot.widget->show();
     }
     return slot;
