@@ -133,6 +133,26 @@ private slots:
         }
     }
 
+    // The red and green of the Desktop strip's gradient, measured on settings-overview.png.
+    void stripGradientIsPhotonsRows()
+    {
+        const Palette palette;
+        QImage image(4, paint::stripHeight, QImage::Format_RGB32);
+        image.fill(palette.face);
+        QPainter p(&image);
+        paint::strip(p, image.rect(), palette);
+        p.end();
+        const int red[] { 0xc6, 0xc6, 0xc6, 0xce, 0xce, 0xce, 0xd6, 0xd6, 0xd6, 0xde, 0xde, 0xde,
+            0xde, 0xe7, 0xe7, 0xe7, 0xef };
+        const int green[] { 0xc3, 0xc7, 0xc7, 0xcb, 0xcf, 0xcf, 0xd3, 0xd3, 0xd7, 0xdb, 0xdb, 0xdf,
+            0xdf, 0xe3, 0xe3, 0xe7, 0xeb };
+        for (int row = 0; row < 17; ++row) {
+            const QColor face(image.pixel(1, row));
+            QCOMPARE(shown(face.red(), 5), red[row]);
+            QCOMPARE(shown(face.green(), 6), green[row]);
+        }
+    }
+
     void thumbHasABevelAndAShadow()
     {
         const Palette palette;

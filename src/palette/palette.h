@@ -80,6 +80,11 @@ QColor shade(const QColor& base, int amount);
 const QColor etchDark { 0, 0, 0, 20 };
 const QColor etchLight { 255, 255, 255, 40 };
 
+// The two lines under a title strip, the same on any palette: black at a quarter, then white at
+// half.
+const QColor stripDark { 0, 0, 0, 64 };
+const QColor stripLight { 255, 255, 255, 128 };
+
 // Photon's slider, the same on any palette: a groove's three shades from its top and its light
 // lower edge, a tick's three greys, and the thumb's shadow. Halves are 127, as Qt rounds a blend
 // up where Photon's rounds down.

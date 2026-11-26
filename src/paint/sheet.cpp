@@ -29,7 +29,7 @@ struct Sample {
 
 int rowHeight(const Sample& sample) { return std::max(sample.size.height(), lineHeight); }
 
-void well(QPainter& p, const QRect& r, const Palette& palette)
+void sunkenSample(QPainter& p, const QRect& r, const Palette& palette)
 {
     paint::sunken(p, r, palette, palette.tone(-1));
 }
@@ -104,7 +104,7 @@ QImage paint::sheet(const Palette& palette)
         { u"raised"_s, { sampleWidth, 20 }, raised },
         { u"box"_s, { sampleWidth, 20 }, box },
         { u"rim"_s, { sampleWidth, 20 }, rim },
-        { u"sunken"_s, { sampleWidth, 20 }, well },
+        { u"sunken"_s, { sampleWidth, 20 }, sunkenSample },
         { u"trough"_s, { sampleWidth, 16 }, trough },
         { u"bar"_s, { sampleWidth, 16 }, meter },
         { u"groove"_s, { sampleWidth, 5 }, groove },

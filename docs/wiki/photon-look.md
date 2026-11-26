@@ -184,6 +184,39 @@ the screenshots do.
   (face−40, `b0`), and `c6c7c6` (face−20) between. `Light`, `Dark`, `Mid` and `Shadow` take
   these, but Fusion draws its own edge from the window color, darker(140) (`9a`), so its
   buttons' edges are lighter than Photon's. Left to the chunk that draws the buttons.
+- **Frame.** `settings-overview.png` is 652×432 with the window manager's frame: 5 px each side,
+  16 above (14 of titlebar), 4 below. The client is 642×412 at (5,16). Its outline `4b` is 1 px on
+  the left, right and top, across above the well and down the divider at x 227 (client pixels);
+  none under the well. The left pane is 226 wide, the right 413, both 378 tall.
+- **Panes.** A flat bevel of face+20 on top and left and face−20 on bottom and right, the
+  top-right and bottom-left pixels dark.
+- **Title strip.** In each pane under the bevel's top row: 17 rows of Photon's gradient from
+  face−20 to face+20 inside the bevel, then a line of black at 64/256 and one of white at 128/256
+  across the pane with its bevel columns. Shown over the face they are `a5a2a5` and `efefef`.
+  The dark line also crosses the outline and the divider (`4a` shown `31`), which jian leaves.
+  Over the bevel's face+20 it shows `ad` where a 24-bit blend gives `b5`: the screen blends 5-6-5
+  components and rounds down, as in the Volume's shadow. `bevel_test` has the 17 rows.
+- **Text is 12 px**, `TextFont09`, a point over the shelf's: `Desktop` is 49 px wide with the same
+  bitmap, pixel for pixel, as PrimaSans BT at 12 px, and `Launch Menu` is 82, `Add Plug-In:` 72.
+  The title's ink starts 5 px from the pane's left edge; the capitals end in the 12th row of the
+  gradient. jian sets this font on the window; the others keep the application's 11 px.
+- **Tree box.** The tree inside an etch and a 1 px outline (the text field's), the etch 5 px under
+  the strip, 4 px from the left bevel and 5 from the right: 215×316 with the etch. Inside it, the
+  tree on `f7`, its scrollbar in the right 15 px.
+- **Add row.** A row of button cells 25 tall, 5 px under the box and 6 above the bevel. The
+  label's ink starts 7 px right of the box's etch. Before and After are 53×23 outline to outline,
+  55×25 with the etch, 7 px between cells, the last 2 px short of the box's right edge.
+- **Well.** Under the outline across the window, 32 rows: the sunk base `c0` (shown `c6`), its
+  top row and left column sunk−20 (`ad`), no bevel on the right or at the bottom. Cancel and
+  Done are 72×25 outline to outline, 74×27 with the etch, 2 px between cells and from the right
+  edge, 3 rows under the well's top (its bevel row and 2) and 2 above its bottom. Their `C` and
+  `D` are underlined (accelerators); jian's are not.
+- **Buttons.** jian's buttons fill those cells, with Fusion's edge, until the chunk that draws
+  them. The window opens at its pages' smallest size, not Photon's 642×412: the Palette page needs
+  641 rows and Media's 591 columns.
+- **Checked** by shooting the window on a private X server at scale 1, rounding it to 5-6-5 and
+  comparing with the screenshot: the strips, the box's top and bottom edges, the left half of the Add row with its
+  label, and the right edge and divider differ in no pixel but the ones named above.
 - **Placement picture.** `icons/bin__shelf__cfg_shelf.wgtp__000.png` is the
   91×91 base, opaque, all four edges unlit; `001` to `008` are 14×65
   (vertical) and 65×14 (horizontal) edges laid over it, true colors. The
@@ -225,6 +258,7 @@ the screenshots do.
   field and chrome, 39×24 at the same place, with no shadow or icons. Top
   and bottom, unavailable, are the unlit bar under a 1 px checker of the
   face.
+- To check: the font of the ask-to-save box and the menus, which take the application's 11 px.
 - To check: Photon's ghost pattern. Its docs say an image is drawn with
   "the ghost bitmap as a transparency mask"; the pattern is not measured.
 

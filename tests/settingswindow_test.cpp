@@ -114,7 +114,7 @@ struct Window {
         QTest::keyClicks(field, name);
     }
 
-    // The footer's Done or Cancel.
+    // The well's Cancel, Apply or Done.
     void press(const QString& text) const { button(&window, text)->click(); }
 
     // Presses `choice` in the box the window has asked with.
@@ -485,6 +485,29 @@ private slots:
         QVERIFY(w.window.isVisible());
         QVERIFY(w.editor.unsaved());
         QVERIFY(w.says(u"Save failed"_s));
+    }
+
+    void applyKeepsTheChangesAndLeavesTheWindowOpen()
+    {
+        Window w;
+        w.rename(u"a"_s, u"Desk"_s);
+        w.editor.edit(red());
+        w.press(u"Apply"_s);
+        QVERIFY(w.window.isVisible());
+        QVERIFY(!w.window.isWindowModified());
+        QVERIFY(!w.editor.unsaved());
+        QCOMPARE(loadPalette(w.dir.filePath(u"palette.ini"_s))->ink, QColor(Qt::red));
+    }
+
+    void cancelPutsBackOnlyWhatChangedSinceTheLastApply()
+    {
+        Window w;
+        w.rename(u"a"_s, u"Desk"_s);
+        w.press(u"Apply"_s);
+        w.rename(u"Desk"_s, u"Den"_s);
+        w.press(u"Cancel"_s);
+        QCOMPARE(w.config.name(u"a"_s), u"Desk"_s);
+        QVERIFY(!w.window.isVisible());
     }
 
     void cancelPutsTheConfigAndThePaletteBack()

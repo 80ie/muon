@@ -17,8 +17,8 @@ class QTreeWidget;
 class QTreeWidgetItem;
 
 // The settings window: the tree of shelves and palette beside the selected node's page, with
-// Cancel and Done. The pages edit what the panel draws from; the tree edits the shelf's order, and
-// Add puts a New Item that a click on a type turns into an item.
+// Cancel, Apply and Done in a well below. The pages edit what the panel draws from; the tree edits
+// the shelf's order, and Add puts a New Item that a click on a type turns into an item.
 class SettingsWindow : public QWidget {
     Q_OBJECT
 
@@ -37,10 +37,13 @@ signals:
 
 protected:
     void showEvent(QShowEvent* event) override;
+    void paintEvent(QPaintEvent* event) override;
     void closeEvent(QCloseEvent* event) override;
 
 private:
     LayoutPage* makeTree();
+    // The two panes and the well, with the tree's box and the buttons in them.
+    void makeFrame();
     QTreeWidgetItem* addNode(QTreeWidgetItem* parent, const QString& name, QWidget* page);
     // One node under the shelf for each placed item, with its page.
     void makeWidgetPages();
@@ -54,7 +57,7 @@ private:
     void refreshState();
     // The config differs from the copy taken when the window opened, or the palette is unsaved.
     bool changed() const;
-    // Done's work: saves the palette and takes the config as the new copy.
+    // Apply's and Done's work: saves the palette and takes the config as the new copy.
     bool keepChanges();
     // Cancel's work: the config and the palette as they were when the window opened.
     void undoChanges();
@@ -73,6 +76,9 @@ private:
     Config m_opened;
     QString m_configPath;
     PaletteEditor& m_palette;
+    QWidget* m_left;
+    QWidget* m_right;
+    QWidget* m_well;
     QTreeWidget* m_tree;
     QStackedWidget* m_stack;
     QWidget* m_empty;
@@ -82,5 +88,6 @@ private:
     QPushButton* m_after;
     QLabel* m_state;
     QPushButton* m_cancel;
+    QPushButton* m_apply;
     QPushButton* m_done;
 };

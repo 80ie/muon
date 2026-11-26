@@ -13,6 +13,8 @@ constexpr int frameWidth = 6;
 // The box's rows and columns around the widget it holds.
 constexpr int boxEdge = 1;
 constexpr int ruleHeight = 3;
+// A title strip's rows: 17 of gradient and two lines under it.
+constexpr int stripHeight = 19;
 
 // Each painter takes the rect it occupies, its bevel included, and is lit from the upper left.
 void raised(QPainter& p, const QRect& r, const Palette& palette);
@@ -30,6 +32,8 @@ void button(QPainter& p, const QRect& r, const Palette& palette, bool down);
 // Photon's text field, outside in: an etch, the outline, a bevel on the top and left only, and the
 // field's fill.
 void textField(QPainter& p, const QRect& r, const Palette& palette);
+// An etch round an outline, with nothing inside.
+void etchedBox(QPainter& p, const QRect& r, const Palette& palette);
 // Photon's push button, outside in: an etch, the outline, a bevel and a face that runs from light
 // to dark. Down, both turn over.
 void etchedButton(QPainter& p, const QRect& r, const Palette& palette, bool down);
@@ -40,6 +44,14 @@ void box(QPainter& p, const QRect& r, const Palette& palette, const QColor& base
 // Photon's rim round a sunk part: 1 px, the face less a button's step on top and left and more
 // on bottom and right, the corners light.
 void rim(QPainter& p, const QRect& r, const Palette& palette);
+// Photon's pane: a flat bevel, the face plus a button's step on top and left and less on the
+// bottom and right.
+void pane(QPainter& p, const QRect& r, const Palette& palette);
+// A pane's title: `stripHeight` rows, a gradient from the face less a button's step to the face
+// plus it over the width inside the bevel, then a dark line and a light one over the whole `r`.
+void strip(QPainter& p, const QRect& r, const Palette& palette);
+// Photon's well: the sunk base, dark on its top and left by a button's step.
+void well(QPainter& p, const QRect& r, const Palette& palette);
 // The inner edge of a panel, Photon's ridge: `frameWidth` columns, light toward the left.
 void frame(QPainter& p, const QRect& r, const Palette& palette);
 // Photon's task button: an outer ring sunk and an inner one raised, on a flat face. Focused, the

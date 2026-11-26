@@ -152,13 +152,17 @@ void button(QPainter& p, const QRect& r, const Palette& palette, bool down)
     bevel(p, inner, lit, shaded);
 }
 
-void textField(QPainter& p, const QRect& r, const Palette& palette)
+void etchedBox(QPainter& p, const QRect& r, const Palette& palette)
 {
     etch(p, r);
-    const QRect outline = r.adjusted(1, 1, -1, -1);
-    const QRect inside = outline.adjusted(1, 1, -1, -1);
     p.setPen(palette.outline);
-    p.drawRect(outline.adjusted(0, 0, -1, -1));
+    p.drawRect(r.adjusted(1, 1, -2, -2));
+}
+
+void textField(QPainter& p, const QRect& r, const Palette& palette)
+{
+    etchedBox(p, r, palette);
+    const QRect inside = r.adjusted(2, 2, -2, -2);
     p.fillRect(inside, palette.field);
     p.setPen(shade(palette.field, -palette.edge));
     nearEdges(p, inside);
@@ -261,6 +265,30 @@ void separator(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge sid
     p.fillRect(r.left(), r.top() + 1, r.width(), 1, dark);
     p.fillRect(r.left(), r.top(), r.width(), 1, palette.outline);
     p.restore();
+}
+
+void pane(QPainter& p, const QRect& r, const Palette& palette)
+{
+    bevel(p, r, shade(palette.face, palette.button), shade(palette.face, -palette.button));
+}
+
+void strip(QPainter& p, const QRect& r, const Palette& palette)
+{
+    constexpr int gradientRows = stripHeight - 2;
+    const QColor top = shade(palette.face, -palette.button);
+    const QColor bottom = shade(palette.face, palette.button);
+    for (int row = 0; row < gradientRows; ++row)
+        p.fillRect(r.left() + 1, r.top() + row, r.width() - 2, 1,
+            gradientRow(top, bottom, row, gradientRows));
+    p.fillRect(r.left(), r.top() + gradientRows, r.width(), 1, stripDark);
+    p.fillRect(r.left(), r.top() + gradientRows + 1, r.width(), 1, stripLight);
+}
+
+void well(QPainter& p, const QRect& r, const Palette& palette)
+{
+    p.fillRect(r, palette.sunk);
+    p.setPen(shade(palette.sunk, -palette.button));
+    nearEdges(p, r);
 }
 
 void tick(QPainter& p, QPoint at)
