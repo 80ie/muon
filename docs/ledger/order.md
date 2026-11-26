@@ -67,9 +67,40 @@ Media's trackbar; each gets a setting that gives back Photon's look.
     5. Done: Edit mode goes. An item's menu: Settings…, Pop out or Dock, Remove,
        then its own entries; the shelf's: Settings…, Quit.
 15. Done: The Font group in clock, media and tasks.
-16. Groups, titlebars (Photon's 19 px header), collapsing.
-17. Drawers and flyouts.
-18. Shelf sets with their monitor and palette, several shelves, horizontal
+16. **Settings as Photon's.** Each page is held against
+    `docs/design/qnx-reference.md` and its screenshots in
+    `docs/design/imgs/`, before and after. Photon's icons are copied from
+    `icons/` into jian's resources. In steps, each green:
+    1. The window: Photon's font and face, "Desktop" and "Selected
+       Component" title strips, `Add Plug-In:` with Before and After at their
+       own width, Cancel, Apply and Done in a well across the bottom. Apply
+       writes the config and palette and keeps the window open; Cancel puts
+       back what changed since the last Apply.
+    2. The tree: filled triangles, each node's icon, one column; a warning
+       triangle on an item cut off the end of the shelf.
+    3. The header strip on every node of the shelves: `Name:` at a fixed
+       width, `Type:`, the type's large icon and description, the white
+       divider; under it a black divider, or the page's groups under
+       gradient section titles in two columns. Window leaves the page; the
+       item's menu keeps Pop out. Remove and the page's groups sit above a
+       rule at the bottom.
+    4. The Font group as Photon's: labels with colons, a narrow Size, a
+       sample box. One font per item, so media's title and subtitle share
+       one again.
+    5. Clock as Photon's: Show Date, Show Seconds, AM/PM format. Short of
+       room it drops the date, then seconds, then AM/PM. Formats, the token
+       menu and the syntax table go.
+    6. The shelf's page: Placement, Photon's 91 px square drawn by jian with
+       its edges lit by the shelf's side (top and bottom unavailable until
+       horizontal shelves); Options with `Spacing:`. Width goes.
+    7. Separator: header and black divider only; its shadow on the shelf's
+       inner side.
+    8. New Item as Photon's: `New Type:` beside a list of types, Browse…
+       under the label.
+17. Groups, titlebars (Photon's 19 px header), collapsing.
+18. Drawers and flyouts.
+19. Shelf sets with their monitor and palette, several shelves, horizontal
     shelves (Photon's taskbar rows).
-19. Closing a shelf, auto-show, standard increments of a tray slot.
-20. Collapsed mode.
+20. Closing a shelf, auto-show, standard increments of a tray slot; the
+    shelf page's three options.
+21. Collapsed mode.
