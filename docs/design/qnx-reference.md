@@ -11,10 +11,13 @@
 |             |                                                                                |                            |
 ### Plugins
 
-| Plugin             | Screenshot                 |
-| ------------------ | -------------------------- |
-| Taskbar            | ![[settings-taskbar.png]]  |
-| Launch Application | ![[settings-launcher.png]] |
+| Plugin             | Screenshot                  |
+| ------------------ | --------------------------- |
+| Taskbar            | ![[settings-taskbar.png]]   |
+| Launch Application | ![[settings-launcher.png]]  |
+| Clock              | ![[clock-settings.png]]     |
+| World View         | ![[worldview-settings.png]] |
+|                    |                             |
 
 
 # Panel

@@ -4,8 +4,9 @@ Draft.
 
 ## Plug-ins
 
-> [!NOTE] Description text This item type is a plugin. A shelf plug-in adds
-> functionality to your shelf.
+### Description text
+
+> This item type is a plugin. A shelf plug-in adds functionality to your shelf.
 
 Every type of item comes from a plug-in: a Qt library dropped into a plug-in
 directory, which brings its own settings. The built-ins are plug-ins too
