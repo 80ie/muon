@@ -3,6 +3,7 @@
 #include "paint/sheet.h"
 #include "palette/palette.h"
 #include "palette/scheme.h"
+#include "palette/widgetpalette.h"
 #include "panel/config.h"
 #include "panel/configini.h"
 #include "panel/panel.h"
@@ -123,6 +124,8 @@ int runPanel(const QDir& dir, Config config, bool imported, const Catalog& catal
     const QString configPath = dir.filePath(u"config.toml"_s);
     const QString palettePath = dir.filePath(u"palette.ini"_s);
     Palette palette = readPalette(palettePath).value_or(Palette());
+    const auto look = [&palette] { QApplication::setPalette(widgetPalette(palette)); };
+    look();
     if (imported)
         saveConfig(config, configPath);
 
@@ -151,6 +154,7 @@ int runPanel(const QDir& dir, Config config, bool imported, const Catalog& catal
 
     PaletteEditor editor(palette, dir);
     QObject::connect(&editor, &PaletteEditor::liveChanged, &panel, &Panel::paletteChanged);
+    QObject::connect(&editor, &PaletteEditor::liveChanged, &panel, look);
     std::unique_ptr<SettingsWindow> settings;
     // `item` is the item whose page to show, if any.
     const auto showSettings = [&](const QString& item = QString()) {
@@ -257,6 +261,12 @@ int main(int argc, char* argv[])
     if (scaled)
         qunsetenv("QT_SCALE_FACTOR");
     paint::addFonts();
+    // qt6ct and its kin set the desktop's font and style sheet from a queued call; let it, so that
+    // ours come after.
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::MetaCall);
+    app.setStyleSheet(QString());
+    QApplication::setStyle(u"Fusion"_s);
+    QApplication::setFont(paint::textFont());
 
     const bool parsed = parser.parse(app.arguments());
     if (parsed && parser.isSet(importOption) && parser.optionNames().size() == 1

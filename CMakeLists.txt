@@ -61,6 +61,7 @@ add_library(jiancore SHARED
     src/palette/oklab.cpp
     src/palette/palette.cpp
     src/palette/scheme.cpp
+    src/palette/widgetpalette.cpp
     src/widgets/catalog.cpp
     src/widgets/foreignslot.cpp
     src/widgets/itemstore.cpp

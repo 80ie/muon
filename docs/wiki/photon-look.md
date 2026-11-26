@@ -156,6 +156,30 @@ Outside in: etch, outline, bevel.
 - **CPU Load Monitor.** Meters are sunk troughs 16 px tall (outline, dark top
   and left, fill `bdbdbd`) holding a raised, tinted block.
 
+## Settings window
+
+Measured on `settings-overview.png`, `settings-launcher.png` and `clock-settings.png`. They
+are 5-6-5, so each shown value stands for a range of true colors (`9c9a84` is red 152 to 159,
+green 152 to 155, blue 128 to 135). `widgetPalette` (`src/palette/widgetpalette.cpp`) writes
+each as a base ± n, and `tests/widgetpalette_test.cpp` checks that the default palette shows as
+the screenshots do.
+
+- **Window, buttons, labels:** the face (`dedbde` shown). **Text fields** and the tree pane: the
+  field color (`f7f7f7` shown).
+- **Tree rows:** every 22 px, 19 px of `efefef` and 3 px of the pane between. `ef` is face+20
+  (`ec`), the button amount, so `Midlight` and `AlternateBase`. The banding is the tree's own
+  to draw.
+- **Selected row:** a bar `9c9a84` with white text, and in `settings-overview.png` a `949aff`
+  rim. desk−44 (`989984`) shows exactly; desk−40, the bevel amount, shows `9c9e8c`, 4 and 8 off in
+  green and blue, and the desktop `bdbdaa` fits at −35 to −37. Kept desk−44. The text is the
+  ramp's lightest tone.
+- **Disabled text** (Before, After, Remove, Font…): `7b7d7b` with a white copy 1 px down and right.
+  outline+50 (`7d`) shows exactly; `Disabled` text roles take it. Fusion draws no white copy.
+- **Button edges:** outline `4a494a` shown (`4b`), bevel light `ff` (face+40), dark `b5b2b5`
+  (face−40, `b0`), and `c6c7c6` (face−20) between. `Light`, `Dark`, `Mid` and `Shadow` take
+  these, but Fusion draws its own edge from the window color, darker(140) (`9a`), so its
+  buttons' edges are lighter than Photon's. Left to the chunk that draws the buttons.
+
 ## Fonts and icons
 
 - **Fonts.** `TextFont`, `MenuFont`, `TitleFont` and `BalloonFont` are
