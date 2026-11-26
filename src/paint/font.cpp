@@ -36,6 +36,8 @@ QFont font(const FontChoice& choice)
     result.setWeight(face.weight());
     result.setStyle(face.style());
     result.setPixelSize(qRound(choice.points * 96.0 / 72));
+    // Photon does not kern: the "Tu" of its clock keeps a column between.
+    result.setKerning(false);
     switch (choice.quality) {
     case FontQuality::Desktop:
         break;

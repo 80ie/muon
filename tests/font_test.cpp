@@ -70,6 +70,17 @@ private slots:
         QCOMPARE(desktop.styleStrategy(), QFont().styleStrategy());
     }
 
+    void pairsAreNotKerned()
+    {
+        paint::addFonts();
+        for (const QFont& font :
+            { paint::textFont(), paint::font({ u"PrimaSans BT"_s, u"Bold"_s }) }) {
+            const QFontMetrics metrics(font);
+            QCOMPARE(metrics.horizontalAdvance(u"Tu"_s),
+                metrics.horizontalAdvance(u"T"_s) + metrics.horizontalAdvance(u"u"_s));
+        }
+    }
+
     void textThatFitsIsKept()
     {
         const QFontMetrics metrics((QFont()));

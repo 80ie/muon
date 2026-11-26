@@ -378,6 +378,15 @@ the screenshots do.
   unsmoothed and fully hinted: `TextFont08`, the shelf's font, is 11 px.
   Group names are bold. The config stores the alias, so changing a desktop
   font moves every item that uses it.
+- **No kerning.** Photon's text is unkerned, so `paint::font` turns it off.
+  In `sidepanel-top.png` the clock's "Tue-24" has the T's bar ending at
+  x 31 and the u's stem at x 33; PrimaSans BT's kern table pulls "Tu" in by
+  311/2048 em, 2 px at 11 px. A scratch program drew the string in the
+  shipped font (11 px, no antialiasing, full hinting): unkerned matches the
+  screenshot pixel for pixel, kerned has the u at x 31. The mono fonts have no
+  kern table, and "ay" in the bold "CD Player" kerns by under half a pixel, so
+  no other screenshot tells the two apart. In the golden panel only
+  "Terminal" moves ("Te", 2 px): 150 pixels, all glyph positions.
 - **Icons.**
   - `icons/warning.png`, the triangle on an item cut off the end of the shelf, is the 15×14 content
     of `qnx-vm/usr/share/icons/topics/warning_symbol.gif` (24×18) at (2,2) of 18×17, made with
