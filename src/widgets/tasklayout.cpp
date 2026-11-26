@@ -34,6 +34,8 @@ TaskSettings readTaskSettings(ItemStore& store)
 {
     store.remove({ u"pinnedAtBottom"_s, u"minimizedAtBottom"_s });
     TaskSettings settings;
+    settings.taskHeight
+        = store.integer(u"taskHeight"_s, smallestTask, largestTask).value_or(settings.taskHeight);
     settings.tile = store.integer(u"tile"_s, 1).value_or(settings.tile);
     settings.thumbnailHeight = store.integer(u"thumbnail"_s, 1).value_or(settings.thumbnailHeight);
     settings.thumbnailFloor = store.integer(u"floor"_s, 1).value_or(settings.thumbnailFloor);

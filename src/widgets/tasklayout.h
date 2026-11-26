@@ -13,7 +13,9 @@ class ItemStore;
 // Every height the tasks widget is built from, in pixels, but a button's, which the widget chooses.
 // Each button has a line of face above it and the last has one below.
 constexpr int rowHeight(int buttonHeight) { return buttonHeight + 1; }
-constexpr int smallestTile = 32;
+constexpr int smallestTask = 22;
+constexpr int largestTask = 64;
+constexpr int smallestTile = 22;
 constexpr int largestTile = 136;
 // A thumbnail's box in its button: its distance from the sides and from the bottom, where the
 // minimized mark sits. The box is 1 px of outline round the capture.
@@ -23,9 +25,11 @@ constexpr int thumbnailBelow = 8;
 constexpr int thumbnailPadding = 1 + 2 + thumbnailBelow;
 
 struct TaskSettings {
-    int tile = 48;
+    // A row's button at the shelf's default font; a taller title font grows it.
+    int taskHeight = 24;
+    int tile = 32;
     int thumbnailHeight = 136;
-    int thumbnailFloor = 64;
+    int thumbnailFloor = 80;
     bool themeIcons = false;
     paint::FontChoice titleFont = paint::textChoice();
 

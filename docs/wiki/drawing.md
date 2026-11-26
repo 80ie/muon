@@ -120,27 +120,28 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
     rounding but 20 pixels, the unfocused body's red, one step off with the
     default `desk` (`c4c5b0`). Every pixel matches with its red at `c0` to
     `c2`, which the screenshot cannot tell from `c4`.
-- **Task button**: the widget's width less 2, 22 px tall, 1 px of face
-  above each and below the last. A title font taller than Photon's grows the
-  button by the difference (`boxHeight`), and the rows and thumbnails follow;
-  the default stays 22. Two rings, the outer sunk and the inner raised, face
-  -`edge` and +`edge`, the top-right and bottom-left pixels in the bottom and
-  right tone; the fill is flat face. Focused: the inner ring
-  is an ink outline with active -`edge` inside it along the top and left,
-  the fill active, the icon 1 px right. Minimized: drawn as unfocused, plus
-  a 4x4 triangle in glyph -32 in the lower right, its corner 4 px in. No
-  hover look.
+- **Task button**: the widget's width less 2, `taskHeight` tall (24 by
+  default, at least 22, Photon's), 1 px of face above each and below the
+  last. A title font taller than Photon's grows the button by the difference
+  (`boxHeight`), and the rows and thumbnails follow. Two rings, the outer
+  sunk and the inner raised, face -`edge` and +`edge`, the top-right and
+  bottom-left pixels in the bottom and right tone; the fill is flat face.
+  Focused: the inner ring is an ink outline with active -`edge` inside it
+  along the top and left, the fill active, the icon 1 px right. Minimized:
+  drawn as unfocused, plus a 4x4 triangle in glyph -32 in the lower right,
+  its corner 4 px in. No hover look.
 - **Task icon**: the largest of the program's own that fits 24x18 in screen
-  pixels, drawn as it is, centred in a slot at (5, 1), lowered by half
-  what a bigger title font adds to the button; scaled down only
-  when none fits. If none of its own is as wide or as tall as the slot, the
-  theme icon (x11.md, Task icons) is rendered to fit instead. The title
-  starts at 33 in ink, in the item's title font, cut with three dots 4 px
-  clear of the inner ring, and shows as a tooltip only when cut. Rows and
+  pixels, drawn as it is, centred in a slot at (5, 1), lowered by half what
+  a button taller than Photon's 22 adds, so a taller row centres it; scaled
+  down only when none fits. If none of its own is as wide or as tall as the
+  slot, the theme icon (x11.md, Task icons) is rendered to fit instead. The
+  title starts at 33 in ink, in the item's title font, cut with three dots 4
+  px clear of the inner ring, and shows as a tooltip only when cut. Rows and
   tiles both draw it in that font.
-- **Tile**: a task button, 1 px from the next. A tile less than twice as
-  wide as tall is its icon alone, in a box three quarters of its height,
-  and its title is the tooltip. Icons are chosen as in a row, for that box.
+- **Tile**: a task button `tile` tall (32 by default, 22 to 136), 1 px from
+  the next. A tile less than twice as wide as tall is its icon alone, in a
+  box three quarters of its height, and its title is the tooltip. Icons are
+  chosen as in a row, for that box.
 - **Thumbnail**: a 1 px outline box 5 px in from each side and 1 px under
   the title row, 8 px above the button's bottom; the button grows to hold
   it, and the minimized mark sits below the box.

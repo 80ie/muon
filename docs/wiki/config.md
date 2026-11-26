@@ -137,12 +137,13 @@ Settings, by the item's type:
 - `clock`: `showDate` (default on), `showSeconds` (off) and `ampm` (on), flags. `formats`,
   `time`, `date`, `timeSize` and `dateSize` are no longer read and drop when the clock is
   made. The font is `font`, `style`, `quality` and `points`, with no prefix.
-- `tasks`: `tile`, `thumbnail` and `floor` (each at least 1), `themeIcons`,
-  a flag (off), and the title's font as `titleFont`, `titleStyle`,
-  `titleQuality` and `titlePoints` (default Photon's text font).
-  `pinnedAtBottom` and `minimizedAtBottom` are no longer read and drop when
-  Tasks is made: the pinned strip stays on top, minimized rows in opening
-  order.
+- `tasks`: `taskHeight` (24; 22 to 64; a row's button at the default font),
+  `tile` (32, a pinned tile's height), `thumbnail` (136) and `floor` (80),
+  each of the last three at least 1; `themeIcons`, a flag (off); and the
+  title's font as `titleFont`, `titleStyle`, `titleQuality` and
+  `titlePoints` (default Photon's text font). `pinnedAtBottom` and
+  `minimizedAtBottom` are no longer read and drop when Tasks is made: the
+  pinned strip stays on top, minimized rows in opening order.
 
 ## Importing config.ini
 

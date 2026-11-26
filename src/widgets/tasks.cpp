@@ -26,7 +26,7 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-// A button's height in Photon's font, which the title's font can grow.
+// The button height that the icon slot below is placed for; a taller button centres it.
 constexpr int photonButtonHeight = 22;
 // A row's icon slot from the button's top left, and where its title begins.
 constexpr QRect iconSlot(5, 1, 24, 18);
@@ -175,20 +175,25 @@ QWidget* Tasks::settingsPage()
     auto* options = new Section(u"Display Options"_s, m_palette);
     auto* rows = new Rows;
     options->body()->addLayout(rows);
-    const auto spinBox = [options, rows](const QString& label, int value, int least, int most) {
+    const auto spinBox = [options, rows](const QString& label, int value, int least, int most,
+                             const QString& help = { }) {
         auto* box = new QSpinBox(options);
         box->setRange(least, most);
         box->setValue(value);
         box->setSuffix(u" px"_s);
+        box->setToolTip(help);
         rows->add(label, box);
         return box;
     };
-    auto* tile = spinBox(u"Tile size:"_s, m_settings.tile, smallestTile, largestTile);
+    auto* task = spinBox(u"Task height:"_s, m_settings.taskHeight, smallestTask, largestTask,
+        u"Height of open tasks (requires vertical panel)"_s);
+    auto* tile = spinBox(u"Pinned height:"_s, m_settings.tile, smallestTile, largestTile,
+        u"Height of pinned tiles"_s);
     const int least = rowHeight(m_buttonHeight);
     auto* thumbnail
         = spinBox(u"Thumbnail height:"_s, m_settings.thumbnailHeight, least, largestCapture);
     auto* floor
-        = spinBox(u"Smallest thumbnail:"_s, m_settings.thumbnailFloor, least, largestCapture);
+        = spinBox(u"Thumbnail minimum:"_s, m_settings.thumbnailFloor, least, largestCapture);
     auto* themeIcons = new QCheckBox(u"Theme icons"_s, options);
     themeIcons->setChecked(m_settings.themeIcons);
     themeIcons->setToolTip(u"Prefer theme icons?"_s);
@@ -198,21 +203,20 @@ QWidget* Tasks::settingsPage()
     title->setPreview(previewOf(m_tasks));
     page->add(options);
     page->add(title, 1);
-    const auto chosen = [this, tile, thumbnail, floor, themeIcons, title] {
-        setSettings({ .tile = tile->value(),
+    const auto chosen = [this, task, tile, thumbnail, floor, themeIcons, title] {
+        setSettings({ .taskHeight = task->value(),
+            .tile = tile->value(),
             .thumbnailHeight = thumbnail->value(),
             .thumbnailFloor = floor->value(),
             .themeIcons = themeIcons->isChecked(),
             .titleFont = title->choice() });
-    };
-    for (QSpinBox* box : { tile, thumbnail, floor })
-        connect(box, &QSpinBox::valueChanged, this, chosen);
-    connect(themeIcons, &QCheckBox::toggled, this, chosen);
-    connect(title, &FontGroup::chosen, this, [this, chosen, thumbnail, floor] {
-        chosen();
         thumbnail->setMinimum(rowHeight(m_buttonHeight));
         floor->setMinimum(rowHeight(m_buttonHeight));
-    });
+    };
+    for (QSpinBox* box : { task, tile, thumbnail, floor })
+        connect(box, &QSpinBox::valueChanged, this, chosen);
+    connect(themeIcons, &QCheckBox::toggled, this, chosen);
+    connect(title, &FontGroup::chosen, this, chosen);
     return page;
 }
 
@@ -222,8 +226,9 @@ void Tasks::setSettings(const TaskSettings& settings)
     useTitleFont();
     emit heightChanged();
     update();
-    QVariantMap values { { u"tile"_s, settings.tile }, { u"thumbnail"_s, settings.thumbnailHeight },
-        { u"floor"_s, settings.thumbnailFloor }, { u"themeIcons"_s, settings.themeIcons } };
+    QVariantMap values { { u"taskHeight"_s, settings.taskHeight }, { u"tile"_s, settings.tile },
+        { u"thumbnail"_s, settings.thumbnailHeight }, { u"floor"_s, settings.thumbnailFloor },
+        { u"themeIcons"_s, settings.themeIcons } };
     values.insert(fontValues(u"title"_s, settings.titleFont));
     m_store->set(values);
 }
@@ -232,7 +237,7 @@ void Tasks::useTitleFont()
 {
     const QFont title = paint::font(m_settings.titleFont);
     setFont(title);
-    m_buttonHeight = paint::boxHeight(photonButtonHeight, title, paint::textFont());
+    m_buttonHeight = paint::boxHeight(m_settings.taskHeight, title, paint::textFont());
 }
 
 int Tasks::minimumHeightForWidth(int width) const

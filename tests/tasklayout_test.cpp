@@ -178,11 +178,26 @@ private slots:
     void settingsComeFromTheStore()
     {
         ItemStore store(u"tasks"_s,
-            { { u"tile"_s, u"60"_s }, { u"thumbnail"_s, u"100"_s }, { u"floor"_s, u"40"_s },
-                { u"themeIcons"_s, u"true"_s } });
-        QCOMPARE(readTaskSettings(store), (TaskSettings { 60, 100, 40, true }));
+            { { u"taskHeight"_s, u"30"_s }, { u"tile"_s, u"60"_s }, { u"thumbnail"_s, u"100"_s },
+                { u"floor"_s, u"40"_s }, { u"themeIcons"_s, u"true"_s } });
+        QCOMPARE(readTaskSettings(store),
+            (TaskSettings { .taskHeight = 30,
+                .tile = 60,
+                .thumbnailHeight = 100,
+                .thumbnailFloor = 40,
+                .themeIcons = true }));
+    }
+
+    void settingsDefaultToTheSpecs()
+    {
         ItemStore empty(u"tasks"_s, { });
-        QCOMPARE(readTaskSettings(empty), TaskSettings());
+        const TaskSettings defaults = readTaskSettings(empty);
+        QCOMPARE(defaults.taskHeight, 24);
+        QCOMPARE(defaults.tile, 32);
+        QCOMPARE(defaults.thumbnailHeight, 136);
+        QCOMPARE(defaults.thumbnailFloor, 80);
+        QVERIFY(!defaults.themeIcons);
+        QCOMPARE(defaults, TaskSettings());
     }
 
     void theTitleFontIsKeptInTheStore()
@@ -205,6 +220,8 @@ private slots:
     {
         QTest::addColumn<QString>("key");
         QTest::addColumn<QString>("text");
+        QTest::newRow("taskHeight too small") << u"taskHeight"_s << u"21"_s;
+        QTest::newRow("taskHeight too large") << u"taskHeight"_s << u"65"_s;
         QTest::newRow("themeIcons") << u"themeIcons"_s << u"maybe"_s;
         QTest::newRow("tile") << u"tile"_s << u"big"_s;
         QTest::newRow("thumbnail") << u"thumbnail"_s << u"0"_s;
