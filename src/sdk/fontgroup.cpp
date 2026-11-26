@@ -1,10 +1,13 @@
 #include "sdk/fontgroup.h"
+#include "paint/bevel.h"
+#include "palette/palette.h"
 #include "widgets/itemstore.h"
 
 #include <QComboBox>
 #include <QFontDatabase>
-#include <QFormLayout>
+#include <QGridLayout>
 #include <QLabel>
+#include <QPainter>
 #include <QSignalBlocker>
 #include <QSpinBox>
 
@@ -18,6 +21,12 @@ namespace {
 
 constexpr int fewestPoints = 4;
 constexpr int mostPoints = 72;
+// Photon's sample box, and the width of its Size.
+constexpr int sampleHeight = 57;
+constexpr int sizeWidth = 60;
+constexpr int sampleInset = 4;
+constexpr int labelGap = 5;
+constexpr int controlHeight = 27;
 
 constexpr std::array<std::pair<FontQuality, QLatin1StringView>, 3> qualities { {
     { FontQuality::Desktop, "desktop"_L1 },
@@ -73,6 +82,38 @@ QComboBox* qualityBox(QWidget* parent)
 
 } // namespace
 
+// Photon's box of text in the chosen font, centred and wrapped.
+class FontSample : public QWidget {
+public:
+    FontSample(const Palette& palette, QWidget* parent)
+        : QWidget(parent)
+        , m_palette(palette)
+    {
+        setFixedHeight(sampleHeight);
+        setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+    }
+
+    void setText(const QString& text)
+    {
+        m_text = text;
+        update();
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter p(this);
+        paint::textField(p, rect(), m_palette);
+        p.setPen(m_palette.ink);
+        p.drawText(rect().adjusted(sampleInset, sampleInset, -sampleInset, -sampleInset),
+            Qt::AlignHCenter | Qt::AlignTop | Qt::TextWordWrap, m_text);
+    }
+
+private:
+    const Palette& m_palette;
+    QString m_text;
+};
+
 FontChoice readFont(const ItemStore& store, const QString& prefix, const FontChoice& fallback)
 {
     const QString points = key(prefix, u"points"_s);
@@ -98,26 +139,35 @@ QVariantMap fontValues(const QString& prefix, const FontChoice& choice)
     };
 }
 
-FontGroup::FontGroup(const QString& title, QWidget* parent)
-    : QGroupBox(title, parent)
+FontGroup::FontGroup(const Palette& palette, QWidget* parent)
+    : Section(u"Font Style & Size"_s, palette, parent)
     , m_family(familyBox(this))
     , m_style(new QComboBox(this))
     , m_quality(qualityBox(this))
     , m_points(new QSpinBox(this))
-    , m_preview(new QLabel(this))
+    , m_sample(new FontSample(palette, this))
 {
     m_points->setRange(fewestPoints, mostPoints);
-    m_points->setSuffix(u" pt"_s);
-    m_preview->setFrameStyle(QFrame::Panel | QFrame::Sunken);
-    m_preview->setTextFormat(Qt::PlainText);
-    m_preview->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    m_points->setAlignment(Qt::AlignRight);
+    m_points->setFixedWidth(sizeWidth);
 
-    auto* form = new QFormLayout(this);
-    form->addRow(u"Font"_s, m_family);
-    form->addRow(u"Style"_s, m_style);
-    form->addRow(u"Quality"_s, m_quality);
-    form->addRow(u"Size"_s, m_points);
-    form->addRow(m_preview);
+    auto* grid = new QGridLayout;
+    grid->setContentsMargins(0, 0, 0, 0);
+    grid->setHorizontalSpacing(labelGap);
+    grid->setVerticalSpacing(body()->spacing());
+    grid->setColumnStretch(1, 1);
+    const auto row = [this, grid](int number, const QString& label, QWidget* field,
+                         Qt::Alignment align = { }) {
+        field->setMinimumHeight(controlHeight);
+        grid->addWidget(new QLabel(label, this), number, 0, Qt::AlignRight | Qt::AlignVCenter);
+        grid->addWidget(field, number, 1, align);
+    };
+    row(0, u"Font:"_s, m_family);
+    row(1, u"Style:"_s, m_style);
+    row(2, u"Quality:"_s, m_quality);
+    row(3, u"Size:"_s, m_points, Qt::AlignLeft);
+    grid->addWidget(m_sample, 4, 0, 1, 2);
+    body()->addLayout(grid);
 
     connect(m_family, &QComboBox::activated, this, [this] {
         fillStyles(m_style->currentText());
@@ -141,7 +191,7 @@ void FontGroup::setChoice(const FontChoice& choice)
     fillStyles(choice.style);
     m_quality->setCurrentIndex(m_quality->findData(int(choice.quality)));
     m_points->setValue(choice.points);
-    showPreview();
+    m_sample->setFont(paint::font(choice));
 }
 
 FontChoice FontGroup::choice() const
@@ -150,7 +200,7 @@ FontChoice FontGroup::choice() const
         FontQuality(m_quality->currentData().toInt()), m_points->value() };
 }
 
-void FontGroup::setPreview(const QString& text) { m_preview->setText(text); }
+void FontGroup::setPreview(const QString& text) { m_sample->setText(text); }
 
 void FontGroup::fillStyles(const QString& keep)
 {
@@ -159,10 +209,8 @@ void FontGroup::fillStyles(const QString& keep)
     m_style->setCurrentIndex(qMax(0, m_style->findText(keep)));
 }
 
-void FontGroup::showPreview() { m_preview->setFont(paint::font(choice())); }
-
 void FontGroup::change()
 {
-    showPreview();
+    m_sample->setFont(paint::font(choice()));
     emit chosen(choice());
 }

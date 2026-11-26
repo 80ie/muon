@@ -1,3 +1,4 @@
+#include "palette/palette.h"
 #include "sdk/fontgroup.h"
 #include "widgets/itemstore.h"
 
@@ -82,7 +83,8 @@ private slots:
         paint::addFonts();
         const QStringList styles = QFontDatabase::styles(u"PrimaSans BT"_s);
         QVERIFY(styles.size() > 1);
-        FontGroup group(u"Time font"_s);
+        const Palette palette;
+        FontGroup group(palette);
         QSignalSpy chosen(&group, &FontGroup::chosen);
         const FontChoice choice { u"PrimaSans BT"_s, styles.last(), FontQuality::Smooth, 12 };
         group.setChoice(choice);

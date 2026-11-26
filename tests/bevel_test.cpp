@@ -153,6 +153,43 @@ private slots:
         }
     }
 
+    // The rows of the CD Player's button, which the wiki's gradient reproduces.
+    void gradientRunsPhotonsRows()
+    {
+        QImage image(1, 11, QImage::Format_RGB32);
+        QPainter p(&image);
+        paint::gradient(p, image.rect(), QColor(0xec, 0xec, 0xec), QColor(0xc4, 0xc4, 0xc4));
+        p.end();
+        const int rows[] { 0xeb, 0xe7, 0xe3, 0xe0, 0xdc, 0xd8, 0xd5, 0xd1, 0xcd, 0xca, 0xc3 };
+        for (int row = 0; row < 11; ++row)
+            QCOMPARE(QColor(image.pixel(0, row)).red(), rows[row]);
+    }
+
+    // Dark above or left of light, on any ground.
+    void dividerIsDarkThenLight()
+    {
+        const Palette palette;
+        const QColor dark = shade(palette.face, -palette.button);
+        const QColor light = shade(palette.face, palette.button);
+        const QImage across = painted(
+            [](QPainter& p, const QRect&, const Palette& palette) {
+                paint::divider(p, QRect(1, 1, 7, 2), palette, Qt::Horizontal);
+            },
+            palette, Qt::black);
+        QCOMPARE(across.pixelColor(4, 0), QColor(Qt::black));
+        QCOMPARE(across.pixelColor(4, 1), dark);
+        QCOMPARE(across.pixelColor(4, 2), light);
+        QCOMPARE(across.pixelColor(4, 3), QColor(Qt::black));
+        const QImage down = painted(
+            [](QPainter& p, const QRect&, const Palette& palette) {
+                paint::divider(p, QRect(1, 1, 2, 7), palette, Qt::Vertical);
+            },
+            palette, Qt::black);
+        QCOMPARE(down.pixelColor(1, 4), dark);
+        QCOMPARE(down.pixelColor(2, 4), light);
+        QCOMPARE(down.pixelColor(3, 4), QColor(Qt::black));
+    }
+
     void thumbHasABevelAndAShadow()
     {
         const Palette palette;

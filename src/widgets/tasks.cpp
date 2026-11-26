@@ -179,7 +179,7 @@ QWidget* Tasks::settingsPage()
     const int least = rowHeight(m_buttonHeight);
     auto* thumbnail = spinBox(m_settings.thumbnailHeight, least, largestCapture);
     auto* floor = spinBox(m_settings.thumbnailFloor, least, largestCapture);
-    auto* title = new FontGroup(u"Title font"_s, page);
+    auto* title = new FontGroup(m_palette);
     title->setChoice(m_settings.titleFont);
     title->setPreview(previewOf(m_tasks));
     auto* form = new QFormLayout(page);

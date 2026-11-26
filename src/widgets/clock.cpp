@@ -1,11 +1,11 @@
 #include "widgets/clock.h"
 #include "palette/palette.h"
 #include "sdk/fontgroup.h"
+#include "sdk/section.h"
 #include "widgets/clocklayout.h"
 #include "widgets/itemstore.h"
 
 #include <QCheckBox>
-#include <QFormLayout>
 #include <QLocale>
 #include <QPainter>
 
@@ -79,26 +79,28 @@ int Clock::lineHeight() const { return paint::boxHeight(21, font(), paint::textF
 
 QWidget* Clock::settingsPage()
 {
-    auto* page = new QWidget;
-    auto* form = new QFormLayout(page);
-    const auto check = [this, page, form](const QString& label, bool ClockParts::* part) {
-        auto* box = new QCheckBox(label, page);
+    auto* page = new Sections(m_palette);
+    auto* options = new Section(u"Display Options"_s, m_palette);
+    const auto check = [this, options](const QString& label, bool ClockParts::* part) {
+        auto* box = new QCheckBox(label, options);
         box->setChecked(m_parts.*part);
         connect(box, &QCheckBox::toggled, this, [this, part](bool on) {
             ClockParts parts = m_parts;
             parts.*part = on;
             setParts(parts);
         });
-        form->addRow(box);
+        options->body()->addWidget(box);
     };
+    options->body()->setSpacing(6);
     check(u"Show Date"_s, &ClockParts::date);
     check(u"Show Seconds"_s, &ClockParts::seconds);
     check(u"AM/PM format"_s, &ClockParts::ampm);
-    auto* font = new FontGroup(u"Clock font"_s, page);
+    auto* font = new FontGroup(m_palette);
     font->setChoice(m_font);
     font->setPreview(m_texts.value(0));
-    form->addRow(font);
     connect(font, &FontGroup::chosen, this, &Clock::setTextFont);
+    page->add(options);
+    page->add(font, 1);
     return page;
 }
 

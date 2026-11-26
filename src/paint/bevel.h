@@ -22,6 +22,8 @@ void raised(QPainter& p, const QRect& r, const Palette& palette);
 void sunken(QPainter& p, const QRect& r, const Palette& palette, const QColor& floor);
 void trough(QPainter& p, const QRect& r, const Palette& palette);
 void bar(QPainter& p, const QRect& r, const QColor& color);
+// Photon's gradient from `top` to `bottom`, a color to each row of `r`.
+void gradient(QPainter& p, const QRect& r, const QColor& top, const QColor& bottom);
 // Photon's slider groove, five rows tall: three shades, the outline and a light edge, with a 2 px
 // cap in the first and last column.
 void groove(QPainter& p, const QRect& r, const Palette& palette);
@@ -59,6 +61,9 @@ void frame(QPainter& p, const QRect& r, const Palette& palette);
 void taskButton(QPainter& p, const QRect& r, const Palette& palette, bool focused);
 // The 4x4 triangle that marks a minimized task, in the lower right of the button `r`.
 void minimizedMark(QPainter& p, const QRect& r, const Palette& palette);
+// Photon's etched divider along `r`'s first two rows, or its first two columns if vertical: the
+// face less a button's step, then plus it.
+void divider(QPainter& p, const QRect& r, const Palette& palette, Qt::Orientation orientation);
 // `ruleHeight` rows tall.
 void rule(QPainter& p, const QRect& r, const Palette& palette);
 // Photon's empty room: an outline above and below, a dark row and column inside, the sunk base

@@ -84,9 +84,9 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
   rows 6 to 13; a text with a newline adds a line's spacing for each line
   more (`clockLayout`; none of the chain has one). Checked: ink on rows 7 to
   14 of the box in the render and in `sidepanel-top.png`.
-  Settings page: the checkboxes Show Date, Show Seconds and AM/PM format
-  (Photon's labels, `clock-settings.png`) over the Font group, `Clock font`,
-  its preview the longest text.
+  Settings page: Display Options (the checkboxes Show Date, Show Seconds
+  and AM/PM format, Photon's labels, `clock-settings.png`) beside Font Style
+  & Size, its sample the longest text.
 - **World View** (not the pager): the whole slot, a pane as tall as its grid
   needs. Pane: a raised 1 px box in `sunk` ±`edge` (corners dark) on `sunk`.
   Inside it, from the top left: 2 px of `sunk`, the rim (face −`button` on

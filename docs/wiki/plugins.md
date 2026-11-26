@@ -83,12 +83,20 @@ file.
 
 `paint/font.h` has `FontChoice` (family, style, quality, points) and `font(choice)`, which gives
 the `QFont`; `textChoice()` and `fixedChoice()` are the shelf's own two and the defaults an item
-starts from. `sdk/fontgroup.h` has the Font group of settings.md, `FontGroup`, and the two
-functions that keep a choice in an item's store: `readFont(store, prefix, fallback)` and
-`fontValues(prefix, choice)`, for `ItemStore::set`. The keys are in config.md. The group's
-`chosen(choice)` follows the user's changes, `setChoice()` does not announce, and the item sets
-the title and the preview text. An item keeps one font, whatever kinds of text it draws: Media's
+starts from. `sdk/fontgroup.h` has Photon's font selector, `FontGroup(palette)`, a section titled Font Style &
+Size, and the two functions that keep a choice in an item's store: `readFont(store, prefix,
+fallback)` and `fontValues(prefix, choice)`, for `ItemStore::set`. The keys are in config.md. The
+group's `chosen(choice)` follows the user's changes, `setChoice()` does not announce, and the item
+sets the text of the sample. An item keeps one font, whatever kinds of text it draws: Media's
 is the title's and the subtitle's.
+
+## Sections on a page
+
+`sdk/section.h` has `Section(title, palette)`, Photon's gradient title strip over a `body()` layout
+for the controls, and `Sections(palette)`, which `add()`s sections side by side with Photon's rule
+between each two: a section with a stretch of 0 keeps its natural width, the others share the rest.
+A page is a `Sections`; `FontGroup` is a `Section`. They keep the palette by reference, as items
+do. Measured in photon-look.md.
 
 ## The item interface and services
 

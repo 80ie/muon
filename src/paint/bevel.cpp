@@ -98,6 +98,13 @@ void bar(QPainter& p, const QRect& r, const QColor& color)
     bevel(p, r, shade(color, 40), shade(color, -40));
 }
 
+void gradient(QPainter& p, const QRect& r, const QColor& top, const QColor& bottom)
+{
+    for (int row = 0; row < r.height(); ++row)
+        p.fillRect(
+            r.left(), r.top() + row, r.width(), 1, gradientRow(top, bottom, row, r.height()));
+}
+
 void groove(QPainter& p, const QRect& r, const Palette& palette)
 {
     const int x = r.left() + 1;
@@ -127,9 +134,7 @@ void thumb(QPainter& p, const QRect& r, const Palette& palette)
     farEdges(p, inner);
     p.setPen(lit);
     nearEdges(p, inner);
-    for (int row = 0; row < face.height(); ++row)
-        p.fillRect(face.left(), face.top() + row, face.width(), 1,
-            gradientRow(lit, shaded, row, face.height()));
+    gradient(p, face, lit, shaded);
 }
 
 void button(QPainter& p, const QRect& r, const Palette& palette, bool down)
@@ -143,10 +148,10 @@ void button(QPainter& p, const QRect& r, const Palette& palette, bool down)
         std::swap(top, bottom);
     }
     const QRect inner = r.adjusted(1, 1, -1, -1);
-    QLinearGradient gradient(0, inner.top(), 0, inner.bottom());
-    gradient.setColorAt(0, top);
-    gradient.setColorAt(1, bottom);
-    p.fillRect(inner, gradient);
+    QLinearGradient ramp(0, inner.top(), 0, inner.bottom());
+    ramp.setColorAt(0, top);
+    ramp.setColorAt(1, bottom);
+    p.fillRect(inner, ramp);
     p.setPen(palette.tone(-6));
     p.drawRect(r.adjusted(0, 0, -1, -1));
     bevel(p, inner, lit, shaded);
@@ -181,10 +186,7 @@ void etchedButton(QPainter& p, const QRect& r, const Palette& palette, bool down
         std::swap(lit, shaded);
         std::swap(top, bottom);
     }
-    const QRect face = inside.adjusted(1, 1, -1, -1);
-    for (int row = 0; row < face.height(); ++row)
-        p.fillRect(face.left(), face.top() + row, face.width(), 1,
-            gradientRow(top, bottom, row, face.height()));
+    gradient(p, inside.adjusted(1, 1, -1, -1), top, bottom);
     p.setPen(palette.outline);
     p.drawRect(outline.adjusted(0, 0, -1, -1));
     bevel(p, inside, lit, shaded);
@@ -241,6 +243,19 @@ void minimizedMark(QPainter& p, const QRect& r, const Palette& palette)
     const QColor color = shade(palette.glyph, -32);
     for (int row = 0; row < size; ++row)
         p.fillRect(r.right() - inset - row, r.bottom() - inset - size + 1 + row, row + 1, 1, color);
+}
+
+void divider(QPainter& p, const QRect& r, const Palette& palette, Qt::Orientation orientation)
+{
+    const QColor dark = shade(palette.face, -palette.button);
+    const QColor light = shade(palette.face, palette.button);
+    if (orientation == Qt::Horizontal) {
+        p.fillRect(r.left(), r.top(), r.width(), 1, dark);
+        p.fillRect(r.left(), r.top() + 1, r.width(), 1, light);
+    } else {
+        p.fillRect(r.left(), r.top(), 1, r.height(), dark);
+        p.fillRect(r.left() + 1, r.top(), 1, r.height(), light);
+    }
 }
 
 void rule(QPainter& p, const QRect& r, const Palette& palette)

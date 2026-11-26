@@ -75,7 +75,7 @@ QWidget* Media::settingsPage()
     form->addRow(u"Subtitle"_s, formatField(&MediaSettings::subtitle, page));
     form->addRow(u"Button height"_s, height);
     form->addRow(u"Trackbar"_s, trackbar);
-    auto* font = new FontGroup(u"Media font"_s, page);
+    auto* font = new FontGroup(m_palette);
     font->setChoice(m_settings.font);
     font->setPreview(preview(lines()[0], m_settings.title));
     form->addRow(font);

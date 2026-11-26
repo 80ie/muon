@@ -1,14 +1,14 @@
 #pragma once
 
 #include "paint/font.h"
+#include "sdk/section.h"
 
-#include <QGroupBox>
 #include <QVariantMap>
 
 class ItemStore;
 class QComboBox;
-class QLabel;
 class QSpinBox;
+class FontSample;
 
 // The font `prefix` names in `store`, from the keys `<prefix>Font`, `<prefix>Style`,
 // `<prefix>Quality` and `<prefix>Points`, or `font`, `style`, `quality` and `points` for no prefix.
@@ -18,12 +18,13 @@ paint::FontChoice readFont(
 // The keys of `choice`, for ItemStore::set.
 QVariantMap fontValues(const QString& prefix, const paint::FontChoice& choice);
 
-// The controls of a font choice and a preview of text in it.
-class FontGroup : public QGroupBox {
+// Photon's font selector, the section Font Style & Size: the controls of a font choice and a
+// sample of text in it.
+class FontGroup : public Section {
     Q_OBJECT
 
 public:
-    FontGroup(const QString& title, QWidget* parent = nullptr);
+    explicit FontGroup(const Palette& palette, QWidget* parent = nullptr);
 
     // Sets the controls without announcing it.
     void setChoice(const paint::FontChoice& choice);
@@ -36,12 +37,11 @@ signals:
 
 private:
     void fillStyles(const QString& keep);
-    void showPreview();
     void change();
 
     QComboBox* m_family;
     QComboBox* m_style;
     QComboBox* m_quality;
     QSpinBox* m_points;
-    QLabel* m_preview;
+    FontSample* m_sample;
 };

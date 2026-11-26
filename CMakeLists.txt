@@ -42,6 +42,7 @@ add_library(jiancore SHARED
     src/panel/popout.cpp
     src/panel/windowclass.cpp
     src/sdk/fontgroup.cpp
+    src/sdk/section.cpp
     src/sdk/services.cpp
     src/settings/asktosave.cpp
     src/settings/exportspage.cpp
@@ -92,6 +93,7 @@ target_sources(jiancore PUBLIC FILE_SET HEADERS BASE_DIRS src FILES
     src/palette/palette.h
     src/sdk/fontgroup.h
     src/sdk/itemplugin.h
+    src/sdk/section.h
     src/sdk/services.h
     src/widgets/foreignslot.h
     src/widgets/itemstore.h

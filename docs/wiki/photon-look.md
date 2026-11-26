@@ -229,6 +229,32 @@ the screenshots do.
 - **Checked** by shooting the window on a private X server at scale 1, rounding it to 5-6-5 and
   comparing with the screenshot: the strips, the box's top and bottom edges, the left half of the Add row with its
   label, and the right edge and divider differ in no pixel but the ones named above.
+- **Sections** (`clock-settings.png`, `settings-taskbar.png`, `settings-shelf.png`). Under the
+  header, across the pane inside its bevel: an etched divider (face−20 then face+20, `c6` and `ef`
+  shown, 2 rows), then the pane's own title strip: 17 rows of gradient, the black 64/256 line and
+  the white 128/256 line, 21 rows in all (y 117 to 137 in the clock). The text is the 12 px font,
+  its ink 4 px from the section's edge and its capitals ending on the 12th gradient row. Sections
+  stand side by side, each strip running to its edge, with an etched rule between: 2 columns,
+  face−20 then face+20 (x 151 and 152), from the section's top row (where both are dark, as the
+  divider is) to the divider above Remove and Apply (y 342, `c6` over `ef`). The strip's lower
+  dark line darkens the rule's two pixels (`94` and `ad` shown), which jian leaves. The left
+  section takes its natural width: 143 px of 411 in the clock, 136 of 410 in the taskbar, about
+  147 of 408 in the shelf, the rest to the right one. The body starts on the row under the strip
+  (y 138) and ends 12 rows above the divider.
+- **Display Options.** Check boxes 14×14 at x 25 (17 from the section) and y 155 (17 into the
+  body), 27 px apart, their text 6 px after the box.
+- **Font Style & Size.** Labels right-aligned, their ink ending 10 px before the controls, which
+  start 66 px from the section's edge and run to 13 px short of its right edge (x 219 to 405 in the
+  clock). The first control is 15 rows into the body. Font, Style and Quality are 27 px tall
+  with their etch, 3 px apart; Size is 60 wide, the number right-aligned and the arrows stacked in
+  a 19 px button column at its right; a text field's edge and fill. The sample box follows 3 px
+  under Size: 238×57 with its etch (x 168 to 405, y 273 to 329), a text field's edge and fill, text
+  centred and wrapped, its capitals 7 rows under the box's top. Its text is Photon's own sentence;
+  jian's is the item's.
+- Checked by shooting the Clock's page on a private X server at scale 1 and measuring the same rows
+  and columns: the strips, the rule, the sample box and the control rows land on the screenshot's
+  offsets. The check boxes lie 2 px left and the combos' drawing is Fusion's, until the chunk that
+  draws them.
 - **Placement picture.** `icons/bin__shelf__cfg_shelf.wgtp__000.png` is the
   91×91 base, opaque, all four edges unlit; `001` to `008` are 14×65
   (vertical) and 65×14 (horizontal) edges laid over it, true colors. The
