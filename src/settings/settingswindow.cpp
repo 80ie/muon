@@ -138,13 +138,20 @@ void SettingsWindow::makeTree(Catalog& catalog, const Services& services)
             layoutPage, m_stack),
         shelfIcon);
     shelf->setFlags(shelf->flags() | Qt::ItemIsDropEnabled);
-    QTreeWidgetItem* palettes
-        = addNode(*m_tree, *m_stack, nullptr, u"Palette"_s, new PalettePage(m_palette, m_stack));
-    addNode(*m_tree, *m_stack, palettes, u"From image"_s, new ImagePage(m_palette, m_stack));
-    addNode(*m_tree, *m_stack, palettes, u"Presets"_s, new PresetsPage(m_palette, m_stack));
-    addNode(*m_tree, *m_stack, palettes, u"History"_s, new HistoryPage(m_palette, m_stack));
+    // Icons and descriptions to come.
+    const auto palettePage = [&](const QString& name, QWidget* body) {
+        return nodePage(palette, name, QString(), QString(), body, m_stack);
+    };
+    QTreeWidgetItem* palettes = addNode(*m_tree, *m_stack, workspace, u"Palette"_s,
+        palettePage(u"Palette"_s, new PalettePage(m_palette, m_stack)));
+    addNode(*m_tree, *m_stack, palettes, u"From Image"_s,
+        palettePage(u"From Image"_s, new ImagePage(m_palette, m_stack)));
+    addNode(*m_tree, *m_stack, palettes, u"Presets"_s,
+        palettePage(u"Presets"_s, new PresetsPage(m_palette, m_stack)));
+    addNode(*m_tree, *m_stack, palettes, u"History"_s,
+        palettePage(u"History"_s, new HistoryPage(m_palette, m_stack)));
     addNode(*m_tree, *m_stack, palettes, u"Exports"_s,
-        new ExportsPage(m_palette, m_config, m_configPath, m_stack));
+        palettePage(u"Exports"_s, new ExportsPage(m_palette, m_config, m_configPath, m_stack)));
     m_tree->expandAll();
     m_items = new ShelfItems(
         m_panel, m_config, m_configPath, palette, catalog, services, *shelf, *m_stack, this);

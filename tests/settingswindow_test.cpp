@@ -369,6 +369,12 @@ private slots:
         QVERIFY(!before->isEnabled() && !after->isEnabled());
     }
 
+    void paletteIsTheWorkspaces()
+    {
+        Window w;
+        QCOMPARE(w.node(u"Palette"_s)->parent(), w.node(u"Workspace"_s));
+    }
+
     void newItemGoesBesideTheSelectedItem()
     {
         Window w;
