@@ -178,8 +178,9 @@ private slots:
     void settingsComeFromTheStore()
     {
         ItemStore store(u"tasks"_s,
-            { { u"tile"_s, u"60"_s }, { u"thumbnail"_s, u"100"_s }, { u"floor"_s, u"40"_s } });
-        QCOMPARE(readTaskSettings(store), (TaskSettings { 60, 100, 40 }));
+            { { u"tile"_s, u"60"_s }, { u"thumbnail"_s, u"100"_s }, { u"floor"_s, u"40"_s },
+                { u"themeIcons"_s, u"true"_s } });
+        QCOMPARE(readTaskSettings(store), (TaskSettings { 60, 100, 40, true }));
         ItemStore empty(u"tasks"_s, { });
         QCOMPARE(readTaskSettings(empty), TaskSettings());
     }
@@ -204,6 +205,7 @@ private slots:
     {
         QTest::addColumn<QString>("key");
         QTest::addColumn<QString>("text");
+        QTest::newRow("themeIcons") << u"themeIcons"_s << u"maybe"_s;
         QTest::newRow("tile") << u"tile"_s << u"big"_s;
         QTest::newRow("thumbnail") << u"thumbnail"_s << u"0"_s;
         QTest::newRow("floor") << u"floor"_s << u"-1"_s;

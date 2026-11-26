@@ -26,6 +26,7 @@ struct TaskSettings {
     int tile = 48;
     int thumbnailHeight = 136;
     int thumbnailFloor = 64;
+    bool themeIcons = false;
     paint::FontChoice titleFont = paint::textChoice();
 
     bool operator==(const TaskSettings&) const = default;

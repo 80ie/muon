@@ -11,6 +11,7 @@
 #include "x11/trace.h"
 #include "x11/windowmodel.h"
 
+#include <QCheckBox>
 #include <QHelpEvent>
 #include <QMenu>
 #include <QPainter>
@@ -93,11 +94,11 @@ void drawButton(QPainter& p, const QRect& r, const Client& client, const Palette
 
 // The icon that fits `box` in the screen's pixels is drawn as it is, centred; one that does not
 // is scaled down. A theme icon is rendered to fit.
-void drawIcon(QPainter& p, const Client& client, const QRect& box)
+void drawIcon(QPainter& p, const Client& client, const QRect& box, bool themeIcons)
 {
     const qreal ratio = p.device()->devicePixelRatioF();
     const QSize room(qRound(box.width() * ratio), qRound(box.height() * ratio));
-    QImage icon = prefersThemeIcon(client, room)
+    QImage icon = prefersThemeIcon(client, room, themeIcons)
         ? appIcon(client.themeIcon).pixmap(room, 1).toImage()
         : iconFor(client.icons, room);
     if (icon.width() > room.width() || icon.height() > room.height())
@@ -188,16 +189,25 @@ QWidget* Tasks::settingsPage()
         = spinBox(u"Thumbnail height:"_s, m_settings.thumbnailHeight, least, largestCapture);
     auto* floor
         = spinBox(u"Smallest thumbnail:"_s, m_settings.thumbnailFloor, least, largestCapture);
+    auto* themeIcons = new QCheckBox(u"Theme icons"_s, options);
+    themeIcons->setChecked(m_settings.themeIcons);
+    themeIcons->setToolTip(u"Prefer theme icons?"_s);
+    rows->add(themeIcons);
     auto* title = new FontGroup(m_palette);
     title->setChoice(m_settings.titleFont);
     title->setPreview(previewOf(m_tasks));
     page->add(options);
     page->add(title, 1);
-    const auto chosen = [this, tile, thumbnail, floor, title] {
-        setSettings({ tile->value(), thumbnail->value(), floor->value(), title->choice() });
+    const auto chosen = [this, tile, thumbnail, floor, themeIcons, title] {
+        setSettings({ .tile = tile->value(),
+            .thumbnailHeight = thumbnail->value(),
+            .thumbnailFloor = floor->value(),
+            .themeIcons = themeIcons->isChecked(),
+            .titleFont = title->choice() });
     };
     for (QSpinBox* box : { tile, thumbnail, floor })
         connect(box, &QSpinBox::valueChanged, this, chosen);
+    connect(themeIcons, &QCheckBox::toggled, this, chosen);
     connect(title, &FontGroup::chosen, this, [this, chosen, thumbnail, floor] {
         chosen();
         thumbnail->setMinimum(rowHeight(m_buttonHeight));
@@ -213,7 +223,7 @@ void Tasks::setSettings(const TaskSettings& settings)
     emit heightChanged();
     update();
     QVariantMap values { { u"tile"_s, settings.tile }, { u"thumbnail"_s, settings.thumbnailHeight },
-        { u"floor"_s, settings.thumbnailFloor } };
+        { u"floor"_s, settings.thumbnailFloor }, { u"themeIcons"_s, settings.themeIcons } };
     values.insert(fontValues(u"title"_s, settings.titleFont));
     m_store->set(values);
 }
@@ -369,7 +379,7 @@ void Tasks::paintTask(QPainter& p, const Layout& layout, std::size_t task) const
 
     const QRect icon = parts.icon.translated(client.focused ? 1 : 0, 0);
     if (!client.icons.empty() || !client.themeIcon.isEmpty()) {
-        drawIcon(p, client, icon);
+        drawIcon(p, client, icon, m_settings.themeIcons);
     } else if (client.pinned) {
         p.setPen(m_palette.ink);
         p.drawText(icon, Qt::AlignCenter, client.title.isEmpty() ? u"?"_s : client.title.left(1));

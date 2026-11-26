@@ -44,6 +44,6 @@ std::vector<QImage> decodeIcons(std::span<const quint32> value);
 // The largest of `icons` that fits `box`, or else the smallest. Null if there are none.
 QImage iconFor(const std::vector<QImage>& icons, QSize box);
 
-// Whether a task draws its theme icon in `box`, in pixels: it has one, and none of the window's
-// own icons reaches the box's width or height.
-bool prefersThemeIcon(const Client& client, QSize box);
+// Whether a task draws its theme icon in `box`, in pixels: it has one, and either `always` or none
+// of the window's own icons reaches the box's width or height.
+bool prefersThemeIcon(const Client& client, QSize box, bool always);

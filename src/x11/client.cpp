@@ -41,10 +41,10 @@ QImage iconFor(const std::vector<QImage>& icons, QSize box)
     return icons.empty() ? QImage() : *std::ranges::min_element(icons, { }, area);
 }
 
-bool prefersThemeIcon(const Client& client, QSize box)
+bool prefersThemeIcon(const Client& client, QSize box, bool always)
 {
     const auto reaches = [box](const QImage& icon) {
         return icon.width() >= box.width() || icon.height() >= box.height();
     };
-    return !client.themeIcon.isEmpty() && std::ranges::none_of(client.icons, reaches);
+    return !client.themeIcon.isEmpty() && (always || std::ranges::none_of(client.icons, reaches));
 }
