@@ -401,7 +401,7 @@ void SettingsWindow::addBeside(bool after)
     dropNewItem();
     const int row = beside == m_shelf ? (after ? m_shelf->childCount() : 0)
                                       : m_shelf->indexOfChild(beside) + (after ? 1 : 0);
-    auto* page = new NewItemPage(m_panel, m_config, m_stack);
+    auto* page = new NewItemPage(m_panel, m_config, m_palette.edited(), m_stack);
     connect(page, &NewItemPage::chosen, this, &SettingsWindow::place);
     m_newItem = addNode(m_shelf, u"New Item"_s, page, newItemIcon);
     m_shelf->insertChild(row, m_shelf->takeChild(m_shelf->childCount() - 1));

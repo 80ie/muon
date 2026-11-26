@@ -248,6 +248,14 @@ the screenshots do.
   apart; a label above a field puts the field's top 18 rows under the label's capitals. jian's
   `Body` has its rows 10 px in and 2 px down, labels left-aligned beside the controls. Measured on
   the pixels of both screenshots.
+- **New Item page.** No screenshot of it is in `imgs/`; the owner described it: `New Type:` at the
+  left, a list of the types beside it, `Browse...` under the label. jian's is a plain body: the
+  label's column is 74 px wide, a Browse button's cell (`settings-launcher.png`: outline x 567 to
+  638, etch 566 to 639), and the list ends 4 px short of the pane's inner edge, as that button does
+  (etch 639, bevel 644). The list is a `ShelfTree` without the triangles' column in an etch and an
+  outline: rows, icons and bar as the tree's, the label's baseline on the first row's. It fills the
+  room to 12 px above the bottom, as a section's body does. To check: the list's own size and rows
+  against the owner's screenshot, which no file holds.
 - To check: Sound's rows for each output (a label, an icon, a name field and Reset) on a machine
   with sound sinks; the test X server has none.
 - **Display Options.** Check boxes 14×14 at x 25 (17 from the section) and y 155 (17 into the

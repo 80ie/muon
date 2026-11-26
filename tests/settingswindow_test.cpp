@@ -14,7 +14,6 @@
 #include <QImage>
 #include <QLabel>
 #include <QLineEdit>
-#include <QListWidget>
 #include <QMessageBox>
 #include <QPixmap>
 #include <QPushButton>
@@ -155,26 +154,26 @@ struct Window {
     }
 
     // The list on the page that is showing.
-    QListWidget* types() const
+    QTreeWidget* types() const
     {
-        return window.findChild<QStackedWidget*>()->currentWidget()->findChild<QListWidget*>();
+        return window.findChild<QStackedWidget*>()->currentWidget()->findChild<QTreeWidget*>();
     }
 
     // The types New Item offers, by name, in order.
     QStringList typeNames() const
     {
         QStringList names;
-        const QListWidget* list = types();
-        for (int i = 0; i < list->count(); ++i)
-            names.append(list->item(i)->text());
+        const QTreeWidget* list = types();
+        for (int i = 0; i < list->topLevelItemCount(); ++i)
+            names.append(list->topLevelItem(i)->text(0));
         return names;
     }
 
     // A click on the type `name` of the New Item page that is showing.
     void choose(const QString& name) const
     {
-        QListWidget* list = types();
-        emit list->itemClicked(list->findItems(name, Qt::MatchExactly).value(0));
+        QTreeWidget* list = types();
+        emit list->itemClicked(list->findItems(name, Qt::MatchExactly).value(0), 0);
     }
 
     QTemporaryDir dir;
