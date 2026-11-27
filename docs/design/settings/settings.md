@@ -31,6 +31,8 @@ All Shelves
 Widget order in panel decided by tree order. Items can be reordered and nested
 by dragging in tree.
 
+#TODO: Copying and pasting shelves and plugins.
+
 ### Adding plugins
 
 Insert at selected node with the buttons under the tree:
@@ -101,13 +103,3 @@ In a well across the bottom of the window.
 - `Apply`: writes changes without closing window.
 - `Done`: save changes and close. Closing the window with changes asks whether
   to save, discard, or cancel closing.
-
-# Pages
-
----
-
-## Workspace
-
-#TODO: Monitor selection.
-
-Font Style & Size: the Font group, PrimaSans BT, Roman, Plain, 8 pt.
