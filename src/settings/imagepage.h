@@ -1,18 +1,18 @@
 #pragma once
 
 #include "palette/palette.h"
-
-#include <QWidget>
+#include "sdk/section.h"
 
 #include <vector>
 
+class ImageWell;
 class PaletteEditor;
 class QLabel;
 class QListWidget;
 
-// Palettes proposed from an image: the image, the colors it is made of, and the
-// candidates built on them. Picking a candidate puts it in the editor.
-class ImagePage : public QWidget {
+// Palettes proposed from an image: the image and the colors it is made of, and the candidates
+// built on them. Picking a candidate puts it in the editor.
+class ImagePage : public Sections {
     Q_OBJECT
 
 public:
@@ -28,8 +28,7 @@ private:
     void choose();
 
     PaletteEditor& m_editor;
-    QLabel* m_source;
-    QLabel* m_picture;
+    ImageWell* m_well;
     QLabel* m_colors;
     QListWidget* m_candidates;
     std::vector<Palette> m_palettes;

@@ -301,6 +301,9 @@ the screenshots do.
     2 rows) at y 321, 35 rows above the page's last, `Remove` 60×25 with its etch at y 328 (5 rows
     under the divider's last), 4 rows above the bottom. `Apply`, 59 wide, is 2 px right of it and
     ends 2 px short of the right edge; jian has no `Apply` there, and `Remove` takes its place.
+    jian's `PageFooter` draws it, with buttons 2 px apart as `Apply` is from `Remove`. A label
+    wider than the button less 4 px each side widens it: in the window's font `Remove` is 51 px
+    (`QFontMetrics`, 2026-11-26) and `Save As…` 63, which clipped in 60, so it gets 71.
   - Checked by drawing the header at 411 px on an offscreen widget with the default palette, in
     the window's font, rounding to 5-6-5 and comparing: 5 pixels differ from rows 0 to 95 of
     `clock-settings.png` (the last row of a few letters' feet, where PrimaSans BT's outline gives

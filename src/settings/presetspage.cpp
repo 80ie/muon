@@ -1,14 +1,13 @@
 #include "settings/presetspage.h"
 #include "palette/library.h"
+#include "settings/pagefooter.h"
 #include "settings/paletteeditor.h"
 #include "settings/rampstrip.h"
 
-#include <QHBoxLayout>
 #include <QInputDialog>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
-#include <QVBoxLayout>
 
 #include <functional>
 
@@ -32,19 +31,13 @@ PresetsPage::PresetsPage(PaletteEditor& editor, QWidget* parent)
     : QWidget(parent)
     , m_editor(editor)
     , m_list(new QListWidget(this))
-    , m_load(new QPushButton(u"Load"_s, this))
-    , m_delete(new QPushButton(u"Delete…"_s, this))
 {
     m_list->setIconSize(stripSize);
-    auto* saveAs = new QPushButton(u"Save as…"_s, this);
-    auto* buttons = new QHBoxLayout;
-    buttons->addWidget(m_load);
-    buttons->addWidget(saveAs);
-    buttons->addStretch();
-    buttons->addWidget(m_delete);
-    auto* layout = new QVBoxLayout(this);
-    layout->addWidget(m_list, 1);
-    layout->addLayout(buttons);
+    auto* footer = new PageFooter(editor.edited(), this);
+    m_delete = footer->add(u"Delete…"_s);
+    QPushButton* saveAs = footer->add(u"Save As…"_s);
+    m_load = footer->add(u"Load"_s);
+    layOutFooted(this, m_list, footer);
 
     connect(m_list, &QListWidget::currentRowChanged, this, [this](int row) {
         m_load->setEnabled(row >= 0);
@@ -88,7 +81,7 @@ void PresetsPage::saveAs()
 {
     auto* dialog = new QInputDialog(this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
-    dialog->setWindowTitle(u"Save as preset"_s);
+    dialog->setWindowTitle(u"Save Preset"_s);
     dialog->setLabelText(u"Name:"_s);
     dialog->setTextValue(selected());
     connect(dialog, &QInputDialog::textValueSelected, this, [this](const QString& name) {

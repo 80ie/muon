@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QMargins>
 #include <QWidget>
 
 class QHBoxLayout;
@@ -23,3 +24,9 @@ private:
     const Palette& m_palette;
     QHBoxLayout* m_row;
 };
+
+// Round the body of a page that has no section strips of its own.
+constexpr QMargins plainMargins(7, 5, 4, 0);
+
+// Lays `body` out in `page`, in those margins, over `footer`.
+void layOutFooted(QWidget* page, QWidget* body, PageFooter* footer);

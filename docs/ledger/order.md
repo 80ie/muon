@@ -106,7 +106,7 @@ Media's trackbar; each gets a setting that gives back Photon's look.
     2. Photon's colour selector in place of QColorDialog: Red, Green, Blue,
        well and dropper; Palettes (picker.pal, copied as-is) and Patches (RGB,
        HLS) tabs; Cancel and Ok. Colour wells as on Photon's Taskbar page.
-    3. From Image, Presets, History and Exports as section and footer pages.
+    3. Done: From Image, Presets, History and Exports as section and footer pages.
     4. The Palette page: Face (ramp, Contrast, Chroma) and Shades (Edge,
        Button, Bevel, Dim) over wells in Shelf, Text and Desktop. The button
        tones, derived swatches and the ramp's Reset button go.

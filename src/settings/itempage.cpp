@@ -13,13 +13,6 @@
 
 using namespace Qt::StringLiterals;
 
-namespace {
-
-// Round a page that has no section strips of its own.
-constexpr QMargins plainMargins(7, 5, 4, 0);
-
-} // namespace
-
 ItemPage::ItemPage(Panel& panel, Config& config, QString configPath, QString key, QWidget* own,
     const Palette& palette, QWidget* parent)
     : QWidget(parent)

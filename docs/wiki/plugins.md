@@ -281,6 +281,11 @@ by whether the item is in a window. Built (14.3): `Remove` sits at the bottom of
 page, also of one that cannot run, and calls `Panel::remove`, so the item's settings stay in the
 config; the tree falls back to the Shelf node. Tested in `tests/settingswindow_test.cpp`.
 
+The rule and its buttons are `PageFooter` (`src/settings/pagefooter.cpp`), a widget that paints
+its own rule and takes buttons from the right, in the order added. The Palette's Presets, History
+and Exports pages end in one too, laid out by `layOutFooted`: the list in the plain margins and 5
+rows above the rule, the footer under it. From Image has no footer; it is two sections.
+
 ## The tree edits the shelf
 
 Built (14.3), in `SettingsWindow` (`src/settings/settingswindow.cpp`) and `NewItemPage`.

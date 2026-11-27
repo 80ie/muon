@@ -117,3 +117,15 @@ already holds what would be written.
   +5, visited link desk; KDE negative, positive, neutral text are
   chrome, fill, ink.
 - Xresources deferred: no sixteen terminal colors without wallust.
+
+## Settings pages
+
+Under Workspace, Palette has From Image, Presets, History and Exports as pages of their own.
+From Image is two sections, `Image` and `Candidates`: a sunken well (`paint::sunken`) holds the
+thumbnail, the file's name is its tooltip, and a file that cannot be read puts a word or two in
+the well instead (`Too large`, or Qt's own text) and empties the strip and the list. The page
+takes a dropped file too. Presets, History and Exports are a list over `PageFooter`. Exports
+shows `GTK 3`, `GTK 4` and `KDE` for `gtk3`, `gtk4` and `kde`, keeping the id in the item's data;
+a target the page does not know shows as its id. Verified 2026-11-26 on a private `Xvfb` with
+`jian --settings` and a copy of the config: an image opened through `Open…`, a text file for the
+error, a candidate clicked, the tooltip, each footer.

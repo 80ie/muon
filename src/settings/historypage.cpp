@@ -1,12 +1,11 @@
 #include "settings/historypage.h"
 #include "palette/library.h"
+#include "settings/pagefooter.h"
 #include "settings/paletteeditor.h"
 #include "settings/rampstrip.h"
 
-#include <QHBoxLayout>
 #include <QListWidget>
 #include <QPushButton>
-#include <QVBoxLayout>
 
 using namespace Qt::StringLiterals;
 
@@ -14,15 +13,11 @@ HistoryPage::HistoryPage(PaletteEditor& editor, QWidget* parent)
     : QWidget(parent)
     , m_editor(editor)
     , m_list(new QListWidget(this))
-    , m_restore(new QPushButton(u"Restore"_s, this))
 {
     m_list->setIconSize(stripSize);
-    auto* buttons = new QHBoxLayout;
-    buttons->addWidget(m_restore);
-    buttons->addStretch();
-    auto* layout = new QVBoxLayout(this);
-    layout->addWidget(m_list, 1);
-    layout->addLayout(buttons);
+    auto* footer = new PageFooter(editor.edited(), this);
+    m_restore = footer->add(u"Restore"_s);
+    layOutFooted(this, m_list, footer);
 
     connect(m_list, &QListWidget::currentRowChanged, this,
         [this](int row) { m_restore->setEnabled(row >= 0); });

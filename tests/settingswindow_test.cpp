@@ -1,4 +1,5 @@
 #include "paint/font.h"
+#include "palette/export.h"
 #include "palette/palette.h"
 #include "panel/config.h"
 #include "panel/panel.h"
@@ -565,6 +566,16 @@ private slots:
         QVERIFY(!w.editor.unsaved());
         QCOMPARE(loadPalette(w.dir.filePath(u"palette.ini"_s))->ink, QColor(Qt::red));
         QVERIFY(!w.window.isVisible());
+    }
+
+    void exportTargetsShowTheirNamesAndKeepTheirIds()
+    {
+        Window w;
+        w.tree->setCurrentItem(w.node(u"Exports"_s));
+        QTreeWidgetItem* gtk3 = w.types()->findItems(u"GTK 3"_s, Qt::MatchExactly).value(0);
+        QVERIFY(gtk3);
+        gtk3->setCheckState(0, Qt::Checked);
+        QVERIFY(loadTarget(QDir(w.dir.path()), u"gtk3"_s)->enabled);
     }
 
     void doneKeepsTheConfigAndLeavesAnUnchangedPaletteAlone()

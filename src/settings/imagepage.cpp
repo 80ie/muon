@@ -1,4 +1,5 @@
 #include "settings/imagepage.h"
+#include "paint/bevel.h"
 #include "palette/extract.h"
 #include "settings/paletteeditor.h"
 #include "settings/rampstrip.h"
@@ -13,7 +14,6 @@
 #include <QPainter>
 #include <QPushButton>
 #include <QStandardPaths>
-#include <QVBoxLayout>
 
 #include <span>
 
@@ -21,7 +21,10 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-constexpr QSize pictureSize(320, 180);
+constexpr QSize pictureSize(224, 126);
+constexpr int wellEdge = 2;
+constexpr QSize colorsSize(pictureSize.width() + 2 * wellEdge, 20);
+constexpr QSize candidateSize(200, 24);
 
 // The image's colors side by side, each as wide as its share of the image.
 QPixmap colorsStrip(std::span<const ImageColor> colors, QSize size)
@@ -55,31 +58,66 @@ QString imageFilter()
 
 } // namespace
 
+// The image sunk in a well or, where it could not be read, the reason.
+class ImageWell : public QWidget {
+public:
+    ImageWell(const Palette& palette, QWidget* parent)
+        : QWidget(parent)
+        , m_palette(palette)
+    {
+        setFixedSize(pictureSize + QSize(2 * wellEdge, 2 * wellEdge));
+    }
+
+    void set(const QPixmap& picture, const QString& reason = QString())
+    {
+        m_picture = picture;
+        m_reason = reason;
+        update();
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter p(this);
+        paint::sunken(p, rect(), m_palette, m_palette.tone(-1));
+        const QRect inside = rect().adjusted(wellEdge, wellEdge, -wellEdge, -wellEdge);
+        p.setPen(m_palette.ink);
+        p.drawText(inside, Qt::AlignCenter | Qt::TextWordWrap, m_reason);
+        p.drawPixmap(inside.center() - m_picture.rect().center(), m_picture);
+    }
+
+private:
+    const Palette& m_palette;
+    QPixmap m_picture;
+    QString m_reason;
+};
+
 ImagePage::ImagePage(PaletteEditor& editor, QWidget* parent)
-    : QWidget(parent)
+    : Sections(editor.edited(), parent)
     , m_editor(editor)
-    , m_source(new QLabel(u"or drag-and-drop."_s, this))
-    , m_picture(new QLabel(this))
+    , m_well(new ImageWell(editor.edited(), this))
     , m_colors(new QLabel(this))
     , m_candidates(new QListWidget(this))
 {
     setAcceptDrops(true);
-    auto* openButton = new QPushButton(u"Open image…"_s, this);
-    auto* top = new QHBoxLayout;
-    top->addWidget(openButton);
-    top->addWidget(m_source, 1);
-    m_candidates->setIconSize(stripSize);
+    m_colors->setFixedSize(colorsSize);
+    auto* image = new Section(u"Image"_s, editor.edited(), this);
+    auto* open = new QPushButton(u"Open…"_s, image);
+    image->body()->setSpacing(6);
+    image->body()->addWidget(m_well);
+    image->body()->addWidget(m_colors);
+    image->body()->addWidget(open, 0, Qt::AlignLeft);
+    auto* found = new Section(u"Candidates"_s, editor.edited(), this);
+    m_candidates->setIconSize(candidateSize);
     m_candidates->setSpacing(2);
+    // The list's own size must not widen the window, nor Section's top alignment shorten it.
+    m_candidates->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Expanding);
+    found->body()->setAlignment(Qt::Alignment());
+    found->body()->addWidget(m_candidates, 1);
+    add(image);
+    add(found, 1);
 
-    auto* layout = new QVBoxLayout(this);
-    layout->addLayout(top);
-    layout->addWidget(m_picture);
-    layout->addWidget(new QLabel(u"Distribution:"_s, this));
-    layout->addWidget(m_colors);
-    layout->addWidget(new QLabel(u"Candidates:"_s, this));
-    layout->addWidget(m_candidates, 1);
-
-    connect(openButton, &QPushButton::clicked, this, &ImagePage::choose);
+    connect(open, &QPushButton::clicked, this, &ImagePage::choose);
     connect(m_candidates, &QListWidget::itemClicked, this, [this](QListWidgetItem* item) {
         m_editor.edit(m_palettes[std::size_t(m_candidates->row(item))]);
     });
@@ -91,20 +129,21 @@ void ImagePage::open(const QString& path)
     reader.setAutoTransform(true);
     const QSize size = reader.size();
     const QImage image = readBoundedImage(reader);
+    m_well->setToolTip(QFileInfo(path).fileName());
+    m_colors->clear();
+    m_candidates->clear();
+    m_palettes.clear();
     if (image.isNull()) {
-        m_source->setText(u"%1: %2"_s.arg(
-            QFileInfo(path).fileName(), tooLarge(size) ? u"too large"_s : reader.errorString()));
+        m_well->set(QPixmap(), tooLarge(size) ? u"Too large"_s : reader.errorString());
         return;
     }
-    m_source->setText(path);
-    m_picture->setPixmap(QPixmap::fromImage(
+    m_well->set(QPixmap::fromImage(
         image.scaled(pictureSize, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
     const std::vector<ImageColor> colors = imageColors(image);
-    m_colors->setPixmap(colorsStrip(colors, stripSize));
+    m_colors->setPixmap(colorsStrip(colors, colorsSize));
     m_palettes = candidates(colors);
-    m_candidates->clear();
     for (const Palette& palette : m_palettes)
-        m_candidates->addItem(new QListWidgetItem(paletteStrip(palette, stripSize), QString()));
+        m_candidates->addItem(new QListWidgetItem(paletteStrip(palette, candidateSize), QString()));
 }
 
 void ImagePage::dragEnterEvent(QDragEnterEvent* event)
@@ -121,7 +160,7 @@ void ImagePage::dropEvent(QDropEvent* event)
 
 void ImagePage::choose()
 {
-    auto* dialog = new QFileDialog(this, u"Open image"_s,
+    auto* dialog = new QFileDialog(this, u"Open Image"_s,
         QStandardPaths::writableLocation(QStandardPaths::PicturesLocation), imageFilter());
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->setFileMode(QFileDialog::ExistingFile);
