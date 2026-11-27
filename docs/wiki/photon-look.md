@@ -2,7 +2,7 @@
 
 Photon 6.2.1's shelf, pixel by pixel: the target of jian's default theme.
 Measured on `docs/design/imgs/` (1024×768, 16-bit) and checked against the
-decompiled `libph.so.2` and plug-ins in `qnx-vm/usr`. Two models built from
+decompiled `libph.so.2` and plug-ins in `docs/research/qnx-vm/usr`. Two models built from
 the code reproduce every edge pixel they were run against: the button edge
 (1454 pixels) and five task buttons in three screenshots. Colors are the
 true 24-bit values; the screenshots show them rounded to 5-6-5, so `d8d8d8`
@@ -459,12 +459,12 @@ private X server at scale 1 on the default palette and diffed with the client ar
   "Terminal" moves ("Te", 2 px): 150 pixels, all glyph positions.
 - **Icons.**
   - `icons/warning.png`, the triangle on an item cut off the end of the shelf, is the 15×14 content
-    of `qnx-vm/usr/share/icons/topics/warning_symbol.gif` (24×18) at (2,2) of 18×17, made with
+    of `docs/research/qnx-vm/usr/share/icons/topics/warning_symbol.gif` (24×18) at (2,2) of 18×17, made with
     `magick "warning_symbol.gif[0]" -trim +repage -background none -gravity northwest -splice 2x2
     -extent 18x17`; its content differs from the gif's in 0 pixels. No screenshot shows one in the
     tree, so its place is only fitted to the shelf icon's bottom row.
   - `icons/plug.png`, the plain plug that stands for a type with no icon of its
-    own, is `qnx-vm/usr/share/icons/topics/plug.gif` (24×18) converted with
+    own, is `docs/research/qnx-vm/usr/share/icons/topics/plug.gif` (24×18) converted with
     `magick plug.gif plug.png`; `magick compare -metric AE` between the two
     gives 0 differing pixels, and the corners stay transparent. The item page
     shows it unscaled in a 32×32 cell.

@@ -1,7 +1,7 @@
 # Photon
 
 What QNX Photon 6.2.1 does, read from its `/usr`, which the owner copied
-from a VM to `qnx-vm/usr` (local, not in git). Screenshots are in
+from a VM to `docs/research/qnx-vm/usr` (local, not in git). Screenshots are in
 `docs/design/imgs/`. Everything was read as data: decompiled with objdump
 and Ghidra, PhAB sections parsed, strings dumped, models checked against
 screenshot pixels. Addresses are in the named file. Researched 2026-11-24.
@@ -42,7 +42,12 @@ screenshot pixels. Addresses are in the named file. Researched 2026-11-24.
   - Taskbar: Show Balloons, two color wells, a font.
   - Launcher: command, `Browse...`, icon and text / icon only / text only,
     large icon, a font.
-  - World View: when to draw window frames.
+  - World View: `Display windows frames:` Always, Never, or Depending (the
+    default). Frames are the window rectangles, each a `PtLabel`: Never draws
+    none; Depending draws none while a page's cell is under 18 px on its
+    shorter side (decompiled `worldview.so`, `docs/research/ghidra/out/worldview.c`
+    near the `== 2` test). Its windows can be dragged (`PhInitDrag`, flags
+    `0x1f`); the button is not traced.
 
   New Item lists Drawer, Group, Separator, one entry per `.so` found, and
   `Browse...`. A plug-in that fails to load gets a page saying so with
@@ -78,4 +83,4 @@ screenshot pixels. Addresses are in the named file. Researched 2026-11-24.
 
 Reports, contact sheets of every icon, swatches of the `.pal` palettes, the
 config parser, the edge and task-button models and the decompiles are in
-`research/` (not in git).
+`docs/research/` (not in git).
