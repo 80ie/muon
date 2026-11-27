@@ -107,9 +107,9 @@ Media's trackbar; each gets a setting that gives back Photon's look.
        well and dropper; Palettes (picker.pal, copied as-is) and Patches (RGB,
        HLS) tabs; Cancel and Ok. Colour wells as on Photon's Taskbar page.
     3. Done: From Image, Presets, History and Exports as section and footer pages.
-    4. The Palette page: Face (ramp, Contrast, Chroma) and Shades (Edge,
+    4. Done: The Palette page: Face (ramp, Contrast, Chroma) and Shades (Edge,
        Button, Bevel, Dim) over wells in Shelf, Text and Desktop. The button
-       tones, derived swatches and the ramp's Reset button go.
+       tones, derived swatches and the ramp's Reset button went.
 18. Groups, titlebars (Photon's 19 px header), collapsing.
 19. Drawers and flyouts.
 20. Shelf sets with their monitor and palette, several shelves, horizontal

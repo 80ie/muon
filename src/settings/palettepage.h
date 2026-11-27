@@ -1,25 +1,24 @@
 #pragma once
 
 #include <QColor>
+#include <QString>
 #include <QWidget>
 
 #include <functional>
-#include <optional>
+#include <utility>
 #include <vector>
 
 class ColorWell;
 class PaletteEditor;
-class QFormLayout;
-class QGroupBox;
-class QLabel;
-class QPushButton;
 class QSlider;
 class QSpinBox;
 class RampStrip;
+class Section;
+class Sections;
 struct Palette;
 
-// The palette editor: the ramp as a strip, its contrast and chroma, the named colors, the bases
-// and their shades. Every change shows on the panel at once.
+// The palette editor in Photon's sections: the ramp as a strip with its contrast and chroma, the
+// shades, and a well for each named color. Every change shows on the panel at once.
 class PalettePage : public QWidget {
     Q_OBJECT
 
@@ -28,31 +27,25 @@ public:
 
 private:
     using Change = std::function<Palette(Palette, const QColor&)>;
+    using Wells = std::vector<std::pair<QString, QColor Palette::*>>;
     struct NamedWell {
         QColor Palette::* member;
         ColorWell* well;
     };
-    struct DerivedSwatch {
-        QColor (Palette::*color)() const;
-        QLabel* label;
-    };
     struct AmountSlider {
         double Palette::* member;
         QSlider* slider;
-        QLabel* value;
     };
     struct ShadeBox {
         int Palette::* member;
         QSpinBox* box;
     };
 
-    void addNamed(QFormLayout& form, const QString& label, QColor Palette::* member);
-    // A swatch of a color the palette mixes rather than stores.
-    QLabel* derivedSwatch(QColor (Palette::*color)() const);
-    // A slider over `member` from 0 to `most`, and a label for its value, both unplaced.
-    AmountSlider addAmount(double Palette::* member, int most);
-    QGroupBox* bases();
-    QGroupBox* shades();
+    Sections* ramp();
+    Sections* colors();
+    Section* face();
+    Section* shades();
+    Section* wells(const QString& title, const Wells& named);
     void refresh();
     // The color selector on `initial`, for the color `name`: it shows each color it passes through
     // on the panel, made into a palette by `change`, and puts the palette back if it is cancelled.
@@ -62,10 +55,8 @@ private:
 
     PaletteEditor& m_editor;
     RampStrip* m_strip;
-    QPushButton* m_reset;
+    QSpinBox* m_dim = nullptr;
     std::vector<AmountSlider> m_amounts;
     std::vector<ShadeBox> m_shades;
     std::vector<NamedWell> m_named;
-    std::vector<DerivedSwatch> m_derived;
-    std::optional<int> m_current;
 };

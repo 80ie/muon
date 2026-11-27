@@ -224,8 +224,8 @@ the screenshots do.
   edge, 3 rows under the well's top (its bevel row and 2) and 2 above its bottom. Their `C` and
   `D` are underlined (accelerators); jian's are not.
 - **Buttons.** jian's buttons fill those cells, with Fusion's edge, until the chunk that draws
-  them. The window opens at its pages' smallest size, not Photon's 642×412: the Palette page needs
-  641 rows and Media's 591 columns.
+  them. The window opens at its pages' size hints, not Photon's 642×412: the Palette page asks 502
+  columns and Media 579 rows (read with a `qWarning` of each page's `sizeHint`, 2026-11-26).
 - **Checked** by shooting the window on a private X server at scale 1, rounding it to 5-6-5 and
   comparing with the screenshot: the strips, the box's top and bottom edges, the left half of the Add row with its
   label, and the right edge and divider differ in no pixel but the ones named above.

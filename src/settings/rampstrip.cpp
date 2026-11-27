@@ -19,7 +19,7 @@ constexpr int faceRise = 6;
 constexpr int numberHeight = 18;
 constexpr int markSize = 8;
 constexpr int markInset = 6;
-constexpr int swatchWidth = 40;
+constexpr int swatchWidth = 28;
 
 } // namespace
 

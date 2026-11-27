@@ -129,3 +129,12 @@ shows `GTK 3`, `GTK 4` and `KDE` for `gtk3`, `gtk4` and `kde`, keeping the id in
 a target the page does not know shows as its id. Verified 2026-11-26 on a private `Xvfb` with
 `jian --settings` and a copy of the config: an image opened through `Open…`, a text file for the
 error, a candidate clicked, the tooltip, each footer.
+
+Palette is two rows of sections. `Face` holds the ramp's strip (a click on a tone opens the color
+selector, a right click on one set by hand offers `Reset`), `Contrast:` and `Chroma:`; `Shades`
+holds `Edge:`, `Button:`, `Bevel:` and `Dim:`, the last in percent. Under them a well for each
+named color: `Shelf` has sunk, outline, glyph, active and fill, `Text` ink, field, selection and
+balloon, `Desktop` desk, current desk, window, lattice and chrome. A well sits 9 px from its
+section's edge and 28 px from the next (`settings-taskbar.png`). The strip asks 28 px a tone, which
+makes the page 502 px wide, the widest page and so the window's width. Verified the same day: a
+tone and the Sunk well each opened the selector, Escape closed it, and Edge typed to 80 showed 80.
