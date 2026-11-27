@@ -76,11 +76,6 @@ bool readColor(const QSettings& ini, QLatin1StringView key, QColor& color)
     return color.isValid();
 }
 
-constexpr std::pair<QLatin1StringView, int Palette::*> toneKeys[] {
-    { "palette/button_top"_L1, &Palette::buttonTop },
-    { "palette/button_bottom"_L1, &Palette::buttonBottom },
-};
-
 } // namespace
 
 double lightnessOffset(int tone) { return lightnessOffsets[tone - darkestTone]; }
@@ -157,11 +152,6 @@ std::optional<Palette> loadPalette(const QString& path)
     palette.dim = ini.value("palette/dim", Palette().dim).toDouble(&ok);
     if (!ok || palette.dim < 0 || palette.dim > 1)
         return bad(u"palette/dim");
-    for (const auto& [key, member] : toneKeys) {
-        palette.*member = ini.value(key, 1).toInt(&ok);
-        if (!ok || palette.*member < darkestTone || palette.*member > lightestTone)
-            return bad(key);
-    }
 
     for (const auto& [key, member] : shadeKeys) {
         palette.*member = ini.value(key, palette.*member).toInt(&ok);
@@ -192,8 +182,6 @@ bool savePalette(const Palette& palette, const QString& path)
     ini.setValue("palette/contrast", palette.contrast);
     ini.setValue("palette/chroma", palette.chroma);
     ini.setValue("palette/dim", palette.dim);
-    for (const auto& [key, member] : toneKeys)
-        ini.setValue(key, palette.*member);
     for (const auto& [key, member] : shadeKeys)
         ini.setValue(key, palette.*member);
     for (const auto& [number, color] : palette.overrides)

@@ -21,8 +21,8 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
 - **Brightness follows importance.** The focused task is the brightest face,
   the palette's active color; a minimized one is no dimmer than the rest.
   No white fields: a field is for typing, and the shelf has nothing to type
-  into. A button's face runs from a top to a bottom tone the palette holds,
-  both +1 by default; a +3 to -3 gradient under text read worse.
+  into. A button's face runs from face +`button` to face -`button`; a +3 to
+  -3 tone gradient under text read worse.
 - **Fonts.** Each item's font is `paint::FontParts` laid over the workspace's
   font with `paint::filled`, so an item whose parts are all Default draws in
   it. The workspace's defaults to Photon's own, shipped in `fonts/` whatever
@@ -157,7 +157,7 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
 - **Etched button** (`paint::etchedButton`): the same etch and outline, a
   bevel of face ±`bevel`, its top-right and bottom-left pixels dark, and a
   face running from face +`button` on its first row to face -`button` on its
-  last. Pressed swaps bevel and face. `paint::button` stays for the edit-mode bar.
+  last. Pressed swaps bevel and face.
 - **Media**: Photon's CD Player, in 1 px of margin above, 2 px each side and
   2 px below.
   - Display: a text field `width - 4` wide and 21 tall, grown by

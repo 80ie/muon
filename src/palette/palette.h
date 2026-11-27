@@ -22,9 +22,6 @@ struct Palette {
     QColor face { 0xd8, 0xd8, 0xd8 };
     double contrast = 1;
     double chroma = 1;
-    // The tones a button's face runs from at its top to its bottom.
-    int buttonTop = 1;
-    int buttonBottom = 1;
     // Separators and World View's pane.
     QColor sunk { 0xc0, 0xc0, 0xc0 };
     // Every box's outline.

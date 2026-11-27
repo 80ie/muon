@@ -31,7 +31,6 @@ void groove(QPainter& p, const QRect& r, const Palette& palette);
 // Photon's slider thumb and its shadow: `r` is 1 px wider and taller than the thumb, which is
 // its upper left. An outline, a bevel and a face that runs from light to dark.
 void thumb(QPainter& p, const QRect& r, const Palette& palette);
-void button(QPainter& p, const QRect& r, const Palette& palette, bool down);
 // Photon's text field, outside in: an etch, the outline, a bevel on the top and left only, and the
 // field's fill.
 void textField(QPainter& p, const QRect& r, const Palette& palette);

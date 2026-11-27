@@ -13,8 +13,7 @@ Approximate lightness: -6 0.30, -5 0.40, -4 0.50, -3 0.57, -2 0.61,
 fine near the face and coarse at the ends. Generated in OKLCH: hue held,
 lightness stepped, chroma tapered toward the ends.
 
-Which tone an edge uses belongs to the painter, not the palette; only the
-button face's tones are the user's.
+Which tone an edge uses belongs to the painter, not the palette.
 
 ## Bases
 
@@ -42,8 +41,9 @@ In `palette.ini` the keys are `sunk`, `outline`, `glyph`, `field`, `active`,
 `balloon`, `desk`, `current_desk`, `window`, `lattice`, `edge`, `button` and
 `bevel` under `[palette]`. A file without them loads with the defaults, as
 every preset and history entry does. The desk was `pager_desk`: an older
-file's value is the desk, and new files write `desk`. Covered by
-`palette_test`.
+file's value is the desk, and new files write `desk`. `button_top` and
+`button_bottom`, the tones of a button's face before the face took `button`,
+are ignored on load and no longer written. Covered by `palette_test`.
 
 ## Derived colors
 

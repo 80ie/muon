@@ -1,7 +1,6 @@
 #include "paint/bevel.h"
 #include "palette/palette.h"
 
-#include <QLinearGradient>
 #include <QPainter>
 
 #include <utility>
@@ -158,26 +157,6 @@ void thumb(QPainter& p, const QRect& r, const Palette& palette)
     p.setPen(lit);
     nearEdges(p, inner);
     gradient(p, face, lit, shaded);
-}
-
-void button(QPainter& p, const QRect& r, const Palette& palette, bool down)
-{
-    QColor lit = palette.tone(3);
-    QColor shaded = palette.tone(-3);
-    QColor top = palette.tone(palette.buttonTop);
-    QColor bottom = palette.tone(palette.buttonBottom);
-    if (down) {
-        std::swap(lit, shaded);
-        std::swap(top, bottom);
-    }
-    const QRect inner = r.adjusted(1, 1, -1, -1);
-    QLinearGradient ramp(0, inner.top(), 0, inner.bottom());
-    ramp.setColorAt(0, top);
-    ramp.setColorAt(1, bottom);
-    p.fillRect(inner, ramp);
-    p.setPen(palette.tone(-6));
-    p.drawRect(r.adjusted(0, 0, -1, -1));
-    bevel(p, inner, lit, shaded);
 }
 
 void etchedBox(QPainter& p, const QRect& r, const Palette& palette)

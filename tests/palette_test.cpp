@@ -246,36 +246,16 @@ private slots:
         QVERIFY(!loadPalette(path));
     }
 
-    void fileWithoutButtonTonesHasOnes()
+    void fileWithButtonTonesLoads()
     {
         const QTemporaryDir dir;
         const QString path = dir.filePath("palette.ini");
         QVERIFY(savePalette(Palette(), path));
-        QSettings(path, QSettings::IniFormat).remove("palette/button_top");
-        QSettings(path, QSettings::IniFormat).remove("palette/button_bottom");
+        QSettings(path, QSettings::IniFormat).setValue("palette/button_top", 3);
+        QSettings(path, QSettings::IniFormat).setValue("palette/button_bottom", 99);
         const std::optional<Palette> loaded = loadPalette(path);
         QVERIFY(loaded);
-        QCOMPARE(loaded->buttonTop, 1);
-        QCOMPARE(loaded->buttonBottom, 1);
-    }
-
-    void buttonToneOffTheRampIsBad_data()
-    {
-        QTest::addColumn<int>("tone");
-        QTest::newRow("darker") << darkestTone - 1;
-        QTest::newRow("lighter") << lightestTone + 1;
-    }
-
-    void buttonToneOffTheRampIsBad()
-    {
-        QFETCH(int, tone);
-        const QTemporaryDir dir;
-        const QString path = dir.filePath("palette.ini");
-        QVERIFY(savePalette(Palette(), path));
-        QSettings(path, QSettings::IniFormat).setValue("palette/button_bottom", tone);
-        QTest::ignoreMessage(
-            QtWarningMsg, QRegularExpression("bad or missing palette/button_bottom"));
-        QVERIFY(!loadPalette(path));
+        QVERIFY(*loaded == Palette());
     }
 
     void fileWithoutBasesHasTheDefaults()
@@ -344,8 +324,6 @@ private slots:
         palette.face = QColor(0x33, 0x66, 0x99);
         palette.contrast = 0.85;
         palette.chroma = 0.4;
-        palette.buttonTop = 3;
-        palette.buttonBottom = -2;
         palette.ink = QColor(0x10, 0x10, 0x10);
         palette.fill = QColor(0x20, 0x40, 0x60);
         palette.selection = QColor(0xc0, 0x30, 0x30);

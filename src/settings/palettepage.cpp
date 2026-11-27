@@ -5,7 +5,6 @@
 #include "settings/paletteeditor.h"
 #include "settings/rampstrip.h"
 
-#include <QComboBox>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QGroupBox>
@@ -78,7 +77,6 @@ PalettePage::PalettePage(PaletteEditor& editor, QWidget* parent)
     addNamed(*form, u"Chrome"_s, &Palette::chrome);
 
     auto* left = new QVBoxLayout;
-    left->addWidget(buttonTones());
     left->addWidget(shades());
     left->addWidget(named);
     left->addStretch();
@@ -135,31 +133,6 @@ PalettePage::AmountSlider PalettePage::addAmount(double Palette::* member, int m
     return m_amounts.back();
 }
 
-QGroupBox* PalettePage::buttonTones()
-{
-    auto* group = new QGroupBox(u"Buttons"_s, this);
-    auto* form = new QFormLayout(group);
-    form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
-    const std::pair<QString, int Palette::*> rows[] {
-        { u"Top"_s, &Palette::buttonTop },
-        { u"Bottom"_s, &Palette::buttonBottom },
-    };
-    for (const auto& [label, member] : rows) {
-        auto* box = new QComboBox(group);
-        box->setIconSize(swatchSize);
-        for (int tone = lightestTone; tone >= darkestTone; --tone)
-            box->addItem(toneName(tone), tone);
-        connect(box, &QComboBox::currentIndexChanged, this, [this, box, member] {
-            Palette palette = m_editor.edited();
-            palette.*member = box->currentData().toInt();
-            m_editor.edit(palette);
-        });
-        form->addRow(label, box);
-        m_tones.push_back({ member, box });
-    }
-    return group;
-}
-
 QGroupBox* PalettePage::bases()
 {
     auto* group = new QGroupBox(u"Bases"_s, this);
@@ -214,12 +187,6 @@ void PalettePage::refresh()
         const QSignalBlocker blocker(slider);
         slider->setValue(qRound((palette.*member) * amountSteps));
         value->setText(QString::number(palette.*member, 'f', 2));
-    }
-    for (const auto& [member, box] : m_tones) {
-        const QSignalBlocker blocker(box);
-        box->setCurrentIndex(box->findData(palette.*member));
-        for (int i = 0; i < box->count(); ++i)
-            box->setItemIcon(i, swatch(palette.tone(box->itemData(i).toInt())));
     }
     for (const auto& [member, box] : m_shades) {
         const QSignalBlocker blocker(box);

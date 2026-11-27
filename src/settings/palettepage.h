@@ -9,7 +9,6 @@
 
 class ColorWell;
 class PaletteEditor;
-class QComboBox;
 class QFormLayout;
 class QGroupBox;
 class QLabel;
@@ -19,8 +18,8 @@ class QSpinBox;
 class RampStrip;
 struct Palette;
 
-// The palette editor: the ramp as a strip, its contrast and chroma, the button face's
-// tones, the named colors, the bases and their shades. Every change shows on the panel at once.
+// The palette editor: the ramp as a strip, its contrast and chroma, the named colors, the bases
+// and their shades. Every change shows on the panel at once.
 class PalettePage : public QWidget {
     Q_OBJECT
 
@@ -42,10 +41,6 @@ private:
         QSlider* slider;
         QLabel* value;
     };
-    struct ToneBox {
-        int Palette::* member;
-        QComboBox* box;
-    };
     struct ShadeBox {
         int Palette::* member;
         QSpinBox* box;
@@ -56,7 +51,6 @@ private:
     QLabel* derivedSwatch(QColor (Palette::*color)() const);
     // A slider over `member` from 0 to `most`, and a label for its value, both unplaced.
     AmountSlider addAmount(double Palette::* member, int most);
-    QGroupBox* buttonTones();
     QGroupBox* bases();
     QGroupBox* shades();
     void refresh();
@@ -70,7 +64,6 @@ private:
     RampStrip* m_strip;
     QPushButton* m_reset;
     std::vector<AmountSlider> m_amounts;
-    std::vector<ToneBox> m_tones;
     std::vector<ShadeBox> m_shades;
     std::vector<NamedWell> m_named;
     std::vector<DerivedSwatch> m_derived;

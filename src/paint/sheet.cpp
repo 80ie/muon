@@ -41,13 +41,6 @@ void meter(QPainter& p, const QRect& r, const Palette& palette)
         p, QRect(r.left() + 1, r.top() + 1, (r.width() - 2) * 3 / 5, r.height() - 3), palette.fill);
 }
 
-void buttons(QPainter& p, const QRect& r, const Palette& palette)
-{
-    const int width = (r.width() - 2) / 2;
-    paint::button(p, QRect(r.left(), r.top(), width, r.height()), palette, false);
-    paint::button(p, QRect(r.right() + 1 - width, r.top(), width, r.height()), palette, true);
-}
-
 void transport(QPainter& p, const QRect& r, const Palette& palette)
 {
     constexpr int width = 23;
@@ -108,7 +101,6 @@ QImage paint::sheet(const Palette& palette)
         { u"trough"_s, { sampleWidth, 16 }, trough },
         { u"bar"_s, { sampleWidth, 16 }, meter },
         { u"groove"_s, { sampleWidth, 5 }, groove },
-        { u"button"_s, { sampleWidth, 22 }, buttons },
         { u"transport"_s, { 2 * 23, 17 }, transport },
         { u"field"_s, { sampleWidth, 21 }, textField },
         { u"thumb"_s, { 11, 18 }, thumb },
