@@ -103,7 +103,7 @@ Media's trackbar; each gets a setting that gives back Photon's look.
 17. **Palette settings as Photon's.** In steps, each green:
     1. Done: Palette under Workspace, its pages with the header; icons and
        descriptions are the owner's to supply.
-    2. Photon's colour selector in place of QColorDialog: Red, Green, Blue,
+    2. Done: Photon's colour selector in place of QColorDialog: Red, Green, Blue,
        well and dropper; Palettes (picker.pal, copied as-is) and Patches (RGB,
        HLS) tabs; Cancel and Ok. Colour wells as on Photon's Taskbar page.
     3. Done: From Image, Presets, History and Exports as section and footer pages.

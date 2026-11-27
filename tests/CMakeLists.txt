@@ -1,4 +1,4 @@
-foreach(name appicons asktosave font fontgroup palette widgetpalette export extract library scheme paletteeditor palettepage placement settingswindow sheet bevel layout order config configini itemstore dock clock client pages tasklayout thumbnails tray worldlayout worldview panel player pulse coverart media mediaformat medialayout soundlayout registry)
+foreach(name appicons asktosave colorgrid colorpatch font fontgroup palette widgetpalette export extract library scheme paletteeditor palettepage placement settingswindow sheet bevel layout order config configini itemstore dock clock client pages tasklayout thumbnails tray worldlayout worldview panel player pulse coverart media mediaformat medialayout soundlayout registry)
     add_executable(${name}_test ${name}_test.cpp)
     target_link_libraries(${name}_test PRIVATE jiancore Qt6::Test)
     add_test(NAME ${name} COMMAND ${name}_test)

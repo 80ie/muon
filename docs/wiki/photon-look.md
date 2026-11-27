@@ -375,6 +375,71 @@ the screenshots do.
 - To check: Photon's ghost pattern. Its docs say an image is drawn with
   "the ghost bitmap as a transparency mask"; the pattern is not measured.
 
+## Color selector
+
+Measured on `colour-selector_palettes.png`, `colour-selector_patches.png` and
+`colour-selector_patches-hls.png`, all on the color 0,0,101. They are 24-bit, 423×337: a frame of 5 px
+and a 21-row title, so the client is 413×311 at (5,21). Coordinates below are the client's. Read
+pixel by pixel with PIL dumps; jian's dialog (`src/settings/colorselector.cpp`) was then shot on a
+private X server at scale 1 on the default palette and diffed with the client area.
+
+- **Panel.** Three panes 31 rows tall, each the pane's flat bevel: the channels (203 wide), the well
+  (188) and the dropper (22). Text fields 32×25 with the etch at x 25, 100 and 165, y 3; their
+  labels, `Red:`, `Green:`, `Blue:`, in the 11 px font, end where the field's etch starts, the last
+  ink row 18. Values right-aligned, 2 px above the fill's middle (as the item header's name). The
+  well is 4 px in from its pane: etch, outline, the color less 20 on its top row and left column,
+  then the color; no light edge. The dropper is the pane itself, its 16×19 icon centred.
+- **Below,** one outline 413×280 parted by outline rows at y 57 and 277: a well (sunk `c0`, its top
+  row and left column `ac`) of 25 rows under the tabs, the tabs' pane (219 rows, flat bevel), and a
+  32-row well holding Cancel and Ok, 52×27 with their etch, 2 px apart and from the right, under
+  the well's dark row and 2 more: the settings window's well.
+- **Tabs.** 21 rows over the pane's outline, the first at x 5. Palettes and Patches are both 72
+  wide, the second 61 to the right, so they overlap by 11; the unselected tab is drawn first. Its
+  outline: the top row from 1 px in to 23 short of the right edge (no corner pixel), the left
+  column, and a 45° slant over the last 22 columns, a pixel a row and two at each end. Light, the
+  base+20, on the first row and the second column; under the slant, the slant moved down a row, half
+  light and half base (`e2` on `d8`; Photon's unselected tab shows `d0` where that gives `d1`).
+  Unselected the base is the face−17 (`c7`) and the text half ink, half base (`63`). Selected, the
+  face and ink, and its fill runs 2 rows on, over the pane's outline and top bevel, from 2 px in to
+  its right edge. Text 4 px in, the last ink row 14 under the top. jian sizes a tab by its text's
+  advance + 23 (Qt gives 49 for both names where Photon's ink is 47). Diffed: 3 pixels differ, in
+  glyphs.
+- **Palettes.** `photon/picker.pal`, Photon's `/usr/photon/palette/picker.pal` copied as-is (1024
+  bytes: blue, green, red, spare; index = row·16 + column). The grid fills the pane 3 px in: an
+  etched box 403×211, cells 24×12 on a 25×13 pitch with `333333` lines between them and the
+  outline after the last. A cell: its top row and left column the color+20, clamped; the row and
+  column inside those (lit+color)/2−1, rounded down; then the color. Diffed: no pixel differs but
+  the etch's white, `de` where Photon shows `dd`.
+- **The mark.** The marked cell grows 2 px right and down over the lines to 26×14: its top row and
+  left column (lit+color)/2−1, the color, then on its right and bottom (dark+color)/2−1, the
+  color−20 and black, the dark winning both corners; a shadow of black at 64/256, 2 px wide past
+  the right edge (to a row under the bottom) and 2 rows under the bottom (to a column past the
+  right). The screenshot marks cell 0 though 0,0,101 is not in picker.pal; jian marks the cell
+  whose color is current. With cell 0's color jian's grid differs from the screenshot by 1 in one
+  channel on 72 shadow pixels (Qt's blend), nowhere more.
+- **Patches.** `Patch Style:` and its combo centred 3 px under the pane's top. 5 rows below, the
+  slider (15 wide) and, 5 px right of it, the plane, both to 3 px from the pane's edges (179 rows).
+  The plane: the rim (light corners), the outline, 379×175 of color. The slider's rim, unlike the
+  plane's, is dark at both corners and in 5 rows from each end; then the outline and 11×165 of
+  gradient. The thumb, 15×11: outline, a raised bevel (light corners), a sunk one (dark corners),
+  9×5 of the current color. It travels all 179 rows, 168 places, measured from the bottom and
+  rounded down: blue 101 puts its top 102 rows under the slider's top (`⌊101·168/255⌋` = 66 up).
+  The ring, 11×11 round the point: a black edge, white inside it, then the current color; clipped
+  to the plane.
+- **Axes,** read off the gradients. RGB: red across (0 at the left), green up, blue on the slider
+  (255 at the top). HLS: hue across, red at both ends, yellow at a sixth, green at a third (x 158 of
+  32 to 410 in the image), blue at two thirds (284); lightness up; saturation on the slider (1 at
+  the top). Photon rounds down (red = ⌊255·x/378⌋, green = ⌊255·y/174⌋); jian rounds to nearest.
+  Diffed: the RGB slider, thumb and plane differ from Photon's by no more than 6 in any pixel; the
+  HLS ring is 1 px right of Photon's (x 284 for 283), whose hue for 0,0,101 is a hair under 240°.
+- **Wells on a page** (`settings-taskbar.png`, 5-6-5): 44×22 with the etch, the same edges as the
+  dialog's well; the label 6 px after the etch, its last ink row 15 under the well's top.
+- **Not as Photon's yet:** Cancel, Ok and the combo are Fusion's, until the chunk that draws them;
+  Photon's combo is 50×27, too narrow for Fusion's `RGB`, and Fusion puts the combo's text and its
+  label 2 rows under Photon's. Photon underlines the O of Ok. A text field's bevel is field−50
+  (`c2`) where this screenshot shows `c0`. The dropper's icon is the theme's `color-picker` until
+  Photon's.
+
 ## Fonts and icons
 
 - **Fonts.** `TextFont`, `MenuFont`, `TitleFont` and `BalloonFont` are

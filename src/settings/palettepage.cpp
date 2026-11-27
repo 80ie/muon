@@ -1,9 +1,10 @@
 #include "settings/palettepage.h"
 #include "palette/palette.h"
+#include "settings/colorselector.h"
+#include "settings/colorwell.h"
 #include "settings/paletteeditor.h"
 #include "settings/rampstrip.h"
 
-#include <QColorDialog>
 #include <QComboBox>
 #include <QFormLayout>
 #include <QGridLayout>
@@ -104,16 +105,14 @@ PalettePage::PalettePage(PaletteEditor& editor, QWidget* parent)
 
 void PalettePage::addNamed(QFormLayout& form, const QString& label, QColor Palette::* member)
 {
-    auto* button = new QPushButton(this);
-    button->setIconSize(swatchSize);
-    connect(button, &QPushButton::clicked, this, [this, label, member] {
-        pick(label, m_editor.edited().*member, [member](Palette palette, const QColor& chosen) {
-            palette.*member = chosen;
-            return palette;
-        });
+    auto* well = new ColorWell(label, m_editor.edited(), this);
+    connect(well, &ColorWell::colorChanged, this, [this, member](const QColor& color) {
+        Palette palette = m_editor.edited();
+        palette.*member = color;
+        m_editor.edit(palette);
     });
-    form.addRow(label, button);
-    m_named.push_back({ member, button });
+    form.addRow(well);
+    m_named.push_back({ member, well });
 }
 
 QLabel* PalettePage::derivedSwatch(QColor (Palette::*color)() const)
@@ -226,28 +225,23 @@ void PalettePage::refresh()
         const QSignalBlocker blocker(box);
         box->setValue(palette.*member);
     }
-    for (const auto& [member, button] : m_named)
-        button->setIcon(swatch(palette.*member));
+    for (const auto& [member, well] : m_named)
+        well->setColor(palette.*member);
     for (const auto& [color, label] : m_derived)
         label->setPixmap(swatch((palette.*color)()));
     const bool overridden = m_current && palette.overrides.contains(*m_current);
     m_reset->setEnabled(overridden);
 }
 
-void PalettePage::pick(const QString& title, const QColor& initial, const Change& change)
+void PalettePage::pick(const QString& name, const QColor& initial, const Change& change)
 {
-    auto* dialog = new QColorDialog(this);
-    dialog->setAttribute(Qt::WA_DeleteOnClose);
-    // A native dialog may not report the colors it passes through. The color goes in after the
-    // option, which resets it.
-    dialog->setOption(QColorDialog::DontUseNativeDialog);
-    dialog->setCurrentColor(initial);
-    dialog->setWindowTitle(title);
+    auto* selector = new ColorSelector(name, initial, m_editor.edited(), this);
+    selector->setAttribute(Qt::WA_DeleteOnClose);
     const Palette before = m_editor.edited();
-    connect(dialog, &QColorDialog::currentColorChanged, this,
+    connect(selector, &ColorSelector::colorChanged, this,
         [this, before, change](const QColor& color) { m_editor.edit(change(before, color)); });
-    connect(dialog, &QDialog::rejected, this, [this, before] { m_editor.edit(before); });
-    dialog->open();
+    connect(selector, &QDialog::rejected, this, [this, before] { m_editor.edit(before); });
+    selector->open();
 }
 
 void PalettePage::chooseTone(int tone)

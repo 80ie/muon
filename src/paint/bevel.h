@@ -3,6 +3,7 @@
 #include <QColor>
 #include <QPoint>
 #include <QRect>
+#include <QString>
 
 class QPainter;
 struct Palette;
@@ -36,6 +37,11 @@ void button(QPainter& p, const QRect& r, const Palette& palette, bool down);
 void textField(QPainter& p, const QRect& r, const Palette& palette);
 // An etch round an outline, with nothing inside.
 void etchedBox(QPainter& p, const QRect& r, const Palette& palette);
+// Photon's color well: an etch, the outline, and `color` less a button's step on its top and left.
+void swatch(QPainter& p, const QRect& r, const Palette& palette, const QColor& color);
+// Photon's tab with `text`, `r` tall above its pane, its right edge a slant. Selected, it runs on
+// over the pane's outline and bevel under it, to join the pane.
+void tab(QPainter& p, const QRect& r, const Palette& palette, const QString& text, bool selected);
 // Photon's push button, outside in: an etch, the outline, a bevel and a face that runs from light
 // to dark. Down, both turn over.
 void etchedButton(QPainter& p, const QRect& r, const Palette& palette, bool down);

@@ -7,6 +7,7 @@
 #include <optional>
 #include <vector>
 
+class ColorWell;
 class PaletteEditor;
 class QComboBox;
 class QFormLayout;
@@ -28,9 +29,9 @@ public:
 
 private:
     using Change = std::function<Palette(Palette, const QColor&)>;
-    struct NamedButton {
+    struct NamedWell {
         QColor Palette::* member;
-        QPushButton* button;
+        ColorWell* well;
     };
     struct DerivedSwatch {
         QColor (Palette::*color)() const;
@@ -59,9 +60,9 @@ private:
     QGroupBox* bases();
     QGroupBox* shades();
     void refresh();
-    // A color dialog on `initial` that shows each color it passes through on the panel, made into
-    // a palette by `change`, and puts the palette back if it is cancelled.
-    void pick(const QString& title, const QColor& initial, const Change& change);
+    // The color selector on `initial`, for the color `name`: it shows each color it passes through
+    // on the panel, made into a palette by `change`, and puts the palette back if it is cancelled.
+    void pick(const QString& name, const QColor& initial, const Change& change);
     void chooseTone(int tone);
     void resetTone(int tone);
 
@@ -71,7 +72,7 @@ private:
     std::vector<AmountSlider> m_amounts;
     std::vector<ToneBox> m_tones;
     std::vector<ShadeBox> m_shades;
-    std::vector<NamedButton> m_named;
+    std::vector<NamedWell> m_named;
     std::vector<DerivedSwatch> m_derived;
     std::optional<int> m_current;
 };

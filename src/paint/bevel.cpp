@@ -58,6 +58,29 @@ QColor gradientRow(const QColor& top, const QColor& bottom, int row, int rows)
         gradientChannel(top.blue(), bottom.blue(), row, rows) };
 }
 
+QColor midway(const QColor& a, const QColor& b)
+{
+    return { (a.red() + b.red()) / 2, (a.green() + b.green()) / 2, (a.blue() + b.blue()) / 2 };
+}
+
+// A tab's slant runs this many columns at its right, one row down for each.
+constexpr int tabSlant = 22;
+// Photon draws an unselected tab this far under the face (c7 on d8).
+constexpr int unselectedTab = -17;
+constexpr int tabTextIndent = 4;
+constexpr int tabBaseline = 15;
+
+// A tab's slant, `down` rows lower: a pixel a row, and two at each end.
+void slant(QPainter& p, const QRect& r, const QColor& color, int down)
+{
+    const int left = r.right() - tabSlant + 1;
+    const int top = r.top() + 1 + down;
+    p.fillRect(left, top, 1, 1, color);
+    for (int row = 0; row < r.height() - 1; ++row)
+        p.fillRect(left + 1 + row, top + row, 1, 1, color);
+    p.fillRect(r.right(), r.bottom() + down, 1, 1, color);
+}
+
 } // namespace
 
 namespace paint {
@@ -162,6 +185,37 @@ void etchedBox(QPainter& p, const QRect& r, const Palette& palette)
     etch(p, r);
     p.setPen(palette.outline);
     p.drawRect(r.adjusted(1, 1, -2, -2));
+}
+
+void swatch(QPainter& p, const QRect& r, const Palette& palette, const QColor& color)
+{
+    etchedBox(p, r, palette);
+    const QRect inside = r.adjusted(2, 2, -2, -2);
+    p.fillRect(inside, color);
+    p.setPen(shade(color, -palette.button));
+    nearEdges(p, inside);
+}
+
+void tab(QPainter& p, const QRect& r, const Palette& palette, const QString& text, bool selected)
+{
+    const QColor base = selected ? palette.face : shade(palette.face, unselectedTab);
+    const QColor lit = shade(base, palette.button);
+    const int straight = r.right() - tabSlant - r.left();
+    const int joint = selected ? 2 : 0;
+    p.save();
+    p.setClipRect(r.adjusted(0, 0, 0, joint));
+    for (int row = 1; row < r.height(); ++row)
+        p.fillRect(r.left() + 1, r.top() + row, straight + row, 1, base);
+    p.fillRect(r.left() + 2, r.bottom() + 1, r.width() - 2, joint, base);
+    p.fillRect(r.left() + 1, r.top() + 1, straight, 1, lit);
+    p.fillRect(r.left() + 1, r.top() + 1, 1, r.height() - 1 + joint, lit);
+    slant(p, r, midway(lit, base), 1);
+    p.fillRect(r.left() + 1, r.top(), straight, 1, palette.outline);
+    p.fillRect(r.left(), r.top() + 1, 1, r.height() - 1, palette.outline);
+    slant(p, r, palette.outline, 0);
+    p.setPen(selected ? palette.ink : midway(palette.ink, base));
+    p.drawText(r.left() + tabTextIndent, r.top() + tabBaseline, text);
+    p.restore();
 }
 
 void textField(QPainter& p, const QRect& r, const Palette& palette)

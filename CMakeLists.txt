@@ -45,6 +45,11 @@ add_library(jiancore SHARED
     src/sdk/section.cpp
     src/sdk/services.cpp
     src/settings/asktosave.cpp
+    src/settings/colorgrid.cpp
+    src/settings/colorpatch.cpp
+    src/settings/colorselector.cpp
+    src/settings/colorwell.cpp
+    src/settings/dropper.cpp
     src/settings/exportspage.cpp
     src/settings/historypage.cpp
     src/settings/imagepage.cpp
@@ -127,6 +132,7 @@ qt_add_resources(jiancore icons PREFIX / FILES icons/plug.png icons/speaker.png 
     icons/bin__shelf__Icon.wgti__001.png icons/bin__shelf__new_shelf.wgtp__000.png
     icons/bin__shelf__new_plugin.wgtp__000.png icons/bin__shelf__new_sep.wgtp__000.png
     icons/bin__shelf__new_world.wgtp__000.png icons/bin__phplay__Icon.wgti__000.png icons/warning.png)
+qt_add_resources(jiancore photon PREFIX / FILES photon/picker.pal)
 qt_add_resources(jiancore fonts PREFIX / FILES
     fonts/tt2001m_.ttf fonts/tt2002m_.ttf fonts/tt2003m_.ttf fonts/tt2004m_.ttf
     fonts/tt2009m_.ttf fonts/tt2011m_.ttf)

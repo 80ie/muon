@@ -98,5 +98,12 @@ const QColor thumbShadow { 0, 0, 0, 64 };
 // A thumb's base lies this far above the face, as Photon's slider color (dc) does.
 constexpr int thumbLift = 4;
 
+// Photon's color selector, the same on any palette: the lines between the palette's cells, the
+// black and white of a mark on a color, and the shadow of the marked cell.
+const QColor cellLine { 0x33, 0x33, 0x33 };
+const QColor markDark { 0, 0, 0 };
+const QColor markLight { 255, 255, 255 };
+const QColor markShadow { 0, 0, 0, 64 };
+
 std::optional<Palette> loadPalette(const QString& path);
 bool savePalette(const Palette& palette, const QString& path);

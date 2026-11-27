@@ -1,10 +1,10 @@
 #include "palette/palette.h"
+#include "settings/colorselector.h"
+#include "settings/colorwell.h"
 #include "settings/paletteeditor.h"
 #include "settings/palettepage.h"
 
-#include <QColorDialog>
 #include <QComboBox>
-#include <QPushButton>
 #include <QSlider>
 #include <QSpinBox>
 #include <QTemporaryDir>
@@ -14,7 +14,7 @@ class PalettePageTest : public QObject {
     Q_OBJECT
 
 private slots:
-    void namedColorOpensTheDialogOnIt()
+    void namedColorOpensTheSelectorOnIt()
     {
         const QTemporaryDir dir;
         Palette live;
@@ -23,19 +23,32 @@ private slots:
         const QColor expected[] { live.ink, live.fill, live.selection, live.chrome, live.sunk,
             live.outline, live.glyph, live.field, live.active, live.balloon, live.desk,
             live.currentDesk, live.window, live.lattice };
-        std::vector<QPushButton*> swatches;
-        for (auto* button : page.findChildren<QPushButton*>())
-            if (button->text().isEmpty())
-                swatches.push_back(button);
-        QCOMPARE(swatches.size(), std::size(expected));
-        for (std::size_t i = 0; i < swatches.size(); ++i) {
-            swatches[i]->click();
-            auto* dialog = page.findChild<QColorDialog*>();
-            QVERIFY(dialog);
-            QCOMPARE(dialog->currentColor(), expected[i]);
-            dialog->reject();
-            delete dialog;
+        const auto wells = page.findChildren<ColorWell*>();
+        QCOMPARE(wells.size(), std::size(expected));
+        for (qsizetype i = 0; i < wells.size(); ++i) {
+            QTest::mouseClick(wells[i], Qt::LeftButton, { }, QPoint(5, 5));
+            auto* selector = page.findChild<ColorSelector*>();
+            QVERIFY(selector);
+            QCOMPARE(selector->color(), expected[i]);
+            delete selector;
         }
+    }
+
+    void cancelPutsTheColorBack()
+    {
+        const QTemporaryDir dir;
+        Palette live;
+        PaletteEditor editor(live, QDir(dir.path()));
+        PalettePage page(editor, nullptr);
+        auto* well = page.findChildren<ColorWell*>().front();
+        QTest::mouseClick(well, Qt::LeftButton, { }, QPoint(5, 5));
+        auto* selector = page.findChild<ColorSelector*>();
+        QVERIFY(selector);
+        auto* red = selector->findChild<QSpinBox*>();
+        red->setValue(200);
+        QCOMPARE(editor.edited().ink, QColor(200, 0, 0));
+        selector->reject();
+        QCOMPARE(editor.edited().ink, Palette().ink);
     }
 
     void buttonTonesFollowTheCombos()
