@@ -44,7 +44,7 @@ its icon form:
 - tasks: one icon per window, stacked; hovering one shows its title and
   thumbnail beside the shelf;
 - tray: its icons, stacked;
-- clock: hours over minutes, from a format of its own;
+- clock: hours over minutes
 - anything without an icon form becomes a drawer: its type's icon, which flies
   the whole item out beside the shelf on a click.
 
@@ -71,3 +71,15 @@ now:
 
 The shelf's context menu: Settings…, Quit. An item adds its own entries above
 them (items.md). Quit with unsaved changes asks first.
+
+# Settings
+
+| Name                          | Type     | Default | Note                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------------------------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shelf is open                 | Checkbox | Yes     |                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Auto-Show Collapsed Shelf     | Checkbox | No      |                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Resize by Standard Increments | Checkbox | Yes     |                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Spacing                       | Spinbox  | 0px     |                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Placement                     | Special  | Right   | Shelf position (left/right/top/bottom) is set by clicking an edge of the graphic. The active edge is lit lit up, to indicate it is selected. QNX uses raster images to draw the different states:<br>Base: `icons/bin__shelf__cfg_shelf.wgtp__000.png`<br>Edges: `icons/bin__shelf__cfg_shelf.wgtp__00{1-8}.png`<br>This is almost certainly not how we need to do it in 2026. Interesting though. |
+
+Width is set by dragging the shelf.

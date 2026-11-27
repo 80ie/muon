@@ -39,8 +39,8 @@ share it.
 
 ## Instances
 
-There can be any number of items of one type: two clocks for two time zones,
-several separators. Each has its own name and its own settings.
+There can be any number of items of one type, e.g. two clocks for two time zones
+(planned), several separators. Each has its own name and its own settings.
 
 ## Name and titlebar
 
