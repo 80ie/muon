@@ -34,5 +34,6 @@ Rewind, Stop, Play, Fast-forward.
 | Button height | Spinbox   | 75%              | Of a button's width      |
 | Button width  | Spinbox   | 75%              | Of the text area's width |
 | Trackbar      | Checkbox  | False            |                          |
+| Alignment     | Combo box | Left             | Title and subtitle       |
 
 **Font Style & Size** (Default.)

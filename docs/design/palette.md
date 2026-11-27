@@ -16,6 +16,8 @@ from plain templates, each target off until turned on.
 
 Themes can optionally be exported to other programs
 
+Color selector: its own window, decorated by the WM, not modal. One per well.
+
 # Settings
 
 |      |         |

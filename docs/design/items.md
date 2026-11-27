@@ -1,12 +1,8 @@
-# Items and plug-ins
-
-Draft.
-
-## Plug-ins
-
-### Description text
-
 > This item type is a plugin. A shelf plug-in adds functionality to your shelf.
+
+# Overview
+
+---
 
 Every type of item comes from a plug-in: a Qt library dropped into a plug-in
 directory, which brings its own settings. The built-ins are plug-ins too
@@ -41,6 +37,10 @@ share it.
 
 There can be any number of items of one type, e.g. two clocks for two time zones
 (planned), several separators. Each has its own name and its own settings.
+
+# Shared Elements
+
+---
 
 ## Name and titlebar
 
