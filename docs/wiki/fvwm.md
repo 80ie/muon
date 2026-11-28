@@ -32,6 +32,21 @@ Style JianWorldView !Title, !Handles, BorderWidth 0, HandleWidth 0, \
 - `Style` matches with case. Popped-out windows are class `Jian`, so
   `Style jian` leaves them alone; with class `jian` they lost their titles.
 
+## Color selector windows
+
+`Style jian` hits any jian window whose class was not replaced, and fvwm3 leaves a
+transient undecorated by default unless a style says `DecorateTransient`. Before
+the fix, `xprop` in `fvwm-rig` showed the selector as `WM_CLASS` `jian`/`jian`,
+`WM_TRANSIENT_FOR` the settings window, and window types Dialog and Normal; it
+had no title or border. The selector is now a `Qt::Window`, shown non-modally,
+with `WM_CLASS` `<applicationName>-color`/`Jian` set before it maps. On
+2026-11-27 `xprop` showed `jian-color`/`Jian`, no `WM_TRANSIENT_FOR`, and Normal
+alone; fvwm drew its title and border. The settings window accepted an Edge edit
+with the selector open, a second click on its well raised the same selector,
+and Cancel, Escape and the titlebar's Close rejected it and restored the color.
+`PalettePageTest` covers the flags, one selector per well and rejection;
+window-manager decoration is checked only in the rig.
+
 ## FvwmCommand
 
 - Module configuration sent at runtime behaves as if read from `config`.

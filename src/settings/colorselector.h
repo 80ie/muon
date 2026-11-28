@@ -28,6 +28,7 @@ signals:
     void colorChanged(const QColor& color);
 
 protected:
+    void showEvent(QShowEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
 

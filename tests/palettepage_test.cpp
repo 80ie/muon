@@ -40,6 +40,23 @@ private slots:
         }
     }
 
+    void selectorIsOneIndependentWindowPerWell()
+    {
+        const QTemporaryDir dir;
+        Palette live;
+        PaletteEditor editor(live, QDir(dir.path()));
+        PalettePage page(editor, nullptr);
+        ColorWell* well = page.findChildren<ColorWell*>().front();
+        QTest::mouseClick(well, Qt::LeftButton, { }, QPoint(5, 5));
+        auto* selector = page.findChild<ColorSelector*>();
+        QVERIFY(selector);
+        QCOMPARE(selector->windowType(), Qt::Window);
+        QCOMPARE(selector->windowModality(), Qt::NonModal);
+        QTest::mouseClick(well, Qt::LeftButton, { }, QPoint(5, 5));
+        QCOMPARE(page.findChildren<ColorSelector*>().size(), 1);
+        QCOMPARE(page.findChild<ColorSelector*>(), selector);
+    }
+
     void cancelPutsTheColorBack()
     {
         const QTemporaryDir dir;
@@ -57,6 +74,27 @@ private slots:
         QCOMPARE(editor.edited().*wellColors[0], changed);
         selector->reject();
         QCOMPARE(editor.edited().*wellColors[0], before);
+    }
+
+    void closePutsTheColorBackAndAllowsReopening()
+    {
+        const QTemporaryDir dir;
+        Palette live;
+        PaletteEditor editor(live, QDir(dir.path()));
+        PalettePage page(editor, nullptr);
+        ColorWell* well = page.findChildren<ColorWell*>().front();
+        const QColor before = live.*wellColors[0];
+        QTest::mouseClick(well, Qt::LeftButton, { }, QPoint(5, 5));
+        auto* selector = page.findChild<ColorSelector*>();
+        QVERIFY(selector);
+        selector->findChild<QSpinBox*>()->setValue(200);
+        selector->close();
+        QCOMPARE(editor.edited().*wellColors[0], before);
+        QTest::mouseClick(well, Qt::LeftButton, { }, QPoint(5, 5));
+        selector = page.findChild<ColorSelector*>();
+        QVERIFY(selector);
+        QVERIFY(selector->isVisible());
+        QCOMPARE(selector->color(), before);
     }
 
     void shadesFollowTheirSpinBoxes()

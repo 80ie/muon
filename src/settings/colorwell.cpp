@@ -47,12 +47,21 @@ void ColorWell::mousePressEvent(QMouseEvent* event)
     if (!well.contains(event->position().toPoint())
         || (event->button() != Qt::LeftButton && event->button() != Qt::RightButton))
         return;
+    if (m_selector) {
+        if (m_selector->isVisible()) {
+            m_selector->raise();
+            m_selector->activateWindow();
+            return;
+        }
+        delete m_selector;
+    }
     auto* selector = new ColorSelector(m_label, m_color, m_palette, this);
+    m_selector = selector;
     selector->setAttribute(Qt::WA_DeleteOnClose);
     const QColor before = m_color;
     connect(selector, &ColorSelector::colorChanged, this, &ColorWell::change);
     connect(selector, &QDialog::rejected, this, [this, before] { change(before); });
-    selector->open();
+    selector->show();
 }
 
 void ColorWell::change(const QColor& color)

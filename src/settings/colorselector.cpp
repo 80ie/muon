@@ -2,10 +2,12 @@
 #include "paint/bevel.h"
 #include "paint/font.h"
 #include "palette/palette.h"
+#include "panel/windowclass.h"
 #include "settings/colorgrid.h"
 #include "settings/colorpatch.h"
 #include "settings/dropper.h"
 
+#include <QGuiApplication>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPushButton>
@@ -78,7 +80,7 @@ QPushButton* makeButton(const QString& text, int right, QWidget* parent)
 
 ColorSelector::ColorSelector(
     const QString& name, const QColor& initial, const Palette& palette, QWidget* parent)
-    : QDialog(parent)
+    : QDialog(parent, Qt::Window)
     , m_palette(palette)
     , m_color(initial.rgb())
     , m_grid(new ColorGrid(palette, this))
@@ -111,6 +113,11 @@ ColorSelector::ColorSelector(
     connect(ok, &QPushButton::clicked, this, &QDialog::accept);
     connect(cancel, &QPushButton::clicked, this, &QDialog::reject);
     display();
+}
+
+void ColorSelector::showEvent(QShowEvent*)
+{
+    setWindowClass(winId(), QGuiApplication::applicationName() + u"-color"_s);
 }
 
 void ColorSelector::setColor(const QColor& color)

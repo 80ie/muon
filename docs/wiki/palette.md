@@ -138,3 +138,7 @@ balloon, `Desktop` desk, current desk, window, lattice and chrome. A well sits 9
 section's edge and 28 px from the next (`settings-taskbar.png`). The strip asks 28 px a tone, which
 makes the page 502 px wide, the widest page and so the window's width. Verified the same day: a
 tone and the Sunk well each opened the selector, Escape closed it, and Edge typed to 80 showed 80.
+Each well keeps one non-modal selector, an independent window with a title and border; a second
+click on the well raises it. Verified in `fvwm-rig` on 2026-11-27: settings remained editable,
+and Cancel, Escape and the window manager's Close restored the opening color. Its X properties
+and the before-and-after check are in `fvwm.md`.

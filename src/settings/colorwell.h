@@ -1,9 +1,11 @@
 #pragma once
 
 #include <QColor>
+#include <QPointer>
 #include <QString>
 #include <QWidget>
 
+class ColorSelector;
 struct Palette;
 
 // Photon's color well with its label beside it. A click on the well, with either button, opens
@@ -33,4 +35,5 @@ private:
     QString m_label;
     const Palette& m_palette;
     QColor m_color;
+    QPointer<ColorSelector> m_selector;
 };
