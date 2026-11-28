@@ -1,12 +1,14 @@
 #include "settings/itempage.h"
 #include "panel/config.h"
 #include "panel/panel.h"
+#include "sdk/section.h"
 #include "settings/itemheader.h"
 #include "settings/pagefooter.h"
 #include "widgets/catalog.h"
 
 #include <QLineEdit>
 #include <QPushButton>
+#include <QSpinBox>
 #include <QVBoxLayout>
 
 #include <utility>
@@ -25,17 +27,36 @@ ItemPage::ItemPage(Panel& panel, Config& config, QString configPath, QString key
     const Catalog& catalog = panel.catalog();
     auto* header = new ItemHeader(palette, panel.name(m_key), catalog.name(type),
         catalog.icon(type), catalog.description(type), this);
-    header->setDivided(!hasSections(own));
+    const bool plain = type == u"separator"_s && !hasSections(own);
+    header->setDivided(plain);
     m_name = header->name();
 
     auto* footer = new PageFooter(palette, this);
     QPushButton* remove = footer->add(u"Remove"_s);
 
     auto* body = new QVBoxLayout;
-    body->setContentsMargins(hasSections(own) ? QMargins() : plainMargins);
+    body->setContentsMargins(plain ? plainMargins : QMargins());
     if (own)
         body->addWidget(own);
-    else
+    if (type != u"separator"_s) {
+        auto* section = new Section(u"Layout"_s, palette);
+        auto* rows = new Rows;
+        section->body()->addLayout(rows);
+        auto* padding = new QSpinBox(section);
+        padding->setRange(0, tallestSpacing);
+        padding->setAlignment(Qt::AlignRight);
+        padding->setFixedWidth(spinWidth);
+        padding->setKeyboardTracking(false);
+        padding->setValue(config.padding(m_key));
+        rows->add(u"Padding:"_s, padding);
+        body->addWidget(section);
+        connect(padding, &QSpinBox::valueChanged, this, [this](int value) {
+            m_config.setPadding(m_key, value);
+            m_panel.setPadding(m_key, value);
+            saveConfig(m_config, m_configPath);
+        });
+    }
+    if (!own)
         body->addStretch();
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);

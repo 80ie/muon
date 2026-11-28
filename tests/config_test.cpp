@@ -73,6 +73,7 @@ private slots:
                             "/usr/share/icons/x y/audio.png" } } } },
             { "future", { "separator", { }, { { "kept", "as is" } } } },
         };
+        changed.items["clock"].padding = 4;
         changed.exportOnSave = true;
         changed.font = { "Fixed", "Bold", paint::FontQuality::Smooth, 12 };
         QTest::newRow("changed") << changed;
@@ -126,6 +127,21 @@ private slots:
         QVERIFY(config.items.empty());
         QVERIFY(saveConfig(config, path));
         QVERIFY(!readText(path).contains("name"));
+    }
+
+    void paddingIsKeptOnlyWhereSet()
+    {
+        Config config;
+        config.setPadding("media", 6);
+        QCOMPARE(config.padding("media"), 6);
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("config.toml");
+        QVERIFY(saveConfig(config, path));
+        QVERIFY(readText(path).contains("[items.media]\npadding = 6"));
+        config.setPadding("media", 0);
+        QVERIFY(config.items.empty());
+        QVERIFY(saveConfig(config, path));
+        QVERIFY(!readText(path).contains("padding"));
     }
 
     void aTypeIsKeptOnlyWhereItDiffersFromTheKey()
@@ -236,6 +252,12 @@ private slots:
                               << Config();
         QTest::newRow("name") << QByteArray("[items.clock]\nname = 3\n") << "items.clock.name"
                               << Config();
+        QTest::newRow("padding") << QByteArray("[items.clock]\npadding = \"wide\"\n")
+                                 << "items.clock.padding" << Config();
+        QTest::newRow("negative padding")
+            << QByteArray("[items.clock]\npadding = -1\n") << "items.clock.padding" << Config();
+        QTest::newRow("large padding")
+            << QByteArray("[items.clock]\npadding = 21\n") << "items.clock.padding" << Config();
         QTest::newRow("window") << QByteArray("[items.clock]\nwindow = \"yes\"\n")
                                 << "items.clock.window" << Config();
         QTest::newRow("position") << QByteArray("[items.clock]\nposition = [1]\n")

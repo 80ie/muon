@@ -21,8 +21,13 @@ struct ItemConfig {
     QString name;
     // The plug-in's settings, kept for it to read and write.
     QVariantMap settings;
+    // Face above and below the docked widget.
+    int padding = 0;
 
-    bool empty() const { return type.isEmpty() && name.isEmpty() && settings.isEmpty(); }
+    bool empty() const
+    {
+        return type.isEmpty() && name.isEmpty() && settings.isEmpty() && padding == 0;
+    }
     bool operator==(const ItemConfig&) const = default;
 };
 
@@ -61,6 +66,8 @@ struct Config {
     // The name the config gives the item `key`, empty where it gives none.
     QString name(const QString& key) const;
     void setName(const QString& key, const QString& name);
+    int padding(const QString& key) const;
+    void setPadding(const QString& key, int padding);
 
     bool operator==(const Config&) const = default;
 };

@@ -296,13 +296,25 @@ private slots:
         QVERIFY(!w.page(u"bare"_s)->findChild<QWidget*>(u"own"_s));
     }
 
-    void aPageOfSectionsHasNoBlackDivider()
+    void paddingIsOnEveryItemsPageButSeparators()
     {
         Window w;
-        w.panel.arrange({ u"a"_s, u"striped"_s }, { });
-        const int plain = w.page(u"a"_s)->findChild<ItemHeader*>()->height();
-        const int striped = w.page(u"striped"_s)->findChild<ItemHeader*>()->height();
-        QVERIFY(striped < plain);
+        w.panel.arrange({ u"a"_s, u"separator"_s }, { });
+        QSpinBox* padding = w.page(u"a"_s)->findChild<QSpinBox*>();
+        QVERIFY(padding);
+        QCOMPARE(padding->minimum(), 0);
+        QCOMPARE(padding->maximum(), tallestSpacing);
+        QCOMPARE(padding->value(), 0);
+        QVERIFY(!w.page(u"Separator"_s)->findChild<QSpinBox*>());
+    }
+
+    void separatorKeepsTheBlackDivider()
+    {
+        Window w;
+        w.panel.arrange({ u"a"_s, u"separator"_s }, { });
+        const int item = w.page(u"a"_s)->findChild<ItemHeader*>()->height();
+        const int separator = w.page(u"Separator"_s)->findChild<ItemHeader*>()->height();
+        QVERIFY(separator > item);
     }
 
     void sectionsInAPlainWidgetHaveNoBlackDividerEither()
@@ -610,6 +622,25 @@ private slots:
         QVERIFY(!w.window.isWindowModified());
         QVERIFY(!w.editor.unsaved());
         QCOMPARE(loadPalette(w.dir.filePath(u"palette.ini"_s))->ink, QColor(Qt::red));
+    }
+
+    void paddingAppliesToTheShelfAndCancelPutsItBack()
+    {
+        Window w;
+        QSpinBox* padding = w.page(u"a"_s)->findChild<QSpinBox*>();
+        const int top = w.panel.widget(u"a"_s)->y();
+        padding->setValue(4);
+        QCOMPARE(w.config.padding(u"a"_s), 4);
+        QCOMPARE(w.panel.widget(u"a"_s)->y(), top + 4);
+        QCOMPARE(loadConfig(w.dir.filePath(u"config.toml"_s))->padding(u"a"_s), 4);
+        QVERIFY(w.window.isWindowModified());
+        w.press(u"Apply"_s);
+        padding->setValue(7);
+        QCOMPARE(w.panel.widget(u"a"_s)->y(), top + 7);
+        w.press(u"Cancel"_s);
+        QCOMPARE(w.config.padding(u"a"_s), 4);
+        QCOMPARE(w.panel.widget(u"a"_s)->y(), top + 4);
+        QCOMPARE(loadConfig(w.dir.filePath(u"config.toml"_s))->padding(u"a"_s), 4);
     }
 
     void cancelPutsBackOnlyWhatChangedSinceTheLastApply()

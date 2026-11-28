@@ -362,6 +362,8 @@ Panel::Slot Panel::make(const QString& id)
 {
     Slot slot;
     slot.id = id;
+    if (m_config.typeOf(id) != u"separator"_s)
+        slot.padding = m_config.padding(id);
     slot.widget = m_create(id, this);
     if (slot.widget) {
         connect(slot.widget, &ShelfWidget::heightChanged, this, &Panel::relayout);

@@ -14,7 +14,7 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
   by default; Separator and popped-out windows ignore it). The shelf's
   spacing is otherwise that room, bar the pixel of face round the task
   buttons. `PanelTest::paddingSurroundsOnlyTheDockedWidget` checks the
-  geometry and pop-out.
+  geometry and pop-out; `SettingsWindowTest` checks the control and Cancel.
 - **Three edges.** Raised is something to press: a button, a task button,
   a slider's thumb. Sunk holds content or a value: World View, the cover,
   the trackbar, the volume groove. The rule parts items when there is

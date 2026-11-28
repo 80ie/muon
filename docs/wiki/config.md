@@ -65,15 +65,18 @@ style = "Roman"
   `clock2` above is a second clock); `name` is what the user calls the item, written
   only when set (an empty name, or one equal to the type's, is never kept: the item
   is then called its type's name); `window = true` puts the item in a window
-  of its own; `position = [x, y]` is where that window was last; `settings`
+  of its own; `position = [x, y]` is where that window was last; `padding`
+  (0 to 20, default 0) is face above and below the docked item, ignored by
+  Separator and popped-out windows and written only when not 0; `settings`
   is the plug-in's. An item with none of these has no table, and no table is
   written empty.
 - A key of the settings stays flat: `<sink>/icon` is one quoted key, not a
   nested table.
-- `Config` keeps each item's type, name and settings in `Config::items`, by key,
+- `Config` keeps each item's type, name, padding and settings in `Config::items`, by key,
   and gives `typeOf(key)`, `setType(key, type)`, `newKey(type, order)` (the key for a new item of
   a type, see plugins.md), `settings(key)`, `setSettings(key, values)`, `name(key)` and
-  `setName(key, name)`; an `ItemConfig` with nothing in it is dropped.
+  `setName(key, name)`, `padding(key)` and `setPadding(key, padding)`; an
+  `ItemConfig` with nothing in it is dropped.
   A save writes every item from `Config::items`, `poppedOut` and
   `windowPositions`, so an item that is missing, cannot run here or is unknown
   keeps its settings.

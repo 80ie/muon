@@ -200,6 +200,8 @@ void readItem(const Reader& read, const QString& key, const toml::table& table, 
         windowed.append(key);
     if (const std::optional<QString> label = read.text(table, "name", name + u".name"_s))
         item.name = *label;
+    item.padding
+        = read.integer(table, "padding", name + u".padding"_s, 0, tallestSpacing).value_or(0);
     if (const std::optional<QPoint> at = read.point(table, "position", name + u".position"_s))
         config.windowPositions[key] = *at;
     if (const toml::table* settings = read.table(table, "settings", name + u".settings"_s))
@@ -281,6 +283,8 @@ toml::table itemTables(const Config& config)
             tables[key].insert_or_assign("type", item.type.toStdString());
         if (!item.name.isEmpty())
             tables[key].insert_or_assign("name", item.name.toStdString());
+        if (item.padding)
+            tables[key].insert_or_assign("padding", item.padding);
         if (item.settings.isEmpty())
             continue;
         toml::table settings;
@@ -409,6 +413,20 @@ void Config::setName(const QString& key, const QString& name)
 {
     ItemConfig& item = items[key];
     item.name = name;
+    if (item.empty())
+        items.erase(key);
+}
+
+int Config::padding(const QString& key) const
+{
+    const auto found = items.find(key);
+    return found == items.end() ? 0 : found->second.padding;
+}
+
+void Config::setPadding(const QString& key, int padding)
+{
+    ItemConfig& item = items[key];
+    item.padding = padding;
     if (item.empty())
         items.erase(key);
 }
