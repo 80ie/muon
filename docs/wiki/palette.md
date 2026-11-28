@@ -29,6 +29,11 @@ light and dark are the base moved by n in every channel, clamped to 0..255.
   focused window's rim), lattice `ffffff`;
 - chrome `5c8bdf`, Photon's active titlebar; selection and fill as before.
 
+A generated candidate's sunk and field are its tones −1 and +3. Choosing a face or another tone,
+resetting a tone, or moving Contrast or Chroma on the Palette page recomputes them; their own wells
+can set them independently until the next such ramp edit. Covered by
+`ExtractTest::basesFollowTheFaceRamp` and `PalettePageTest::basesFollowRampEdits`.
+
 Three amounts, whole numbers from 0 to 255: `edge` 50 is the ±n of every
 item's box and the shelf's ridge; `button` 20 runs a button's gradient from
 face+button to face−button; `bevel` 40 sets a button's bevel at face±bevel.

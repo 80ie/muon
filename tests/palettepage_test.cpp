@@ -3,6 +3,7 @@
 #include "settings/colorwell.h"
 #include "settings/paletteeditor.h"
 #include "settings/palettepage.h"
+#include "settings/rampstrip.h"
 
 #include <QSlider>
 #include <QSpinBox>
@@ -95,6 +96,53 @@ private slots:
         QVERIFY(selector);
         QVERIFY(selector->isVisible());
         QCOMPARE(selector->color(), before);
+    }
+
+    void basesFollowRampEdits()
+    {
+        const QTemporaryDir dir;
+        Palette live;
+        PaletteEditor editor(live, QDir(dir.path()));
+        PalettePage page(editor, nullptr);
+        Palette custom;
+        custom.sunk = QColor(1, 2, 3);
+        custom.field = QColor(4, 5, 6);
+        editor.edit(custom);
+        const auto sliders = page.findChildren<QSlider*>();
+        QCOMPARE(sliders.size(), 2);
+        sliders[0]->setValue(150);
+        QCOMPARE(editor.edited().sunk, editor.edited().tone(-1));
+        QCOMPARE(editor.edited().field, editor.edited().tone(3));
+        sliders[1]->setValue(25);
+        QCOMPARE(editor.edited().sunk, editor.edited().tone(-1));
+        QCOMPARE(editor.edited().field, editor.edited().tone(3));
+
+        RampStrip* strip = page.findChild<RampStrip*>();
+        QVERIFY(strip);
+        strip->clicked(0);
+        auto* selector = page.findChild<ColorSelector*>();
+        QVERIFY(selector);
+        selector->findChild<QSpinBox*>()->setValue(100);
+        QCOMPARE(editor.edited().sunk, editor.edited().tone(-1));
+        QCOMPARE(editor.edited().field, editor.edited().tone(3));
+        delete selector;
+
+        strip->clicked(-1);
+        selector = page.findChild<ColorSelector*>();
+        QVERIFY(selector);
+        const auto fields = selector->findChildren<QSpinBox*>();
+        QCOMPARE(fields.size(), 3);
+        fields[0]->setValue(10);
+        fields[1]->setValue(20);
+        fields[2]->setValue(30);
+        QCOMPARE(editor.edited().tone(-1), QColor(10, 20, 30));
+        QCOMPARE(editor.edited().sunk, editor.edited().tone(-1));
+        QCOMPARE(editor.edited().field, editor.edited().tone(3));
+        delete selector;
+        strip->resetRequested(-1);
+        QCOMPARE(editor.edited().sunk, editor.edited().tone(-1));
+        QCOMPARE(editor.edited().field, editor.edited().tone(3));
+        QVERIFY(editor.edited().sunk != QColor(10, 20, 30));
     }
 
     void shadesFollowTheirSpinBoxes()
