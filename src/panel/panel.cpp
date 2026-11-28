@@ -130,6 +130,15 @@ void Panel::setSpacing(int spacing)
     relayout();
 }
 
+void Panel::setPadding(const QString& id, int padding)
+{
+    Slot* slot = find(id);
+    if (!slot || std::exchange(slot->padding, padding) == padding)
+        return;
+    relayout();
+    emit paddingChanged();
+}
+
 void Panel::setWorkspaceFont(const paint::FontChoice& font)
 {
     m_workspaceFont = font;
@@ -325,11 +334,12 @@ void Panel::relayout()
     for (std::size_t i = 0; i < docked.size(); ++i) {
         const ShelfWidget* widget = docked[i]->widget;
         const int edge = inset(*widget);
+        const int padding = docked[i]->padding;
         const int inner = area.width() - 2 * edge;
         if (i > 0)
             gaps.push_back(gap(*docked[i - 1], *docked[i]));
-        heights.push_back({ widget->heightForWidth(inner) + 2 * edge,
-            widget->minimumHeightForWidth(inner) + 2 * edge, widget->wantsSpare() });
+        heights.push_back({ widget->heightForWidth(inner) + 2 * (edge + padding),
+            widget->minimumHeightForWidth(inner) + 2 * (edge + padding), widget->wantsSpare() });
     }
     const std::vector<QRect> rects = layoutSlots(area, gaps, heights);
     QStringList cut;
@@ -339,8 +349,10 @@ void Panel::relayout()
         emit cutOffChanged();
     for (std::size_t i = 0; i < rects.size(); ++i) {
         const int edge = inset(*docked[i]->widget);
+        const int padding = docked[i]->padding;
         docked[i]->rect = rects[i];
-        docked[i]->widget->setGeometry(rects[i].adjusted(edge, edge, -edge, -edge));
+        docked[i]->widget->setGeometry(
+            rects[i].adjusted(edge, edge + padding, -edge, -edge - padding));
     }
     update();
 }

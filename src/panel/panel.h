@@ -47,6 +47,8 @@ public:
     // Pixels of face above and below each widget that wants spacing, around a rule between
     // widgets. None, and no rule, at 0.
     void setSpacing(int spacing);
+    // Face above and below the docked item `id`. Its popped-out window ignores it.
+    void setPadding(const QString& id, int padding);
     // Gives every widget, docked or in a window, `font` as the workspace's.
     void setWorkspaceFont(const paint::FontChoice& font);
     void paletteChanged();
@@ -94,6 +96,7 @@ signals:
     void cutOffChanged();
     // A widget took its new name.
     void renamed(const QString& id);
+    void paddingChanged();
     // `id` is the widget whose menu asked, empty for the shelf's.
     void settingsRequested(const QString& id);
     void quitRequested();
@@ -114,6 +117,7 @@ private:
         std::unique_ptr<PopOut> window;
         // Where the widget is while it is docked.
         QRect rect;
+        int padding = 0;
 
         bool docked() const { return widget && !window; }
     };

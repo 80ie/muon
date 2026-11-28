@@ -9,9 +9,12 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
   none (`wantsBox`): the separator and World View (not with the pager) are the
   whole slot. Content stands 6 px in
   from the widget's edge: wells, buttons, text, tray icons. Task buttons
-  stand 1 px in, as Photon's, and their icons 5 px in. An item keeps no
-  room of its own above or below its content; the shelf's spacing is that
-  room, bar the pixel of face round the task buttons.
+  stand 1 px in, as Photon's, and their icons 5 px in. An item's `padding`
+  adds that many rows of face above and below its widget, in its slot (0
+  by default; Separator and popped-out windows ignore it). The shelf's
+  spacing is otherwise that room, bar the pixel of face round the task
+  buttons. `PanelTest::paddingSurroundsOnlyTheDockedWidget` checks the
+  geometry and pop-out.
 - **Three edges.** Raised is something to press: a button, a task button,
   a slider's thumb. Sunk holds content or a value: World View, the cover,
   the trackbar, the volume groove. The rule parts items when there is

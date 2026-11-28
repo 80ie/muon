@@ -167,6 +167,27 @@ private slots:
         QCOMPARE(changed.count(), 3);
     }
 
+    void paddingSurroundsOnlyTheDockedWidget()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        const Config config;
+        Panel panel(palette, none, config, { },
+            [](const QString&, QWidget* parent) { return new Tall(parent); });
+        panel.resize(200, 200);
+        panel.arrange({ u"a"_s, u"b"_s }, { });
+        panel.setPadding(u"a"_s, 6);
+        QCOMPARE(panel.widget(u"a"_s)->geometry().y(), 7);
+        QCOMPARE(panel.widget(u"a"_s)->height(), 40);
+        QCOMPARE(panel.widget(u"b"_s)->geometry().y(), 55);
+        panel.popOut(u"a"_s);
+        QCOMPARE(panel.widget(u"a"_s)->height(), 40);
+        QCOMPARE(panel.widget(u"a"_s)->window()->height(), 48);
+        panel.dock(u"a"_s);
+        QCOMPARE(panel.widget(u"a"_s)->geometry().y(), 7);
+        QCOMPARE(panel.widget(u"b"_s)->geometry().y(), 55);
+    }
+
     void aWidgetInAWindowIsNeverCutOff()
     {
         const Palette palette;
