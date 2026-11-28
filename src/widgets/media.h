@@ -33,6 +33,7 @@ struct MediaSettings {
     int buttonWidthShare = 75;
     int buttonHeightShare = 75;
     bool trackbar = false;
+    MediaAlignment alignment = MediaAlignment::Left;
 
     bool operator==(const MediaSettings&) const = default;
 };
@@ -51,7 +52,7 @@ public:
     QString id() const override;
     int heightForWidth(int width) const override;
     // The source, as the widget's own context menu chooses it, the formats, their font, the
-    // buttons' sizes and the trackbar.
+    // buttons' sizes, the text alignment and the trackbar.
     QWidget* settingsPage() override;
     // The sources.
     void addMenuEntries(QMenu& menu, QPoint at) override;

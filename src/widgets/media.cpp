@@ -21,6 +21,19 @@ namespace {
 constexpr int marqueeMs = 500;
 constexpr int fieldHeight = 21;
 
+QString alignmentKey(MediaAlignment alignment)
+{
+    switch (alignment) {
+    case MediaAlignment::Left:
+        return u"left"_s;
+    case MediaAlignment::Center:
+        return u"center"_s;
+    case MediaAlignment::Right:
+        return u"right"_s;
+    }
+    return u"left"_s;
+}
+
 QString labelOf(const Player& player)
 {
     return player.identity.isEmpty() ? playerKey(player.service) : player.identity;
@@ -58,6 +71,11 @@ MediaSettings readMediaSettings(ItemStore& store)
         = store.integer(u"buttonHeightShare"_s, leastButtonHeight, mostButtonHeight)
               .value_or(settings.buttonHeightShare);
     settings.trackbar = store.flag(u"trackbar"_s).value_or(settings.trackbar);
+    const QString alignment = store.value(u"alignment"_s, u"left"_s).toString();
+    if (alignment == u"center"_s)
+        settings.alignment = MediaAlignment::Center;
+    else if (alignment == u"right"_s)
+        settings.alignment = MediaAlignment::Right;
     return settings;
 }
 
@@ -128,9 +146,9 @@ void Media::paintEvent(QPaintEvent* event)
     p.fillRect(rect(), m_palette.face);
 
     if (!l.title.isNull())
-        drawDisplay(p, l.title, m_palette, m_title, font);
+        drawDisplay(p, l.title, m_palette, m_title, font, m_settings.alignment);
     if (!l.subtitle.isNull())
-        drawDisplay(p, l.subtitle, m_palette, m_subtitle, font);
+        drawDisplay(p, l.subtitle, m_palette, m_subtitle, font, m_settings.alignment);
     // The marquee repaints the lines many times a second, and scaling the art is not free.
     if (!l.art.isNull() && event->rect().intersects(l.art))
         drawArt(p, l.art, m_palette, m_art);
@@ -281,7 +299,8 @@ void Media::setSettings(const MediaSettings& settings)
     QVariantMap values { { u"source"_s, settings.source }, { u"title"_s, settings.title },
         { u"subtitle"_s, settings.subtitle }, { u"buttonWidthShare"_s, settings.buttonWidthShare },
         { u"buttonHeightShare"_s, settings.buttonHeightShare },
-        { u"trackbar"_s, settings.trackbar } };
+        { u"trackbar"_s, settings.trackbar },
+        { u"alignment"_s, alignmentKey(settings.alignment) } };
     values.insert(fontValues(u"title"_s, settings.font));
     m_store->set(values);
     refresh(before);

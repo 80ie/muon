@@ -1,6 +1,7 @@
 #pragma once
 
 #include "widgets/mediaformat.h"
+#include "widgets/medialayout.h"
 
 #include <QColor>
 #include <QImage>
@@ -30,9 +31,9 @@ struct Marquee {
 void drawArt(QPainter& p, const QRect& well, const Palette& palette, const QImage& art);
 // Whether `runs` in `font` fit a display field `width` wide, so that it need not scroll them.
 bool fitsDisplay(int width, const QFont& font, const std::vector<Run>& runs);
-// A display field, with `line`'s text from its `step`th character in `font`.
-void drawDisplay(
-    QPainter& p, const QRect& rect, const Palette& palette, const Marquee& line, const QFont& font);
+// A display field, with `line`'s text from its `step`th character in `font`. Scrolling stays left.
+void drawDisplay(QPainter& p, const QRect& rect, const Palette& palette, const Marquee& line,
+    const QFont& font, MediaAlignment alignment);
 // The time played at the left, the track's length at the right.
 void drawTimes(QPainter& p, const QRect& rect, const Palette& palette,
     std::chrono::microseconds played, std::chrono::microseconds length);

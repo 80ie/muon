@@ -170,8 +170,13 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
     origin 2 px in (the first glyph's ink lands 3 in) and the baseline at
     `(height + capHeight) / 2` from the field's top, clipped to the fill. Text
     whose advance, runs in their own styles, is at most the field's width less
-    4 (the origin and the 2 px the fill ends short) is drawn as it is. Longer
-    text scrolls, a character every 500 ms, through
+    4 (the origin and the 2 px the fill ends short) is drawn as it is, at the
+    left, centred, or against the mirrored right inset as `Alignment` chooses
+    (Left by default); at exactly the available width all three coincide.
+    `MediaLayoutTest::textAlignment` checks those origins, and
+    `MediaTest::alignmentCanBeChosen` the setting and repaint. Longer text
+    scrolls from the left whatever the alignment, a character every 500 ms,
+    through
     `t ...   t ...   t ...  ` (the last with two spaces), t being the
     format's text, or `CD Player` with no track. Photon scrolls always, jian
     only what does not fit. That is decided again when the item resizes or

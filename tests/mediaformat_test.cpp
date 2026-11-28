@@ -190,10 +190,12 @@ private slots:
                 { u"subtitle"_s, u"%album% (%year%)"_s }, { u"buttonWidthShare"_s, u"90"_s },
                 { u"buttonHeightShare"_s, u"120"_s }, { u"trackbar"_s, u"true"_s },
                 { u"titleFont"_s, u"Text"_s }, { u"titleStyle"_s, u"Bold"_s },
-                { u"titleQuality"_s, u"smooth"_s }, { u"titlePoints"_s, u"14"_s } });
+                { u"titleQuality"_s, u"smooth"_s }, { u"titlePoints"_s, u"14"_s },
+                { u"alignment"_s, u"center"_s } });
         QCOMPARE(readMediaSettings(store),
             (MediaSettings { u"vlc"_s, u"%artist% - %title%"_s, u"%album% (%year%)"_s,
-                { u"Text"_s, u"Bold"_s, paint::FontQuality::Smooth, 14 }, 90, 120, true }));
+                { u"Text"_s, u"Bold"_s, paint::FontQuality::Smooth, 14 }, 90, 120, true,
+                MediaAlignment::Center }));
         ItemStore empty(u"media"_s, { });
         QCOMPARE(readMediaSettings(empty), MediaSettings());
     }
@@ -229,6 +231,12 @@ private slots:
         ItemStore store(u"media"_s, { { key, text } });
         QTest::ignoreMessage(QtWarningMsg, qPrintable(u"media/%1: bad value"_s.arg(key)));
         QCOMPARE(readMediaSettings(store), MediaSettings());
+    }
+
+    void aBadAlignmentIsLeft()
+    {
+        ItemStore store(u"media"_s, { { u"alignment"_s, u"justified"_s } });
+        QCOMPARE(readMediaSettings(store).alignment, MediaAlignment::Left);
     }
 
     void theOldKeysAreDropped()

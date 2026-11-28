@@ -135,7 +135,9 @@ Settings, by the item's type:
   as formats, the one font of both in the four keys `titleFont`, `titleStyle`,
   `titleQuality` and `titlePoints` (each part default the workspace's),
   `buttonWidthShare` (25 to 100, default 75) and `buttonHeightShare` (50 to
-  150, default 75) in percent, and `trackbar` (a flag, default off).
+  150, default 75) in percent, `trackbar` (a flag, default off), and
+  `alignment` (`left`, `center` or `right`, default `left`; a bad value is
+  left).
   `buttonHeight` (pixels), `titleSize`, `subtitleSize` and `subtitleFont`,
   `subtitleStyle`, `subtitleQuality` and `subtitlePoints` are no longer read
   and drop when Media is made.

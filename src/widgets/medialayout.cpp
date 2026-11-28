@@ -24,6 +24,21 @@ constexpr int trackGap = 6;
 
 int displayWidth(int width) { return width - 2 * margin; }
 
+int displayTextX(const QRect& field, int advance, MediaAlignment alignment)
+{
+    const int left = field.left() + displayTextInset;
+    const int room = field.width() - displayTextInset - displayFillRight;
+    switch (alignment) {
+    case MediaAlignment::Left:
+        return left;
+    case MediaAlignment::Center:
+        return left + (room - advance) / 2;
+    case MediaAlignment::Right:
+        return left + room - advance;
+    }
+    return left;
+}
+
 MediaLayout mediaLayout(int width, std::array<bool, 2> fields, QSize art, bool track,
     int widthShare, int heightShare, int fieldHeight)
 {

@@ -13,6 +13,11 @@ constexpr int mostButtonWidth = 100;
 constexpr int leastButtonHeight = 50;
 constexpr int mostButtonHeight = 150;
 
+enum class MediaAlignment { Left, Center, Right };
+// The first glyph's ink lands 3 px in; the etch and outline take 2 px on the right.
+constexpr int displayTextInset = 2;
+constexpr int displayFillRight = 2;
+
 // Where each part of the media widget goes, top to bottom.
 struct MediaLayout {
     // The display fields, null for one that is not shown.
@@ -36,6 +41,8 @@ MediaLayout mediaLayout(int width, std::array<bool, 2> fields, QSize art, bool t
 
 // How wide a display field is in an item `width` wide.
 int displayWidth(int width);
+// Where text `advance` wide starts in a display field that holds it.
+int displayTextX(const QRect& field, int advance, MediaAlignment alignment);
 
 // What a full trackbar's fill counts.
 constexpr int trackRange = 1000;

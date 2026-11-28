@@ -82,9 +82,13 @@ QWidget* Media::settingsPage()
     };
     auto* trackbar = new QCheckBox(u"Trackbar"_s, options);
     trackbar->setChecked(m_settings.trackbar);
+    auto* alignment = new QComboBox(options);
+    alignment->addItems({ u"Left"_s, u"Center"_s, u"Right"_s });
+    alignment->setCurrentIndex(int(m_settings.alignment));
     rows->add(u"Player:"_s, source);
     rows->add(u"Title:"_s, formatField(&MediaSettings::title, options));
     rows->add(u"Subtitle:"_s, formatField(&MediaSettings::subtitle, options));
+    rows->add(u"Alignment:"_s, alignment);
     rows->add(u"Button height:"_s,
         share(&MediaSettings::buttonHeightShare, leastButtonHeight, mostButtonHeight));
     rows->add(u"Button width:"_s,
@@ -103,6 +107,11 @@ QWidget* Media::settingsPage()
     connect(source, &QComboBox::activated, this, [this, source] {
         MediaSettings settings = m_settings;
         settings.source = source->currentData().toString();
+        setSettings(settings);
+    });
+    connect(alignment, &QComboBox::activated, this, [this](int index) {
+        MediaSettings settings = m_settings;
+        settings.alignment = MediaAlignment(index);
         setSettings(settings);
     });
     connect(trackbar, &QCheckBox::toggled, this, [this](bool on) {

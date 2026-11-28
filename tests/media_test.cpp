@@ -3,6 +3,7 @@
 #include "widgets/itemstore.h"
 #include "widgets/media.h"
 
+#include <QComboBox>
 #include <QFontMetrics>
 #include <QTest>
 
@@ -74,6 +75,31 @@ private slots:
         resize(media, width);
         media.show();
         QCOMPARE(moves(media), scrolls);
+    }
+
+    void alignmentCanBeChosen()
+    {
+        const Palette palette;
+        ItemStore store(u"media"_s, { });
+        Media media(palette, &store, nullptr, nullptr);
+        media.setPlayers({ playing(title) });
+        resize(media, 153);
+        QWidget* page = media.settingsPage();
+        const QList<QComboBox*> boxes = page->findChildren<QComboBox*>();
+        QComboBox* alignment = nullptr;
+        for (QComboBox* box : boxes)
+            if (box->count() == 3 && box->itemText(0) == u"Left"_s
+                && box->itemText(1) == u"Center"_s && box->itemText(2) == u"Right"_s)
+                alignment = box;
+        QVERIFY(alignment);
+        QCOMPARE(alignment->count(), 3);
+        QCOMPARE(alignment->currentText(), u"Left"_s);
+        const QImage left = media.grab().toImage();
+        alignment->setCurrentIndex(2);
+        emit alignment->activated(2);
+        QCOMPARE(store.value(u"alignment"_s).toString(), u"right"_s);
+        QVERIFY(media.grab().toImage() != left);
+        delete page;
     }
 
     void scrollingFollowsTheItemAndTheTrack()

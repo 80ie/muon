@@ -179,6 +179,17 @@ private slots:
         QCOMPARE(l.height, 63 + buttonHeight + 2);
     }
 
+    void textAlignment()
+    {
+        const QRect field(10, 1, 104, 21);
+        QCOMPARE(displayTextX(field, 40, MediaAlignment::Left), 12);
+        QCOMPARE(displayTextX(field, 40, MediaAlignment::Center), 42);
+        QCOMPARE(displayTextX(field, 40, MediaAlignment::Right), 72);
+        for (const MediaAlignment alignment :
+            { MediaAlignment::Left, MediaAlignment::Center, MediaAlignment::Right })
+            QCOMPARE(displayTextX(field, 100, alignment), 12);
+    }
+
     void track()
     {
         const QRect contents(9, 40, 135, 4);
