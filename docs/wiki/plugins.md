@@ -284,7 +284,7 @@ config; the tree falls back to the Shelf node. Tested in `tests/settingswindow_t
 The rule and its buttons are `PageFooter` (`src/settings/pagefooter.cpp`), a widget that paints
 its own rule and takes buttons from the right, in the order added. The Palette's Presets, History
 and Exports pages end in one too, laid out by `layOutFooted`: the list in the plain margins and 5
-rows above the rule, the footer under it. From Image has no footer; it is two sections.
+rows above the rule, the footer under it. Generator has no footer; it is two sections.
 
 ## The tree edits the shelf
 
