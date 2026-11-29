@@ -51,7 +51,7 @@ SetEnv FVWM_PHOTON_PAGER_FOCUS_EDGE "$[FVWM_PHOTON_DARK]"
 
 # Window decor: 40 inactive, 41 active, 15 close button.
 Colorset 40 fg {face}, bg {tone-6}, hi, sh, Plain, NoShape
-Colorset 41 fg {chrome+1}, bg {chrome-1}, hi, sh, Plain, NoShape
+Colorset 41 fg {title}, bg {chrome-1}, hi, sh, Plain, NoShape
 Colorset 15 fg {tone+5}, bg {chrome+1}, hi, sh, Plain, NoShape
 
 #~~~~~~~ 5 - Menu - Inactive Item

@@ -19,7 +19,7 @@
 @define-color disabled_fg_color {dim};
 @define-color active_title_color {chrome-1};
 @define-color active_title_color1 {chrome-2};
-@define-color active_title_text {chrome};
+@define-color active_title_text {title};
 /* begin */
 
 

@@ -27,7 +27,8 @@ light and dark are the base moved by n in every channel, clamped to 0..255.
   focused task's fill), balloon `feffb1`;
 - World View: desk `c4c5b0`, current desk `e4e0da`, window `8c8cff` (the
   focused window's rim), lattice `ffffff`;
-- chrome `5c8bdf`, Photon's active titlebar; selection and fill as before.
+- chrome `5c8bdf`, Photon's active titlebar, and title `ffffff`, its text;
+  selection and fill as before.
 
 A generated candidate's sunk and field are its tones −1 and +3. Choosing a face or another tone,
 resetting a tone, or moving Contrast or Chroma on the Palette page recomputes them; their own wells
@@ -43,8 +44,8 @@ runs off the face, so the default panel is grey. Each part moves to its base
 in the step that redraws it.
 
 In `palette.ini` the keys are `sunk`, `outline`, `glyph`, `field`, `active`,
-`balloon`, `desk`, `current_desk`, `window`, `lattice`, `edge`, `button` and
-`bevel` under `[palette]`. A file without them loads with the defaults, as
+`balloon`, `desk`, `current_desk`, `window`, `lattice`, `title`, `edge`,
+`button` and `bevel` under `[palette]`. A file without them loads with the defaults, as
 every preset and history entry does. The desk was `pager_desk`: an older
 file's value is the desk, and new files write `desk`. `button_top` and
 `button_bottom`, the tones of a button's face before the face took `button`,
@@ -97,7 +98,7 @@ under `[target]`) and `template`. Placeholders: `{tone-6}` to `{tone+5}`,
 `{face}`, `{ink}`, `{dim}`, `{fill}`, `{selection}`, `{selection_ink}`,
 `{chrome}`, `{chrome-2}` to `{chrome+1}`, and the bases `{sunk}`, `{outline}`,
 `{glyph}`, `{field}`, `{active}`, `{balloon}`, `{desk}`, `{current_desk}`,
-`{window}`, `{lattice}`, with `:rgb` and `:noHash` suffixes. `{pager_desk}`
+`{window}`, `{lattice}`, `{title}`, with `:rgb` and `:noHash` suffixes. `{pager_desk}`
 is `{desk}` under its old name.
 
 A base takes a shade of 1 to 255 either way: `{face+50}`, `{sunk-50:rgb}`.
@@ -118,6 +119,7 @@ already holds what would be written.
   `plasma-apply-colorscheme` as its command: it refuses a scheme in use.
 - GTK 3: `~/.themes/Redmond97 Deer/gtk-3.0/gtk.css`; GTK 4:
   `~/.config/gtk-4.0/gtk.css`.
+- The fvwm, KDE and GTK 3 targets draw the active title's text in `{title}`.
 - Roles without a color take the nearest: CPU meter fill is fill, tooltip
   +5, visited link desk; KDE negative, positive, neutral text are
   chrome, fill, ink.
@@ -142,7 +144,7 @@ Palette is two rows of sections. `Face` holds the ramp's strip (a click on a ton
 selector, a right click on one set by hand offers `Reset`), `Contrast:` and `Chroma:`; `Shades`
 holds `Edge:`, `Button:`, `Bevel:` and `Dim:`, the last in percent. Under them a well for each
 named color: `Shelf` has sunk, outline, glyph, active and fill, `Text` ink, field, selection and
-balloon, `Desktop` desk, current desk, window, lattice and chrome. A well sits 9 px from its
+balloon, `Desktop` desk, current desk, window, lattice, chrome and title. A well sits 9 px from its
 section's edge and 28 px from the next (`settings-taskbar.png`). The strip asks 28 px a tone, which
 makes the page 502 px wide, the widest page and so the window's width. Verified the same day: a
 tone and the Sunk well each opened the selector, Escape closed it, and Edge typed to 80 showed 80.

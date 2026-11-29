@@ -26,6 +26,7 @@ constexpr std::pair<QLatin1StringView, QColor Palette::*> bases[] {
     { "current_desk"_L1, &Palette::currentDesk },
     { "window"_L1, &Palette::window },
     { "lattice"_L1, &Palette::lattice },
+    { "title"_L1, &Palette::title },
     { "fill"_L1, &Palette::fill },
     { "selection"_L1, &Palette::selection },
 };

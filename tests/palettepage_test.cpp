@@ -16,7 +16,7 @@ namespace {
 constexpr QColor Palette::* wellColors[] { &Palette::sunk, &Palette::outline, &Palette::glyph,
     &Palette::active, &Palette::fill, &Palette::ink, &Palette::field, &Palette::selection,
     &Palette::balloon, &Palette::desk, &Palette::currentDesk, &Palette::window, &Palette::lattice,
-    &Palette::chrome };
+    &Palette::chrome, &Palette::title };
 
 } // namespace
 

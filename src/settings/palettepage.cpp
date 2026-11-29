@@ -87,7 +87,7 @@ Sections* PalettePage::colors()
     auto* desktop = wells(u"Desktop"_s,
         { { u"Desk"_s, &Palette::desk }, { u"Current Desk"_s, &Palette::currentDesk },
             { u"Window"_s, &Palette::window }, { u"Lattice"_s, &Palette::lattice },
-            { u"Chrome"_s, &Palette::chrome } });
+            { u"Chrome"_s, &Palette::chrome }, { u"Title"_s, &Palette::title } });
     auto* row = new Sections(m_editor.edited(), this);
     row->add(shelf);
     row->add(text);

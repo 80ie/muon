@@ -58,6 +58,7 @@ constexpr std::pair<QLatin1StringView, QColor Palette::*> baseKeys[] {
     { "palette/current_desk"_L1, &Palette::currentDesk },
     { "palette/window"_L1, &Palette::window },
     { "palette/lattice"_L1, &Palette::lattice },
+    { "palette/title"_L1, &Palette::title },
 };
 
 constexpr std::pair<QLatin1StringView, int Palette::*> shadeKeys[] {

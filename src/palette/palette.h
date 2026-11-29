@@ -48,6 +48,8 @@ struct Palette {
     QColor selection { 0x7a, 0x11, 0x0f };
     // The window manager's active titlebar.
     QColor chrome { 0x5c, 0x8b, 0xdf };
+    // The active titlebar's text.
+    QColor title { 0xff, 0xff, 0xff };
     // How far an item's box and the shelf's ridge lie from their base, in each channel.
     int edge = 50;
     // A button's face runs from face+button to face-button.

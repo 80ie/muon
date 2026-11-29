@@ -103,7 +103,7 @@ DecorationHover={selection:rgb}
 [WM]
 activeBackground={chrome-1:rgb}
 activeBlend={chrome-1:rgb}
-activeForeground={chrome+1:rgb}
+activeForeground={title:rgb}
 inactiveBackground={chrome-2:rgb}
 inactiveBlend={chrome-2:rgb}
 inactiveForeground={chrome:rgb}

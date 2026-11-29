@@ -265,7 +265,7 @@ private slots:
         QVERIFY(savePalette(Palette(), path));
         QSettings ini(path, QSettings::IniFormat);
         for (const char* key : { "sunk", "outline", "glyph", "field", "active", "balloon", "desk",
-                 "current_desk", "window", "lattice", "edge", "button", "bevel" })
+                 "current_desk", "window", "lattice", "title", "edge", "button", "bevel" })
             ini.remove(QString("palette/") + key);
         ini.sync();
         const std::optional<Palette> loaded = loadPalette(path);
@@ -338,6 +338,7 @@ private slots:
         palette.window = QColor(0x71, 0x72, 0x73);
         palette.lattice = QColor(0x81, 0x82, 0x83);
         palette.chrome = QColor(0x50, 0x30, 0x60);
+        palette.title = QColor(0xe1, 0xe2, 0xe3);
         palette.edge = 33;
         palette.button = 7;
         palette.bevel = 29;

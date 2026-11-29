@@ -51,6 +51,8 @@ private slots:
                                << palette.tone(-6).name() + u' ' + palette.tone(5).name();
         QTest::newRow("chrome") << u"{chrome} {chrome+1}"_s
                                 << u"#5c8bdf "_s + palette.chromeTone(1).name();
+        QTest::newRow("title") << u"{title} {title:rgb} {title-50}"_s
+                               << u"#ffffff 255,255,255 #cdcdcd"_s;
         QTest::newRow("pager desk") << u"{pager_desk}{fill}"_s << u"#c4c5b0#584a0c"_s;
         QTest::newRow("bases") << u"{sunk} {outline} {glyph} {field} {active} {balloon}"_s
                                << u"#c0c0c0 #4b4b4b #606060 #f4f4f4 #f9f4e4 #feffb1"_s;
