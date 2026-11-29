@@ -1,4 +1,5 @@
 #include "x11/client.h"
+#include "x11/appicons.h"
 
 #include <algorithm>
 #include <cstring>
@@ -47,4 +48,14 @@ bool prefersThemeIcon(const Client& client, QSize box, bool always)
         return icon.width() >= box.width() || icon.height() >= box.height();
     };
     return !client.themeIcon.isEmpty() && (always || std::ranges::none_of(client.icons, reaches));
+}
+
+QImage iconImage(const Client& client, QSize room, bool themeIcons)
+{
+    QImage icon = prefersThemeIcon(client, room, themeIcons)
+        ? appIcon(client.themeIcon).pixmap(room, 1).toImage()
+        : iconFor(client.icons, room);
+    if (icon.width() > room.width() || icon.height() > room.height())
+        icon = icon.scaled(room, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    return icon;
 }

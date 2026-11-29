@@ -47,3 +47,7 @@ QImage iconFor(const std::vector<QImage>& icons, QSize box);
 // Whether a task draws its theme icon in `box`, in pixels: it has one, and either `always` or none
 // of the window's own icons reaches the box's width or height.
 bool prefersThemeIcon(const Client& client, QSize box, bool always);
+
+// The icon a task or window draws in `room`, in pixels: the theme icon where prefersThemeIcon()
+// says so, else the best of the window's own. Scaled down to fit, never up. Null if there is none.
+QImage iconImage(const Client& client, QSize room, bool themeIcons);

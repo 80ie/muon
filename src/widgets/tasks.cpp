@@ -98,11 +98,7 @@ void drawIcon(QPainter& p, const Client& client, const QRect& box, bool themeIco
 {
     const qreal ratio = p.device()->devicePixelRatioF();
     const QSize room(qRound(box.width() * ratio), qRound(box.height() * ratio));
-    QImage icon = prefersThemeIcon(client, room, themeIcons)
-        ? appIcon(client.themeIcon).pixmap(room, 1).toImage()
-        : iconFor(client.icons, room);
-    if (icon.width() > room.width() || icon.height() > room.height())
-        icon = icon.scaled(room, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    QImage icon = iconImage(client, room, themeIcons);
     icon.setDevicePixelRatio(ratio);
     const QPointF spare((room.width() - icon.width()) / 2, (room.height() - icon.height()) / 2);
     p.drawImage(QPointF(box.topLeft()) + spare / ratio, icon);
