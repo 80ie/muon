@@ -1,21 +1,28 @@
 #include "settings/imagepage.h"
 #include "paint/bevel.h"
 #include "palette/extract.h"
+#include "sdk/section.h"
+#include "settings/pagefooter.h"
 #include "settings/paletteeditor.h"
+#include "settings/presetspage.h"
 #include "settings/rampstrip.h"
 
+#include <QApplication>
 #include <QDragEnterEvent>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QHBoxLayout>
 #include <QImageReader>
-#include <QLabel>
 #include <QListWidget>
 #include <QMimeData>
 #include <QPainter>
 #include <QPushButton>
+#include <QSignalBlocker>
 #include <QStandardPaths>
+#include <QStyledItemDelegate>
+#include <QVBoxLayout>
 
-#include <span>
+#include <algorithm>
 
 using namespace Qt::StringLiterals;
 
@@ -23,23 +30,10 @@ namespace {
 
 constexpr QSize pictureSize(224, 126);
 constexpr int wellEdge = 2;
-constexpr QSize colorsSize(pictureSize.width() + 2 * wellEdge, 20);
-constexpr QSize candidateSize(200, 24);
-
-// The image's colors side by side, each as wide as its share of the image.
-QPixmap colorsStrip(std::span<const ImageColor> colors, QSize size)
-{
-    QPixmap picture(size);
-    picture.fill(Qt::transparent);
-    QPainter p(&picture);
-    double at = 0;
-    for (const ImageColor& color : colors) {
-        const int left = qRound(at * size.width());
-        at += color.share;
-        p.fillRect(left, 0, qRound(at * size.width()) - left, size.height(), color.color);
-    }
-    return picture;
-}
+constexpr int colorsHeight = 32;
+constexpr int candidateHeight = 40;
+// Room round a candidate's bar, so a selected row shows its highlight.
+constexpr int candidateInset = 3;
 
 // A decoder needs 4 bytes a pixel against a limit in megabytes, of which 0 means none.
 bool tooLarge(QSize size)
@@ -92,35 +86,120 @@ private:
     QString m_reason;
 };
 
+// The image's colors side by side, each as wide as its share of the image, sunk in a well.
+class ColorsWell : public QWidget {
+public:
+    ColorsWell(const Palette& palette, QWidget* parent)
+        : QWidget(parent)
+        , m_palette(palette)
+    {
+        setFixedHeight(colorsHeight);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    }
+
+    void set(std::vector<ImageColor> colors)
+    {
+        m_colors = std::move(colors);
+        update();
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter p(this);
+        paint::sunken(p, rect(), m_palette, m_palette.tone(-1));
+        const QRect inside = rect().adjusted(wellEdge, wellEdge, -wellEdge, -wellEdge);
+        double at = 0;
+        for (const ImageColor& color : m_colors) {
+            const int left = inside.left() + qRound(at * inside.width());
+            at += color.share;
+            p.fillRect(left, inside.top(), inside.left() + qRound(at * inside.width()) - left,
+                inside.height(), color.color);
+        }
+    }
+
+private:
+    const Palette& m_palette;
+    std::vector<ImageColor> m_colors;
+};
+
+// A candidate's row: the style's background, then the palette across the row.
+class CandidateDelegate : public QStyledItemDelegate {
+public:
+    CandidateDelegate(const std::vector<Palette>& palettes, QObject* parent)
+        : QStyledItemDelegate(parent)
+        , m_palettes(palettes)
+    {
+    }
+
+    void paint(
+        QPainter* p, const QStyleOptionViewItem& option, const QModelIndex& index) const override
+    {
+        QStyleOptionViewItem item = option;
+        initStyleOption(&item, index);
+        item.text.clear();
+        item.icon = QIcon();
+        const QWidget* widget = option.widget;
+        (widget ? widget->style() : QApplication::style())
+            ->drawControl(QStyle::CE_ItemViewItem, &item, p, widget);
+        paintPalette(*p,
+            option.rect.adjusted(candidateInset, candidateInset, -candidateInset, -candidateInset),
+            m_palettes[std::size_t(index.row())]);
+    }
+
+    QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex&) const override
+    {
+        return { option.rect.width(), candidateHeight + 2 * candidateInset };
+    }
+
+private:
+    const std::vector<Palette>& m_palettes;
+};
+
 ImagePage::ImagePage(PaletteEditor& editor, QWidget* parent)
-    : Sections(editor.edited(), parent)
+    : QWidget(parent)
     , m_editor(editor)
     , m_well(new ImageWell(editor.edited(), this))
-    , m_colors(new QLabel(this))
+    , m_colors(new ColorsWell(editor.edited(), this))
     , m_candidates(new QListWidget(this))
 {
     setAcceptDrops(true);
-    m_colors->setFixedSize(colorsSize);
     auto* image = new Section(u"Image"_s, editor.edited(), this);
     auto* open = new QPushButton(u"Open…"_s, image);
+    auto* row = new QHBoxLayout;
+    row->setSpacing(8);
+    row->addWidget(m_well);
+    row->addWidget(open, 0, Qt::AlignTop);
+    row->addStretch(1);
     image->body()->setSpacing(6);
-    image->body()->addWidget(m_well);
+    image->body()->addLayout(row);
     image->body()->addWidget(m_colors);
-    image->body()->addWidget(open, 0, Qt::AlignLeft);
     auto* found = new Section(u"Candidates"_s, editor.edited(), this);
-    m_candidates->setIconSize(candidateSize);
-    m_candidates->setSpacing(2);
+    m_candidates->setItemDelegate(new CandidateDelegate(m_palettes, m_candidates));
+    m_candidates->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     // The list's own size must not widen the window, nor Section's top alignment shorten it.
     m_candidates->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Expanding);
     found->body()->setAlignment(Qt::Alignment());
     found->body()->addWidget(m_candidates, 1);
-    add(image);
-    add(found, 1);
+    auto* footer = new PageFooter(editor.edited(), this);
+    m_revert = footer->add(u"Revert"_s);
+    QPushButton* saveAs = footer->add(u"Save As…"_s);
+
+    auto* layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+    layout->addWidget(image);
+    layout->addWidget(found, 1);
+    layout->addWidget(footer);
 
     connect(open, &QPushButton::clicked, this, &ImagePage::choose);
-    connect(m_candidates, &QListWidget::itemClicked, this, [this](QListWidgetItem* item) {
-        m_editor.edit(m_palettes[std::size_t(m_candidates->row(item))]);
-    });
+    connect(m_candidates, &QListWidget::itemClicked, this, &ImagePage::pick);
+    connect(m_candidates, &QListWidget::itemActivated, this, &ImagePage::pick);
+    connect(m_revert, &QPushButton::clicked, this, [this] { m_editor.revert(); });
+    connect(saveAs, &QPushButton::clicked, this,
+        [this] { askToSavePreset(m_editor, QString(), this, { }); });
+    connect(&m_editor, &PaletteEditor::changed, this, &ImagePage::follow);
+    follow();
 }
 
 void ImagePage::open(const QString& path)
@@ -130,7 +209,7 @@ void ImagePage::open(const QString& path)
     const QSize size = reader.size();
     const QImage image = readBoundedImage(reader);
     m_well->setToolTip(QFileInfo(path).fileName());
-    m_colors->clear();
+    m_colors->set({ });
     m_candidates->clear();
     m_palettes.clear();
     if (image.isNull()) {
@@ -140,10 +219,24 @@ void ImagePage::open(const QString& path)
     m_well->set(QPixmap::fromImage(
         image.scaled(pictureSize, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
     const std::vector<ImageColor> colors = imageColors(image);
-    m_colors->setPixmap(colorsStrip(colors, colorsSize));
     m_palettes = candidates(colors);
-    for (const Palette& palette : m_palettes)
-        m_candidates->addItem(new QListWidgetItem(paletteStrip(palette, candidateSize), QString()));
+    m_colors->set(colors);
+    m_candidates->addItems(QStringList(qsizetype(m_palettes.size())));
+    follow();
+}
+
+void ImagePage::pick(QListWidgetItem* item)
+{
+    m_editor.edit(m_palettes[std::size_t(m_candidates->row(item))]);
+}
+
+// The list shows the candidate being edited, if any, and Revert what there is to revert.
+void ImagePage::follow()
+{
+    m_revert->setEnabled(m_editor.unsaved());
+    const auto it = std::ranges::find(m_palettes, m_editor.edited());
+    const QSignalBlocker blocker(m_candidates);
+    m_candidates->setCurrentRow(it == m_palettes.end() ? -1 : int(it - m_palettes.begin()));
 }
 
 void ImagePage::dragEnterEvent(QDragEnterEvent* event)

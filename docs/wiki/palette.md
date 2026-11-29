@@ -168,6 +168,14 @@ shows `GTK 3`, `GTK 4` and `KDE` for `gtk3`, `gtk4` and `kde`, keeping the id in
 a target the page does not know shows as its id. Verified 2026-11-26 on a private `Xvfb` with
 `jian --settings` and a copy of the config: an image opened through `Open…`, a text file for the
 error, a candidate clicked, the tooltip, each footer.
+On 2026-11-29 the owner had Generate's sections stacked, `Image` over `Candidates`, so every bar
+spans the page: the image's colors a 32 px sunken bar under the well (`Open…` beside the well),
+each candidate a 40 px bar drawn by a delegate across its row with 3 px round it for the
+selection. Six rows (276 px) fit the list's 285 px at the window's natural size. The selected row
+is the candidate equal to the edited palette, or none. The footer has `Revert` (back to the saved
+palette, on only while unsaved) and `Save As…`, the Presets page's dialog. Verified on a private
+`Xvfb` with Qt's own file dialog (`XDG_CURRENT_DESKTOP` empty; KDE's dialog failed there to start
+its KIO workers): a pick enabled Revert, and Revert cleared the selection.
 
 Palette is two rows of sections. `Face` holds the ramp's strip (a click on a tone opens the color
 selector, a right click on one set by hand offers `Reset`), `Contrast:` and `Chroma:`; `Shades`
