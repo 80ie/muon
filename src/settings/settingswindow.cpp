@@ -155,10 +155,10 @@ void SettingsWindow::makeTree(Catalog& catalog, const Services& services)
         paletteIcon);
     addNode(*m_tree, *m_stack, palettes, u"Generate"_s,
         nodePage(palette, u"Generate"_s, generateLarge,
-            u"Drag & drop an image to generate palettes."_s, new ImagePage(m_palette, m_stack),
+            u"Drag & drop an image to extract colors."_s, new ImagePage(m_palette, m_stack),
             m_stack));
     addNode(*m_tree, *m_stack, palettes, u"Presets"_s,
-        nodePage(palette, u"Presets"_s, presetsLarge, u"Load and save color schemes."_s,
+        nodePage(palette, u"Presets"_s, presetsLarge, u"Load and save colorschemes."_s,
             new PresetsPage(m_palette, m_stack), m_stack),
         presetsIcon);
     addNode(*m_tree, *m_stack, palettes, u"History"_s,
@@ -166,7 +166,7 @@ void SettingsWindow::makeTree(Catalog& catalog, const Services& services)
             new HistoryPage(m_palette, m_stack), m_stack),
         historyIcon);
     addNode(*m_tree, *m_stack, palettes, u"Exports"_s,
-        nodePage(palette, u"Exports"_s, QString(), QString(),
+        nodePage(palette, u"Exports"_s, QString(), u"Apply loaded theme to programs."_s,
             new ExportsPage(m_palette, m_config, m_configPath, m_stack), m_stack),
         exportsIcon);
     m_tree->expandAll();
