@@ -357,8 +357,7 @@ std::vector<Palette> candidates(std::span<const ImageColor> colors)
         Palette palette;
         palette.face = fromOklab(easeChroma(group.face));
         nameColors(palette, group.face, sources, earlier);
-        palette.sunk = palette.tone(-1);
-        palette.field = palette.tone(3);
+        palette.takeBasesFromRamp();
         palettes.push_back(palette);
     }
     return palettes;

@@ -61,6 +61,8 @@ struct Palette {
     // Tones run from darkestTone to lightestTone, the face at 0.
     QColor tone(int number) const;
     QColor chromeTone(int number) const;
+    // Sets sunk and field from the ramp: tones -1 and +3.
+    void takeBasesFromRamp();
     QColor dimInk() const;
     // Whichever of the ink and the ramp's two ends lies farthest from the selection in lightness.
     QColor selectionInk() const;

@@ -23,13 +23,6 @@ constexpr int mostPercent = 100;
 constexpr int wellLeft = 9;
 constexpr int wellGap = 6;
 
-Palette withBasesFromRamp(Palette palette)
-{
-    palette.sunk = palette.tone(-1);
-    palette.field = palette.tone(3);
-    return palette;
-}
-
 QSpinBox* addSpin(Rows& rows, const QString& label, int most)
 {
     auto* box = new QSpinBox(rows.parentWidget());
@@ -104,7 +97,8 @@ Section* PalettePage::face()
         connect(slider, &QSlider::valueChanged, this, [this, member](int step) {
             Palette palette = m_editor.edited();
             palette.*member = double(step) / amountSteps;
-            m_editor.edit(withBasesFromRamp(palette));
+            palette.takeBasesFromRamp();
+            m_editor.edit(palette);
         });
         rows->add(label, slider);
         m_amounts.push_back({ member, slider });
@@ -199,7 +193,8 @@ void PalettePage::chooseTone(int tone)
             } else {
                 palette.overrides[tone] = chosen;
             }
-            return withBasesFromRamp(palette);
+            palette.takeBasesFromRamp();
+            return palette;
         });
 }
 
@@ -207,5 +202,6 @@ void PalettePage::resetTone(int tone)
 {
     Palette palette = m_editor.edited();
     palette.overrides.erase(tone);
-    m_editor.edit(withBasesFromRamp(palette));
+    palette.takeBasesFromRamp();
+    m_editor.edit(palette);
 }

@@ -97,6 +97,12 @@ QColor Palette::tone(int number) const
     return fromOklab({ lightness, base.a * scale, base.b * scale });
 }
 
+void Palette::takeBasesFromRamp()
+{
+    sunk = tone(-1);
+    field = tone(3);
+}
+
 QColor Palette::chromeTone(int number) const
 {
     if (number == 0)
