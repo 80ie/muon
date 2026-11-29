@@ -114,20 +114,16 @@ Media's trackbar; each gets a setting that gives back Photon's look.
        and page title).
     6. Waiting on the owner: the icons in `icons/settings/` (`big/` for
        headers, `tree/` for the tree), named; their descriptions are still
-       being written.
-18. **Open GitHub issues.** Decisions and details in
-    [issues-handoff.md](issues-handoff.md). Close each issue once its commit
-    lands. In steps, each green:
-    1. Done: #20: the colour selector as its own window: not a dialog, its
-       own WM_CLASS, modeless; one per well, and one for the ramp.
-    2. Done: #19: Media's `Alignment:` Left, Center, Right, for title and
-       subtitle.
-    3. Done: World View's windows carry their window id.
-    4. Done: #18: World View's `Icons` (on) and Photon's window frames
-       (Always, Never, By size).
-    5. In progress: #21: middle-drag a window in World View, as FvwmPager
-       does.
-    6. Done: #22: per-item `Padding:` in a `Layout` section.
+       being written. `/icons` is git-ignored: an icon jian uses is added
+       with `git add -f` and listed in `qt_add_resources` in `CMakeLists.txt`.
+18. Done: **Open GitHub issues** #18 to #22. Still for the owner to paste
+    into `docs/design/items.md`:
+
+    ```
+    - Padding: face above and below an item's content. px, default 0. Shelf only, not popped-out windows.
+    - On every item's page but Separator, in its own section `Layout`.
+    ```
+
 19. **Generation as the spec says** (`docs/design/palette.md`, Generation;
     the owner is still writing it). Colors follow or complement the face's
     lightness and hue; every text pair legible (WCAG 4.5:1, provisional),
