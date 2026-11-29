@@ -266,6 +266,15 @@ private slots:
         QCOMPARE(loaded->dim, 0.5);
     }
 
+    void contrastFollowsWcag()
+    {
+        QCOMPARE(contrast(Qt::black, Qt::white), 21.0);
+        QCOMPARE(contrast(QColor(0x5c, 0x8b, 0xdf), QColor(0x5c, 0x8b, 0xdf)), 1.0);
+        QCOMPARE(contrast(Qt::white, QColor(0x5c, 0x8b, 0xdf)),
+            contrast(QColor(0x5c, 0x8b, 0xdf), Qt::white));
+        QVERIFY(std::abs(contrast(Qt::white, QColor(0x5c, 0x8b, 0xdf)) - 3.38) < 0.01);
+    }
+
     void dimPastOneIsBad()
     {
         const QTemporaryDir dir;

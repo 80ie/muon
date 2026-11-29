@@ -35,6 +35,13 @@ Oklab withChroma(const Oklab& lab, double scale)
     return { lab.lightness, lab.a * scale, lab.b * scale };
 }
 
+double luminance(const QColor& color)
+{
+    const QColor rgb = color.toRgb();
+    return 0.2126 * toLinear(rgb.redF()) + 0.7152 * toLinear(rgb.greenF())
+        + 0.0722 * toLinear(rgb.blueF());
+}
+
 } // namespace
 
 Oklab toOklab(const QColor& color)
@@ -75,4 +82,11 @@ QColor mix(const QColor& from, const QColor& to, double amount)
     const Oklab b = toOklab(to);
     const auto at = [amount](double x, double y) { return x + (y - x) * amount; };
     return fromOklab({ at(a.lightness, b.lightness), at(a.a, b.a), at(a.b, b.b) });
+}
+
+double contrast(const QColor& p, const QColor& q)
+{
+    const double a = luminance(p);
+    const double b = luminance(q);
+    return (std::max(a, b) + 0.05) / (std::min(a, b) + 0.05);
 }

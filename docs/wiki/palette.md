@@ -94,6 +94,23 @@ are ignored on load and no longer written. Covered by `palette_test`.
    more than the colors of its hue (within 30°, or both under chroma 0.04)
    already taken by that candidate or given the same role by earlier ones.
    Without it every candidate took the same red and orange (issue #6).
+6. Legibility, after the greys follow the face: a text color that falls short
+   of its ratio moves in OKLab lightness away from its background (toward 0 if
+   darker, else toward 1), hue kept, in steps of 0.01 until it passes or
+   reaches the end. Ink 4.5:1 on face, field, active and balloon; title 4.5:1
+   on chrome; glyph and outline 3:1 on face. Dim ink (3:1 on face) is derived,
+   so `dim` is lowered toward 0; selection ink (4.5:1 on selection) likewise,
+   so the selection moves away from its ink. A title still short at white
+   darkens the chrome: the stock `5c8bdf`, which a one-color image keeps, is
+   3.4:1 under white. Contrast is WCAG 2's
+   (`contrast` in `oklab.h`). Only generation does this; hand edits are never
+   corrected.
+
+Measured 2026-11-29 in Python, OKLab and WCAG formulas: Photon's disabled
+text `7b7d7b` is 2.9:1 on its face and its white title on `5c8bdf` 3.4:1. No
+generated face clips at edge 50: its channels stay within 85 to 202 (L 0.576
+to 0.736, chroma at most 0.05), so generation leaves edge, button and bevel
+at Photon's.
 
 On 2560x1440 wallpapers: decode 12 to 67 ms, clustering 4 to 13 ms, choice
 under 1 ms, so it runs on the GUI thread.

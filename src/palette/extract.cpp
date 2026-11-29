@@ -57,6 +57,10 @@ constexpr double balloonChroma = 0.098;
 constexpr double windowOffset = -0.190;
 constexpr double windowChroma = 0.166;
 constexpr double neutralChroma = 0.04;
+// WCAG's ratio for text; dim ink, glyph and outline are held to the lower one.
+constexpr double textContrast = 4.5;
+constexpr double softContrast = 3;
+constexpr double legibleStep = 0.01;
 constexpr double hueFamily = 30 * std::numbers::pi / 180;
 
 double chroma(const Oklab& c) { return std::hypot(c.a, c.b); }
@@ -320,6 +324,37 @@ void nameColors(
     palette.ink = fromOklab(ink);
 }
 
+// `color` moved in lightness away from `other`, hue kept, until the two reach `ratio` or it
+// reaches black or white.
+QColor movedAway(const QColor& color, const QColor& other, double ratio)
+{
+    Oklab lab = toOklab(color);
+    const double end = lab.lightness <= toOklab(other).lightness ? 0.0 : 1.0;
+    QColor moved = color;
+    while (contrast(moved, other) < ratio && lab.lightness != end) {
+        lab.lightness = end > lab.lightness ? std::min(lab.lightness + legibleStep, 1.0)
+                                            : std::max(lab.lightness - legibleStep, 0.0);
+        moved = fromOklab(lab);
+    }
+    return moved;
+}
+
+// Generated text reads on what it is set on. Hand edits are never corrected. Text that reaches
+// black or white short of its ratio, or that is derived, moves its background instead.
+void makeLegible(Palette& palette)
+{
+    for (const QColor& background :
+        { palette.face, palette.field, palette.active, palette.balloon })
+        palette.ink = movedAway(palette.ink, background, textContrast);
+    while (palette.dim > 0 && contrast(palette.dimInk(), palette.face) < softContrast)
+        palette.dim = std::max(palette.dim - legibleStep, 0.0);
+    palette.selection = movedAway(palette.selection, palette.selectionInk(), textContrast);
+    palette.title = movedAway(palette.title, palette.chrome, textContrast);
+    palette.chrome = movedAway(palette.chrome, palette.title, textContrast);
+    palette.glyph = movedAway(palette.glyph, palette.face, softContrast);
+    palette.outline = movedAway(palette.outline, palette.face, softContrast);
+}
+
 } // namespace
 
 QImage readBoundedImage(QImageReader& reader)
@@ -377,6 +412,7 @@ std::vector<Palette> candidates(std::span<const ImageColor> colors)
         palette.face = fromOklab(easeChroma(group.face));
         nameColors(palette, group.face, sources, earlier);
         palette.followFace();
+        makeLegible(palette);
         palettes.push_back(palette);
     }
     return palettes;

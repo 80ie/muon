@@ -258,11 +258,11 @@ private slots:
         }
     }
 
-    void oneColorKeepsTheStockChrome()
+    void oneColorKeepsTheStockChromesHue()
     {
         const std::vector<Palette> palettes = candidates(imageColors(halves(red, red)));
         QCOMPARE(palettes.size(), 1);
-        QCOMPARE(palettes[0].chrome, Palette().chrome);
+        QVERIFY(hueApart(palettes[0].chrome, Palette().chrome) < 2);
     }
 
     void accentsTakeTheImagesHuesAtPhotonsLightnessFromTheFace()
@@ -290,6 +290,44 @@ private slots:
         QCOMPARE(palettes[0].active, Palette().active);
         QCOMPARE(palettes[0].balloon, Palette().balloon);
         QCOMPARE(palettes[0].window, Palette().window);
+    }
+
+    void textReadsOnItsBackground()
+    {
+        const QColor ground(0x98, 0x98, 0x98);
+        const std::vector<QImage> images {
+            colorful(),
+            halves(red, red),
+            halves(red, blue),
+            halves(QColor(0x08, 0x08, 0x10), QColor(0x20, 0x30, 0x60)),
+            halves(QColor(0xfc, 0xfc, 0xf0), QColor(0xf0, 0xe8, 0xa0)),
+            halves(QColor(0xff, 0xf0, 0x00), QColor(0x00, 0xff, 0xff)),
+            halves(QColor(0x90, 0xff, 0x20), QColor(0xff, 0x20, 0xc0)),
+            bands({ { ground, 240 }, { red, 80 }, { blue, 80 } }),
+        };
+        for (const QImage& image : images) {
+            const std::vector<Palette> palettes = candidates(imageColors(image));
+            QVERIFY(!palettes.empty());
+            for (const Palette& p : palettes) {
+                QVERIFY2(contrast(p.ink, p.face) >= 4.5, "ink on face");
+                QVERIFY2(contrast(p.ink, p.field) >= 4.5, "ink on field");
+                QVERIFY2(contrast(p.ink, p.active) >= 4.5, "ink on active");
+                QVERIFY2(contrast(p.ink, p.balloon) >= 4.5, "ink on balloon");
+                QVERIFY2(contrast(p.dimInk(), p.face) >= 3, "dim ink on face");
+                QVERIFY2(contrast(p.selectionInk(), p.selection) >= 4.5, "selection ink");
+                QVERIFY2(contrast(p.title, p.chrome) >= 4.5, "title on chrome");
+                QVERIFY2(contrast(p.glyph, p.face) >= 3, "glyph on face");
+                QVERIFY2(contrast(p.outline, p.face) >= 3, "outline on face");
+            }
+        }
+    }
+
+    void textThatReadsIsLeftAlone()
+    {
+        const std::vector<Palette> palettes = candidates(imageColors(halves(red, red)));
+        QCOMPARE(palettes.size(), 1);
+        QCOMPARE(palettes[0].ink, Palette().ink);
+        QCOMPARE(palettes[0].dim, Palette().dim);
     }
 
     void transparentPixelsAreLeftOut()
