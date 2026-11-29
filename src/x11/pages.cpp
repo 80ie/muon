@@ -43,6 +43,7 @@ std::vector<WorldWindow> worldWindows(const std::vector<Client>& clients,
     for (const Client* client : order)
         if (!client->minimized && !client->skipTaskbar
             && (client->desktop == desktop || client->desktop == allDesktops))
-            windows.push_back({ client->geometry.translated(viewport), client->focused });
+            windows.push_back(
+                { client->geometry.translated(viewport), client->focused, client->window });
     return windows;
 }

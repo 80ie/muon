@@ -120,6 +120,16 @@ private slots:
             (QList<QRect> { { 1700, 950, 300, 200 } }));
     }
 
+    void windowsKeepTheirId()
+    {
+        const std::vector<Client> clients { client(7, { 0, 0, 10, 10 }),
+            client(9, { 0, 0, 10, 10 }) };
+        const std::vector<quint32> stacking { 9, 7 };
+        const std::vector<WorldWindow> windows = worldWindows(clients, stacking, 0, { });
+        QCOMPARE(windows[0].window, 9u);
+        QCOMPARE(windows[1].window, 7u);
+    }
+
     void focusIsKept()
     {
         Client focused = client(1, { 0, 0, 10, 10 });

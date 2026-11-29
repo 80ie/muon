@@ -21,6 +21,7 @@ struct WorldWindow {
     // In the desktop's own coordinates, as the screen sees it when the viewport is at 0,0.
     QRect area;
     bool focused = false;
+    quint32 window = 0;
 
     bool operator==(const WorldWindow&) const = default;
 };
