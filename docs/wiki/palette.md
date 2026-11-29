@@ -126,6 +126,9 @@ already holds what would be written.
 ## Settings pages
 
 Under Workspace, Palette has Generate, Presets, History and Exports as pages of their own.
+Palette's header description is the owner's choice of Goethe's line from *Faust*, italic in two
+verse lines, its attribution right-aligned; header descriptions are Qt rich text, with `p` given
+no margins so three lines fit under the divider.
 Generate is two sections, `Image` and `Candidates`: a sunken well (`paint::sunken`) holds the
 thumbnail, the file's name is its tooltip, and a file that cannot be read puts a word or two in
 the well instead (`Too large`, or Qt's own text) and empties the strip and the list. The page

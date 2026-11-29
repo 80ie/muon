@@ -144,7 +144,10 @@ void SettingsWindow::makeTree(Catalog& catalog, const Services& services)
         return nodePage(palette, name, QString(), QString(), body, m_stack);
     };
     QTreeWidgetItem* palettes = addNode(*m_tree, *m_stack, workspace, u"Palette"_s,
-        palettePage(u"Palette"_s, new PalettePage(m_palette, m_stack)));
+        nodePage(palette, u"Palette"_s, QString(),
+            u"<i>Grey, dear friend, is all theory,<br>and green the golden tree of life.</i>"
+            "<p align=\"right\">— Goethe, Faust</p>"_s,
+            new PalettePage(m_palette, m_stack), m_stack));
     addNode(*m_tree, *m_stack, palettes, u"Generate"_s,
         palettePage(u"Generate"_s, new ImagePage(m_palette, m_stack)));
     addNode(*m_tree, *m_stack, palettes, u"Presets"_s,
