@@ -110,7 +110,7 @@ Media's trackbar; each gets a setting that gives back Photon's look.
     4. Done: The Palette page: Face (ramp, Contrast, Chroma) and Shades (Edge,
        Button, Bevel, Dim) over wells in Shelf, Text and Desktop. The button
        tones, derived swatches and the ramp's Reset button went.
-    5. Generate in place of From Image, the name the spec uses (tree node
+    5. Done: Generate in place of From Image, the name the spec uses (tree node
        and page title).
     6. Waiting on the owner: the icons in `icons/settings/` (`big/` for
        headers, `tree/` for the tree), named; their descriptions are still
@@ -118,20 +118,24 @@ Media's trackbar; each gets a setting that gives back Photon's look.
 18. **Open GitHub issues.** Decisions and details in
     [issues-handoff.md](issues-handoff.md). Close each issue once its commit
     lands. In steps, each green:
-    1. #20: the colour selector as its own window: not a dialog, its own
-       WM_CLASS, modeless; one per well.
-    2. #19: Media's `Alignment:` Left, Center, Right, for title and
+    1. Done: #20: the colour selector as its own window: not a dialog, its
+       own WM_CLASS, modeless; one per well, and one for the ramp.
+    2. Done: #19: Media's `Alignment:` Left, Center, Right, for title and
        subtitle.
-    3. World View's windows carry their window id. Nothing changes on screen.
-    4. #18: World View's `Icons` (on) and Photon's window frames (Always,
-       Never, By size).
-    5. #21: middle-drag a window in World View, as FvwmPager does.
-    6. #22: per-item `Padding:` in a `Layout` section, face above and below
-       the content; first the shelf learns padding at 0, then the setting.
-19. Groups, titlebars (Photon's 19 px header), collapsing.
-20. Drawers and flyouts.
-21. Shelf sets with their monitor and palette, several shelves, horizontal
+    3. Done: World View's windows carry their window id.
+    4. Done: #18: World View's `Icons` (on) and Photon's window frames
+       (Always, Never, By size).
+    5. In progress: #21: middle-drag a window in World View, as FvwmPager
+       does.
+    6. Done: #22: per-item `Padding:` in a `Layout` section.
+19. **Generation as the spec says** (`docs/design/palette.md`, Generation;
+    the owner is still writing it). Colors follow or complement the face's
+    lightness and hue; every text pair legible (WCAG 4.5:1, provisional),
+    glyph and outline 3:1 on the face.
+20. Groups, titlebars (Photon's 19 px header), collapsing.
+21. Drawers and flyouts.
+22. Shelf sets with their monitor and palette, several shelves, horizontal
     shelves (Photon's taskbar rows).
-22. Closing a shelf, auto-show, standard increments of a tray slot; the
+23. Closing a shelf, auto-show, standard increments of a tray slot; the
     shelf page's three options.
-23. Collapsed mode.
+24. Collapsed mode.
