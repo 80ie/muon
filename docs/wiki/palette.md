@@ -30,10 +30,18 @@ light and dark are the base moved by n in every channel, clamped to 0..255.
 - chrome `5c8bdf`, Photon's active titlebar, and title `ffffff`, its text;
   selection and fill as before.
 
-A generated candidate's sunk and field are its tones −1 and +3. Choosing a face or another tone,
-resetting a tone, or moving Contrast or Chroma on the Palette page recomputes them; their own wells
-can set them independently until the next such ramp edit. Covered by
-`ExtractTest::basesFollowTheFaceRamp` and `PalettePageTest::basesFollowRampEdits`.
+The greys follow the face: its hue and chroma at fixed OKLab lightness offsets, scaled by Contrast
+and tapered as the ramp is (`greys` in `palette.h`, `Palette::followFace`). The offsets are
+measured off Photon's defaults against its face `d8d8d8` (L 0.882): sunk −0.074, outline −0.469,
+glyph −0.393, field +0.085, lattice +0.118, desk −0.065, current desk +0.026. At contrast 1 the
+stock face gives Photon's sunk, outline, glyph, field and lattice exactly; desk and current desk
+come out plain grey (`c3c3c3`, `e1e1e1`) where Photon's are slightly tinted. Generation and edits
+of the face itself (choosing it, Contrast, Chroma) recompute them; choosing or resetting another
+tone does not, and their own wells set them independently until the next such edit. Cancel on the
+face selector puts back every grey. Covered by `PaletteTest::stockGreysAreFollowedExactly`,
+`greysTakeTheFacesHueAndLieInOrder`, `ExtractTest::greysFollowTheFace` and
+`PalettePageTest::faceEditsRecomputeTheGreys`, `otherTonesLeaveGreysAlone`,
+`faceCancelRestoresHandSetGreys`.
 
 Three amounts, whole numbers from 0 to 255: `edge` 50 is the ±n of every
 item's box and the shelf's ridge; `button` 20 runs a button's gradient from
@@ -74,10 +82,10 @@ are ignored on load and no longer written. Covered by `palette_test`.
    0.035·tanh(C/0.035).
 4. Named colors from the image's other colors (at least 1%): selection most
    unlike the face (a/b distance plus its chroma), chrome the strongest, fill
-   the most unlike the face of the rest, desk the most common of the
-   rest, ink the darkest, brought to L 0.2 and chroma at most 0.03. Not grey
-   while a non-grey exists. Selection kept 0.25 darker than the face; chrome
-   L 0.3 to 0.42; fill and desk moved 0.15 from the face's L.
+   the most unlike the face of the rest, ink the darkest, brought to L 0.2
+   and chroma at most 0.03. Not grey while a non-grey exists. Selection kept
+   0.25 darker than the face; chrome L 0.3 to 0.42; fill moved 0.15 from the
+   face's L.
 5. Spread named colors over candidates: a color's score is divided by one
    more than the colors of its hue (within 30°, or both under chroma 0.04)
    already taken by that candidate or given the same role by earlier ones.
@@ -153,5 +161,5 @@ click on the well raises it. Verified in `fvwm-rig` on 2026-11-27: settings rema
 and Cancel, Escape and the window manager's Close restored the opening color. Its X properties
 and the before-and-after check are in `fvwm.md`.
 The ramp keeps one selector the same way: a click on any tone while it is open raises it. Its
-Cancel puts back only the tone (face and chroma for tone 0) and sunk and field, so edits made
+Cancel puts back only the tone (face, chroma and the greys for tone 0), so edits made
 elsewhere meanwhile stay (`PalettePageTest`). Not checked in `fvwm-rig`; it is the wells' window.

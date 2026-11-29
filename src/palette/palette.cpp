@@ -38,6 +38,16 @@ double chromaScale(double lightness, double faceLightness)
     return 1;
 }
 
+// The face's lightness moved by `offset` at the palette's contrast, its chroma tapered as the
+// ramp's is.
+QColor offFace(const Palette& palette, double offset)
+{
+    const Oklab base = toOklab(palette.face);
+    const double lightness = std::clamp(base.lightness + palette.contrast * offset, 0.0, 1.0);
+    const double scale = palette.chroma * chromaScale(lightness, base.lightness);
+    return fromOklab({ lightness, base.a * scale, base.b * scale });
+}
+
 constexpr std::pair<QLatin1StringView, QColor Palette::*> colorKeys[] {
     { "palette/face"_L1, &Palette::face },
     { "palette/ink"_L1, &Palette::ink },
@@ -91,17 +101,13 @@ QColor Palette::tone(int number) const
 {
     if (const auto it = overrides.find(number); it != overrides.end())
         return it->second;
-    const Oklab base = toOklab(face);
-    const double offset = contrast * lightnessOffset(number);
-    const double lightness = std::clamp(base.lightness + offset, 0.0, 1.0);
-    const double scale = chroma * chromaScale(lightness, base.lightness);
-    return fromOklab({ lightness, base.a * scale, base.b * scale });
+    return offFace(*this, lightnessOffset(number));
 }
 
-void Palette::takeBasesFromRamp()
+void Palette::followFace()
 {
-    sunk = tone(-1);
-    field = tone(3);
+    for (const Grey& grey : greys)
+        this->*grey.color = offFace(*this, grey.offset);
 }
 
 QColor Palette::chromeTone(int number) const

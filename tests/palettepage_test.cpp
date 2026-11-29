@@ -130,11 +130,59 @@ private slots:
         editor.edit(elsewhere);
         selector->reject();
         QVERIFY(!editor.edited().overrides.contains(2));
-        QCOMPARE(editor.edited().sunk, before.sunk);
         QCOMPARE(editor.edited().outline, QColor(1, 2, 3));
     }
 
-    void basesFollowRampEdits()
+    void faceCancelRestoresHandSetGreys()
+    {
+        const QTemporaryDir dir;
+        Palette live;
+        PaletteEditor editor(live, QDir(dir.path()));
+        PalettePage page(editor, nullptr);
+        Palette custom;
+        custom.sunk = QColor(1, 2, 3);
+        custom.lattice = QColor(4, 5, 6);
+        editor.edit(custom);
+        page.findChild<RampStrip*>()->clicked(0);
+        auto* selector = page.findChild<ColorSelector*>();
+        selector->findChild<QSpinBox*>()->setValue(100);
+        QVERIFY(editor.edited().sunk != custom.sunk);
+        selector->reject();
+        QCOMPARE(editor.edited().sunk, custom.sunk);
+        QCOMPARE(editor.edited().lattice, custom.lattice);
+    }
+
+    void faceEditsRecomputeTheGreys()
+    {
+        const QTemporaryDir dir;
+        Palette live;
+        PaletteEditor editor(live, QDir(dir.path()));
+        PalettePage page(editor, nullptr);
+        const auto followed = [&editor] {
+            Palette palette = editor.edited();
+            palette.followFace();
+            return palette;
+        };
+        const auto sliders = page.findChildren<QSlider*>();
+        QCOMPARE(sliders.size(), 2);
+        for (QSlider* slider : sliders) {
+            Palette custom = editor.edited();
+            custom.outline = QColor(1, 2, 3);
+            editor.edit(custom);
+            slider->setValue(slider->value() / 2);
+            QCOMPARE(editor.edited(), followed());
+        }
+
+        Palette custom = editor.edited();
+        custom.glyph = QColor(1, 2, 3);
+        editor.edit(custom);
+        page.findChild<RampStrip*>()->clicked(0);
+        auto* selector = page.findChild<ColorSelector*>();
+        selector->findChild<QSpinBox*>()->setValue(100);
+        QCOMPARE(editor.edited(), followed());
+    }
+
+    void otherTonesLeaveGreysAlone()
     {
         const QTemporaryDir dir;
         Palette live;
@@ -144,41 +192,21 @@ private slots:
         custom.sunk = QColor(1, 2, 3);
         custom.field = QColor(4, 5, 6);
         editor.edit(custom);
-        const auto sliders = page.findChildren<QSlider*>();
-        QCOMPARE(sliders.size(), 2);
-        sliders[0]->setValue(150);
-        QCOMPARE(editor.edited().sunk, editor.edited().tone(-1));
-        QCOMPARE(editor.edited().field, editor.edited().tone(3));
-        sliders[1]->setValue(25);
-        QCOMPARE(editor.edited().sunk, editor.edited().tone(-1));
-        QCOMPARE(editor.edited().field, editor.edited().tone(3));
-
         RampStrip* strip = page.findChild<RampStrip*>();
-        QVERIFY(strip);
-        strip->clicked(0);
-        auto* selector = page.findChild<ColorSelector*>();
-        QVERIFY(selector);
-        selector->findChild<QSpinBox*>()->setValue(100);
-        QCOMPARE(editor.edited().sunk, editor.edited().tone(-1));
-        QCOMPARE(editor.edited().field, editor.edited().tone(3));
-        delete selector;
-
         strip->clicked(-1);
-        selector = page.findChild<ColorSelector*>();
-        QVERIFY(selector);
+        auto* selector = page.findChild<ColorSelector*>();
         const auto fields = selector->findChildren<QSpinBox*>();
         QCOMPARE(fields.size(), 3);
         fields[0]->setValue(10);
         fields[1]->setValue(20);
         fields[2]->setValue(30);
         QCOMPARE(editor.edited().tone(-1), QColor(10, 20, 30));
-        QCOMPARE(editor.edited().sunk, editor.edited().tone(-1));
-        QCOMPARE(editor.edited().field, editor.edited().tone(3));
+        QCOMPARE(editor.edited().sunk, custom.sunk);
+        QCOMPARE(editor.edited().field, custom.field);
         delete selector;
         strip->resetRequested(-1);
-        QCOMPARE(editor.edited().sunk, editor.edited().tone(-1));
-        QCOMPARE(editor.edited().field, editor.edited().tone(3));
-        QVERIFY(editor.edited().sunk != QColor(10, 20, 30));
+        QCOMPARE(editor.edited().sunk, custom.sunk);
+        QCOMPARE(editor.edited().field, custom.field);
     }
 
     void shadesFollowTheirSpinBoxes()

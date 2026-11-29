@@ -39,6 +39,36 @@ class PaletteTest : public QObject {
     Q_OBJECT
 
 private slots:
+    void stockGreysAreFollowedExactly()
+    {
+        Palette palette;
+        palette.followFace();
+        QCOMPARE(palette.sunk, QColor(0xc0, 0xc0, 0xc0));
+        QCOMPARE(palette.outline, QColor(0x4b, 0x4b, 0x4b));
+        QCOMPARE(palette.glyph, QColor(0x60, 0x60, 0x60));
+        QCOMPARE(palette.field, QColor(0xf4, 0xf4, 0xf4));
+        QCOMPARE(palette.lattice, QColor(0xff, 0xff, 0xff));
+    }
+
+    void greysTakeTheFacesHueAndLieInOrder()
+    {
+        Palette palette = withFace(QColor(0xd0, 0xc0, 0xa8));
+        palette.followFace();
+        const Oklab face = toOklab(palette.face);
+        for (const Grey& grey : greys) {
+            const Oklab lab = toOklab(palette.*grey.color);
+            if (std::hypot(lab.a, lab.b) > 0.01)
+                QVERIFY(lab.a * face.a + lab.b * face.b
+                    > 0.98 * std::hypot(lab.a, lab.b) * std::hypot(face.a, face.b));
+        }
+        const std::array order { palette.outline, palette.glyph, palette.sunk, palette.face,
+            palette.currentDesk, palette.field, palette.lattice };
+        for (std::size_t i = 1; i < order.size(); ++i)
+            QVERIFY(lightness(order[i - 1]) < lightness(order[i]));
+        QVERIFY(lightness(palette.glyph) < lightness(palette.desk));
+        QVERIFY(lightness(palette.desk) < lightness(palette.face));
+    }
+
     void toneZeroIsFace_data()
     {
         QTest::addColumn<QColor>("face");

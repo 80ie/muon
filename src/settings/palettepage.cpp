@@ -44,8 +44,9 @@ void restoreTone(Palette& palette, int tone, const Palette& before)
     } else {
         palette.overrides.erase(tone);
     }
-    palette.sunk = before.sunk;
-    palette.field = before.field;
+    if (tone == 0)
+        for (const Grey& grey : greys)
+            palette.*grey.color = before.*grey.color;
 }
 
 } // namespace
@@ -112,7 +113,7 @@ Section* PalettePage::face()
         connect(slider, &QSlider::valueChanged, this, [this, member](int step) {
             Palette palette = m_editor.edited();
             palette.*member = double(step) / amountSteps;
-            palette.takeBasesFromRamp();
+            palette.followFace();
             m_editor.edit(palette);
         });
         rows->add(label, slider);
@@ -206,7 +207,8 @@ void PalettePage::chooseTone(int tone)
         } else {
             palette.overrides[tone] = chosen;
         }
-        palette.takeBasesFromRamp();
+        if (tone == 0)
+            palette.followFace();
         m_editor.edit(palette);
     });
     connect(m_selector, &QDialog::rejected, this, [this, tone, before] {
@@ -221,6 +223,5 @@ void PalettePage::resetTone(int tone)
 {
     Palette palette = m_editor.edited();
     palette.overrides.erase(tone);
-    palette.takeBasesFromRamp();
     m_editor.edit(palette);
 }

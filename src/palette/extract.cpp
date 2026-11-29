@@ -44,7 +44,6 @@ constexpr double namedShare = 0.01;
 // How far a named color's lightness is kept from the face's, so that it reads against it.
 constexpr double selectionApart = 0.25;
 constexpr double fillApart = 0.15;
-constexpr double deskApart = 0.15;
 constexpr double inkLightness = 0.2;
 // Title bars: dark enough that the face and the chrome's own lightest tone read against them.
 constexpr double chromeDarkest = 0.3;
@@ -248,7 +247,6 @@ struct EarlierPicks {
     std::vector<Oklab> selection;
     std::vector<Oklab> chrome;
     std::vector<Oklab> fill;
-    std::vector<Oklab> desk;
 };
 
 // A colorful role would rather take a color again than a grey. Dividing by the colors of its hue
@@ -271,8 +269,7 @@ Oklab best(std::vector<Source>& sources, std::vector<Oklab>& mine, std::vector<O
 }
 
 // Selection and fill are the colors most unlike the face in hue and chroma, the chrome the
-// strongest, the desk the most common of the rest, and ink the darkest, darkened until text
-// in it reads.
+// strongest, and ink the darkest, darkened until text in it reads.
 void nameColors(
     Palette& palette, const Oklab& face, std::vector<Source>& others, EarlierPicks& earlier)
 {
@@ -292,8 +289,6 @@ void nameColors(
     palette.chrome = fromOklab(chrome);
     palette.fill = fromOklab(
         apartFrom(best(others, mine, earlier.fill, colorfulness, true), face, fillApart));
-    palette.desk = fromOklab(
-        apartFrom(best(others, mine, earlier.desk, &Source::share, false), face, deskApart));
     const auto darkest = std::ranges::min_element(
         others, { }, [](const Source& source) { return source.lab.lightness; });
     Oklab ink = limitChroma(darkest->lab, inkChroma);
@@ -357,7 +352,7 @@ std::vector<Palette> candidates(std::span<const ImageColor> colors)
         Palette palette;
         palette.face = fromOklab(easeChroma(group.face));
         nameColors(palette, group.face, sources, earlier);
-        palette.takeBasesFromRamp();
+        palette.followFace();
         palettes.push_back(palette);
     }
     return palettes;

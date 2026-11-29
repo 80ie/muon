@@ -63,13 +63,29 @@ struct Palette {
     // Tones run from darkestTone to lightestTone, the face at 0.
     QColor tone(int number) const;
     QColor chromeTone(int number) const;
-    // Sets sunk and field from the ramp: tones -1 and +3.
-    void takeBasesFromRamp();
+    // Sets the greys from the face, as `greys` says.
+    void followFace();
     QColor dimInk() const;
     // Whichever of the ink and the ramp's two ends lies farthest from the selection in lightness.
     QColor selectionInk() const;
 
     bool operator==(const Palette&) const = default;
+};
+
+// A grey follows the face: its lightness lies `offset` from the face's at contrast 1, in the
+// face's hue and chroma. Measured off Photon's defaults against its face d8d8d8.
+struct Grey {
+    QColor Palette::* color;
+    double offset;
+};
+inline constexpr Grey greys[] {
+    { &Palette::sunk, -0.074 },
+    { &Palette::outline, -0.469 },
+    { &Palette::glyph, -0.393 },
+    { &Palette::field, 0.085 },
+    { &Palette::lattice, 0.118 },
+    { &Palette::desk, -0.065 },
+    { &Palette::currentDesk, 0.026 },
 };
 
 // `base` with `amount` added to each channel, kept within 0 to 255, as Photon shades: not by

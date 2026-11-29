@@ -130,13 +130,14 @@ private slots:
         QVERIFY(hueApart(palettes[0].face, palettes[1].face) > 90);
     }
 
-    void basesFollowTheFaceRamp()
+    void greysFollowTheFace()
     {
         const std::vector<Palette> palettes = candidates(imageColors(colorful()));
         QVERIFY(!palettes.empty());
         for (const Palette& palette : palettes) {
-            QCOMPARE(palette.sunk, palette.tone(-1));
-            QCOMPARE(palette.field, palette.tone(3));
+            Palette followed = palette;
+            followed.followFace();
+            QCOMPARE(palette, followed);
         }
     }
 
