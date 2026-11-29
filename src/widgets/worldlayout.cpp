@@ -22,7 +22,26 @@ int along(int origin, int cell, int pageSize, int at)
     return origin + 2 + page * (cell + 1) + offset * std::max(0, cell - 2) / pageSize;
 }
 
+// Photon's World View draws no windows in cells under this side.
+constexpr int framesFromCell = 18;
+constexpr int iconSize = 16;
+
 } // namespace
+
+bool showsWindows(const WorldLayout& layout, WorldFrames frames)
+{
+    return frames == WorldFrames::Always
+        || (frames == WorldFrames::BySize && layout.cell >= framesFromCell);
+}
+
+std::optional<QRect> worldIconRect(const QRect& window)
+{
+    const QRect body = window.adjusted(2, 3, -2, -2);
+    if (body.width() < iconSize || body.height() < iconSize)
+        return std::nullopt;
+    return QRect(body.left() + (body.width() - iconSize) / 2,
+        body.top() + (body.height() - iconSize) / 2, iconSize, iconSize);
+}
 
 WorldLayout worldLayout(int width, PageGrid grid, QSize page)
 {

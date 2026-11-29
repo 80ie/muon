@@ -120,6 +120,16 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
     mixed into `desk` and the border half. Too small, it keeps what fits: the
     border alone under 3 wide or tall, with the rim under 5, and at 5 tall
     the title row without a body.
+  - Frames (`frames`: `always`, `never`, `size`, default `size`; Photon's `Display windows
+    frames`, from the decompile of `worldview.so`): Never draws no windows; By size draws
+    none while a cell's side is under 18 (`WorldLayout::cell`); Always draws them. Only
+    jian's drawing has it.
+  - Icons (`icons`, default on): a 16 px icon centred in the window's body (inside the rim,
+    under the title row), drawn only where the body holds all of it, as it is whether the
+    window is focused or not. Chosen as a task's icon is (`iconImage`, theme icons only where
+    the window's own do not reach) at the device pixel ratio, and looked up when the world or
+    the clients change, kept by window id, never in a paint. FvwmPager 1.1.5 crops an icon
+    that does not fit; jian skips it.
   - Pressing a cell sends `GotoPage column row` (0-based, verified in the
     rig); the lattice line to a cell's left and above belongs to it.
   - Compared pixel for pixel with the pane in `sidepanel-top.png` (129 wide,

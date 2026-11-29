@@ -3,9 +3,13 @@
 #include "widgets/worldlayout.h"
 #include "x11/pages.h"
 
+#include <QHash>
+#include <QImage>
+
 class QPainter;
 struct Palette;
 
-// World View's pane as Photon draws it, in `pane`, which `layout` was made for.
+// World View's pane as Photon draws it, in `pane`, which `layout` was made for: its windows as
+// `frames` says, each with its icon from `icons`, by window id, where there is one.
 void paintWorld(QPainter& p, const QRect& pane, const Palette& palette, const World& world,
-    const WorldLayout& layout);
+    const WorldLayout& layout, WorldFrames frames, const QHash<quint32, QImage>& icons);

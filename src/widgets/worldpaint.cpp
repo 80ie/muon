@@ -20,7 +20,8 @@ QColor fade(const QColor& base, const QColor& over, int quarters)
 
 // A border, a rim, a title row and a body, as many as fit. An unfocused window is the focused one
 // faded a quarter into the desk, its border half.
-void paintWindow(QPainter& p, const Palette& palette, const QRect& area, bool focused)
+void paintWindow(
+    QPainter& p, const Palette& palette, const QRect& area, bool focused, const QImage& icon)
 {
     QColor border = palette.outline;
     QColor rim = palette.window;
@@ -42,12 +43,19 @@ void paintWindow(QPainter& p, const Palette& palette, const QRect& area, bool fo
         return;
     p.fillRect(text, body);
     p.fillRect(text.left(), text.top(), text.width(), 1, title);
+    const std::optional<QRect> box = worldIconRect(area);
+    if (!icon.isNull() && box) {
+        const QSizeF size = icon.deviceIndependentSize();
+        p.drawImage(QPointF(box->left() + (box->width() - size.width()) / 2,
+                        box->top() + (box->height() - size.height()) / 2),
+            icon);
+    }
 }
 
 } // namespace
 
 void paintWorld(QPainter& p, const QRect& pane, const Palette& palette, const World& world,
-    const WorldLayout& layout)
+    const WorldLayout& layout, WorldFrames frames, const QHash<quint32, QImage>& icons)
 {
     p.fillRect(pane, palette.sunk);
     paint::box(p, pane, palette, palette.sunk);
@@ -63,9 +71,12 @@ void paintWorld(QPainter& p, const QRect& pane, const Palette& palette, const Wo
                 QPoint(column, row) == current ? palette.currentDesk : palette.desk);
     p.drawRect(worldViewport(layout, world.viewport).adjusted(0, 0, -1, -1));
 
+    if (!showsWindows(layout, frames))
+        return;
     p.save();
     p.setClipRect(layout.grid);
     for (const WorldWindow& window : world.windows)
-        paintWindow(p, palette, worldArea(layout, window.area), window.focused);
+        paintWindow(
+            p, palette, worldArea(layout, window.area), window.focused, icons.value(window.window));
     p.restore();
 }

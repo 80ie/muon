@@ -1,8 +1,11 @@
 #pragma once
 
 #include "widgets/shelfwidget.h"
+#include "widgets/worldlayout.h"
 #include "x11/pages.h"
 
+#include <QHash>
+#include <QImage>
 #include <QProcess>
 #include <QRect>
 #include <QSize>
@@ -23,6 +26,10 @@ struct WorldViewSettings {
     bool currentDesk = false;
     // Each page's height as a percent of its width; unset takes the screen's proportions.
     std::optional<int> deskHeight;
+    // A 16 px icon in each window; with the pager, FvwmPager's MiniIcons.
+    bool icons = true;
+    // Whether jian draws the windows; not the pager's.
+    WorldFrames frames = WorldFrames::BySize;
 
     bool operator==(const WorldViewSettings&) const = default;
 };
@@ -80,12 +87,16 @@ private:
     void relaunchSoon();
     void send(const QStringList& commands);
     void flush();
+    // The icons of the windows in the world: all of them again, or only those not yet looked up.
+    void loadIcons(bool all);
 
     const Palette& m_palette;
     ItemStore* m_store;
     WorldViewSettings m_settings;
     WindowModel* m_windows;
     World m_world;
+    // By window id, looked up when the world or a window changes, not in every paint.
+    QHash<quint32, QImage> m_icons;
     QSize m_screen;
     // Only while the pager is on.
     ForeignSlot* m_slot = nullptr;

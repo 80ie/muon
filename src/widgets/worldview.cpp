@@ -5,18 +5,23 @@
 #include "widgets/foreignslot.h"
 #include "widgets/itemstore.h"
 #include "widgets/worldpaint.h"
+#include "x11/client.h"
 #include "x11/windowmodel.h"
 
+#include <QButtonGroup>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFontInfo>
 #include <QFontMetrics>
 #include <QGuiApplication>
+#include <QLabel>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QRadioButton>
 #include <QScreen>
 #include <QSpinBox>
 #include <QStandardPaths>
+#include <QVBoxLayout>
 #include <QtMath>
 
 #include <algorithm>
@@ -55,10 +60,23 @@ QFont inDevicePixels(const QFont& font, qreal ratio)
 
 int deskCount(const WorldViewSettings& settings) { return settings.currentDesk ? 1 : 2; }
 
+QString framesKey(WorldFrames frames)
+{
+    switch (frames) {
+    case WorldFrames::Always:
+        return u"always"_s;
+    case WorldFrames::Never:
+        return u"never"_s;
+    case WorldFrames::BySize:
+        break;
+    }
+    return u"size"_s;
+}
+
 void writeSettings(ItemStore& store, const WorldViewSettings& settings)
 {
-    QVariantMap values { { u"pager"_s, settings.pager },
-        { u"currentDesk"_s, settings.currentDesk } };
+    QVariantMap values { { u"pager"_s, settings.pager }, { u"currentDesk"_s, settings.currentDesk },
+        { u"icons"_s, settings.icons }, { u"frames"_s, framesKey(settings.frames) } };
     if (settings.deskHeight)
         values.insert(u"deskHeight"_s, *settings.deskHeight);
     else
@@ -121,10 +139,12 @@ QStringList pagerLaunch(
     for (const QString& option :
         { u"Colorset %1"_s.arg(deskColorset), u"HilightColorset %1"_s.arg(hilightColorset),
             u"WindowColorset %1"_s.arg(windowColorset), u"FocusColorset %1"_s.arg(focusColorset),
-            u"Font "_s + font, u"Rows %1"_s.arg(deskCount(settings)), u"MiniIcons"_s,
-            u"SolidSeparators"_s, u"HideSmallWindows"_s, u"UseSkipList"_s,
+            u"Font "_s + font, u"Rows %1"_s.arg(deskCount(settings)), u"SolidSeparators"_s,
+            u"HideSmallWindows"_s, u"UseSkipList"_s,
             u"Geometry %1x%2"_s.arg(size.width()).arg(size.height()) })
         commands.append(u"*"_s + alias + u": "_s + option);
+    if (settings.icons)
+        commands.append(u"*"_s + alias + u": MiniIcons"_s);
     commands.append(pagerColorsets(palette));
     // FvwmPager takes * for the first desk to mean whichever desk is current.
     commands.append(u"Module FvwmPager "_s + alias + (settings.currentDesk ? u" *"_s : u" 0 1"_s));
@@ -137,6 +157,12 @@ WorldViewSettings readWorldViewSettings(const ItemStore& store)
     settings.pager = store.flag(u"pager"_s).value_or(settings.pager);
     settings.currentDesk = store.flag(u"currentDesk"_s).value_or(settings.currentDesk);
     settings.deskHeight = store.integer(u"deskHeight"_s, 1);
+    settings.icons = store.flag(u"icons"_s).value_or(settings.icons);
+    const QString frames = store.value(u"frames"_s, u"size"_s).toString();
+    if (frames == u"always"_s)
+        settings.frames = WorldFrames::Always;
+    else if (frames == u"never"_s)
+        settings.frames = WorldFrames::Never;
     return settings;
 }
 
@@ -155,6 +181,10 @@ WorldView::WorldView(
         return;
     m_world = windows->world();
     connect(windows, &WindowModel::worldChanged, this, [this] { setWorld(m_windows->world()); });
+    connect(windows, &WindowModel::changed, this, [this] {
+        loadIcons(true);
+        update();
+    });
     m_settle.setSingleShot(true);
     m_settle.setInterval(settleMs);
     connect(&m_settle, &QTimer::timeout, this, &WorldView::launch);
@@ -175,6 +205,7 @@ WorldView::WorldView(
         }
         flush();
     });
+    loadIcons(true);
     if (m_settings.pager)
         startPager();
 }
@@ -209,13 +240,33 @@ QWidget* WorldView::settingsPage()
     height->setSpecialValueText(u"Screen"_s);
     height->setToolTip(u"Percent of the desk's width"_s);
     height->setValue(m_settings.deskHeight.value_or(0));
+    auto* icons = new QCheckBox(u"Icons"_s, page);
+    icons->setChecked(m_settings.icons);
+    auto* frames = new QWidget(page);
+    auto* column = new QVBoxLayout(frames);
+    column->setContentsMargins(0, 0, 0, 0);
+    column->addWidget(new QLabel(u"Window frames:"_s, frames));
+    auto* group = new QButtonGroup(frames);
+    const std::array<std::pair<QString, WorldFrames>, 3> modes {
+        { { u"Always"_s, WorldFrames::Always }, { u"Never"_s, WorldFrames::Never },
+            { u"By size"_s, WorldFrames::BySize } }
+    };
+    for (const auto& [text, mode] : modes) {
+        auto* radio = new QRadioButton(text, frames);
+        radio->setChecked(mode == m_settings.frames);
+        group->addButton(radio, int(mode));
+        column->addWidget(radio);
+    }
     Rows* rows = page->rows();
     rows->add(pager);
+    rows->add(icons);
     rows->add(u"Desks:"_s, desks);
     rows->add(u"Desk height:"_s, height);
-    const auto showPagerRows = [rows, desks, height](bool shown) {
+    rows->addRow(frames);
+    const auto showPagerRows = [rows, desks, height, frames](bool shown) {
         rows->setRowVisible(desks, shown);
         rows->setRowVisible(height, shown);
+        rows->setRowVisible(frames, !shown);
     };
     showPagerRows(m_settings.pager);
     connect(pager, &QCheckBox::toggled, this, [this, showPagerRows](bool checked) {
@@ -223,6 +274,16 @@ QWidget* WorldView::settingsPage()
         settings.pager = checked;
         setSettings(settings);
         showPagerRows(checked);
+    });
+    connect(icons, &QCheckBox::toggled, this, [this](bool checked) {
+        WorldViewSettings settings = m_settings;
+        settings.icons = checked;
+        setSettings(settings);
+    });
+    connect(group, &QButtonGroup::idClicked, this, [this](int mode) {
+        WorldViewSettings settings = m_settings;
+        settings.frames = WorldFrames(mode);
+        setSettings(settings);
     });
     connect(desks, &QComboBox::currentIndexChanged, this, [this](int index) {
         WorldViewSettings settings = m_settings;
@@ -241,7 +302,10 @@ QWidget* WorldView::settingsPage()
 void WorldView::setSettings(const WorldViewSettings& settings)
 {
     const bool pagerChanged = settings.pager != m_settings.pager;
+    const bool iconsChanged = pagerChanged || settings.icons != m_settings.icons;
     m_settings = settings;
+    if (iconsChanged)
+        loadIcons(true);
     emit heightChanged();
     update();
     writeSettings(*m_store, settings);
@@ -264,9 +328,35 @@ void WorldView::setWorld(const World& world)
     m_world = world;
     if (m_settings.pager)
         return;
+    loadIcons(false);
     if (regrid)
         emit heightChanged();
     update();
+}
+
+void WorldView::loadIcons(bool all)
+{
+    if (!m_windows || m_settings.pager || !m_settings.icons) {
+        m_icons.clear();
+        return;
+    }
+    const qreal ratio = devicePixelRatio();
+    const int side = qRound(16 * ratio);
+    QHash<quint32, QImage> icons;
+    for (const WorldWindow& window : m_world.windows) {
+        const auto known = m_icons.constFind(window.window);
+        if (!all && known != m_icons.cend()) {
+            icons.insert(window.window, *known);
+            continue;
+        }
+        const auto client = std::ranges::find(m_windows->clients(), window.window, &Client::window);
+        if (client == m_windows->clients().end())
+            continue;
+        QImage icon = iconImage(*client, QSize(side, side), false);
+        icon.setDevicePixelRatio(ratio);
+        icons.insert(window.window, icon);
+    }
+    m_icons = std::move(icons);
 }
 
 void WorldView::setScreen(QSize size)
@@ -285,7 +375,8 @@ void WorldView::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
     if (!m_settings.pager) {
-        paintWorld(p, rect(), m_palette, m_world, worldLayout(width(), m_world.grid, m_world.page));
+        paintWorld(p, rect(), m_palette, m_world, worldLayout(width(), m_world.grid, m_world.page),
+            m_settings.frames, m_icons);
         return;
     }
     p.fillRect(rect(), m_palette.tone(0));

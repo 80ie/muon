@@ -150,7 +150,10 @@ Settings, by the item's type:
   and is left out.
 - `worldview`: `pager` (default off) swaps World View's own drawing for
   FvwmPager; `currentDesk` and `deskHeight` (at least 1) are the pager's
-  alone.
+  alone. `icons` (a flag, default on) draws window icons, or with the pager
+  sends its `MiniIcons`; `frames` (`always`, `never` or `size`, default
+  `size`; anything else is `size`) is when jian draws the windows, and
+  the pager ignores it.
 - `clock`: `showDate` (default on), `showSeconds` (off) and `ampm` (on), flags. `formats`,
   `time`, `date`, `timeSize` and `dateSize` are no longer read and drop when the clock is
   made. The font is `font`, `style`, `quality` and `points`, with no prefix (each part default

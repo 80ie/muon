@@ -3,6 +3,7 @@
 #include <QTest>
 
 Q_DECLARE_METATYPE(PageGrid)
+Q_DECLARE_METATYPE(WorldFrames)
 
 namespace {
 
@@ -111,6 +112,41 @@ private slots:
         QFETCH(QRect, area);
         QFETCH(QRect, drawn);
         QCOMPARE(worldArea(worldLayout(129, { 3, 3 }, screen), area), drawn);
+    }
+
+    void framesShowWindowsByMode_data()
+    {
+        QTest::addColumn<int>("width");
+        QTest::addColumn<WorldFrames>("frames");
+        QTest::addColumn<bool>("shown");
+        // A cell is 17 px at 68 wide and 18 at 69.
+        QTest::newRow("always small") << 68 << WorldFrames::Always << true;
+        QTest::newRow("never") << 129 << WorldFrames::Never << false;
+        QTest::newRow("by size small") << 68 << WorldFrames::BySize << false;
+        QTest::newRow("by size limit") << 69 << WorldFrames::BySize << true;
+        QTest::newRow("by size large") << 129 << WorldFrames::BySize << true;
+    }
+
+    void framesShowWindowsByMode()
+    {
+        QFETCH(int, width);
+        QFETCH(WorldFrames, frames);
+        QFETCH(bool, shown);
+        QCOMPARE(showsWindows(worldLayout(width, { 3, 3 }, screen), frames), shown);
+    }
+
+    // The body lies 2 px in on the sides and bottom and 3 under the top.
+    void anIconSitsInTheMiddleOfTheBody()
+    {
+        QCOMPARE(worldIconRect(QRect(10, 20, 24, 25)), QRect(14, 25, 16, 16));
+        QCOMPARE(worldIconRect(QRect(0, 0, 21, 22)), QRect(2, 3, 16, 16));
+    }
+
+    void anIconNeedsRoomForAllOfItself()
+    {
+        QVERIFY(!worldIconRect(QRect(0, 0, 19, 40)));
+        QVERIFY(!worldIconRect(QRect(0, 0, 40, 20)));
+        QVERIFY(worldIconRect(QRect(0, 0, 20, 21)));
     }
 
     void aViewportOnAPageOutlinesItsCell()

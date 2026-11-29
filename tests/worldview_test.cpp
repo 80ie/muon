@@ -182,6 +182,18 @@ private slots:
         QVERIFY(commands.contains(u"*JianWorldView: Font xft:Sans"_s));
     }
 
+    void miniIconsFollowTheSetting()
+    {
+        const auto count = [](bool icons) {
+            WorldViewSettings settings;
+            settings.icons = icons;
+            return pagerLaunch(Palette(), u"xft:Sans"_s, QSize(149, 206), settings)
+                .count(u"*JianWorldView: MiniIcons"_s);
+        };
+        QCOMPARE(count(true), 1);
+        QCOMPARE(count(false), 0);
+    }
+
     void desksShown_data()
     {
         QTest::addColumn<bool>("currentDesk");

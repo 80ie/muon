@@ -22,6 +22,16 @@ struct WorldLayout {
     QSize page { 1, 1 };
 };
 
+enum class WorldFrames { Always, Never, BySize };
+
+// Whether the windows are drawn at all: not with Never, nor with By size while a cell's side is
+// under 18, Photon's limit.
+bool showsWindows(const WorldLayout& layout, WorldFrames frames);
+
+// A window's icon, 16 px square, centred in the body of the window drawn in `window`: inside the
+// rim and under the title row. None where the body does not hold all of it.
+std::optional<QRect> worldIconRect(const QRect& window);
+
 // The pane `width` wide for the pages of `grid`, each `page` large: the cells are as big as fit
 // across, and the grid stands in the middle of any room left over. Too narrow for cells of a
 // pixel, the grid runs over the pane.
