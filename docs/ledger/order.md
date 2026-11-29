@@ -116,18 +116,22 @@ Media's trackbar; each gets a setting that gives back Photon's look.
        headers, `tree/` for the tree), named; their descriptions are still
        being written. `/icons` is git-ignored: an icon jian uses is added
        with `git add -f` and listed in `qt_add_resources` in `CMakeLists.txt`.
-18. Done: **Open GitHub issues** #18 to #22. Still for the owner to paste
-    into `docs/design/items.md`:
+18. Done: **Open GitHub issues** #18 to #22.
+19. Done: **Generation as the spec says** (`docs/design/palette.md`,
+    Generation): a `title` base; the greys follow the face; active, balloon
+    and window take the image's hues; every text pair legible. Generation
+    leaves edge alone, as no generated face clips at 50 (`docs/wiki/palette.md`).
+    Decided with the owner on 2026-11-29, still for the owner to paste into
+    `docs/design/palette.md`, Generation:
 
     ```
-    - Padding: face above and below an item's content. px, default 0. Shelf only, not popped-out windows.
-    - On every item's page but Separator, in its own section `Layout`.
+    - Greys (sunk, outline, glyph, field, lattice, desk, current desk) follow the face: its hue, Photon's lightness offsets.
+    - Accents (active, balloon, window) take hues from the image, Photon's lightness offsets from the face.
+    - Dim ink: at least 3:1 on face.
+    - Title: the active titlebar's text, white by default, at least 4.5:1 on chrome.
+    - Text already at black or white, or derived (dim ink, selection ink), moves its background or amount instead.
     ```
 
-19. **Generation as the spec says** (`docs/design/palette.md`, Generation;
-    the owner is still writing it). Colors follow or complement the face's
-    lightness and hue; every text pair legible (WCAG 4.5:1, provisional),
-    glyph and outline 3:1 on the face.
 20. Groups, titlebars (Photon's 19 px header), collapsing.
 21. Drawers and flyouts.
 22. Shelf sets with their monitor and palette, several shelves, horizontal
