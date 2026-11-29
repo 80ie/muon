@@ -98,6 +98,42 @@ private slots:
         QCOMPARE(selector->color(), before);
     }
 
+    void rampSelectorIsOneIndependentWindow()
+    {
+        const QTemporaryDir dir;
+        Palette live;
+        PaletteEditor editor(live, QDir(dir.path()));
+        PalettePage page(editor, nullptr);
+        RampStrip* strip = page.findChild<RampStrip*>();
+        strip->clicked(2);
+        auto* selector = page.findChild<ColorSelector*>();
+        QVERIFY(selector);
+        QCOMPARE(selector->windowType(), Qt::Window);
+        QCOMPARE(selector->windowModality(), Qt::NonModal);
+        strip->clicked(-3);
+        QCOMPARE(page.findChildren<ColorSelector*>().size(), 1);
+    }
+
+    void rampCancelKeepsOtherChanges()
+    {
+        const QTemporaryDir dir;
+        Palette live;
+        PaletteEditor editor(live, QDir(dir.path()));
+        PalettePage page(editor, nullptr);
+        const Palette before = editor.edited();
+        page.findChild<RampStrip*>()->clicked(2);
+        auto* selector = page.findChild<ColorSelector*>();
+        selector->findChild<QSpinBox*>()->setValue(200);
+        QVERIFY(editor.edited().overrides.contains(2));
+        Palette elsewhere = editor.edited();
+        elsewhere.outline = QColor(1, 2, 3);
+        editor.edit(elsewhere);
+        selector->reject();
+        QVERIFY(!editor.edited().overrides.contains(2));
+        QCOMPARE(editor.edited().sunk, before.sunk);
+        QCOMPARE(editor.edited().outline, QColor(1, 2, 3));
+    }
+
     void basesFollowRampEdits()
     {
         const QTemporaryDir dir;

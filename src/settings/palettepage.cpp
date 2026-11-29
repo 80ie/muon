@@ -33,6 +33,21 @@ QSpinBox* addSpin(Rows& rows, const QString& label, int most)
     return box;
 }
 
+// Puts back what choosing `tone` changes, as `before` had it, and nothing else.
+void restoreTone(Palette& palette, int tone, const Palette& before)
+{
+    if (tone == 0) {
+        palette.face = before.face;
+        palette.chroma = before.chroma;
+    } else if (const auto it = before.overrides.find(tone); it != before.overrides.end()) {
+        palette.overrides[tone] = it->second;
+    } else {
+        palette.overrides.erase(tone);
+    }
+    palette.sunk = before.sunk;
+    palette.field = before.field;
+}
+
 } // namespace
 
 PalettePage::PalettePage(PaletteEditor& editor, QWidget* parent)
@@ -170,32 +185,36 @@ void PalettePage::refresh()
         well->setColor(palette.*member);
 }
 
-void PalettePage::pick(const QString& name, const QColor& initial, const Change& change)
-{
-    auto* selector = new ColorSelector(name, initial, m_editor.edited(), this);
-    selector->setAttribute(Qt::WA_DeleteOnClose);
-    const Palette before = m_editor.edited();
-    connect(selector, &ColorSelector::colorChanged, this,
-        [this, before, change](const QColor& color) { m_editor.edit(change(before, color)); });
-    connect(selector, &QDialog::rejected, this, [this, before] { m_editor.edit(before); });
-    selector->open();
-}
-
 void PalettePage::chooseTone(int tone)
 {
+    if (m_selector) {
+        m_selector->raise();
+        m_selector->activateWindow();
+        return;
+    }
     m_strip->setCurrent(tone);
-    pick(tone == 0 ? u"Face"_s : u"Tone %1"_s.arg(toneName(tone)), m_editor.edited().tone(tone),
-        [tone](Palette palette, const QColor& chosen) {
-            if (tone == 0) {
-                // Taken as picked: dividing the chroma out fails at 0 and can leave sRGB.
-                palette.face = chosen;
-                palette.chroma = 1;
-            } else {
-                palette.overrides[tone] = chosen;
-            }
-            palette.takeBasesFromRamp();
-            return palette;
-        });
+    const Palette before = m_editor.edited();
+    m_selector = new ColorSelector(
+        tone == 0 ? u"Face"_s : u"Tone %1"_s.arg(toneName(tone)), before.tone(tone), before, this);
+    m_selector->setAttribute(Qt::WA_DeleteOnClose);
+    connect(m_selector, &ColorSelector::colorChanged, this, [this, tone](const QColor& chosen) {
+        Palette palette = m_editor.edited();
+        if (tone == 0) {
+            // Taken as picked: dividing the chroma out fails at 0 and can leave sRGB.
+            palette.face = chosen;
+            palette.chroma = 1;
+        } else {
+            palette.overrides[tone] = chosen;
+        }
+        palette.takeBasesFromRamp();
+        m_editor.edit(palette);
+    });
+    connect(m_selector, &QDialog::rejected, this, [this, tone, before] {
+        Palette palette = m_editor.edited();
+        restoreTone(palette, tone, before);
+        m_editor.edit(palette);
+    });
+    m_selector->show();
 }
 
 void PalettePage::resetTone(int tone)

@@ -150,3 +150,6 @@ Each well keeps one non-modal selector, an independent window with a title and b
 click on the well raises it. Verified in `fvwm-rig` on 2026-11-27: settings remained editable,
 and Cancel, Escape and the window manager's Close restored the opening color. Its X properties
 and the before-and-after check are in `fvwm.md`.
+The ramp keeps one selector the same way: a click on any tone while it is open raises it. Its
+Cancel puts back only the tone (face and chroma for tone 0) and sunk and field, so edits made
+elsewhere meanwhile stay (`PalettePageTest`). Not checked in `fvwm-rig`; it is the wells' window.

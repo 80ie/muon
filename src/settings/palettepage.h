@@ -1,13 +1,14 @@
 #pragma once
 
 #include <QColor>
+#include <QPointer>
 #include <QString>
 #include <QWidget>
 
-#include <functional>
 #include <utility>
 #include <vector>
 
+class ColorSelector;
 class ColorWell;
 class PaletteEditor;
 class QSlider;
@@ -26,7 +27,6 @@ public:
     PalettePage(PaletteEditor& editor, QWidget* parent);
 
 private:
-    using Change = std::function<Palette(Palette, const QColor&)>;
     using Wells = std::vector<std::pair<QString, QColor Palette::*>>;
     struct NamedWell {
         QColor Palette::* member;
@@ -47,9 +47,8 @@ private:
     Section* shades();
     Section* wells(const QString& title, const Wells& named);
     void refresh();
-    // The color selector on `initial`, for the color `name`: it shows each color it passes through
-    // on the panel, made into a palette by `change`, and puts the palette back if it is cancelled.
-    void pick(const QString& name, const QColor& initial, const Change& change);
+    // The color selector on `tone`, one at a time; it shows each color on the panel as it passes
+    // through, and Cancel puts back only what it changed.
     void chooseTone(int tone);
     void resetTone(int tone);
 
@@ -59,4 +58,5 @@ private:
     std::vector<AmountSlider> m_amounts;
     std::vector<ShadeBox> m_shades;
     std::vector<NamedWell> m_named;
+    QPointer<ColorSelector> m_selector;
 };
