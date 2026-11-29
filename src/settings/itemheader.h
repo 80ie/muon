@@ -8,8 +8,8 @@ class QLineEdit;
 struct Palette;
 
 // Photon's header of an item's page: the name in a field and the type's name, then under a white
-// divider the type's large icon and its description. A black divider closes it when the page
-// below has no section strips to make the division.
+// divider the type's large icon and its description, which may be Qt rich text. A black divider
+// closes it when the page below has no section strips to make the division.
 class ItemHeader : public QWidget {
     Q_OBJECT
 

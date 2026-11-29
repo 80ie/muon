@@ -3,8 +3,10 @@
 #include "palette/palette.h"
 #include "sdk/section.h"
 
+#include <QAbstractTextDocumentLayout>
 #include <QLineEdit>
 #include <QPainter>
+#include <QTextDocument>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -69,9 +71,18 @@ void ItemHeader::paintEvent(QPaintEvent*)
 
     p.fillRect(0, whiteDividerTop, width(), 1, shade(m_palette.face, m_palette.button));
     p.drawPixmap(iconAt, m_icon);
-    const QRect text(descriptionLeft, descriptionBaseline - p.fontMetrics().ascent(),
-        width() - descriptionLeft - descriptionRight, headerHeight);
-    p.drawText(text, Qt::TextWordWrap, m_description);
+    QTextDocument description;
+    description.setDefaultFont(font());
+    description.setDocumentMargin(0);
+    description.setDefaultStyleSheet(u"p { margin: 0 }"_s);
+    description.setTextWidth(width() - descriptionLeft - descriptionRight);
+    description.setHtml(m_description);
+    QAbstractTextDocumentLayout::PaintContext context;
+    context.palette.setColor(QPalette::Text, m_palette.ink);
+    p.save();
+    p.translate(descriptionLeft, descriptionBaseline - p.fontMetrics().ascent());
+    description.documentLayout()->draw(&p, context);
+    p.restore();
 
     if (m_divided) {
         p.fillRect(0, headerHeight, width(), 1, shade(m_palette.face, -m_palette.button));
