@@ -145,8 +145,8 @@ void SettingsWindow::makeTree(Catalog& catalog, const Services& services)
     };
     QTreeWidgetItem* palettes = addNode(*m_tree, *m_stack, workspace, u"Palette"_s,
         palettePage(u"Palette"_s, new PalettePage(m_palette, m_stack)));
-    addNode(*m_tree, *m_stack, palettes, u"Generator"_s,
-        palettePage(u"Generator"_s, new ImagePage(m_palette, m_stack)));
+    addNode(*m_tree, *m_stack, palettes, u"Generate"_s,
+        palettePage(u"Generate"_s, new ImagePage(m_palette, m_stack)));
     addNode(*m_tree, *m_stack, palettes, u"Presets"_s,
         palettePage(u"Presets"_s, new PresetsPage(m_palette, m_stack)));
     addNode(*m_tree, *m_stack, palettes, u"History"_s,

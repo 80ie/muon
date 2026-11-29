@@ -59,7 +59,7 @@ are ignored on load and no longer written. Covered by `palette_test`.
   hue, lightness and chroma moved by the amounts that separated `chrome_bg`,
   `chrome_bg_lift` and `chrome_glow` from `color1` in the stock scheme.
 
-## Generator
+## Generate
 
 1. Downscale to 128 px on the long side by picking pixels, not averaging, so
    a small red seal stays red. Past 2560 px, decode at that size where the
@@ -125,8 +125,8 @@ already holds what would be written.
 
 ## Settings pages
 
-Under Workspace, Palette has Generator, Presets, History and Exports as pages of their own.
-Generator is two sections, `Image` and `Candidates`: a sunken well (`paint::sunken`) holds the
+Under Workspace, Palette has Generate, Presets, History and Exports as pages of their own.
+Generate is two sections, `Image` and `Candidates`: a sunken well (`paint::sunken`) holds the
 thumbnail, the file's name is its tooltip, and a file that cannot be read puts a word or two in
 the well instead (`Too large`, or Qt's own text) and empties the strip and the list. The page
 takes a dropped file too. Presets, History and Exports are a list over `PageFooter`. Exports
