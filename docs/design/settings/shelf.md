@@ -1,7 +1,7 @@
 ## Header
 
-> [!ICON]
-> ![[/home/deer/projects/jian/icons/settings/big/shelf.png]]
+> [!info] Icon
+> icons/settings/big/shelf.png
 
 | Field        | Value |
 | ------------ | ----- |

@@ -40,7 +40,11 @@ There can be any number of items of one type, e.g. two clocks for two time zones
 
 # Shared Elements
 
----
+## Padding
+Face above and below an item's content, in pixels. 
+- Default = 0. 
+- Shelf only, not popped-out windows.
+- On every item's page but Separator, in its own section `Layout`.
 
 ## Name and titlebar
 

@@ -92,9 +92,6 @@ For any text a plug-in draws:
 - Quality: Default, Desktop, Smooth, Plain.
 - Size: Default, then points.
 
-An item with several kinds of text has one Font group that follows the field in
-focus, titled for it: Title font, Subtitle font.
-
 ## Buttons
 
 In a well across the bottom of the window.
