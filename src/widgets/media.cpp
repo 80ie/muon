@@ -308,7 +308,7 @@ void Media::setSettings(const MediaSettings& settings)
 
 std::vector<Media::Source> Media::sources() const
 {
-    std::vector<Source> sources { { u"Automatic"_s, QString() } };
+    std::vector<Source> sources { { u"Auto"_s, QString() } };
     const auto listed = [&sources](const QString& key) {
         return std::ranges::find(sources, key, &Source::key) != sources.end();
     };

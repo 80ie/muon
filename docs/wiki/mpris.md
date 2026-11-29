@@ -2,7 +2,7 @@
 
 ## Choosing a player
 
-Automatic: of the players playing, the one that started last; with none
+Auto: of the players playing, the one that started last; with none
 playing, the one that started last; else the first the bus lists. The Python
 widget kept a playing player until it stopped instead.
 

@@ -82,7 +82,7 @@ private:
         QString label;
         QString key;
     };
-    // Automatic, each player by its key, and the chosen one if it is not running.
+    // Auto, each player by its key, and the chosen one if it is not running.
     std::vector<Source> sources() const;
     void setSettings(const MediaSettings& settings);
     QWidget* formatField(QString MediaSettings::* format, QWidget* parent);
