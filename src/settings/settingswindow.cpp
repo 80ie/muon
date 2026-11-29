@@ -49,9 +49,17 @@ constexpr int labelTop = 2;
 constexpr QLatin1StringView allShelvesIcon = ":/icons/settings_tree_all-shelves.png"_L1;
 constexpr QLatin1StringView workspaceIcon = ":/icons/settings_tree_shelf-set.png"_L1;
 constexpr QLatin1StringView shelfIcon = ":/icons/settings_tree_shelf.png"_L1;
+constexpr QLatin1StringView paletteIcon = ":/icons/settings/tree/palette.png"_L1;
+constexpr QLatin1StringView presetsIcon = ":/icons/settings/tree/palette_presets.png"_L1;
+constexpr QLatin1StringView historyIcon = ":/icons/settings/tree/palette_history.png"_L1;
+constexpr QLatin1StringView exportsIcon = ":/icons/settings/tree/palette_exports.png"_L1;
 // The pages' large icons.
 constexpr QLatin1StringView allShelvesLarge = ":/icons/bin__shelf__Icon.wgti__001.png"_L1;
 constexpr QLatin1StringView shelfLarge = ":/icons/bin__shelf__new_shelf.wgtp__000.png"_L1;
+constexpr QLatin1StringView paletteLarge = ":/icons/settings/big/palette.png"_L1;
+constexpr QLatin1StringView generateLarge = ":/icons/settings/big/palette_generator.png"_L1;
+constexpr QLatin1StringView presetsLarge = ":/icons/settings/big/palette_presets.png"_L1;
+constexpr QLatin1StringView historyLarge = ":/icons/settings/big/palette_history.png"_L1;
 
 QPushButton* makeButton(const QString& text, const QSize& size, QWidget* parent)
 {
@@ -139,23 +147,28 @@ void SettingsWindow::makeTree(Catalog& catalog, const Services& services)
             layoutPage, m_stack),
         shelfIcon);
     shelf->setFlags(shelf->flags() | Qt::ItemIsDropEnabled);
-    // Icons and descriptions to come.
-    const auto palettePage = [&](const QString& name, QWidget* body) {
-        return nodePage(palette, name, QString(), QString(), body, m_stack);
-    };
     QTreeWidgetItem* palettes = addNode(*m_tree, *m_stack, workspace, u"Palette"_s,
-        nodePage(palette, u"Palette"_s, QString(),
+        nodePage(palette, u"Palette"_s, paletteLarge,
             u"<i>Grey, dear friend, is all theory,<br>and green the golden tree of life.</i>"
             "<p align=\"right\">— Goethe, Faust</p>"_s,
-            new PalettePage(m_palette, m_stack), m_stack));
+            new PalettePage(m_palette, m_stack), m_stack),
+        paletteIcon);
     addNode(*m_tree, *m_stack, palettes, u"Generate"_s,
-        palettePage(u"Generate"_s, new ImagePage(m_palette, m_stack)));
+        nodePage(palette, u"Generate"_s, generateLarge,
+            u"Drag & drop an image to generate palettes."_s, new ImagePage(m_palette, m_stack),
+            m_stack));
     addNode(*m_tree, *m_stack, palettes, u"Presets"_s,
-        palettePage(u"Presets"_s, new PresetsPage(m_palette, m_stack)));
+        nodePage(palette, u"Presets"_s, presetsLarge, u"Load and save color schemes."_s,
+            new PresetsPage(m_palette, m_stack), m_stack),
+        presetsIcon);
     addNode(*m_tree, *m_stack, palettes, u"History"_s,
-        palettePage(u"History"_s, new HistoryPage(m_palette, m_stack)));
+        nodePage(palette, u"History"_s, historyLarge, QString(),
+            new HistoryPage(m_palette, m_stack), m_stack),
+        historyIcon);
     addNode(*m_tree, *m_stack, palettes, u"Exports"_s,
-        palettePage(u"Exports"_s, new ExportsPage(m_palette, m_config, m_configPath, m_stack)));
+        nodePage(palette, u"Exports"_s, QString(), QString(),
+            new ExportsPage(m_palette, m_config, m_configPath, m_stack), m_stack),
+        exportsIcon);
     m_tree->expandAll();
     m_items = new ShelfItems(
         m_panel, m_config, m_configPath, palette, catalog, services, *shelf, *m_stack, this);

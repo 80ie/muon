@@ -131,7 +131,11 @@ qt_add_resources(jiancore icons PREFIX / FILES icons/plug.png icons/speaker.png 
     icons/bin__shelf__db.wgtp__011.png icons/bin__shelf__db.wgtp__012.png
     icons/bin__shelf__Icon.wgti__001.png icons/bin__shelf__new_shelf.wgtp__000.png
     icons/bin__shelf__new_plugin.wgtp__000.png icons/bin__shelf__new_sep.wgtp__000.png
-    icons/bin__shelf__new_world.wgtp__000.png icons/bin__phplay__Icon.wgti__000.png icons/warning.png)
+    icons/bin__shelf__new_world.wgtp__000.png icons/bin__phplay__Icon.wgti__000.png icons/warning.png
+    icons/settings/big/palette.png icons/settings/big/palette_generator.png
+    icons/settings/big/palette_presets.png icons/settings/big/palette_history.png
+    icons/settings/tree/palette.png icons/settings/tree/palette_presets.png
+    icons/settings/tree/palette_history.png icons/settings/tree/palette_exports.png)
 qt_add_resources(jiancore photon PREFIX / FILES photon/picker.pal)
 qt_add_resources(jiancore fonts PREFIX / FILES
     fonts/tt2001m_.ttf fonts/tt2002m_.ttf fonts/tt2003m_.ttf fonts/tt2004m_.ttf
