@@ -7,13 +7,18 @@
 
 #include <optional>
 
+class QPainter;
+
 // "face" for tone 0, else the tone's signed number.
 QString toneName(int tone);
 
 // How big lists draw their palettes.
 constexpr QSize stripSize(320, 24);
 
-// A picture of `palette` `size` big: its tones darkest first and, after a gap, its named colors.
+// Paints `palette` into `r`: its tones darkest first and, after a gap, its named colors.
+void paintPalette(QPainter& p, const QRect& r, const Palette& palette);
+
+// A picture of `palette` `size` big: as paintPalette draws it.
 QIcon paletteStrip(const Palette& palette, QSize size);
 
 // The ramp as one row of swatches, darkest first, each numbered under it. The face is tone 0 and

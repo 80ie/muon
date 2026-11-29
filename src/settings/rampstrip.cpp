@@ -30,24 +30,29 @@ QString toneName(int tone)
     return tone > 0 ? u"+%1"_s.arg(tone) : u"−%1"_s.arg(-tone);
 }
 
-QIcon paletteStrip(const Palette& palette, QSize size)
+void paintPalette(QPainter& p, const QRect& r, const Palette& palette)
 {
     const std::array named { palette.ink, palette.fill, palette.selection, palette.desk,
         palette.chrome };
     const int units = toneCount + 1 + int(named.size());
-    const int inset = size.height() / 5;
-    const auto column = [&size, units](int unit, const QColor& color, int inset, QPainter& p) {
-        const int left = unit * size.width() / units;
-        p.fillRect(left, inset, (unit + 1) * size.width() / units - left, size.height() - 2 * inset,
-            color);
+    const int inset = r.height() / 5;
+    const auto column = [&](int unit, const QColor& color, int inset) {
+        const int left = r.left() + unit * r.width() / units;
+        p.fillRect(left, r.top() + inset, r.left() + (unit + 1) * r.width() / units - left,
+            r.height() - 2 * inset, color);
     };
+    for (int tone = darkestTone; tone <= lightestTone; ++tone)
+        column(tone - darkestTone, palette.tone(tone), tone == 0 ? 0 : inset);
+    for (std::size_t i = 0; i < named.size(); ++i)
+        column(toneCount + 1 + int(i), named[i], inset);
+}
+
+QIcon paletteStrip(const Palette& palette, QSize size)
+{
     QPixmap picture(size);
     picture.fill(Qt::transparent);
     QPainter p(&picture);
-    for (int tone = darkestTone; tone <= lightestTone; ++tone)
-        column(tone - darkestTone, palette.tone(tone), tone == 0 ? 0 : inset, p);
-    for (std::size_t i = 0; i < named.size(); ++i)
-        column(toneCount + 1 + int(i), named[i], inset, p);
+    paintPalette(p, QRect(QPoint(), size), palette);
     p.end();
     // Left to the style, a selected row's picture is tinted, which changes the very colors shown.
     QIcon icon(picture);

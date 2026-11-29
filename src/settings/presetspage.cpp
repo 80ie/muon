@@ -27,6 +27,30 @@ void confirm(QWidget* parent, const QString& question, const std::function<void(
 
 } // namespace
 
+void askToSavePreset(PaletteEditor& editor, const QString& name, QWidget* parent,
+    std::function<void(const QString&)> saved)
+{
+    auto* dialog = new QInputDialog(parent);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setWindowTitle(u"Save Preset"_s);
+    dialog->setLabelText(u"Name:"_s);
+    dialog->setTextValue(name);
+    QObject::connect(dialog, &QInputDialog::textValueSelected, parent,
+        [&editor, parent, saved = std::move(saved)](const QString& name) {
+            if (!isPresetName(name))
+                return;
+            const auto save = [&editor, saved, name] {
+                if (savePreset(editor.edited(), editor.dir(), name) && saved)
+                    saved(name);
+            };
+            if (presetNames(editor.dir()).contains(name))
+                confirm(parent, u"Replace “%1”?"_s.arg(name), save);
+            else
+                save();
+        });
+    dialog->open();
+}
+
 PresetsPage::PresetsPage(PaletteEditor& editor, QWidget* parent)
     : QWidget(parent)
     , m_editor(editor)
@@ -45,7 +69,12 @@ PresetsPage::PresetsPage(PaletteEditor& editor, QWidget* parent)
     });
     connect(m_list, &QListWidget::itemActivated, this, &PresetsPage::load);
     connect(m_load, &QPushButton::clicked, this, &PresetsPage::load);
-    connect(saveAs, &QPushButton::clicked, this, &PresetsPage::saveAs);
+    connect(saveAs, &QPushButton::clicked, this, [this] {
+        askToSavePreset(m_editor, selected(), this, [this](const QString& name) {
+            refresh();
+            m_list->setCurrentItem(m_list->findItems(name, Qt::MatchExactly).value(0));
+        });
+    });
     connect(m_delete, &QPushButton::clicked, this, &PresetsPage::remove);
     refresh();
 }
@@ -75,32 +104,6 @@ void PresetsPage::load()
 {
     if (const std::optional<Palette> palette = loadPreset(m_editor.dir(), selected()))
         m_editor.edit(*palette);
-}
-
-void PresetsPage::saveAs()
-{
-    auto* dialog = new QInputDialog(this);
-    dialog->setAttribute(Qt::WA_DeleteOnClose);
-    dialog->setWindowTitle(u"Save Preset"_s);
-    dialog->setLabelText(u"Name:"_s);
-    dialog->setTextValue(selected());
-    connect(dialog, &QInputDialog::textValueSelected, this, [this](const QString& name) {
-        if (!isPresetName(name))
-            return;
-        if (presetNames(m_editor.dir()).contains(name))
-            confirm(this, u"Replace “%1”?"_s.arg(name), [this, name] { save(name); });
-        else
-            save(name);
-    });
-    dialog->open();
-}
-
-void PresetsPage::save(const QString& name)
-{
-    if (savePreset(m_editor.edited(), m_editor.dir(), name)) {
-        refresh();
-        m_list->setCurrentItem(m_list->findItems(name, Qt::MatchExactly).value(0));
-    }
 }
 
 void PresetsPage::remove()
