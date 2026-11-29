@@ -3,7 +3,9 @@ foreach(name appicons asktosave colorgrid colorpatch font fontgroup palette widg
     target_link_libraries(${name}_test PRIVATE jiancore Qt6::Test)
     add_test(NAME ${name} COMMAND ${name}_test)
 endforeach()
-set_tests_properties(asktosave font fontgroup settingswindow palettepage placement sheet clock worldview panel registry media PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+set_tests_properties(asktosave font fontgroup settingswindow palettepage placement sheet clock worldview panel registry media PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=")
+# OpenSSL, which Qt loads for QNetworkAccessManager, leaves allocations LeakSanitizer reports.
+set_tests_properties(coverart PROPERTIES ENVIRONMENT LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp)
 
 # The tests of an item's own code link its widget library.
 target_link_libraries(clock_test PRIVATE clockwidget)

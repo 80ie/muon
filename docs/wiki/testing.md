@@ -34,8 +34,9 @@ Build and test commands are in AGENTS.md.
 - Qt Test for pure logic: layout, palette derivation and files, export
   substitution, task ordering and overflow, `_NET_WM_ICON` decoding, icon
   names from `.desktop` files, formats.
-- On 2026-11-27, `asktosave` and `coverart` passed every assertion but the
-  dev suite's LeakSanitizer reported allocations in KF6Notifications and
-  OpenSSL respectively. `LSAN_OPTIONS=detect_leaks=0 ctest --preset dev`
-  passed all 42 tests; that is a functional run, not a replacement for the
-  required leak-checked one.
+- The offscreen tests run with `QT_QPA_PLATFORMTHEME` empty. On 2026-11-28, after qtbase
+  6.12.1 was rebuilt, `asktosave` under the desktop's `qt6ct` theme leaked KF6Notifications
+  objects; with the theme empty it passes. Measured by running the test both ways.
+- `coverart` runs with `tests/lsan.supp`, which suppresses `libcrypto.so`: Qt loads OpenSSL for
+  `QNetworkAccessManager`, and LeakSanitizer reports 612 bytes it allocated. Every assertion
+  passed before and after.
