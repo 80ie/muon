@@ -49,6 +49,13 @@ constexpr double inkLightness = 0.2;
 constexpr double chromeDarkest = 0.3;
 constexpr double chromeLightest = 0.42;
 constexpr double inkChroma = 0.03;
+// Photon's active, balloon and window against its face: lightness offset and greatest chroma.
+constexpr double activeOffset = 0.085;
+constexpr double activeChroma = 0.022;
+constexpr double balloonOffset = 0.099;
+constexpr double balloonChroma = 0.098;
+constexpr double windowOffset = -0.190;
+constexpr double windowChroma = 0.166;
 constexpr double neutralChroma = 0.04;
 constexpr double hueFamily = 30 * std::numbers::pi / 180;
 
@@ -247,6 +254,9 @@ struct EarlierPicks {
     std::vector<Oklab> selection;
     std::vector<Oklab> chrome;
     std::vector<Oklab> fill;
+    std::vector<Oklab> active;
+    std::vector<Oklab> balloon;
+    std::vector<Oklab> window;
 };
 
 // A colorful role would rather take a color again than a grey. Dividing by the colors of its hue
@@ -268,8 +278,16 @@ Oklab best(std::vector<Source>& sources, std::vector<Oklab>& mine, std::vector<O
     return chosen.lab;
 }
 
+// `c`'s hue at the face's lightness plus `offset`, with chroma at most `limit`.
+QColor accent(Oklab c, const Oklab& face, double offset, double limit)
+{
+    c.lightness = std::clamp(face.lightness + offset, 0.0, 1.0);
+    return fromOklab(limitChroma(c, limit));
+}
+
 // Selection and fill are the colors most unlike the face in hue and chroma, the chrome the
-// strongest, and ink the darkest, darkened until text in it reads.
+// strongest, and ink the darkest, darkened until text in it reads. Active, balloon and window
+// follow, taking the hue of colors picked as selection is.
 void nameColors(
     Palette& palette, const Oklab& face, std::vector<Source>& others, EarlierPicks& earlier)
 {
@@ -289,6 +307,12 @@ void nameColors(
     palette.chrome = fromOklab(chrome);
     palette.fill = fromOklab(
         apartFrom(best(others, mine, earlier.fill, colorfulness, true), face, fillApart));
+    const auto accentOf = [&](std::vector<Oklab>& before, double offset, double limit) {
+        return accent(best(others, mine, before, colorfulness, true), face, offset, limit);
+    };
+    palette.active = accentOf(earlier.active, activeOffset, activeChroma);
+    palette.balloon = accentOf(earlier.balloon, balloonOffset, balloonChroma);
+    palette.window = accentOf(earlier.window, windowOffset, windowChroma);
     const auto darkest = std::ranges::min_element(
         others, { }, [](const Source& source) { return source.lab.lightness; });
     Oklab ink = limitChroma(darkest->lab, inkChroma);

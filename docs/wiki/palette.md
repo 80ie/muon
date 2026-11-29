@@ -85,7 +85,11 @@ are ignored on load and no longer written. Covered by `palette_test`.
    the most unlike the face of the rest, ink the darkest, brought to L 0.2
    and chroma at most 0.03. Not grey while a non-grey exists. Selection kept
    0.25 darker than the face; chrome L 0.3 to 0.42; fill moved 0.15 from the
-   face's L.
+   face's L. Active, balloon and window are picked after them like selection
+   (most unlike the face, not grey while a non-grey exists): the picked
+   color's hue and chroma, at the face's L plus Photon's offset and chroma at
+   most Photon's, measured against its face `d8d8d8`: active +0.085 and 0.022,
+   balloon +0.099 and 0.098, window −0.190 and 0.166.
 5. Spread named colors over candidates: a color's score is divided by one
    more than the colors of its hue (within 30°, or both under chroma 0.04)
    already taken by that candidate or given the same role by earlier ones.

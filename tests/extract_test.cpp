@@ -265,6 +265,33 @@ private slots:
         QCOMPARE(palettes[0].chrome, Palette().chrome);
     }
 
+    void accentsTakeTheImagesHuesAtPhotonsLightnessFromTheFace()
+    {
+        const std::vector<Palette> palettes = candidates(
+            imageColors(bands({ { QColor(0x98, 0x98, 0x98), 240 }, { red, 80 }, { blue, 80 } })));
+        const auto grey = std::ranges::find_if(
+            palettes, [](const Palette& palette) { return chroma(palette.face) < 0.01; });
+        QVERIFY(grey != palettes.end());
+        const double face = toOklab(grey->face).lightness;
+        const auto check = [&](const QColor& accent, double offset, double limit) {
+            QVERIFY(hueApart(accent, red) < 20 || hueApart(accent, blue) < 20);
+            QVERIFY(std::abs(toOklab(accent).lightness - (face + offset)) < 0.01);
+            QVERIFY(chroma(accent) <= limit + 0.01);
+        };
+        check(grey->active, 0.085, 0.022);
+        check(grey->balloon, 0.099, 0.098);
+        check(grey->window, -0.190, 0.166);
+    }
+
+    void oneColorKeepsTheStockAccents()
+    {
+        const std::vector<Palette> palettes = candidates(imageColors(halves(red, red)));
+        QCOMPARE(palettes.size(), 1);
+        QCOMPARE(palettes[0].active, Palette().active);
+        QCOMPARE(palettes[0].balloon, Palette().balloon);
+        QCOMPARE(palettes[0].window, Palette().window);
+    }
+
     void transparentPixelsAreLeftOut()
     {
         const std::vector<ImageColor> colors = imageColors(halves(Qt::transparent, blue));
