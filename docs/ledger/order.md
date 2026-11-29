@@ -112,10 +112,13 @@ Media's trackbar; each gets a setting that gives back Photon's look.
        tones, derived swatches and the ramp's Reset button went.
     5. Done: Generate in place of From Image, the name the spec uses (tree node
        and page title).
-    6. Waiting on the owner: the icons in `icons/settings/` (`big/` for
-       headers, `tree/` for the tree), named; their descriptions are still
-       being written. `/icons` is git-ignored: an icon jian uses is added
-       with `git add -f` and listed in `qt_add_resources` in `CMakeLists.txt`.
+    6. Done: the icons from `icons/settings/` (`big/` for headers, `tree/` for
+       the tree) and the owner's descriptions. Still to come from the owner:
+       Generate's tree icon, Exports' large icon, History's description.
+       `/icons` is git-ignored: an icon jian uses is added with `git add -f`
+       and listed in `qt_add_resources` in `CMakeLists.txt`.
+    7. Done: Generate as a horizontal split, Image over Candidates, every bar
+       the page's width; Revert and Save As… in its footer.
 18. Done: **Open GitHub issues** #18 to #22.
 19. Done: **Generation as the spec says** (`docs/design/palette.md`,
     Generation): a `title` base; the greys follow the face; active, balloon
