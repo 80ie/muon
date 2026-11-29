@@ -6,6 +6,7 @@
 
 #include <QHash>
 #include <QImage>
+#include <QPoint>
 #include <QProcess>
 #include <QRect>
 #include <QSize>
@@ -78,6 +79,8 @@ protected:
     void paintEvent(QPaintEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
+    void mouseMoveEvent(QMouseEvent* event) override;
+    void mouseReleaseEvent(QMouseEvent* event) override;
 
 private:
     void startPager();
@@ -87,6 +90,7 @@ private:
     void relaunchSoon();
     void send(const QStringList& commands);
     void flush();
+    void handOff();
     // The icons of the windows in the world: all of them again, or only those not yet looked up.
     void loadIcons(bool all);
 
@@ -108,4 +112,13 @@ private:
     int m_retries = 0;
     QProcess m_fvwm;
     QStringList m_queued;
+    // The window the middle button went down on, where, and where the pointer is now. Dragged once
+    // the pointer has moved far enough.
+    struct Grab {
+        quint32 window = 0;
+        QPoint pressed;
+        QPoint pointer;
+        bool dragging = false;
+    };
+    std::optional<Grab> m_grab;
 };

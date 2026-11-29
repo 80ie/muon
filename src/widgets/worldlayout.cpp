@@ -22,6 +22,16 @@ int along(int origin, int cell, int pageSize, int at)
     return origin + 2 + page * (cell + 1) + offset * std::max(0, cell - 2) / pageSize;
 }
 
+// along()'s inverse: the first coordinate it puts at `at`, or for the ring and lattice the edge of
+// the page.
+int back(int origin, int cell, int pageSize, int at)
+{
+    const int inside = std::max(1, cell - 2);
+    const int page = floorDivide(at - origin - 2, cell + 1);
+    const int offset = std::clamp(at - origin - 2 - page * (cell + 1), 0, inside);
+    return page * pageSize + (offset * pageSize + inside - 1) / inside;
+}
+
 // Photon's World View draws no windows in cells under this side.
 constexpr int framesFromCell = 18;
 constexpr int iconSize = 16;
@@ -90,4 +100,22 @@ QRect worldArea(const WorldLayout& layout, const QRect& area)
 QRect worldViewport(const WorldLayout& layout, QPoint viewport)
 {
     return worldArea(layout, QRect(viewport, layout.page)).adjusted(-1, -1, 1, 1);
+}
+
+QPoint worldPoint(const WorldLayout& layout, QPoint at)
+{
+    return QPoint(back(layout.grid.left(), layout.cell, layout.page.width(), at.x()),
+        back(layout.grid.top(), layout.cell, layout.page.height(), at.y()));
+}
+
+std::optional<WorldWindow> worldWindowAt(
+    const WorldLayout& layout, std::span<const WorldWindow> windows, QPoint at)
+{
+    if (!layout.grid.contains(at))
+        return std::nullopt;
+    const auto hit = std::ranges::find_if(windows.rbegin(), windows.rend(),
+        [&](const WorldWindow& window) { return worldArea(layout, window.area).contains(at); });
+    if (hit == windows.rend())
+        return std::nullopt;
+    return *hit;
 }

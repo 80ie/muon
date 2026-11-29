@@ -28,6 +28,8 @@ Build and test commands are in AGENTS.md.
     beside `bin`.
   - Start jian with `fvwm-rig cmd "Exec exec jian"`: `FVWM_IS_FVWM3` is
     only set for fvwm's children, and `fvwm-rig exec` leaves none of them.
+    `config` starts one at `up`, before the install; `fvwm-rig exec pkill -x
+    jian` first.
   - `xterm` dies on a `chown` of its pty there; `xclock`, `xeyes` and
     `xmessage` (which takes focus) serve as clients. `xdotool` clicks the
     shelf.

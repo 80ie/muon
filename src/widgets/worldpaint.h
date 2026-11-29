@@ -5,11 +5,21 @@
 
 #include <QHash>
 #include <QImage>
+#include <QPoint>
+
+#include <optional>
 
 class QPainter;
 struct Palette;
 
+// A window drawn `offset` pixels from its place and over the rest, as while it is dragged.
+struct WorldLift {
+    quint32 window = 0;
+    QPoint offset;
+};
+
 // World View's pane as Photon draws it, in `pane`, which `layout` was made for: its windows as
 // `frames` says, each with its icon from `icons`, by window id, where there is one.
 void paintWorld(QPainter& p, const QRect& pane, const Palette& palette, const World& world,
-    const WorldLayout& layout, WorldFrames frames, const QHash<quint32, QImage>& icons);
+    const WorldLayout& layout, WorldFrames frames, const QHash<quint32, QImage>& icons,
+    std::optional<WorldLift> lift);

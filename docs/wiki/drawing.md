@@ -132,6 +132,19 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
     that does not fit; jian skips it.
   - Pressing a cell sends `GotoPage column row` (0-based, verified in the
     rig); the lattice line to a cell's left and above belongs to it.
+  - The middle button, where windows are drawn, takes the topmost window whose
+    drawing, clipped to the grid, holds the press (`worldWindowAt`). Once the
+    pointer has moved 3 px either way, the window is drawn over the rest, as far
+    from its place as the pointer has come, still clipped to the grid, its place
+    left empty. Released on the grid it is moved there, on the bevel it stays,
+    and dragged out of the widget it goes to fvwm (fvwm.md).
+  - A drop moves the window by the desktop points under the pointer at release
+    and at press, apart (`worldPoint`): a pixel inside a cell stands for the
+    first point `worldArea` draws there, the ring and lattice between two cells
+    for the edge of the page, so a drag of a cell is a page. Rejected: one scale
+    of page / (side − 2), under which a cell's stride at 129 wide is 1733 px of
+    a 1600 px page, and a window near a page's right edge dragged a cell lands
+    two pages over.
   - Compared pixel for pixel with the pane in `sidepanel-top.png` (129 wide,
     first page current, one unfocused window 14x7): equal after 5-6-5
     rounding but 20 pixels, the unfocused body's red, one step off with the

@@ -6,6 +6,7 @@
 #include "widgets/itemstore.h"
 #include "widgets/worldpaint.h"
 #include "x11/client.h"
+#include "x11/connection.h"
 #include "x11/windowmodel.h"
 
 #include <QButtonGroup>
@@ -28,6 +29,8 @@
 #include <array>
 #include <utility>
 
+#include <xcb/xcb.h>
+
 using namespace Qt::StringLiterals;
 
 namespace {
@@ -48,6 +51,8 @@ constexpr int retries = 20;
 // The well stands in from the widget's sides, and the pager in from the well's edges.
 constexpr int wellMargin = 6;
 constexpr int wellInset = 4;
+// FvwmPager's MoveThreshold: a middle press that moves less is a click.
+constexpr int dragThreshold = 3;
 
 // The font at the whole size in the screen's pixels that xftName() asks fvwm for, so that both
 // measure alike: FvwmPager lays out its labels in the screen's pixels.
@@ -375,8 +380,11 @@ void WorldView::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
     if (!m_settings.pager) {
+        std::optional<WorldLift> lift;
+        if (m_grab && m_grab->dragging)
+            lift = WorldLift { m_grab->window, m_grab->pointer - m_grab->pressed };
         paintWorld(p, rect(), m_palette, m_world, worldLayout(width(), m_world.grid, m_world.page),
-            m_settings.frames, m_icons);
+            m_settings.frames, m_icons, lift);
         return;
     }
     p.fillRect(rect(), m_palette.tone(0));
@@ -394,13 +402,71 @@ void WorldView::resizeEvent(QResizeEvent*)
 void WorldView::mousePressEvent(QMouseEvent* event)
 {
     event->ignore();
-    if (m_settings.pager || !m_windows || event->button() != Qt::LeftButton)
+    if (m_settings.pager || !m_windows)
         return;
     const WorldLayout layout = worldLayout(width(), m_world.grid, m_world.page);
-    if (const std::optional<QPoint> page = worldPageAt(layout, event->position().toPoint())) {
-        send({ u"GotoPage %1 %2"_s.arg(page->x()).arg(page->y()) });
-        event->accept();
+    const QPoint at = event->position().toPoint();
+    if (event->button() == Qt::LeftButton) {
+        if (const std::optional<QPoint> page = worldPageAt(layout, at)) {
+            send({ u"GotoPage %1 %2"_s.arg(page->x()).arg(page->y()) });
+            event->accept();
+        }
+    } else if (event->button() == Qt::MiddleButton && showsWindows(layout, m_settings.frames)) {
+        if (const std::optional<WorldWindow> window = worldWindowAt(layout, m_world.windows, at)) {
+            m_grab = Grab { window->window, at, at };
+            event->accept();
+        }
     }
+}
+
+void WorldView::mouseMoveEvent(QMouseEvent* event)
+{
+    if (!m_grab)
+        return;
+    const QPoint at = event->position().toPoint();
+    if (!rect().contains(at)) {
+        handOff();
+        return;
+    }
+    const QPoint moved = at - m_grab->pressed;
+    m_grab->pointer = at;
+    m_grab->dragging
+        = m_grab->dragging || qAbs(moved.x()) >= dragThreshold || qAbs(moved.y()) >= dragThreshold;
+    if (m_grab->dragging)
+        update();
+}
+
+// fvwm's Move keeps the window in the working area of the page it lands on, clear of the shelf.
+void WorldView::mouseReleaseEvent(QMouseEvent* event)
+{
+    if (!m_grab || event->button() != Qt::MiddleButton)
+        return;
+    const Grab grab = *std::exchange(m_grab, std::nullopt);
+    const QString window = u"WindowId 0x%1 "_s.arg(grab.window, 0, 16);
+    if (!grab.dragging) {
+        send({ window + u"FlipFocus NoWarp"_s });
+        return;
+    }
+    update();
+    const WorldLayout layout = worldLayout(width(), m_world.grid, m_world.page);
+    const QPoint at = event->position().toPoint();
+    if (!layout.grid.contains(at))
+        return;
+    const QPoint by = worldPoint(layout, at) - worldPoint(layout, grab.pressed);
+    send({ window + QString::asprintf("Move w%+dp w%+dp", by.x(), by.y()), window + u"Raise"_s });
+}
+
+// The press gave jian the pointer, as an implicit grab, and fvwm's interactive move needs it. So
+// FvwmPager calls XUngrabPointer before its Move Pointer.
+void WorldView::handOff()
+{
+    xcb_connection_t* connection = m_windows->connection().xcb();
+    xcb_ungrab_pointer(connection, XCB_CURRENT_TIME);
+    xcb_flush(connection);
+    const QString window = u"WindowId 0x%1 "_s.arg(m_grab->window, 0, 16);
+    send({ window + u"Raise"_s, window + u"Move Pointer"_s });
+    m_grab.reset();
+    update();
 }
 
 void WorldView::startPager()

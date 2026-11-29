@@ -6,6 +6,7 @@
 #include <QRect>
 
 #include <optional>
+#include <span>
 
 // Where the parts of World View go in a pane, in the pane's own coordinates. The pane is a raised
 // box on a sunk base; inside it an etch, an outline, and the lattice with a square cell for each
@@ -50,3 +51,11 @@ QRect worldArea(const WorldLayout& layout, const QRect& area);
 // The outline of the screen's place in the grid: a cell's own edge when the viewport is on a page,
 // else the rectangle it covers.
 QRect worldViewport(const WorldLayout& layout, QPoint viewport);
+
+// The point of the desktop that the grid's pixel `at` stands for: the first that worldArea draws
+// there. The ring and lattice between two cells stand for the edge between their pages.
+QPoint worldPoint(const WorldLayout& layout, QPoint at);
+
+// The topmost of `windows`, bottom to top, whose drawing holds `at`, clipped to the grid.
+std::optional<WorldWindow> worldWindowAt(
+    const WorldLayout& layout, std::span<const WorldWindow> windows, QPoint at);

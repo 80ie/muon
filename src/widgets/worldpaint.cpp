@@ -4,6 +4,8 @@
 
 #include <QPainter>
 
+#include <algorithm>
+
 namespace {
 
 // How far a window's title row and body lie from its rim.
@@ -55,7 +57,8 @@ void paintWindow(
 } // namespace
 
 void paintWorld(QPainter& p, const QRect& pane, const Palette& palette, const World& world,
-    const WorldLayout& layout, WorldFrames frames, const QHash<quint32, QImage>& icons)
+    const WorldLayout& layout, WorldFrames frames, const QHash<quint32, QImage>& icons,
+    std::optional<WorldLift> lift)
 {
     p.fillRect(pane, palette.sunk);
     paint::box(p, pane, palette, palette.sunk);
@@ -73,10 +76,18 @@ void paintWorld(QPainter& p, const QRect& pane, const Palette& palette, const Wo
 
     if (!showsWindows(layout, frames))
         return;
+    const auto draw = [&](const WorldWindow& window, QPoint offset) {
+        paintWindow(p, palette, worldArea(layout, window.area).translated(offset), window.focused,
+            icons.value(window.window));
+    };
     p.save();
     p.setClipRect(layout.grid);
     for (const WorldWindow& window : world.windows)
-        paintWindow(
-            p, palette, worldArea(layout, window.area), window.focused, icons.value(window.window));
+        if (!lift || window.window != lift->window)
+            draw(window, { });
+    const auto lifted = lift ? std::ranges::find(world.windows, lift->window, &WorldWindow::window)
+                             : world.windows.end();
+    if (lifted != world.windows.end())
+        draw(*lifted, lift->offset);
     p.restore();
 }
