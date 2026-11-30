@@ -27,10 +27,21 @@ marks), `new_*.wgt*` 7 (34×48, 41×46 for shelf and world).
 
 ## The tree
 
-`icons/phab/<category>/`, flat, original filenames. `/icons` is
-gitignored (`.gitignore:9`), so the set is local. What jian compiles is
-selected by hand in `CMakeLists.txt:118-124`: 15 icon files, 8 of them from
-this set. 37 of the 46 loose PNGs in `icons/` come from it.
+`icons/phab/<category>/`, flat, original filenames. `/icons/phab` is
+gitignored, so the set is local.
+
+## What jian compiles
+
+The owner picks and names the icons; `qt_add_resources` in `CMakeLists.txt`
+lists the ones in use. `icons/settings/tree/` holds the tree's icons (drawn
+at 18×17), `icons/settings/big/` the page headers'. Each built-in names both
+in its `src/widgets/<id>.json`; `registry_test` fails if one names none or a
+file that is missing. `icons/speaker.png` and `speaker-muted.png` are the
+sound item's own art.
+
+A slot with no icon yet gets its own copy of the directory's
+`placeholder.png`, named for the slot (`big/clock.png`, `tree/tray.png`),
+so the owner replaces the file and rebuilds with no code change.
 
 | category | n | what is in it |
 | --- | --- | --- |

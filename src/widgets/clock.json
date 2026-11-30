@@ -1,6 +1,8 @@
 {
   "id": "clock",
   "name": "Clock",
+  "icon": ":/icons/settings/big/clock.png",
+  "treeIcon": ":/icons/settings/tree/clock.png",
   "fits": ["side"],
   "single": false
 }

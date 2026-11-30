@@ -114,9 +114,7 @@ Media's trackbar; each gets a setting that gives back Photon's look.
        and page title).
     6. Done: the icons from `icons/settings/` (`big/` for headers, `tree/` for
        the tree) and the owner's descriptions. Still to come from the owner:
-       Generate's tree icon, Exports' large icon, History's description.
-       `/icons` is git-ignored: an icon jian uses is added with `git add -f`
-       and listed in `qt_add_resources` in `CMakeLists.txt`.
+       History's description.
     7. Done: Generate as a horizontal split, Image over Candidates, every bar
        the page's width; Revert and Save As… in its footer.
 18. Done: **Open GitHub issues** #18 to #22.

@@ -1,6 +1,8 @@
 {
   "id": "tasks",
   "name": "Tasks",
+  "icon": ":/icons/settings/big/tasks.png",
+  "treeIcon": ":/icons/settings/tree/tasks.png",
   "fits": ["side"],
   "single": false
 }

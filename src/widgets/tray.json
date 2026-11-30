@@ -1,6 +1,8 @@
 {
   "id": "tray",
   "name": "Tray",
+  "icon": ":/icons/settings/big/tray.png",
+  "treeIcon": ":/icons/settings/tree/tray.png",
   "fits": ["side"],
   "single": true
 }

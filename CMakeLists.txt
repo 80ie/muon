@@ -128,13 +128,19 @@ qt_add_resources(jiancore exports PREFIX / FILES
 qt_add_resources(jiancore icons PREFIX / FILES icons/speaker.png icons/speaker-muted.png
     icons/settings/tree/tree_all-shelves.png icons/settings/tree/tree_workspace.png
     icons/settings/tree/tree_shelf.png icons/settings/tree/tree_plugin.png
-    icons/settings/tree/sep.png icons/settings/tree/new_item.png icons/settings/tree/warning.png
-    icons/settings/big/shelf_art.png icons/settings/big/shelf.png icons/settings/big/plugin.png
-    icons/settings/big/sep.png icons/settings/big/workspace.png icons/settings/big/media.png
-    icons/settings/big/palette.png icons/settings/big/palette_generate.png
-    icons/settings/big/palette_presets.png icons/settings/big/palette_history.png
-    icons/settings/tree/palette.png icons/settings/tree/palette_presets.png
-    icons/settings/tree/palette_history.png icons/settings/tree/palette_exports.png)
+    icons/settings/tree/new_item.png icons/settings/tree/warning.png
+    icons/settings/tree/palette.png icons/settings/tree/generate.png
+    icons/settings/tree/palette_presets.png icons/settings/tree/palette_history.png
+    icons/settings/tree/palette_exports.png icons/settings/tree/clock.png
+    icons/settings/tree/world-view.png icons/settings/tree/tasks.png icons/settings/tree/sep.png
+    icons/settings/tree/media.png icons/settings/tree/sound.png icons/settings/tree/tray.png
+    icons/settings/big/all_shelves.png icons/settings/big/workspace.png
+    icons/settings/big/shelf.png icons/settings/big/plugin.png icons/settings/big/palette.png
+    icons/settings/big/palette_generate.png icons/settings/big/palette_presets.png
+    icons/settings/big/palette_history.png icons/settings/big/palette_exports.png
+    icons/settings/big/clock.png icons/settings/big/world-view.png icons/settings/big/tasks.png
+    icons/settings/big/sep.png icons/settings/big/media.png icons/settings/big/audio.png
+    icons/settings/big/tray.png)
 qt_add_resources(jiancore photon PREFIX / FILES photon/picker.pal)
 qt_add_resources(jiancore fonts PREFIX / FILES
     fonts/tt2001m_.ttf fonts/tt2002m_.ttf fonts/tt2003m_.ttf fonts/tt2004m_.ttf

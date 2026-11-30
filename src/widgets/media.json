@@ -2,6 +2,7 @@
   "id": "media",
   "name": "Media",
   "icon": ":/icons/settings/big/media.png",
+  "treeIcon": ":/icons/settings/tree/media.png",
   "fits": ["side"],
   "single": false
 }

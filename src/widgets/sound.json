@@ -1,6 +1,8 @@
 {
   "id": "sound",
   "name": "Sound",
+  "icon": ":/icons/settings/big/audio.png",
+  "treeIcon": ":/icons/settings/tree/sound.png",
   "fits": ["side"],
   "single": false
 }

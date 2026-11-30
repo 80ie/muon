@@ -50,16 +50,19 @@ constexpr QLatin1StringView allShelvesIcon = ":/icons/settings/tree/tree_all-she
 constexpr QLatin1StringView workspaceIcon = ":/icons/settings/tree/tree_workspace.png"_L1;
 constexpr QLatin1StringView shelfIcon = ":/icons/settings/tree/tree_shelf.png"_L1;
 constexpr QLatin1StringView paletteIcon = ":/icons/settings/tree/palette.png"_L1;
+constexpr QLatin1StringView generateIcon = ":/icons/settings/tree/generate.png"_L1;
 constexpr QLatin1StringView presetsIcon = ":/icons/settings/tree/palette_presets.png"_L1;
 constexpr QLatin1StringView historyIcon = ":/icons/settings/tree/palette_history.png"_L1;
 constexpr QLatin1StringView exportsIcon = ":/icons/settings/tree/palette_exports.png"_L1;
 // The pages' large icons.
-constexpr QLatin1StringView allShelvesLarge = ":/icons/settings/big/shelf_art.png"_L1;
+constexpr QLatin1StringView allShelvesLarge = ":/icons/settings/big/all_shelves.png"_L1;
+constexpr QLatin1StringView workspaceLarge = ":/icons/settings/big/workspace.png"_L1;
 constexpr QLatin1StringView shelfLarge = ":/icons/settings/big/shelf.png"_L1;
 constexpr QLatin1StringView paletteLarge = ":/icons/settings/big/palette.png"_L1;
 constexpr QLatin1StringView generateLarge = ":/icons/settings/big/palette_generate.png"_L1;
 constexpr QLatin1StringView presetsLarge = ":/icons/settings/big/palette_presets.png"_L1;
 constexpr QLatin1StringView historyLarge = ":/icons/settings/big/palette_history.png"_L1;
+constexpr QLatin1StringView exportsLarge = ":/icons/settings/big/palette_exports.png"_L1;
 
 QPushButton* makeButton(const QString& text, const QSize& size, QWidget* parent)
 {
@@ -137,7 +140,7 @@ void SettingsWindow::makeTree(Catalog& catalog, const Services& services)
             u"This item describes your global settings."_s, nullptr, m_stack),
         allShelvesIcon);
     QTreeWidgetItem* workspace = addNode(*m_tree, *m_stack, all, u"Workspace"_s,
-        nodePage(palette, u"Workspace"_s, QString(), QString(),
+        nodePage(palette, u"Workspace"_s, workspaceLarge, QString(),
             workspacePage(m_panel, m_config, m_configPath, palette, m_stack), m_stack),
         workspaceIcon);
     auto* layoutPage = new LayoutPage(m_panel, m_config, m_configPath, m_palette, m_stack);
@@ -156,7 +159,8 @@ void SettingsWindow::makeTree(Catalog& catalog, const Services& services)
     addNode(*m_tree, *m_stack, palettes, u"Generate"_s,
         nodePage(palette, u"Generate"_s, generateLarge,
             u"Drag & drop an image to extract colors."_s, new ImagePage(m_palette, m_stack),
-            m_stack));
+            m_stack),
+        generateIcon);
     addNode(*m_tree, *m_stack, palettes, u"Presets"_s,
         nodePage(palette, u"Presets"_s, presetsLarge, u"Load and save colorschemes."_s,
             new PresetsPage(m_palette, m_stack), m_stack),
@@ -166,7 +170,7 @@ void SettingsWindow::makeTree(Catalog& catalog, const Services& services)
             new HistoryPage(m_palette, m_stack), m_stack),
         historyIcon);
     addNode(*m_tree, *m_stack, palettes, u"Exports"_s,
-        nodePage(palette, u"Exports"_s, QString(), u"Apply loaded theme to programs."_s,
+        nodePage(palette, u"Exports"_s, exportsLarge, u"Apply loaded theme to programs."_s,
             new ExportsPage(m_palette, m_config, m_configPath, m_stack), m_stack),
         exportsIcon);
     m_tree->expandAll();
