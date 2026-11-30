@@ -125,14 +125,13 @@ qt_add_resources(jiancore exports PREFIX / FILES
     exports/kde/target.ini exports/kde/template
     exports/qt5ct/target.ini exports/qt5ct/template
     exports/qt6ct/target.ini exports/qt6ct/template)
-qt_add_resources(jiancore icons PREFIX / FILES icons/plug.png icons/speaker.png icons/speaker-muted.png
-    icons/settings_tree_all-shelves.png icons/settings_tree_shelf-set.png
-    icons/settings_tree_shelf.png icons/settings_tree_plugin.png
-    icons/bin__shelf__db.wgtp__011.png icons/bin__shelf__db.wgtp__012.png
-    icons/bin__shelf__Icon.wgti__001.png icons/bin__shelf__new_shelf.wgtp__000.png
-    icons/bin__shelf__new_plugin.wgtp__000.png icons/bin__shelf__new_sep.wgtp__000.png
-    icons/bin__shelf__new_world.wgtp__000.png icons/bin__phplay__Icon.wgti__000.png icons/warning.png
-    icons/settings/big/palette.png icons/settings/big/palette_generator.png
+qt_add_resources(jiancore icons PREFIX / FILES icons/speaker.png icons/speaker-muted.png
+    icons/settings/tree/tree_all-shelves.png icons/settings/tree/tree_workspace.png
+    icons/settings/tree/tree_shelf.png icons/settings/tree/tree_plugin.png
+    icons/settings/tree/sep.png icons/settings/tree/new_item.png icons/settings/tree/warning.png
+    icons/settings/big/shelf_art.png icons/settings/big/shelf.png icons/settings/big/plugin.png
+    icons/settings/big/sep.png icons/settings/big/workspace.png icons/settings/big/media.png
+    icons/settings/big/palette.png icons/settings/big/palette_generate.png
     icons/settings/big/palette_presets.png icons/settings/big/palette_history.png
     icons/settings/tree/palette.png icons/settings/tree/palette_presets.png
     icons/settings/tree/palette_history.png icons/settings/tree/palette_exports.png)

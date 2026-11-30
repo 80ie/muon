@@ -21,9 +21,9 @@ using namespace Qt::StringLiterals;
 namespace {
 
 constexpr int keyRole = Qt::UserRole;
-constexpr QLatin1StringView newItemIcon = ":/icons/bin__shelf__db.wgtp__012.png"_L1;
-constexpr QLatin1StringView warningIcon = ":/icons/warning.png"_L1;
-constexpr QLatin1StringView newItemLarge = ":/icons/bin__shelf__new_plugin.wgtp__000.png"_L1;
+constexpr QLatin1StringView newItemIcon = ":/icons/settings/tree/new_item.png"_L1;
+constexpr QLatin1StringView warningIcon = ":/icons/settings/tree/warning.png"_L1;
+constexpr QLatin1StringView newItemLarge = ":/icons/settings/big/plugin.png"_L1;
 
 } // namespace
 

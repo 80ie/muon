@@ -1,7 +1,7 @@
 {
   "id": "worldview",
   "name": "World View",
-  "icon": ":/icons/bin__shelf__new_world.wgtp__000.png",
+  "icon": ":/icons/settings/big/workspace.png",
   "fits": ["side"],
   "single": false
 }

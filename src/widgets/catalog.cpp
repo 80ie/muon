@@ -22,8 +22,8 @@ namespace {
 constexpr std::array<QStringView, 7> order { u"clock", u"worldview", u"tasks", u"separator",
     u"media", u"sound", u"tray" };
 
-constexpr QLatin1StringView pluginIcon = ":/icons/bin__shelf__new_plugin.wgtp__000.png"_L1;
-constexpr QLatin1StringView pluginTreeIcon = ":/icons/settings_tree_plugin.png"_L1;
+constexpr QLatin1StringView pluginIcon = ":/icons/settings/big/plugin.png"_L1;
+constexpr QLatin1StringView pluginTreeIcon = ":/icons/settings/tree/tree_plugin.png"_L1;
 
 // Why this jian cannot use the plug-in, or empty if it can. One for another Qt keeps its metadata
 // and has Qt's reason as its error; a good one has the error a new loader has.

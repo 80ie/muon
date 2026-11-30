@@ -69,8 +69,8 @@ private slots:
     void aTypeThatNamesNoneIsAPlugin()
     {
         const Catalog catalog({ buildPluginDirectory() });
-        const QImage icon = QPixmap(u":/icons/bin__shelf__new_plugin.wgtp__000.png"_s).toImage();
-        const QImage treeIcon = QPixmap(u":/icons/settings_tree_plugin.png"_s).toImage();
+        const QImage icon = QPixmap(u":/icons/settings/big/plugin.png"_s).toImage();
+        const QImage treeIcon = QPixmap(u":/icons/settings/tree/tree_plugin.png"_s).toImage();
         QVERIFY(!icon.isNull() && !treeIcon.isNull());
         for (const QString& id : { u"clock"_s, u"tray"_s, u"nosuchtype"_s }) {
             QCOMPARE(catalog.icon(id).toImage(), icon);

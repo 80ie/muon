@@ -2,8 +2,8 @@
   "id": "separator",
   "name": "Separator",
   "description": "A separator takes up unused space.",
-  "icon": ":/icons/bin__shelf__new_sep.wgtp__000.png",
-  "treeIcon": ":/icons/bin__shelf__db.wgtp__011.png",
+  "icon": ":/icons/settings/big/sep.png",
+  "treeIcon": ":/icons/settings/tree/sep.png",
   "fits": ["side"],
   "single": false
 }

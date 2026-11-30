@@ -550,7 +550,7 @@ private slots:
         const auto icon
             = [&w](const QString& name) { return w.node(name)->icon(0).pixmap(18, 17).toImage(); };
         const QImage plain = icon(u"a"_s);
-        const QImage warning = QPixmap(u":/icons/warning.png"_s).toImage();
+        const QImage warning = QPixmap(u":/icons/settings/tree/warning.png"_s).toImage();
         QVERIFY(plain != warning);
         QCOMPARE(w.tree->columnCount(), 1);
         w.panel.resize(200, 20);

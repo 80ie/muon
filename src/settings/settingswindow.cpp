@@ -46,18 +46,18 @@ constexpr int titleIndent = 3;
 constexpr int titleBaseline = 12;
 constexpr int labelTop = 2;
 // The tree's icons, Photon's own.
-constexpr QLatin1StringView allShelvesIcon = ":/icons/settings_tree_all-shelves.png"_L1;
-constexpr QLatin1StringView workspaceIcon = ":/icons/settings_tree_shelf-set.png"_L1;
-constexpr QLatin1StringView shelfIcon = ":/icons/settings_tree_shelf.png"_L1;
+constexpr QLatin1StringView allShelvesIcon = ":/icons/settings/tree/tree_all-shelves.png"_L1;
+constexpr QLatin1StringView workspaceIcon = ":/icons/settings/tree/tree_workspace.png"_L1;
+constexpr QLatin1StringView shelfIcon = ":/icons/settings/tree/tree_shelf.png"_L1;
 constexpr QLatin1StringView paletteIcon = ":/icons/settings/tree/palette.png"_L1;
 constexpr QLatin1StringView presetsIcon = ":/icons/settings/tree/palette_presets.png"_L1;
 constexpr QLatin1StringView historyIcon = ":/icons/settings/tree/palette_history.png"_L1;
 constexpr QLatin1StringView exportsIcon = ":/icons/settings/tree/palette_exports.png"_L1;
 // The pages' large icons.
-constexpr QLatin1StringView allShelvesLarge = ":/icons/bin__shelf__Icon.wgti__001.png"_L1;
-constexpr QLatin1StringView shelfLarge = ":/icons/bin__shelf__new_shelf.wgtp__000.png"_L1;
+constexpr QLatin1StringView allShelvesLarge = ":/icons/settings/big/shelf_art.png"_L1;
+constexpr QLatin1StringView shelfLarge = ":/icons/settings/big/shelf.png"_L1;
 constexpr QLatin1StringView paletteLarge = ":/icons/settings/big/palette.png"_L1;
-constexpr QLatin1StringView generateLarge = ":/icons/settings/big/palette_generator.png"_L1;
+constexpr QLatin1StringView generateLarge = ":/icons/settings/big/palette_generate.png"_L1;
 constexpr QLatin1StringView presetsLarge = ":/icons/settings/big/palette_presets.png"_L1;
 constexpr QLatin1StringView historyLarge = ":/icons/settings/big/palette_history.png"_L1;
 
