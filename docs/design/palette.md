@@ -20,30 +20,20 @@ Color selector: its own window, decorated by the WM, not modal. One per well.
 
 # Settings
 
-| Element      | Value         |
-| ---- | ------- |
-| Name | Palette |
-| Type | Palette |
-| Icon | ![[icons/settings/big/palette.png]]
-| Description |  *"Grey, dear friend, is all theory, and green the golden tree of life."* - Goetha, *Faust* 
-
-Palette settings are scoped to each workspace.
-
-```
-Palette
-  ├─ Generate
-  ├─ Presets
-  ├─ History
-  └─ Exports
-```
+See [[settings/palette.md]]
 
 ## Generation
+
 Colors correspond to, or complement, the lightness and hue of the face color.
-- Borders: highlights and shadows should complement the face color and saturation level. White on a colorful face can look ugly. 
+
+- Borders: highlights and shadows should complement the face color and
+  saturation level. White on a colorful face can look ugly.
 
 All text should remain legible against its background. Specifically:
 
-- ensure proper contrast for the following pairs: ink on face, field, active and balloon; dim ink on face; selection ink on selection; chrome's title text on chrome.
-- Legible: at least WCAG 4.5:1 (PROVISIONAL: revisit). A text color that falls short moves toward the nearer end of the ramp until it passes.
-- Glyph and outline: at least 3:1 on face. 
-
+- ensure proper contrast for the following pairs: ink on face, field, active and
+  balloon; dim ink on face; selection ink on selection; chrome's title text on
+  chrome.
+- Legible: at least WCAG 4.5:1 (PROVISIONAL: revisit). A text color that falls
+  short moves toward the nearer end of the ramp until it passes.
+- Glyph and outline: at least 3:1 on face.
