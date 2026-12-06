@@ -126,8 +126,8 @@ private slots:
         QTest::failOnWarning();
         QTest::ignoreMessage(QtWarningMsg,
             QRegularExpression(
-                u"oldiid\\.so: refused: built for jian\\.Item/0, not jian\\.Item/4$"_s));
-        const Catalog catalog({ QCoreApplication::applicationDirPath() + u"/../lib/jian/refused"_s,
+                u"oldiid\\.so: refused: built for muon\\.Item/0, not muon\\.Item/4$"_s));
+        const Catalog catalog({ QCoreApplication::applicationDirPath() + u"/../lib/muon/refused"_s,
             buildPluginDirectory() });
         QVERIFY(!ids(catalog).contains(u"old"_s));
         QCOMPARE(catalog.types().size(), 7);
@@ -162,11 +162,11 @@ private slots:
         QTest::failOnWarning();
         QTest::ignoreMessage(QtWarningMsg,
             QRegularExpression(
-                u"oldiid\\.so: refused: built for jian\\.Item/0, not jian\\.Item/4$"_s));
+                u"oldiid\\.so: refused: built for muon\\.Item/0, not muon\\.Item/4$"_s));
         Catalog catalog(QStringList { });
         const QTemporaryDir kept;
         const QString file
-            = QCoreApplication::applicationDirPath() + u"/../lib/jian/refused/oldiid.so"_s;
+            = QCoreApplication::applicationDirPath() + u"/../lib/muon/refused/oldiid.so"_s;
         QVERIFY(catalog.add(file, kept.filePath(u"plugins"_s)).isEmpty());
         QVERIFY(catalog.types().empty());
         QVERIFY(!QFileInfo::exists(kept.filePath(u"plugins"_s)));

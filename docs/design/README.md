@@ -1,6 +1,6 @@
 # Design
 
-The owner's specs: what each part of jian is, how it should feel, and why.
+The owner's specs: what each part of muon is, how it should feel, and why.
 Agents propose changes to these docs and edit them only when asked. How things
 work, measured facts and rejected options live in `docs/wiki/`.
 

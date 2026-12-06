@@ -9,7 +9,7 @@ using namespace Qt::StringLiterals;
 void askToSave(QWidget* parent, std::function<bool()> save, std::function<void()> discard,
     std::function<void()> then)
 {
-    auto* box = new QMessageBox(QMessageBox::Question, u"Jian settings"_s, u"Unsaved changes"_s,
+    auto* box = new QMessageBox(QMessageBox::Question, u"Muon settings"_s, u"Unsaved changes"_s,
         QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, parent);
     box->setAttribute(Qt::WA_DeleteOnClose);
     QObject::connect(box, &QMessageBox::buttonClicked, box,

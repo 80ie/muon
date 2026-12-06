@@ -1,9 +1,9 @@
-# Working on jian
+# Working on muon
 
 Desktop shelves in C++20 and Qt 6 Widgets, on X11 through xcb. `CLAUDE.md` is a
 symlink to this file.
 
-- `docs/design/` is the owner's: what jian is, how it should feel, and in what
+- `docs/design/` is the owner's: what muon is, how it should feel, and in what
   order it gets built. Read the docs for the area you touch.
 - `docs/wiki/` is yours: measured facts, the numbers behind the code, rejected
   options. Read it before touching X, fvwm, the palette or a foreign window, and

@@ -5,7 +5,7 @@ go once the next is under way.
 
 ## Photon as the default theme
 
-The target is `docs/wiki/photon-look.md`. jian's additions stay on, except
+The target is `docs/wiki/photon-look.md`. muon's additions stay on, except
 Media's trackbar; each gets a setting that gives back Photon's look.
 
 1. Done: **One light.** Light from the upper left on every shelf; the light
@@ -17,7 +17,7 @@ Media's trackbar; each gets a setting that gives back Photon's look.
    exports until they move to the bases; the generator proposes bases.
 3. Done: **Scale and fonts.** A whole-number scale for the shelf (2 on 1440p),
    fonts drawn at the scaled size. PrimaSans BT regular, bold and mono at
-   8 pt, unsmoothed and fully hinted, shipped with jian.
+   8 pt, unsmoothed and fully hinted, shipped with muon.
 4. Done: **Chrome.** The 6 px ridge, no inset, no rule and no spacing by default;
    every slot a raised 1 px box, its base ±50, so items abut on a seam.
 5. Done: **Separator.** The sunk `c0` panel takes the spare room; tasks stop
@@ -27,7 +27,7 @@ Media's trackbar; each gets a setting that gives back Photon's look.
    Pinned tiles, thumbnails and minimized-last restyled to match.
 7. Done: **Clock.** One line, centred, an ordered list of formats where
    the first that fits wins; Photon's chain by default.
-8. Done: **World View** drawn by jian from the window list, Photon's grid and
+8. Done: **World View** drawn by muon from the window list, Photon's grid and
    window rectangles; FvwmPager kept behind a setting.
 9. Done: **Media** as the CD Player: display field, mono font, stepped
    scrolling, four fixed bitmap buttons. Trackbar off by default; cover stays.
@@ -70,7 +70,7 @@ Media's trackbar; each gets a setting that gives back Photon's look.
 16. Done: **Settings as Photon's.** Each page is held against
     `docs/design/qnx-reference.md` and its screenshots in
     `docs/design/imgs/`, before and after. Photon's icons are copied from
-    `icons/` into jian's resources. In steps, each green:
+    `icons/` into muon's resources. In steps, each green:
     1. Done: The window: Photon's font and face, "Desktop" and "Selected
        Component" title strips, `Add Plug-In:` with Before and After at their
        own width, Cancel, Apply and Done in a well across the bottom. Apply
@@ -90,7 +90,7 @@ Media's trackbar; each gets a setting that gives back Photon's look.
     5. Done: Clock as Photon's: Show Date, Show Seconds, AM/PM format. Short of
        room it drops the date, then seconds, then AM/PM. Formats, the token
        menu and the syntax table go.
-    6. Done: The shelf's page: Placement, Photon's 91 px square drawn by jian with
+    6. Done: The shelf's page: Placement, Photon's 91 px square drawn by muon with
        its edges lit by the shelf's side (top and bottom unavailable until
        horizontal shelves); Options with `Spacing:`. Width goes.
     7. Done: Separator: header and black divider only; its shadow on the shelf's

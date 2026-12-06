@@ -2,7 +2,7 @@
 
 #include <chrono>
 
-Q_LOGGING_CATEGORY(traceX, "jian.trace-x", QtWarningMsg)
+Q_LOGGING_CATEGORY(traceX, "muon.trace-x", QtWarningMsg)
 
 double traceClock()
 {

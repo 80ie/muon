@@ -35,7 +35,7 @@ constexpr Name names[] {
     { "UTF8_STRING", &Atoms::utf8String },
     { "WM_PROTOCOLS", &Atoms::wmProtocols },
     { "WM_DELETE_WINDOW", &Atoms::wmDeleteWindow },
-    { "_JIAN_TRAY_ARGUMENTS", &Atoms::trayArguments },
+    { "_MUON_TRAY_ARGUMENTS", &Atoms::trayArguments },
 };
 
 } // namespace

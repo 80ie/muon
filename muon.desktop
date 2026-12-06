@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Jian
+Name=Muon
 GenericName=Panel
 Comment=Desktop shelves
-Exec=jian
+Exec=muon
 Icon=preferences-desktop
 Terminal=false
 Categories=Utility;
-StartupWMClass=jian
+StartupWMClass=muon

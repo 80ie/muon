@@ -10,10 +10,10 @@ directory, which brings its own settings. The built-ins are plug-ins too
 is enough, as Photon's did. Groups and drawers belong to the program, since they
 hold the others.
 
-A plug-in is found in `<prefix>/lib/jian/plugins` or
-`~/.local/lib/jian/plugins`, or anywhere through Browse… on the New Item page.
-People share plug-ins as source, built against the jian SDK that jian installs.
-A plug-in built for another version of jian or Qt is refused; its items keep
+A plug-in is found in `<prefix>/lib/muon/plugins` or
+`~/.local/lib/muon/plugins`, or anywhere through Browse… on the New Item page.
+People share plug-ins as source, built against the muon SDK that muon installs.
+A plug-in built for another version of muon or Qt is refused; its items keep
 their place and settings and show as unavailable, as does an item whose plug-in
 cannot run here (World View without fvwm, the tray without stalonetray).
 

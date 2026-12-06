@@ -6,5 +6,5 @@
 // Where the build tree keeps the built-ins, which the tests load rather than anything installed.
 inline QString buildPluginDirectory()
 {
-    return QCoreApplication::applicationDirPath() + QStringLiteral("/../lib/jian/plugins");
+    return QCoreApplication::applicationDirPath() + QStringLiteral("/../lib/muon/plugins");
 }

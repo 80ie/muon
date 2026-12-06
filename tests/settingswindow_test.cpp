@@ -469,7 +469,7 @@ private slots:
         w.tree->setCurrentItem(w.node(u"a"_s));
         Window::button(&w.window, u"After"_s)->click();
         emit w.window.findChild<NewItemPage*>()->browsed(
-            QCoreApplication::applicationDirPath() + u"/../lib/jian/refused/oldiid.so"_s);
+            QCoreApplication::applicationDirPath() + u"/../lib/muon/refused/oldiid.so"_s);
         QCOMPARE(w.items(), (QStringList { u"a"_s, u"New Item"_s, u"b"_s, u"gone"_s }));
         QCOMPARE(w.panel.order(), (QStringList { u"a"_s, u"b"_s, u"gone"_s }));
     }

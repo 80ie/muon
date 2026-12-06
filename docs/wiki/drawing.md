@@ -1,6 +1,6 @@
 # Drawing
 
-The rules every item keeps. Painters live in `src/paint/`; `jian
+The rules every item keeps. Painters live in `src/paint/`; `muon
 --render-sheet` draws them all. Rejected looks are in decisions.md.
 
 - **Inset.** Slots run from the screen edge to the ridge. Each docked item
@@ -50,7 +50,7 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
   show. qt6ct (`QT_QPA_PLATFORMTHEME`) sets its font and a style sheet from a queued call after
   the `QApplication` exists, and a style sheet pins a widget's font at its creation: a window
   opened later came out in the desktop's bold serif (seen on an `Xvfb` with the owner's
-  `~/.config/qt6ct`, `jian --settings` against a running panel). So `main` first delivers the
+  `~/.config/qt6ct`, `muon --settings` against a running panel). So `main` first delivers the
   queued calls (`sendPostedEvents` for `QEvent::MetaCall`), clears the sheet, then sets its own.
   `QApplication::setDesktopSettingsAware(false)` also keeps qt6ct out but drops its icon theme
   (`QIcon::themeName()` gave `hicolor` for `Haiku`), and the panel's icons come from the theme.
@@ -123,13 +123,13 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
   - Frames (`frames`: `always`, `never`, `size`, default `size`; Photon's `Display windows
     frames`, from the decompile of `worldview.so`): Never draws no windows; By size draws
     none while a cell's side is under 18 (`WorldLayout::cell`); Always draws them. Only
-    jian's drawing has it.
+    muon's drawing has it.
   - Icons (`icons`, default on): a 16 px icon centred in the window's body (inside the rim,
     under the title row), drawn only where the body holds all of it, as it is whether the
     window is focused or not. Chosen as a task's icon is (`iconImage`, theme icons only where
     the window's own do not reach) at the device pixel ratio, and looked up when the world or
     the clients change, kept by window id, never in a paint. FvwmPager 1.1.5 crops an icon
-    that does not fit; jian skips it.
+    that does not fit; muon skips it.
   - Pressing a cell sends `GotoPage column row` (0-based, verified in the
     rig); the lattice line to a cell's left and above belongs to it.
   - The middle button, where windows are drawn, takes the topmost window whose
@@ -204,7 +204,7 @@ The rules every item keeps. Painters live in `src/paint/`; `jian
     scrolls from the left whatever the alignment, a character every 500 ms,
     through
     `t ...   t ...   t ...  ` (the last with two spaces), t being the
-    format's text, or `CD Player` with no track. Photon scrolls always, jian
+    format's text, or `CD Player` with no track. Photon scrolls always, muon
     only what does not fit. That is decided again when the item resizes or
     the track or settings change, and the 500 ms timer runs only while a
     shown field scrolls. Bold and italic runs survive the rotation, and set

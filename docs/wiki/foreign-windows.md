@@ -6,16 +6,16 @@ Windows of other programs (the pager if asked for, the tray, later dockapps) go 
 ## Taking a window
 
 A slot takes a window id, or the next client to appear with a given
-`WM_CLASS` instance. "Next" rather than "any listed" is how jian picks the
+`WM_CLASS` instance. "Next" rather than "any listed" is how muon picks the
 window of a program it just launched, and leaves another program's tray or a
 pager from an earlier run alone. The slot selects `StructureNotify` on the
 window and lets go on `DestroyNotify` or a reparent elsewhere.
 
 ## Save set
 
-The slot adds the window to jian's save set with XFixes `ChangeSaveSet`,
-target root. When jian dies the server moves the window to the root and maps
-it. The core save set would move it to the nearest ancestor jian did not
+The slot adds the window to muon's save set with XFixes `ChangeSaveSet`,
+target root. When muon dies the server moves the window to the root and maps
+it. The core save set would move it to the nearest ancestor muon did not
 create, fvwm's frame of the shelf, and in `fvwm-rig` fvwm destroyed that
 frame and the tray with it.
 
@@ -46,11 +46,11 @@ a start with either value in `config.ini` did the same). The settings below
   below); it reads its pages and windows from the root properties.
   `FVWMMFL_SOCKET` is no test: FvwmMFL hands it over only after
   `StartFunction`.
-- Alias `JianWorldView`. Commands go over `FvwmCommand -c` as one batch per
+- Alias `MuonWorldView`. Commands go over `FvwmCommand -c` as one batch per
   process, one process at a time, so fvwm runs them in order (FvwmMFL ran all
   forty lines of a single write). A launch: `KillModule`,
-  `DestroyModuleConfig JianWorldView:*`, the module config, four colorsets,
-  `Module FvwmPager JianWorldView 0 1`, or `… *` for the current desk alone.
+  `DestroyModuleConfig MuonWorldView:*`, the module config, four colorsets,
+  `Module FvwmPager MuonWorldView 0 1`, or `… *` for the current desk alone.
 - FvwmPager lays out its grid at start, so each new size or setting, held
   for 50 ms, starts a new pager. One launch in flight. A launch whose
   `FvwmCommand` failed or whose window did not come within 5 s is retried
@@ -78,18 +78,18 @@ stalonetray --config /dev/null --parent-bg --geometry Nx1 --max-geometry Nx0 \
 - stalonetray places itself in root coordinates whenever it resizes, as if
   top-level, which took it out of the shelf on every new icon. The slot moves
   it back after each `ConfigureNotify` and leaves the size alone.
-- `--parent-bg`: once embedded, and when the palette settles, jian sets its
+- `--parent-bg`: once embedded, and when the palette settles, muon sets its
   own parent window's background pixel to tone 0 and clears the tray's window
   with exposures; icons redraw in place, nothing restarts.
-- It outlives jian: started detached in its own session, it comes out through
-  the save set. jian marks the window with `_JIAN_TRAY_ARGUMENTS` (the
-  command line, newline-joined), and a new jian takes back a marked tray,
+- It outlives muon: started detached in its own session, it comes out through
+  the save set. muon marks the window with `_MUON_TRAY_ARGUMENTS` (the
+  command line, newline-joined), and a new muon takes back a marked tray,
   keeping it if the arguments still fit.
 - N is decided once the widget is laid out and shown, not on the first
   resize. A widget made while the panel is up (a config reload that
   rearranges, New Item) is resized to Qt's 100 px, which is 3 columns,
   before the panel gives it its slot. Deciding on that resize started
-  `stalonetray --geometry 3x1` (`jian.tray` log, `fvwm-rig`, rewriting
+  `stalonetray --geometry 3x1` (`muon.tray` log, `fvwm-rig`, rewriting
   `spacing` in `config.toml` of a running panel); the same at the real
   width now starts 6x1 only. Resizes, a show, an embed and an exit
   restart one zero-interval timer, whose shot decides if the widget is
@@ -103,7 +103,7 @@ stalonetray --config /dev/null --parent-bg --geometry Nx1 --max-geometry Nx0 \
   window, sent with the mark's) which process owns each unmarked window,
   reads `/proc/<pid>/cmdline` and takes the window if it is `stalonetray`
   with the arguments of `trayArguments` and no others, whatever the columns
-  and sizes (`isJianTray`: a number an argument starts with is ignored).
+  and sizes (`isMuonTray`: a number an argument starts with is ignored).
   Another program's, with another `--config`, rows or none, is left alone.
   A marked one comes first; of several the first is taken, the rest left.
   Taken back, it is marked and replaced if its columns are wrong, as any.
@@ -113,7 +113,7 @@ stalonetray --config /dev/null --parent-bg --geometry Nx1 --max-geometry Nx0 \
   back; `KillClient` killed a GTK `StatusIcon`'s program with an X error.
 - Height: icons counted with `QueryTree` and one batch of `GetGeometry`
   (one child per icon plus two 1x1 windows of its own).
-- Log: category `jian.tray`, info and up without a filter rule, on jian's
+- Log: category `muon.tray`, info and up without a filter rule, on muon's
   stderr. `main` stamps every line with the time (`QT_MESSAGE_PATTERN`
   overrides), to be matched against `ps -o lstart`. One line each for: took
   back a tray (window, `--geometry`; an unmarked one says so first), started stalonetray (pid, `--geometry`),
@@ -123,15 +123,15 @@ stalonetray --config /dev/null --parent-bg --geometry Nx1 --max-geometry Nx0 \
   `photon_tray.py`.
 
 Verified in `fvwm-rig` (Xvfb, which answered `ResQueryClientIds` with no
-`ResQueryVersion` first): jian killed with SIGKILL as its log said it started
-a tray left one unmarked, and the next jian logged that it had jian's
-arguments and no mark and embedded it; a `3x1` started by hand with jian's
+`ResQueryVersion` first): muon killed with SIGKILL as its log said it started
+a tray left one unmarked, and the next muon logged that it had muon's
+arguments and no mark and embedded it; a `3x1` started by hand with muon's
 arguments was taken back and replaced by a `6x1`, one stalonetray left; one
-with `--geometry 2x1` was left alone, jian starting its own beside it.
+with `--geometry 2x1` was left alone, muon starting its own beside it.
 
-**To check**: X-Resource's version on the live Xorg; the pid when jian and
+**To check**: X-Resource's version on the live Xorg; the pid when muon and
 the server are in different pid namespaces (a flatpak, say), where `/proc`
-could name another process, which only passes if it has jian's arguments;
+could name another process, which only passes if it has muon's arguments;
 the user's own sequence (Quit, relaunch, a `3x1` started 2 s before the new
-jian), reproduced here only by rewriting `config.toml` of a running panel;
+muon), reproduced here only by rewriting `config.toml` of a running panel;
 Dock from a popped-out tray's menu, only the reload's re-dock was run.

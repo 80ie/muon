@@ -102,7 +102,7 @@ SettingsWindow::SettingsWindow(Panel& panel, Config& config, PaletteEditor& pale
     , m_apply(makeButton(u"Apply"_s, wideButton, m_well))
     , m_done(makeButton(u"Done"_s, wideButton, m_well))
 {
-    setWindowTitle(u"Jian settings[*]"_s);
+    setWindowTitle(u"Muon settings[*]"_s);
     paint::FontChoice text = paint::textChoice();
     text.points = textPoints;
     setFont(paint::font(text));

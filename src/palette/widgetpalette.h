@@ -4,5 +4,5 @@
 
 #include <QPalette>
 
-// The palette as Qt's widgets take it, for the windows jian shows.
+// The palette as Qt's widgets take it, for the windows muon shows.
 QPalette widgetPalette(const Palette& palette);

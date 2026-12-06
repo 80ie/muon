@@ -38,7 +38,7 @@ bool linkPlugin(const QString& file, const QString& directory);
 
 // The item types the plug-ins in some directories offer, in the panel's default order. Each
 // plug-in's metadata is read without loading it, and the first of an id wins. A plug-in built for
-// another jian or Qt is refused with a warning.
+// another muon or Qt is refused with a warning.
 class Catalog {
 public:
     explicit Catalog(const QStringList& directories);

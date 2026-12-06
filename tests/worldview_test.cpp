@@ -178,8 +178,8 @@ private slots:
         QCOMPARE(std::ranges::count_if(commands,
                      [](const QString& c) { return c.startsWith(u"Module FvwmPager "_s); }),
             1);
-        QVERIFY(commands.contains(u"*JianWorldView: Geometry 149x206"_s));
-        QVERIFY(commands.contains(u"*JianWorldView: Font xft:Sans"_s));
+        QVERIFY(commands.contains(u"*MuonWorldView: Geometry 149x206"_s));
+        QVERIFY(commands.contains(u"*MuonWorldView: Font xft:Sans"_s));
     }
 
     void miniIconsFollowTheSetting()
@@ -188,7 +188,7 @@ private slots:
             WorldViewSettings settings;
             settings.icons = icons;
             return pagerLaunch(Palette(), u"xft:Sans"_s, QSize(149, 206), settings)
-                .count(u"*JianWorldView: MiniIcons"_s);
+                .count(u"*MuonWorldView: MiniIcons"_s);
         };
         QCOMPARE(count(true), 1);
         QCOMPARE(count(false), 0);
@@ -199,10 +199,10 @@ private slots:
         QTest::addColumn<bool>("currentDesk");
         QTest::addColumn<QString>("rows");
         QTest::addColumn<QString>("module");
-        QTest::newRow("both") << false << u"*JianWorldView: Rows 2"_s
-                              << u"Module FvwmPager JianWorldView 0 1"_s;
-        QTest::newRow("current") << true << u"*JianWorldView: Rows 1"_s
-                                 << u"Module FvwmPager JianWorldView *"_s;
+        QTest::newRow("both") << false << u"*MuonWorldView: Rows 2"_s
+                              << u"Module FvwmPager MuonWorldView 0 1"_s;
+        QTest::newRow("current") << true << u"*MuonWorldView: Rows 1"_s
+                                 << u"Module FvwmPager MuonWorldView *"_s;
     }
 
     void desksShown()
@@ -236,7 +236,7 @@ private slots:
     void colorsetsNamedAreSent()
     {
         const QStringList colorsets = pagerColorsets(Palette());
-        const QRegularExpression named(u"^\\*JianWorldView: \\w*Colorset (\\d+)$"_s);
+        const QRegularExpression named(u"^\\*MuonWorldView: \\w*Colorset (\\d+)$"_s);
         int count = 0;
         for (const QString& command :
             pagerLaunch(Palette(), u"xft:Sans"_s, QSize(149, 206), WorldViewSettings())) {

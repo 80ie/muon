@@ -1,6 +1,6 @@
 # Shelves
 
-jian is a set of shelves, modelled on Photon's shelf. One program runs them all
+muon is a set of shelves, modelled on Photon's shelf. One program runs them all
 and owns their configuration, their palette and their settings. FVWM integration
 is first priority, but the goal is to make it window-manager agnostic.
 

@@ -27,7 +27,7 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-constexpr QLatin1StringView alias = "JianWorldView"_L1;
+constexpr QLatin1StringView alias = "MuonWorldView"_L1;
 // Far above the numbers configs give their own colorsets.
 constexpr int deskColorset = 300;
 constexpr int hilightColorset = 301;
@@ -375,7 +375,7 @@ void WorldView::mouseReleaseEvent(QMouseEvent* event)
     send({ window + QString::asprintf("Move w%+dp w%+dp", by.x(), by.y()), window + u"Raise"_s });
 }
 
-// The press gave jian the pointer, as an implicit grab, and fvwm's interactive move needs it. So
+// The press gave muon the pointer, as an implicit grab, and fvwm's interactive move needs it. So
 // FvwmPager calls XUngrabPointer before its Move Pointer.
 void WorldView::handOff()
 {

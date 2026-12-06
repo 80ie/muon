@@ -24,7 +24,7 @@ Options tried or weighed, and why they lost. Newest first within a topic.
 
 - **FvwmPager as World View** (2026-11-25): it cannot draw the rims or title
   rows, needs a new process per size, and a window to embed. The default is
-  drawn by jian from the root properties; the pager stays behind a setting.
+  drawn by muon from the root properties; the pager stays behind a setting.
 
 - **Separating widgets**: tiles (raised on a -2 ground), grooves and bays
   (sunk 2 px from the edges) were compared side by side; bays won, then lost
@@ -70,7 +70,7 @@ Options tried or weighed, and why they lost. Newest first within a topic.
 - **Per-image classification by a vision model** over all 1292 Photon
   pixmaps (2026-11-26) lost to the name-based rule in icons.md: it put 80
   icons in `misc`, split button state faces between `control` and `status`,
-  and invented categories jian does not use (`people`, `time`). Its output
+  and invented categories muon does not use (`people`, `time`). Its output
   cannot be audited file by file; `icons/phab/manifest.tsv` can.
 - **Nesting the sorted tree by app and module** would be 287 directories.
   The lookup is by kind, and the filename already carries app and module.

@@ -42,7 +42,7 @@ Panel::Panel(const Palette& palette, const Catalog& catalog, const Config& confi
     , m_create(std::move(create))
     , m_dock(winId())
 {
-    setWindowTitle(u"jian"_s);
+    setWindowTitle(u"muon"_s);
     setFont(paint::textFont());
     m_grip.setCursor(Qt::SplitHCursor);
     m_settle.setSingleShot(true);

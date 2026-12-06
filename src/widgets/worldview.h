@@ -29,7 +29,7 @@ struct WorldViewSettings {
     std::optional<int> deskHeight;
     // A 16 px icon in each window; with the pager, FvwmPager's MiniIcons.
     bool icons = true;
-    // Whether jian draws the windows; not the pager's.
+    // Whether muon draws the windows; not the pager's.
     WorldFrames frames = WorldFrames::BySize;
 
     bool operator==(const WorldViewSettings&) const = default;

@@ -2,34 +2,34 @@
 
 Build and test commands are in AGENTS.md.
 
-- The tests, like `jian`, run from `build/<preset>/bin`, and the build tree is laid out like
-  an install: `../lib/libjian.so.0` and `../lib/jian/plugins/*.so`. `registry_test` and
+- The tests, like `muon`, run from `build/<preset>/bin`, and the build tree is laid out like
+  an install: `../lib/libmuon.so.0` and `../lib/muon/plugins/*.so`. `registry_test` and
   `panel_test` make their `Catalog` of that directory alone, so a build comes before `ctest`
   (the `builtins` target is their dependency). The tests of one item link its `<type>widget`
   library and load no module. `tests/oldiid.cpp` builds a module of an older interface into
-  `lib/jian/refused`, which only `registry_test` reads.
+  `lib/muon/refused`, which only `registry_test` reads.
 
-- `jian --render out.png [--palette file.ini]` draws the default layout
+- `muon --render out.png [--palette file.ini]` draws the default layout
   offscreen, through the built-in modules, with canned data: a fixed time
   (2026-11-13 09:41), the shipped fonts, a 1600x900 screen, scale 1,
   foreign slots as empty wells, World View drawn from a canned 3x3 world with
   the screen on the middle page. `tests/golden/panel.png` is compared exactly; redraw it
   when a change is meant to change the picture.
-- `jian --render-sheet out.png` draws every painter and the ramp.
-- `jian --only <widget>` runs one widget as a plain window, as tall as it
+- `muon --render-sheet out.png` draws every painter and the ramp.
+- `muon --only <widget>` runs one widget as a plain window, as tall as it
   asks.
-- `jian --trace-x` logs X events and task repaints with their times.
+- `muon --trace-x` logs X events and task repaints with their times.
 - `fvwm-rig` (in `~/.fvwm/bin`) runs fvwm3 on Xvfb, for anything that needs a
   window manager: struts, embedding, page-switch timing. Notes:
   - Rigs from several worktrees at once need a `FVWM_RIG_DIR` each, under
     the worktree (not `/tmp`, which is noexec), and an install of the
     release build in `$FVWM_RIG_DIR/home/.local` (`cmake --install build/release --prefix
-    $FVWM_RIG_DIR/home/.local`): the binary wants `lib/libjian.so.0` and `lib/jian/plugins`
+    $FVWM_RIG_DIR/home/.local`): the binary wants `lib/libmuon.so.0` and `lib/muon/plugins`
     beside `bin`.
-  - Start jian with `fvwm-rig cmd "Exec exec jian"`: `FVWM_IS_FVWM3` is
+  - Start muon with `fvwm-rig cmd "Exec exec muon"`: `FVWM_IS_FVWM3` is
     only set for fvwm's children, and `fvwm-rig exec` leaves none of them.
     `config` starts one at `up`, before the install; `fvwm-rig exec pkill -x
-    jian` first.
+    muon` first.
   - `xterm` dies on a `chown` of its pty there; `xclock`, `xeyes` and
     `xmessage` (which takes focus) serve as clients. `xdotool` clicks the
     shelf.

@@ -30,7 +30,7 @@ marks), `new_*.wgt*` 7 (34×48, 41×46 for shelf and world).
 `icons/phab/<category>/`, flat, original filenames. `/icons/phab` is
 gitignored, so the set is local.
 
-## What jian compiles
+## What muon compiles
 
 The owner picks and names the icons; `qt_add_resources` in `CMakeLists.txt`
 lists the ones in use. `icons/settings/tree/` holds the tree's icons (drawn
@@ -69,7 +69,7 @@ override). 686 files came from widget names, 606 from collection defaults.
 
 ## The sort
 
-`~/.cache/jian-icons/sort.py` (local, not in git). Three tiers, in order:
+`~/.cache/muon-icons/sort.py` (local, not in git). Three tiers, in order:
 
 1. **Widget keyword.** The widget name is split at camelCase and
    underscores, state suffixes (`_arm`, `_set`, `_norm`, `_ghost`, `_dim`,

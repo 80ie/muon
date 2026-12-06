@@ -1,6 +1,6 @@
 # Photon's look
 
-Photon 6.2.1's shelf, pixel by pixel: the target of jian's default theme.
+Photon 6.2.1's shelf, pixel by pixel: the target of muon's default theme.
 Measured on `docs/design/imgs/` (1024×768, 16-bit) and checked against the
 decompiled `libph.so.2` and plug-ins in `docs/research/qnx-vm/usr`. Two models built from
 the code reproduce every edge pixel they were run against: the button edge
@@ -80,7 +80,7 @@ Outside in: etch, outline, bevel.
   (x 0 `8c`, x 128 `c6`).
   - **Photon** puts the dark column on the left on either side of the screen:
     on a left-hand shelf it is at the screen edge, away from the ridge.
-  - **jian differs, on purpose.** The column is on the inner side, next to
+  - **muon differs, on purpose.** The column is on the inner side, next to
     the ridge: the left one on a right-hand shelf (as Photon's), the right
     one on a left-hand shelf (unlike Photon's). It follows the shelf when
     the side changes.
@@ -154,7 +154,7 @@ Outside in: etch, outline, bevel.
     colors: the shadow over the groove's `cc` shows a red of 18 in 5 bits
     (25 × 192 >> 8) where a 24-bit blend gives 19, so the red and green of
     those pixels (column 32, rows 9 to 13) have no grey. Five pixels of the
-    pane differ from jian's render for that reason, and no more.
+    pane differ from muon's render for that reason, and no more.
   - Read from the decompiled `slider_trough_draw`, `slider_slider_draw`,
     `PtSliderNextMajorTick` and `rl_gradient_CreateGradient`, and checked
     against the pane in `plugin_cdplayer-sound.png` at volume 0.
@@ -186,7 +186,7 @@ the screenshots do.
   over the selection bar. None at a closed node, and none joining a node to its next sibling.
 - **Selected row:** a bar `9c9a84` with white text, and in `settings-overview.png` a `949aff`
   rim round the bar, which `settings-launcher.png` and `worldview-settings.png` do not show:
-  it marks the focus. jian draws it in the palette's `window` (`8c8cff`), which shows 8 and 14
+  it marks the focus. muon draws it in the palette's `window` (`8c8cff`), which shows 8 and 14
   off in red and green, and not otherwise. desk−44 (`989984`) shows exactly; desk−40, the bevel
   amount, shows `9c9e8c`, 4 and 8 off in green and blue, and the desktop `bdbdaa` fits at −35 to
   −37. Kept desk−44. The text is the ramp's lightest tone.
@@ -205,13 +205,13 @@ the screenshots do.
 - **Title strip.** In each pane under the bevel's top row: 17 rows of Photon's gradient from
   face−20 to face+20 inside the bevel, then a line of black at 64/256 and one of white at 128/256
   across the pane with its bevel columns. Shown over the face they are `a5a2a5` and `efefef`.
-  The dark line also crosses the outline and the divider (`4a` shown `31`), which jian leaves.
+  The dark line also crosses the outline and the divider (`4a` shown `31`), which muon leaves.
   Over the bevel's face+20 it shows `ad` where a 24-bit blend gives `b5`: the screen blends 5-6-5
   components and rounds down, as in the Volume's shadow. `bevel_test` has the 17 rows.
 - **Text is 12 px**, `TextFont09`, a point over the shelf's: `Desktop` is 49 px wide with the same
   bitmap, pixel for pixel, as PrimaSans BT at 12 px, and `Launch Menu` is 82, `Add Plug-In:` 72.
   The title's ink starts 5 px from the pane's left edge; the capitals end in the 12th row of the
-  gradient. jian sets this font on the window; the others keep the application's 11 px.
+  gradient. muon sets this font on the window; the others keep the application's 11 px.
 - **Tree box.** The tree inside an etch and a 1 px outline (the text field's), the etch 5 px under
   the strip, 4 px from the left bevel and 5 from the right: 215×316 with the etch. Inside it, the
   tree on `f7`, its scrollbar in the right 15 px.
@@ -222,8 +222,8 @@ the screenshots do.
   top row and left column sunk−20 (`ad`), no bevel on the right or at the bottom. Cancel and
   Done are 72×25 outline to outline, 74×27 with the etch, 2 px between cells and from the right
   edge, 3 rows under the well's top (its bevel row and 2) and 2 above its bottom. Their `C` and
-  `D` are underlined (accelerators); jian's are not.
-- **Buttons.** jian's buttons fill those cells, with Fusion's edge, until the chunk that draws
+  `D` are underlined (accelerators); muon's are not.
+- **Buttons.** muon's buttons fill those cells, with Fusion's edge, until the chunk that draws
   them. The window opens at its pages' size hints, not Photon's 642×412: the Palette page asks 502
   columns and Media 579 rows (read with a `qWarning` of each page's `sizeHint`, 2026-11-26).
 - **Checked** by shooting the window on a private X server at scale 1, rounding it to 5-6-5 and
@@ -237,7 +237,7 @@ the screenshots do.
   stand side by side, each strip running to its edge, with an etched rule between: 2 columns,
   face−20 then face+20 (x 151 and 152), from the section's top row (where both are dark, as the
   divider is) to the divider above Remove and Apply (y 342, `c6` over `ef`). The strip's lower
-  dark line darkens the rule's two pixels (`94` and `ad` shown), which jian leaves. The left
+  dark line darkens the rule's two pixels (`94` and `ad` shown), which muon leaves. The left
   section takes its natural width: 143 px of 411 in the clock, 136 of 410 in the taskbar, about
   147 of 408 in the shelf, the rest to the right one. The body starts on the row under the strip
   (y 138) and ends 12 rows above the divider.
@@ -245,11 +245,11 @@ the screenshots do.
   Under the header's divider (rows 131 to 133 in the World View, 132 to 134 in the Launcher), the
   first label's capitals start 5 to 6 rows below it and its ink 10 px from the pane's inner edge
   (x 233); a text field's edge is 7 px in. Radio buttons are 14 px rings 20 to 22 px in and 21 px
-  apart; a label above a field puts the field's top 18 rows under the label's capitals. jian's
+  apart; a label above a field puts the field's top 18 rows under the label's capitals. muon's
   `Body` has its rows 10 px in and 2 px down, labels left-aligned beside the controls. Measured on
   the pixels of both screenshots.
 - **New Item page.** No screenshot of it is in `imgs/`; the owner described it: `New Type:` at the
-  left, a list of the types beside it, `Browse...` under the label. jian's is a plain body: the
+  left, a list of the types beside it, `Browse...` under the label. muon's is a plain body: the
   label's column is 74 px wide, a Browse button's cell (`settings-launcher.png`: outline x 567 to
   638, etch 566 to 639), and the list ends 4 px short of the pane's inner edge, as that button does
   (etch 639, bevel 644). The list is a `ShelfTree` without the triangles' column in an etch and an
@@ -270,7 +270,7 @@ the screenshots do.
   a 19 px button column at its right; a text field's edge and fill. The sample box follows 3 px
   under Size: 238×57 with its etch (x 168 to 405, y 273 to 329), a text field's edge and fill, text
   centred and wrapped, its capitals 7 rows under the box's top. Its text is Photon's own sentence;
-  jian's is the item's.
+  muon's is the item's.
 - Checked by shooting the Clock's page on a private X server at scale 1 and measuring the same rows
   and columns: the strips, the rule, the sample box and the control rows land on the screenshot's
   offsets. The check boxes lie 2 px left and the combos' drawing is Fusion's, until the chunk that
@@ -294,14 +294,14 @@ the screenshots do.
   - Under a page with no section strips (separator, World View, launcher) a black divider, 3 rows
     from y 96: face−20, the outline, face+20, across the page. The page below starts at y 99; the
     launcher's field cell is 7 px from the left and its Browse… cell ends 4 px short of the right
-    edge; the first ascender is 5 rows (World View) or 7 (launcher) under the divider. jian gives
+    edge; the first ascender is 5 rows (World View) or 7 (launcher) under the divider. muon gives
     such a page margins of 7, 5, 4 and 0. With strips the first section's divider is at y 96 and
     its strip under it, so the header has no divider of its own.
   - The foot of the page, measured in the clock's 357 rows: a divider (face−20 then face+20,
     2 rows) at y 321, 35 rows above the page's last, `Remove` 60×25 with its etch at y 328 (5 rows
     under the divider's last), 4 rows above the bottom. `Apply`, 59 wide, is 2 px right of it and
-    ends 2 px short of the right edge; jian has no `Apply` there, and `Remove` takes its place.
-    jian's `PageFooter` draws it, with buttons 2 px apart as `Apply` is from `Remove`. A label
+    ends 2 px short of the right edge; muon has no `Apply` there, and `Remove` takes its place.
+    muon's `PageFooter` draws it, with buttons 2 px apart as `Apply` is from `Remove`. A label
     wider than the button less 4 px each side widens it: in the window's font `Remove` is 51 px
     (`QFontMetrics`, 2026-11-26) and `Save As…` 63, which clipped in 60, so it gets 71.
   - Checked by drawing the header at 411 px on an offscreen widget with the default palette, in
@@ -319,7 +319,7 @@ the screenshots do.
     The spec's table says `Icon.wgti__001` for All Shelves, a 48×48 painted scene, but
     `settings-overview.png` shows the vase of `new_shelf` there: laid on the screenshot's face, it
     differs from the screenshot at (242,82) in 0 pixels (a tolerance of 30 on the channels' sum).
-    jian follows the spec until the owner says otherwise.
+    muon follows the spec until the owner says otherwise.
   - A page that has a section strip anywhere in it, in whatever widget (Media's is a plain widget
     round two sections), is divided from the header by the first strip's own divider, so the black
     divider is not drawn.
@@ -357,7 +357,7 @@ the screenshots do.
   `5e` above, `27` below), 2 title rows of inactive grey, a page of light
   greys; a shadow of 1 px at each side and 2 below. Four desktop icons:
   three in x 17-23, y 17-41, one in x 68-73, y 67-73.
-- **jian's picture** (`src/settings/placement.cpp`) was rendered offscreen
+- **muon's picture** (`src/settings/placement.cpp`) was rendered offscreen
   at scale 1 and compared with the rasters composed by `magick`: the
   corners and the left and right bars, lit and unlit, have 0 differing
   pixels, the desktop but for the miniature and icons 7 (those pixels). The frame is the ink; the miniature is a window of outline,
@@ -367,7 +367,7 @@ the screenshots do.
 - **On the shelf's page.** In `settings-shelf.png` the Placement section is 147 px wide; the
   picture's left edge is 27 px from the section's and its top 13 under the strip. Options holds
   `Spacing:`, a spin box of 60 px like the Font group's Size.
-- **Tree checked** by shooting jian on the default palette at scale 1 and rounding to 5-6-5: the
+- **Tree checked** by shooting muon on the default palette at scale 1 and rounding to 5-6-5: the
   rows All Shelves, Workspace, Shelf and Clock differ from the screenshot in no pixel but the rim's
   color, a closed node's triangle in none, a Separator row in one pixel of its text.
 - To check: a node with no icon (Palette's) starts its text at the icon's place; nothing shows it.
@@ -380,7 +380,7 @@ the screenshots do.
 Measured on `colour-selector_palettes.png`, `colour-selector_patches.png` and
 `colour-selector_patches-hls.png`, all on the color 0,0,101. They are 24-bit, 423×337: a frame of 5 px
 and a 21-row title, so the client is 413×311 at (5,21). Coordinates below are the client's. Read
-pixel by pixel with PIL dumps; jian's dialog (`src/settings/colorselector.cpp`) was then shot on a
+pixel by pixel with PIL dumps; muon's dialog (`src/settings/colorselector.cpp`) was then shot on a
 private X server at scale 1 on the default palette and diffed with the client area.
 
 - **Panel.** Three panes 31 rows tall, each the pane's flat bevel: the channels (203 wide), the well
@@ -401,7 +401,7 @@ private X server at scale 1 on the default palette and diffed with the client ar
   light and half base (`e2` on `d8`; Photon's unselected tab shows `d0` where that gives `d1`).
   Unselected the base is the face−17 (`c7`) and the text half ink, half base (`63`). Selected, the
   face and ink, and its fill runs 2 rows on, over the pane's outline and top bevel, from 2 px in to
-  its right edge. Text 4 px in, the last ink row 14 under the top. jian sizes a tab by its text's
+  its right edge. Text 4 px in, the last ink row 14 under the top. muon sizes a tab by its text's
   advance + 23 (Qt gives 49 for both names where Photon's ink is 47). Diffed: 3 pixels differ, in
   glyphs.
 - **Palettes.** `photon/picker.pal`, Photon's `/usr/photon/palette/picker.pal` copied as-is (1024
@@ -414,8 +414,8 @@ private X server at scale 1 on the default palette and diffed with the client ar
   left column (lit+color)/2−1, the color, then on its right and bottom (dark+color)/2−1, the
   color−20 and black, the dark winning both corners; a shadow of black at 64/256, 2 px wide past
   the right edge (to a row under the bottom) and 2 rows under the bottom (to a column past the
-  right). The screenshot marks cell 0 though 0,0,101 is not in picker.pal; jian marks the cell
-  whose color is current. With cell 0's color jian's grid differs from the screenshot by 1 in one
+  right). The screenshot marks cell 0 though 0,0,101 is not in picker.pal; muon marks the cell
+  whose color is current. With cell 0's color muon's grid differs from the screenshot by 1 in one
   channel on 72 shadow pixels (Qt's blend), nowhere more.
 - **Patches.** `Patch Style:` and its combo centred 3 px under the pane's top. 5 rows below, the
   slider (15 wide) and, 5 px right of it, the plane, both to 3 px from the pane's edges (179 rows).
@@ -429,7 +429,7 @@ private X server at scale 1 on the default palette and diffed with the client ar
 - **Axes,** read off the gradients. RGB: red across (0 at the left), green up, blue on the slider
   (255 at the top). HLS: hue across, red at both ends, yellow at a sixth, green at a third (x 158 of
   32 to 410 in the image), blue at two thirds (284); lightness up; saturation on the slider (1 at
-  the top). Photon rounds down (red = ⌊255·x/378⌋, green = ⌊255·y/174⌋); jian rounds to nearest.
+  the top). Photon rounds down (red = ⌊255·x/378⌋, green = ⌊255·y/174⌋); muon rounds to nearest.
   Diffed: the RGB slider, thumb and plane differ from Photon's by no more than 6 in any pixel; the
   HLS ring is 1 px right of Photon's (x 284 for 283), whose hue for 0,0,101 is a hair under 240°.
 - **Wells on a page** (`settings-taskbar.png`, 5-6-5): 44×22 with the etch, the same edges as the
@@ -444,7 +444,7 @@ private X server at scale 1 on the default palette and diffed with the client ar
 
 - **Fonts.** `TextFont`, `MenuFont`, `TitleFont` and `BalloonFont` are
   PrimaSans BT; `FixedFont` is PrimaSans Mono BT (`font_repository/fontmap`;
-  jian ships the files in `fonts/`). Sizes are points at 96 dpi,
+  muon ships the files in `fonts/`). Sizes are points at 96 dpi,
   unsmoothed and fully hinted: `TextFont08`, the shelf's font, is 11 px.
   Group names are bold. The config stores the alias, so changing a desktop
   font moves every item that uses it.

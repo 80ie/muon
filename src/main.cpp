@@ -227,7 +227,7 @@ int main(int argc, char* argv[])
 {
     // Stamped, so that a line of the session log can be matched to a process's start time.
     qSetMessagePattern(u"%{time hh:mm:ss.zzz} %{if-category}%{category}: %{endif}%{message}"_s);
-    QApplication::setApplicationName(u"jian"_s);
+    QApplication::setApplicationName(u"muon"_s);
     QCommandLineParser parser;
     const QCommandLineOption renderOption(
         u"render"_s, u"Draw the panel with canned data to <png>."_s, u"png"_s);
@@ -299,11 +299,11 @@ int main(int argc, char* argv[])
     }
 
     const QDir runtime(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation));
-    const QString socket = runtime.filePath(u"jian.socket"_s);
+    const QString socket = runtime.filePath(u"muon.socket"_s);
     if (parser.isSet(settingsOption) && askRunningPanel(socket))
         return 0;
     if (parser.isSet(traceOption))
-        QLoggingCategory::setFilterRules(u"jian.trace-x.info=true"_s);
+        QLoggingCategory::setFilterRules(u"muon.trace-x.info=true"_s);
     const std::unique_ptr<XConnection> x = XConnection::open();
     const std::unique_ptr<WindowModel> windows = x ? std::make_unique<WindowModel>(*x) : nullptr;
     const std::unique_ptr<Thumbnails> thumbnails = x ? Thumbnails::open(*x, *windows) : nullptr;
@@ -313,9 +313,9 @@ int main(int argc, char* argv[])
             readPalette(dir.filePath(u"palette.ini"_s)).value_or(Palette()),
             readConfig(dir).value_or(Config()), catalog, services);
 
-    QLockFile lock(runtime.filePath(u"jian.lock"_s));
+    QLockFile lock(runtime.filePath(u"muon.lock"_s));
     if (!lock.tryLock()) {
-        qWarning("jian is already running");
+        qWarning("muon is already running");
         return 1;
     }
     if (!QDir().mkpath(dir.path())) {

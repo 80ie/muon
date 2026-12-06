@@ -1,7 +1,7 @@
 # Wiki
 
-Agents' notes on how jian works: what the code cannot show. Measured facts
-about X, fvwm and the programs jian drives, the numbers behind the palette,
+Agents' notes on how muon works: what the code cannot show. Measured facts
+about X, fvwm and the programs muon drives, the numbers behind the palette,
 and options tried and rejected, with why. The owner's specs are in
 `docs/design/`; this wiki serves them and never overrides them.
 
@@ -13,7 +13,7 @@ fact recorded here, change the page in the same commit. Distilled on
 
 - [x11.md](x11.md): the X connection, the window model, thumbnails
 - [foreign-windows.md](foreign-windows.md): embedding other programs' windows; the pager and the tray
-- [fvwm.md](fvwm.md): what fvwm does with jian
+- [fvwm.md](fvwm.md): what fvwm does with muon
 - [drawing.md](drawing.md): the visual rules
 - [palette.md](palette.md): ramp, generation and exports in numbers
 - [audio.md](audio.md): PulseAudio through `pactl`, the analyzer plan

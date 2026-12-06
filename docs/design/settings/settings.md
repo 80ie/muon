@@ -2,7 +2,7 @@
 
 > [!IMPORTANT] See [QNX reference screenshots](./qnx-reference.md) for styling.
 
-Opened from a shelf's or an item's menu, or by `jian --settings`. A tree on the
+Opened from a shelf's or an item's menu, or by `muon --settings`. A tree on the
 left, the selected node's page on the right, Cancel and Done along the bottom.
 
 # Tree

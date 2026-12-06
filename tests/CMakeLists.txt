@@ -1,6 +1,6 @@
 foreach(name appicons asktosave colorgrid colorpatch font fontgroup palette widgetpalette export extract library scheme paletteeditor palettepage placement settingswindow sheet bevel layout order config configini itemstore dock clock client pages tasklayout thumbnails tray worldlayout worldview panel player pulse coverart media mediaformat medialayout soundlayout registry)
     add_executable(${name}_test ${name}_test.cpp)
-    target_link_libraries(${name}_test PRIVATE jiancore Qt6::Test)
+    target_link_libraries(${name}_test PRIVATE muoncore Qt6::Test)
     add_test(NAME ${name} COMMAND ${name}_test)
 endforeach()
 set_tests_properties(asktosave font fontgroup settingswindow palettepage placement sheet clock worldview panel registry media PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=")
@@ -30,16 +30,16 @@ set_target_properties(fakeplayer_main PROPERTIES OUTPUT_NAME fakeplayer)
 target_link_libraries(fakeplayer_main PRIVATE fakeplayer Qt6::Gui)
 
 add_executable(mpris_test mpris_test.cpp)
-target_link_libraries(mpris_test PRIVATE jiancore fakeplayer Qt6::Test)
+target_link_libraries(mpris_test PRIVATE muoncore fakeplayer Qt6::Test)
 add_test(NAME mpris COMMAND mpris_test)
 # The test starts its own bus; an address that leads nowhere catches anything that reaches for
 # the session's.
 set_tests_properties(mpris PROPERTIES ENVIRONMENT "DBUS_SESSION_BUS_ADDRESS=unix:path=/dev/null;DISPLAY=")
 
-# A plug-in for an interface this jian does not read, outside the plug-in directory so that the
+# A plug-in for an interface this muon does not read, outside the plug-in directory so that the
 # program never meets it.
 qt_add_plugin(oldiid SHARED oldiid.cpp)
 set_target_properties(oldiid PROPERTIES PREFIX ""
-    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib/jian/refused)
+    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib/muon/refused)
 target_link_libraries(oldiid PRIVATE Qt6::Core)
 add_dependencies(registry_test oldiid)

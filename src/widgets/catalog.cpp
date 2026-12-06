@@ -25,7 +25,7 @@ constexpr std::array<QStringView, 7> order { u"clock", u"worldview", u"tasks", u
 constexpr QLatin1StringView pluginIcon = ":/icons/settings/big/plugin.png"_L1;
 constexpr QLatin1StringView pluginTreeIcon = ":/icons/settings/tree/tree_plugin.png"_L1;
 
-// Why this jian cannot use the plug-in, or empty if it can. One for another Qt keeps its metadata
+// Why this muon cannot use the plug-in, or empty if it can. One for another Qt keeps its metadata
 // and has Qt's reason as its error; a good one has the error a new loader has.
 QString refusal(const QPluginLoader& loader)
 {
@@ -72,8 +72,8 @@ const ItemPlugin* pluginOf(const ItemType& type)
 
 QStringList pluginDirectories()
 {
-    return { QCoreApplication::applicationDirPath() + u"/../lib/jian/plugins"_s,
-        QDir::homePath() + u"/.local/lib/jian/plugins"_s };
+    return { QCoreApplication::applicationDirPath() + u"/../lib/muon/plugins"_s,
+        QDir::homePath() + u"/.local/lib/muon/plugins"_s };
 }
 
 bool linkPlugin(const QString& file, const QString& directory)

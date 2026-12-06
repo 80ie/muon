@@ -25,13 +25,13 @@ found in the plug-in directories are built.
 `QPluginLoader` with `Q_PLUGIN_METADATA(IID … FILE "item.json")`. The JSON
 is readable without loading the library (`QPluginLoader::metaData()`), so
 New Item can list types, icons, descriptions and orientations without
-running plug-in code. Version the IID (`jian.Item/4`) and bump it when the
+running plug-in code. Version the IID (`muon.Item/4`) and bump it when the
 interface breaks: Qt then refuses a mismatched plug-in before any call. The
 loader also refuses one built against an incompatible Qt.
 
-A C++ plug-in only works with the jian SDK headers and Qt it was built
+A C++ plug-in only works with the muon SDK headers and Qt it was built
 against, so sharing is as source, built against an installed SDK (headers
-plus a CMake package). Loading a `.so` runs its code with jian's rights;
+plus a CMake package). Loading a `.so` runs its code with muon's rights;
 Browse… should say where the file came from, no more.
 
 ## From the current contract
@@ -46,14 +46,14 @@ What `ShelfWidget` asks of a widget today carries over:
 - `setSide(Qt::Edge)`, the shelf's side, called when the item is put on the shelf and
   whenever the shelf changes sides (`Panel::make`, `Panel::setSide`). Only the separator
   uses it, to put its dark column on the inner side (drawing.md). Adding it changed the
-  vtable, so the IID went to `jian.Item/3`.
+  vtable, so the IID went to `muon.Item/3`.
 - `workspaceFont()`, the workspace's font (config.md), which the panel hands every widget,
   docked or in a window, with `setWorkspaceFont()` when it makes it and whenever it changes
   (`Panel::make`, `Panel::setWorkspaceFont`; `main`'s `apply` and `--only`, `renderPanel`).
   A change emits `workspaceFontChanged(font)`, a signal rather than a virtual so that an
   item's Font group on an open settings page follows it too, connected for as long as both
   live; the item connects its own re-layout to it. The member changed `ShelfWidget`'s
-  layout, so the IID went to `jian.Item/4`.
+  layout, so the IID went to `muon.Item/4`.
 - `paletteChanged` repaints; `paletteSettled` hands colors to other programs
   once the palette has held still for 300 ms, so a drag in the editor
   repaints at every step but sends fvwm or the tray only the color it stops
@@ -127,7 +127,7 @@ paints its own divider above its strip. Sound and World View are a `Body`.
 ## The item interface and services
 
 `src/sdk/itemplugin.h` is the interface, `Q_DECLARE_INTERFACE(ItemPlugin,
-"jian.Item/4")`: `unavailable(const Services&)`, why the type cannot run, empty
+"muon.Item/4")`: `unavailable(const Services&)`, why the type cannot run, empty
 if it can, and `create(const ItemContext&)`, which makes the item from the
 palette, its `ItemStore`, the services and its parent. The JSON holds `id`
 (the type's id, which an item names in `type`, or by its key where it has none; the
@@ -145,12 +145,12 @@ and `treeIcon` that of the small one in the settings tree. A type that names non
 `:/icons/bin__shelf__new_plugin.wgtp__000.png` and `:/icons/settings_tree_plugin.png`, Photon's
 generic plug-in pair, as does an id the catalog does not know. `Catalog::icon(id)` and
 `treeIcon(id)` give them as `QPixmap`s. The built-ins name theirs in the resources of
-`libjian.so` under Photon's file names: Separator both (`new_sep`, `db.wgtp__011`), World View
+`libmuon.so` under Photon's file names: Separator both (`new_sep`, `db.wgtp__011`), World View
 the large one (`new_world`), Media the large one (`bin__phplay__Icon.wgti__000`).
 
 The metadata is read without loading the plug-in, so a path into the plug-in's own resources
 does not resolve until it loads, and `Catalog::icon` gives a null pixmap for it. A plug-in that
-wants its own picture before then names a path in jian's resources, or none. (The large pairs of
+wants its own picture before then names a path in muon's resources, or none. (The large pairs of
 Separator and plug-in, and of World View and Shelf, are the same pixels in Photon's files, so a
 test cannot tell them apart by their pixels; `magick compare -metric AE` gives 0 for both.)
 
@@ -166,22 +166,22 @@ stalonetray in its own: nothing else uses fvwm, so there is no fvwm service.
 
 ## The SDK library and the modules
 
-Built (12.3). `jiancore` is `libjian.so` (SOVERSION 0), a shared library holding what
+Built (12.3). `muoncore` is `libmuon.so` (SOVERSION 0), a shared library holding what
 the program shares with plug-ins and with itself: palette, painters, fonts,
 `ItemStore`, `Services`, `ShelfWidget`, the window model and X code, `Pulse`, `Mpris`,
 `CoverArt`, `ForeignSlot`, the panel and the settings window. Everything is exported
-(default visibility, no export macro). Outside the tree its target is `jian::jian`, from the
-CMake package `jian` (`find_package(jian)`, installed in `lib/cmake/jian`); the package finds
-Qt (Widgets, DBus, Network) and xcb itself, so a plug-in links `jian::jian` and gets their
+(default visibility, no export macro). Outside the tree its target is `muon::muon`, from the
+CMake package `muon` (`find_package(muon)`, installed in `lib/cmake/muon`); the package finds
+Qt (Widgets, DBus, Network) and xcb itself, so a plug-in links `muon::muon` and gets their
 include paths.
 
-The headers a plug-in can include are a file set of `jiancore` (`CMakeLists.txt`),
-installed under `include/jian/` with their relative paths (`#include "sdk/itemplugin.h"`
+The headers a plug-in can include are a file set of `muoncore` (`CMakeLists.txt`),
+installed under `include/muon/` with their relative paths (`#include "sdk/itemplugin.h"`
 works in the tree and out of it). The list is the closure of what the seven built-ins
 include that is not their own: `sdk/`, `widgets/{shelfwidget,itemstore,foreignslot}.h`,
 `palette/palette.h`, `paint/{bevel,font}.h`, `media/{pulse,mpris,player,coverart}.h` and
 `x11/*` the window model needs. A header a built-in starts to include must join the list.
-The interface id is `Q_DECLARE_INTERFACE(ItemPlugin, "jian.Item/4")` in
+The interface id is `Q_DECLARE_INTERFACE(ItemPlugin, "muon.Item/4")` in
 `sdk/itemplugin.h`; a plug-in repeats the literal in its `Q_PLUGIN_METADATA`, since moc
 reads no constant, and one that does not match is refused when found.
 
@@ -189,14 +189,14 @@ Each type is `add_item(<type> <widget sources>)`: a static library `<type>widget
 (widget, layout and painting code) that the module and that type's tests both link, and
 the module `<type>.so` (`qt_add_plugin(... SHARED)`, `PREFIX ""`) made of that library and
 `src/widgets/<type>plugin.cpp`, with `<type>.json` for its metadata. The `builtins` target
-builds the seven; `jian`, `registry_test` and `panel_test` depend on it. Only `sound` links
-KF6, which `libjian.so` does not need.
+builds the seven; `muon`, `registry_test` and `panel_test` depend on it. Only `sound` links
+KF6, which `libmuon.so` does not need.
 
-Layout. The build tree is laid out like an install: `build/<preset>/bin` holds `jian` and
-every test, `lib/libjian.so.0`, `lib/jian/plugins/*.so`. An install is `<prefix>/bin`,
-`lib` (the library), `lib/jian/plugins` (the modules), `include/jian`, `lib/cmake/jian`.
+Layout. The build tree is laid out like an install: `build/<preset>/bin` holds `muon` and
+every test, `lib/libmuon.so.0`, `lib/muon/plugins/*.so`. An install is `<prefix>/bin`,
+`lib` (the library), `lib/muon/plugins` (the modules), `include/muon`, `lib/cmake/muon`.
 `lib` is written out, not `CMAKE_INSTALL_LIBDIR`, which gives `lib64` under `/usr` here,
-because the program looks for `../lib/jian/plugins`. RPATH is the install's in the build
+because the program looks for `../lib/muon/plugins`. RPATH is the install's in the build
 tree too (`CMAKE_BUILD_WITH_INSTALL_RPATH`): executables `$ORIGIN/../lib`, modules
 `$ORIGIN/../..`, so nothing needs `LD_LIBRARY_PATH`.
 
@@ -206,11 +206,11 @@ which parses the file's ELF note without `dlopen`). A plug-in is refused with on
 `qWarning` naming the file and the reason, and its type is not listed, when Qt gives no
 metadata or an error (another Qt: Qt keeps the metadata and gives the reason as the
 loader's error, so the check is that the error is the one a new loader has), when its IID
-is not `jian.Item/4`, or when it has no `id`. The first plug-in of an `id` wins, silently.
+is not `muon.Item/4`, or when it has no `id`. The first plug-in of an `id` wins, silently.
 The same directory twice (`~/.local` is both) is read once. Types are sorted by the built-ins'
 order and then by id. `Catalog` owns the loaders and answers `types()`, `offered(services)`,
 `name(id)` and `create(type, context)`. The program makes one in `main()` from
-`pluginDirectories()`, `<program's dir>/../lib/jian/plugins` and `~/.local/lib/jian/plugins`
+`pluginDirectories()`, `<program's dir>/../lib/muon/plugins` and `~/.local/lib/muon/plugins`
 in that order, and hands it by const reference to `Panel`, `renderPanel` and the functions
 of `main.cpp`, and by reference to the settings window, the one that adds to it; the names are
 read once, with no static. Only `Panel` keeps it, and gives it out as `Panel::catalog()` for a
@@ -235,27 +235,27 @@ linked into the program as well as the module, so two copies of it (see To check
 
 Tested in `tests/registry_test.cpp`, which makes a `Catalog` of the build tree's plug-in
 directory alone (`tests/plugindir.h`; the tests never read `~/.local`) and, with `tests/oldiid.cpp` (a module of
-`jian.Item/0`, built into `lib/jian/refused` so the program never meets it), checks that
+`muon.Item/0`, built into `lib/muon/refused` so the program never meets it), checks that
 a plug-in of another interface is refused with one warning and that the first of an id
 wins. `panel_test` renders through the modules of that directory and compares the golden.
 
 ### Verified, 2026-11-25
 
 - `ctest --preset dev` (ASan, UBSan) and `--preset release`: 33 of 33; `tests/golden`
-  unchanged, and no test reads `~/.local`. `jian --render` from `build/dev/bin` is byte-identical to `panel.png`.
-- `cmake --install` of the release build into a fresh prefix, `bin/jian --render x.png
+  unchanged, and no test reads `~/.local`. `muon --render` from `build/dev/bin` is byte-identical to `panel.png`.
+- `cmake --install` of the release build into a fresh prefix, `bin/muon --render x.png
   --palette tests/golden/palette.ini` run from another directory with no `LD_LIBRARY_PATH`:
-  identical to `panel.png`; `ldd` gives `libjian.so.0` from `<prefix>/lib` for `jian` and for
-  each module (`<prefix>/lib/jian/plugins/../../libjian.so.0`). Moving the plug-in
+  identical to `panel.png`; `ldd` gives `libmuon.so.0` from `<prefix>/lib` for `muon` and for
+  each module (`<prefix>/lib/muon/plugins/../../libmuon.so.0`). Moving the plug-in
   directory away gives `no widget called clock` and a different picture, so the render does
   come from the modules. (Run in a directory under the worktree: the session's `/tmp` is
   `noexec`, which refuses both the program and `dlopen`.)
 - An out-of-tree plug-in (a `ShelfWidget` drawing `paint::raised` and a word, its JSON,
-  `find_package(jian)` with `CMAKE_PREFIX_PATH` at the prefix, `qt_add_plugin(... SHARED)`)
-  built against the installed headers alone and, copied into `<prefix>/lib/jian/plugins`,
+  `find_package(muon)` with `CMAKE_PREFIX_PATH` at the prefix, `qt_add_plugin(... SHARED)`)
+  built against the installed headers alone and, copied into `<prefix>/lib/muon/plugins`,
   appeared in `offeredWidgets` after the built-ins, named by `widgetName`, and painted.
 - Refusals, each one warning with the program still rendering the same picture: the
-  plug-in rebuilt with `"jian.Item/0"` (`built for jian.Item/0, not jian.Item/1`); a copy of
+  plug-in rebuilt with `"muon.Item/0"` (`built for muon.Item/0, not muon.Item/1`); a copy of
   a plug-in with the minor version in its ELF note raised to 12 (`uses incompatible Qt
   library. (6.12.0) [release]`); a text file named `junk.so` (`not a valid ELF object`).
 - `LD_DEBUG=files` on `registry_test`: reading the metadata and the refusal do not
@@ -306,7 +306,7 @@ Built (14.3), in `SettingsWindow` (`src/settings/settingswindow.cpp`) and `NewIt
   the removal and stays there after the insert. The window answers `rowsInserted` for a node
   that has a key (only items have one, and `makeWidgetPages` gives a node its key after
   inserting it, so a rebuild is not a drop) with `Panel::put(key, key of the next item node)`
-  and selects the node again. The same run in `jian --settings` on an `Xvfb`: the dragged item
+  and selects the node again. The same run in `muon --settings` on an `Xvfb`: the dragged item
   moved on the panel and in `config.toml`, and stayed selected.
 - A node holds its page as a member of a `QTreeWidgetItem` subclass: as item data, the
   `QWidget*` made every drag warn `QVariant::save: unable to save type 'QWidget*'`, since a drag
@@ -326,7 +326,7 @@ Built (14.3), in `SettingsWindow` (`src/settings/settingswindow.cpp`) and `NewIt
   the new node.
 - Unavailable items (`Panel::widget(key)` null) have their node's text in the tree's own
   `QPalette::Disabled` text color, and stay selectable (seen with an item `bogus` that no
-  plug-in makes, in `jian --settings` on an `Xvfb`).
+  plug-in makes, in `muon --settings` on an `Xvfb`).
 - Cut off: `Panel::relayout` takes the slots `cutOffSlots(area, rects)` (`panel/layout.h`) finds
   to end below the bottom of the layout's area, keeps their ids as `Panel::cutOff()` and emits
   `cutOffChanged` when the list changes. A popped-out item or one that cannot run is no docked
@@ -377,7 +377,7 @@ Built (14.4), in `SettingsWindow` and `askToSave`.
 
 Verified, 2026-11-25, in `tests/settingswindow_test.cpp` and `tests/asktosave_test.cpp`
 (Done, Cancel, the copy taken again, the title mark, closing and `leave` with each answer, a
-failed save) and by hand: `jian --settings` on an `Xvfb` with a scratch `HOME` and
+failed save) and by hand: `muon --settings` on an `Xvfb` with a scratch `HOME` and
 `XDG_RUNTIME_DIR`, driven with `xdotool`. A rename, a removed item and a new width were in
 `config.toml` at once; Cancel gave the file and the panel back as they were (the clock and World
 View in the panel, width 179) with no `palette.ini` written; Done with an edited palette wrote
@@ -389,7 +389,7 @@ put the width back and ended the program with no sanitizer report.
 Built (14.5), in `Panel::contextMenuEvent` and `Panel::showMenu`. The panel builds the one menu,
 an item's or the shelf's, and an item adds to it through `ShelfWidget::addMenuEntries(QMenu&,
 QPoint at)`, `at` in the item's own coordinates, so that no item pops up a menu itself. Adding
-a virtual changed the vtable plug-ins are built against, so the IID went from `jian.Item/1` to
+a virtual changed the vtable plug-ins are built against, so the IID went from `muon.Item/1` to
 `/2` with it (the registry test's refused plug-in stays at `/0`).
 
 - A right click that no child takes reaches `Panel::contextMenuEvent`, which finds the docked
@@ -423,7 +423,7 @@ changes nothing). Browse… on the New Item page opens a file dialog for `*.so`;
 `add(file, <the user's directory>)`, the last of `pluginDirectories()`.
 
 A new type is linked before it is added, so that the item is there at the next start without a
-line of config: a symbolic link of the file's own name in `~/.local/lib/jian/plugins`, made with
+line of config: a symbolic link of the file's own name in `~/.local/lib/muon/plugins`, made with
 the directory if need be, to the path as chosen. It is a link and not a copy so that a rebuilt
 plug-in is the one loaded. `linkPlugin` is true where a link to the file is there afterwards or
 the file is itself in the directory, and false, with one warning and nothing added, where
@@ -442,7 +442,7 @@ Tested in `tests/registry_test.cpp` (`add` and `linkPlugin` in temporary directo
 links into `~/.local`, since only a new id links and the window test's file is a known one).
 Seen, 2026-11-25: a copy of the dev build tree under the worktree (`/tmp` is noexec) without
 `sound.so`, run with a scratch `HOME` on an `Xvfb`; Browse…, the file typed into Qt's dialog
-and Return gave `$HOME/.local/lib/jian/plugins/sound.so` as a symbolic link to the chosen path,
+and Return gave `$HOME/.local/lib/muon/plugins/sound.so` as a symbolic link to the chosen path,
 and a Sound item placed after the selected one, written to `config.toml` as type `sound`.
 
 ## To check

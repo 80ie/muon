@@ -5,7 +5,7 @@
 
 class SeparatorPlugin : public QObject, public ItemPlugin {
     Q_OBJECT
-    Q_PLUGIN_METADATA(IID "jian.Item/4" FILE "separator.json")
+    Q_PLUGIN_METADATA(IID "muon.Item/4" FILE "separator.json")
     Q_INTERFACES(ItemPlugin)
 
 public:

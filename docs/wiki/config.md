@@ -1,6 +1,6 @@
 # Config
 
-`~/.config/jian/`, every file written by the GUI and editable by hand,
+`~/.config/muon/`, every file written by the GUI and editable by hand,
 picked up through `QFileSystemWatcher` when changed on disk:
 
 ```
@@ -152,7 +152,7 @@ Settings, by the item's type:
   FvwmPager; `currentDesk` and `deskHeight` (at least 1) are the pager's
   alone. `icons` (a flag, default on) draws window icons, or with the pager
   sends its `MiniIcons`; `frames` (`always`, `never` or `size`, default
-  `size`; anything else is `size`) is when jian draws the windows, and
+  `size`; anything else is `size`) is when muon draws the windows, and
   the pager ignores it.
 - `clock`: `showDate` (default on), `showSeconds` (off) and `ampm` (on), flags. `formats`,
   `time`, `date`, `timeSize` and `dateSize` are no longer read and drop when the clock is
@@ -195,9 +195,9 @@ renamed or deleted either.
 
 ## toml++ header-only, without exceptions
 
-The Gentoo toml++ library was built with exceptions, and jian uses none. The
+The Gentoo toml++ library was built with exceptions, and muon uses none. The
 library exports only the throwing `toml::v3::ex::parse` and `parse_file`; the
-non-throwing `noex` ones are not in it. So `jiancore` takes the headers alone
+non-throwing `noex` ones are not in it. So `muoncore` takes the headers alone
 and not the imported target: `TOML_HEADER_ONLY=1` and `TOML_EXCEPTIONS=0`,
 with the include directories from the target's property, in `CMakeLists.txt`.
 Only `src/panel/config.cpp` includes toml++. With exceptions off `toml::parse`
@@ -207,7 +207,7 @@ Verified, 2026-11-25:
 
 - `nm -DC /usr/lib64/libtomlplusplus.so | grep 'toml::v3::ex::'` lists eight
   functions, all `parse` and `parse_file`; `grep -c noex` gives 0.
-- `nm -DC build/dev/lib/libjian.so` has no `toml::v3::ex::` symbol and some
+- `nm -DC build/dev/lib/libmuon.so` has no `toml::v3::ex::` symbol and some
   weak `toml::v3::noex::` ones, and `ldd` on it shows no `libtomlplusplus`.
 - The dev build, run on an `Xvfb` for 8 s with `HOME`, `XDG_CONFIG_HOME` and
   `XDG_RUNTIME_DIR` in a scratch directory holding a `config.ini` with the

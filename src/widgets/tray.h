@@ -19,7 +19,7 @@ QStringList trayArguments(int columns, qreal ratio);
 // Whether `commandLine`, a program and its arguments, is stalonetray started the way
 // `trayArguments` does at any width and scale, which the arguments alone tell from another
 // program's stalonetray.
-bool isJianTray(const QStringList& commandLine);
+bool isMuonTray(const QStringList& commandLine);
 // How many icons fit across a tray widget `width` wide, less its inset on each side.
 int trayColumns(int width);
 // The height of a tray widget `width` wide holding `icons`, at least one row.

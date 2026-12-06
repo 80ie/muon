@@ -75,7 +75,7 @@ private slots:
         QCOMPARE(trayHeight(width, icons), height);
     }
 
-    void jianTray_data()
+    void muonTray_data()
     {
         const auto command = [](const QString& program, const QStringList& arguments) {
             return QStringList { program } + arguments;
@@ -87,7 +87,7 @@ private slots:
         another.removeAt(another.indexOf("/dev/null"));
 
         QTest::addColumn<QStringList>("commandLine");
-        QTest::addColumn<bool>("jians");
+        QTest::addColumn<bool>("muons");
         QTest::newRow("six columns") << command("stalonetray", trayArguments(6, 1)) << true;
         QTest::newRow("three columns") << command("stalonetray", trayArguments(3, 1)) << true;
         QTest::newRow("scaled") << command("stalonetray", trayArguments(5, 2)) << true;
@@ -103,11 +103,11 @@ private slots:
         QTest::newRow("none") << QStringList { } << false;
     }
 
-    void jianTray()
+    void muonTray()
     {
         QFETCH(QStringList, commandLine);
-        QFETCH(bool, jians);
-        QCOMPARE(isJianTray(commandLine), jians);
+        QFETCH(bool, muons);
+        QCOMPARE(isMuonTray(commandLine), muons);
     }
 
     void icons()

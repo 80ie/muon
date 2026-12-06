@@ -23,7 +23,7 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-Q_LOGGING_CATEGORY(trayLog, "jian.tray", QtInfoMsg)
+Q_LOGGING_CATEGORY(trayLog, "muon.tray", QtInfoMsg)
 
 constexpr int iconSize = 22;
 constexpr int slotSize = 26;
@@ -71,7 +71,7 @@ quint32 ownerOf(xcb_connection_t* c, xcb_res_query_client_ids_cookie_t cookie)
     return xcb_res_client_id_value_value(ids.data)[0];
 }
 
-// A stalonetray window, and what asks whether it is one of jian's.
+// A stalonetray window, and what asks whether it is one of muon's.
 struct Candidate {
     quint32 window;
     xcb_get_property_cookie_t mark;
@@ -89,7 +89,7 @@ QStringList trayArguments(int columns, qreal ratio)
         u"--skip-taskbar"_s };
 }
 
-bool isJianTray(const QStringList& commandLine)
+bool isMuonTray(const QStringList& commandLine)
 {
     return !commandLine.isEmpty() && QFileInfo(commandLine.first()).fileName() == u"stalonetray"_s
         && shapeOf(commandLine.mid(1)) == shapeOf(trayArguments(1, 1));
@@ -208,8 +208,8 @@ void Tray::adopt()
         return;
     for (const auto& [window, pid] : unmarked) {
         const QStringList commandLine = commandLineOf(pid);
-        if (isJianTray(commandLine)) {
-            qCInfo(trayLog, "tray 0x%x, pid %u, has jian's arguments and no mark", window, pid);
+        if (isMuonTray(commandLine)) {
+            qCInfo(trayLog, "tray 0x%x, pid %u, has muon's arguments and no mark", window, pid);
             takeBack(window, commandLine.mid(1));
             return;
         }

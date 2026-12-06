@@ -115,7 +115,7 @@ at Photon's.
 On 2560x1440 wallpapers: decode 12 to 67 ms, clustering 4 to 13 ms, choice
 under 1 ms, so it runs on the GUI thread.
 
-`jian --import-scheme` maps a wallust scheme as `roles.j2` did: face color7,
+`muon --import-scheme` maps a wallust scheme as `roles.j2` did: face color7,
 ink color0 with each channel scaled by 0.1, fill color10, selection color4,
 desk color14, chrome color1. `tang-beige.json` imported as the stock palette
 exactly until the stock became Photon's bases.
@@ -142,9 +142,9 @@ already holds what would be written.
 
 - fvwm: `~/.fvwm/colorsets`, then `FvwmCommand 'Read colorsets'`. Keeps the
   `FVWM_PHOTON_*` variables menus and modules read; drops colorsets 16 to 19.
-- qt6ct, qt5ct: `~/.config/qt6ct/colors/jian.conf`, likewise qt5ct; point
+- qt6ct, qt5ct: `~/.config/qt6ct/colors/muon.conf`, likewise qt5ct; point
   them at it once.
-- KDE: `~/.local/share/color-schemes/Jian.colors`. Not
+- KDE: `~/.local/share/color-schemes/Muon.colors`. Not
   `plasma-apply-colorscheme` as its command: it refuses a scheme in use.
 - GTK 3: `~/.themes/Redmond97 Deer/gtk-3.0/gtk.css`; GTK 4:
   `~/.config/gtk-4.0/gtk.css`.
@@ -166,7 +166,7 @@ the well instead (`Too large`, or Qt's own text) and empties the strip and the l
 takes a dropped file too. Presets, History and Exports are a list over `PageFooter`. Exports
 shows `GTK 3`, `GTK 4` and `KDE` for `gtk3`, `gtk4` and `kde`, keeping the id in the item's data;
 a target the page does not know shows as its id. Verified 2026-11-26 on a private `Xvfb` with
-`jian --settings` and a copy of the config: an image opened through `Open…`, a text file for the
+`muon --settings` and a copy of the config: an image opened through `Open…`, a text file for the
 error, a candidate clicked, the tooltip, each footer.
 On 2026-11-29 the owner had Generate's sections stacked, `Image` over `Candidates`, so every bar
 spans the page: the image's colors a 32 px sunken bar under the well (`Open…` beside the well),

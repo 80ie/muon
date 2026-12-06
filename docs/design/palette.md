@@ -6,11 +6,11 @@ of the face: ink, fill, selection, pager desk, and chrome, the window manager's
 color. Painters ask for tones by number. The face color regenerates the ramp;
 contrast and chroma scale it; any tone can be set by hand and put back.
 
-Generation proposes, the user edits. From an image, jian suggests up to six
+Generation proposes, the user edits. From an image, muon suggests up to six
 quiet palettes, any of which the user can load into the editor and customize.
 Presets are saved palettes; history keeps the last fifty saves.
 
-jian themes only itself unless "Export on save" is checked. Exports write the
+muon themes only itself unless "Export on save" is checked. Exports write the
 palette into other programs' formats (fvwm, qt6ct, qt5ct, KDE, GTK 3, GTK 4)
 from plain templates, each target off until turned on.
 
