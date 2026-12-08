@@ -46,7 +46,7 @@ QSize pagerSize(int width, QSize screen, int labelHeight, const WorldViewSetting
 QRect pagerArea(QSize widget);
 // `font` as an Xft font name fvwm can load.
 QString xftName(const QFont& font);
-// The fvwm commands that color the pager from the palette.
+// The fvwm commands that color the pager in World View's colors.
 QStringList pagerColorsets(const Palette& palette);
 // The fvwm commands that start the pager afresh at `size` in the screen's pixels, its labels in the
 // Xft font `font`.

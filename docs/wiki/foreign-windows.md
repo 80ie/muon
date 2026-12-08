@@ -56,15 +56,19 @@ a start with either value in `config.ini` did the same). The settings below
   `FvwmCommand` failed or whose window did not come within 5 s is retried
   every half second, twenty times; a pager lost otherwise is restarted after
   half a second. Three fvwm `Restart`s each got it back first try.
-- Colorsets 300 to 303: `Colorset` tone -4 on -2, `HilightColorset` ink on
-  0, `WindowColorset` -6 on -1, `FocusColorset` -6 on +2. Resent when the
-  palette settles; a running pager redraws. The only palette data sent to
-  fvwm unasked.
+- Colorsets 300 to 303 take World View's colors: `Colorset` lattice on desk
+  (the separators, desk borders and labels share the foreground),
+  `HilightColorset` ink on current desk, `WindowColorset` and
+  `FocusColorset` the border on the body of an unfocused and a focused
+  window. A mini window is a border and a fill, so the rim and title row are
+  lost, and the current page has no outline. Resent when the palette
+  settles; a running pager redraws. The only palette data sent to fvwm
+  unasked. Compared in the rig against World View's own drawing.
 - Labels use the widget's font as `xft:Family:pixelsize=N:weight=W`, N in
   the screen's pixels; the label bar is the font's height plus 2 (a 17 px
   font gave 19 px labels).
 - **To check**: that a pager started with `*` follows desk changes at its
-  geometry; that labels in tone -4 read on -2, else -5.
+  geometry.
 
 ## Tray (stalonetray)
 

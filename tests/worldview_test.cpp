@@ -256,7 +256,9 @@ private slots:
     {
         Palette palette;
         const QStringList before = pagerColorsets(palette);
-        palette.face = QColor(0x8a, 0x9a, 0xa2);
+        palette.desk = QColor(0x30, 0x40, 0x50);
+        palette.currentDesk = QColor(0x60, 0x70, 0x80);
+        palette.window = QColor(0x90, 0xa0, 0x30);
         const QStringList after = pagerColorsets(palette);
         for (qsizetype i = 0; i < before.size(); ++i)
             QVERIFY(before[i] != after[i]);

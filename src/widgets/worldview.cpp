@@ -122,10 +122,13 @@ QStringList pagerColorsets(const Palette& palette)
         return u"Colorset %1 fg %2, bg %3, Plain, NoShape"_s.arg(
             QString::number(number), fore.name(), back.name());
     };
-    return { colorset(deskColorset, palette.tone(-4), palette.tone(-2)),
-        colorset(hilightColorset, palette.ink, palette.tone(0)),
-        colorset(windowColorset, palette.tone(-6), palette.tone(-1)),
-        colorset(focusColorset, palette.tone(-6), palette.tone(2)) };
+    // The pager's mini windows are a border and a fill, so World View's rim and title row go.
+    const WorldWindowColors window = worldWindowColors(palette, false);
+    const WorldWindowColors focus = worldWindowColors(palette, true);
+    return { colorset(deskColorset, palette.lattice, palette.desk),
+        colorset(hilightColorset, palette.ink, palette.currentDesk),
+        colorset(windowColorset, window.border, window.body),
+        colorset(focusColorset, focus.border, focus.body) };
 }
 
 QStringList pagerLaunch(

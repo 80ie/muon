@@ -42,8 +42,9 @@ Options tried or weighed, and why they lost. Newest first within a topic.
 - **Button gradient** +3 to -3 under text read worse than flat +1.
 - **Etched task rows**, as Photon 6.2.1's task buttons, made the widget's
   sides busy.
-- **Pager colorset** foreground at -6 drew the darkest lines on the shelf
-  around empty desks; -4.
+- **Pager colorsets in grey tones** (desk -4 on -2) looked unlike World
+  View's own drawing; they take its colors. Before that, a foreground at -6
+  drew the darkest lines on the shelf around empty desks.
 
 ## Behavior
 
