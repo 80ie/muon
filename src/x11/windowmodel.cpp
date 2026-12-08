@@ -124,17 +124,12 @@ void WindowModel::handle(const xcb_generic_event_t* event)
         const bool synthetic = event->response_type & 0x80;
         qCInfo(traceX, "%.3f configure 0x%x %d,%d %s", traceClock(), configure->window,
             configure->x, configure->y, synthetic ? "synthetic" : "real");
-        // ICCCM 4.1.5: a window manager that moves a client tells it where in root coordinates
-        // with a synthetic event. A real one has coordinates within the frame.
-        if (synthetic) {
-            // fvwm writes the viewport after it has moved the clients.
+        // ICCCM 4.1.5: a window manager tells a client it moved with a synthetic event, as fvwm
+        // does each client of a page switch before it writes the viewport.
+        if (synthetic)
             m_staleRoot.insert(atoms.desktopViewport);
-            const int border = 2 * configure->border_width;
-            client->geometry = QRect(
-                configure->x, configure->y, configure->width + border, configure->height + border);
-        } else {
+        else
             m_unplaced.insert(client->window);
-        }
         schedule();
         break;
     }
@@ -182,6 +177,11 @@ void WindowModel::schedule()
 void WindowModel::update()
 {
     const double started = traceClock();
+    // A place in the desktop is the root position plus the viewport, so both come from one read:
+    // a page switch's events can still be queued when the viewport is read.
+    if (m_staleRoot.contains(m_x.atoms().desktopViewport))
+        for (const Client& client : m_clients)
+            m_unplaced.insert(client.window);
     const std::vector<RootRequest> root = requestRoot();
     const std::vector<FieldRequest> fields = requestFields(m_stale);
     const std::vector<PlaceRequest> places = requestPlaces(m_unplaced);
