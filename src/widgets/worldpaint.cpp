@@ -20,31 +20,21 @@ QColor fade(const QColor& base, const QColor& over, int quarters)
         channel(base.blue(), over.blue()));
 }
 
-// A border, a rim, a title row and a body, as many as fit. An unfocused window is the focused one
-// faded a quarter into the desk, its border half.
+// A border, a rim, a title row and a body, as many as fit.
 void paintWindow(
     QPainter& p, const Palette& palette, const QRect& area, bool focused, const QImage& icon)
 {
-    QColor border = palette.outline;
-    QColor rim = palette.window;
-    QColor title = shade(palette.window, -windowShade);
-    QColor body = shade(palette.window, windowShade);
-    if (!focused) {
-        border = fade(palette.desk, border, 2);
-        rim = fade(palette.desk, rim, 1);
-        title = fade(palette.desk, title, 1);
-        body = fade(palette.desk, body, 1);
-    }
-    p.fillRect(area, border);
+    const WorldWindowColors colors = worldWindowColors(palette, focused);
+    p.fillRect(area, colors.border);
     const QRect inside = area.adjusted(1, 1, -1, -1);
     if (inside.isEmpty())
         return;
-    p.fillRect(inside, rim);
+    p.fillRect(inside, colors.rim);
     const QRect text = inside.adjusted(1, 1, -1, -1);
     if (text.isEmpty())
         return;
-    p.fillRect(text, body);
-    p.fillRect(text.left(), text.top(), text.width(), 1, title);
+    p.fillRect(text, colors.body);
+    p.fillRect(text.left(), text.top(), text.width(), 1, colors.title);
     const std::optional<QRect> box = worldIconRect(area);
     if (!icon.isNull() && box) {
         const QSizeF size = icon.deviceIndependentSize();
@@ -55,6 +45,16 @@ void paintWindow(
 }
 
 } // namespace
+
+WorldWindowColors worldWindowColors(const Palette& palette, bool focused)
+{
+    const WorldWindowColors colors { palette.outline, palette.window,
+        shade(palette.window, -windowShade), shade(palette.window, windowShade) };
+    if (focused)
+        return colors;
+    return { fade(palette.desk, colors.border, 2), fade(palette.desk, colors.rim, 1),
+        fade(palette.desk, colors.title, 1), fade(palette.desk, colors.body, 1) };
+}
 
 void paintWorld(QPainter& p, const QRect& pane, const Palette& palette, const World& world,
     const WorldLayout& layout, WorldFrames frames, const QHash<quint32, QImage>& icons,
