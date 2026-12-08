@@ -1,6 +1,7 @@
 #include "x11/pages.h"
 
 #include <algorithm>
+#include <optional>
 
 namespace {
 
@@ -46,4 +47,23 @@ std::vector<WorldWindow> worldWindows(const std::vector<Client>& clients,
             windows.push_back(
                 { client->geometry.translated(viewport), client->focused, client->window });
     return windows;
+}
+
+bool awaitsViewport(const World& shown, const World& next)
+{
+    if (next.viewport != shown.viewport || next.page != shown.page || next.grid != shown.grid)
+        return false;
+    std::optional<QPoint> offset;
+    int moved = 0;
+    for (const WorldWindow& window : next.windows) {
+        const auto before = std::ranges::find(shown.windows, window.window, &WorldWindow::window);
+        if (before == shown.windows.end() || before->area == window.area)
+            continue;
+        const QPoint by = window.area.topLeft() - before->area.topLeft();
+        if (window.area.size() != before->area.size() || (offset && by != *offset))
+            return false;
+        offset = by;
+        ++moved;
+    }
+    return moved >= 2;
 }

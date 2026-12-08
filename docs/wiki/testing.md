@@ -18,7 +18,8 @@ Build and test commands are in AGENTS.md.
 - `muon --render-sheet out.png` draws every painter and the ramp.
 - `muon --only <widget>` runs one widget as a plain window, as tall as it
   asks.
-- `muon --trace-x` logs X events and task repaints with their times.
+- `muon --trace-x` logs X events, task repaints and World View's held and changed worlds
+  with their times.
 - `fvwm-rig` (in `~/.fvwm/bin`) runs fvwm3 on Xvfb, for anything that needs a
   window manager: struts, embedding, page-switch timing. Notes:
   - Rigs from several worktrees at once need a `FVWM_RIG_DIR` each, under

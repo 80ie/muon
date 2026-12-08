@@ -65,6 +65,7 @@ private:
     void handle(const xcb_generic_event_t* event);
     void schedule();
     void update();
+    void offerWorld(World world);
     std::vector<RootRequest> requestRoot();
     std::vector<quint32> applyRoot(const std::vector<RootRequest>& requests);
     std::vector<FieldRequest> requestFields(const std::set<std::pair<quint32, Field>>& fields);
@@ -86,6 +87,9 @@ private:
     std::vector<Client> m_shown;
     std::vector<DesktopEntry> m_apps;
     World m_world;
+    // A world that awaits its viewport, shown when the hold runs out.
+    World m_held;
+    QTimer m_hold;
     quint64 m_minimizations = 0;
     std::set<xcb_atom_t> m_staleRoot;
     std::set<std::pair<quint32, Field>> m_stale;

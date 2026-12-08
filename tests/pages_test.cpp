@@ -19,6 +19,23 @@ Client client(quint32 window, const QRect& geometry, quint32 desktop = 0)
     return client;
 }
 
+// Three windows on the middle page of a 3x3 desktop, the last sticky; the screen on that page.
+World middlePage()
+{
+    World world;
+    world.page = screen;
+    world.grid = { 3, 3 };
+    world.viewport = { 1600, 900 };
+    world.windows = { { { 1700, 1000, 400, 300 }, false, 1 }, { { 2200, 1200, 300, 300 }, true, 2 },
+        { { 1650, 950, 100, 100 }, false, 3 } };
+    return world;
+}
+
+void moveWindow(World& world, quint32 window, QPoint by)
+{
+    std::ranges::find(world.windows, window, &WorldWindow::window)->area.translate(by);
+}
+
 QList<QRect> areas(const std::vector<WorldWindow>& windows)
 {
     QList<QRect> areas;
@@ -138,6 +155,59 @@ private slots:
         const std::vector<WorldWindow> windows = worldWindows(clients, { }, 0, { });
         QVERIFY(windows[0].focused);
         QVERIFY(!windows[1].focused);
+    }
+
+    // fvwm has moved the windows a page left and not yet written the viewport.
+    void pageSwitchAwaitsTheViewport()
+    {
+        World next = middlePage();
+        moveWindow(next, 1, { -1600, 0 });
+        moveWindow(next, 2, { -1600, 0 });
+        QVERIFY(awaitsViewport(middlePage(), next));
+    }
+
+    void pageSwitchWithItsViewportIsShown()
+    {
+        World next = middlePage();
+        next.viewport = { 3200, 900 };
+        moveWindow(next, 3, { 1600, 0 });
+        QVERIFY(!awaitsViewport(middlePage(), next));
+    }
+
+    void oneWindowMovedIsShown()
+    {
+        World next = middlePage();
+        moveWindow(next, 1, { -1600, 0 });
+        QVERIFY(!awaitsViewport(middlePage(), next));
+    }
+
+    void windowsMovedApartAreShown()
+    {
+        World next = middlePage();
+        moveWindow(next, 1, { -1600, 0 });
+        moveWindow(next, 2, { -1600, 10 });
+        QVERIFY(!awaitsViewport(middlePage(), next));
+    }
+
+    void resizedWindowIsShown()
+    {
+        World next = middlePage();
+        moveWindow(next, 1, { -1600, 0 });
+        moveWindow(next, 2, { -1600, 0 });
+        next.windows[2].area.setWidth(50);
+        QVERIFY(!awaitsViewport(middlePage(), next));
+    }
+
+    void focusAndNewWindowsDoNotMatter()
+    {
+        World next = middlePage();
+        moveWindow(next, 1, { -1600, 0 });
+        moveWindow(next, 2, { -1600, 0 });
+        next.windows[0].focused = true;
+        next.windows[1].focused = false;
+        next.windows.push_back({ { 0, 0, 10, 10 }, false, 4 });
+        QVERIFY(awaitsViewport(middlePage(), next));
+        QVERIFY(!awaitsViewport(middlePage(), middlePage()));
     }
 };
 

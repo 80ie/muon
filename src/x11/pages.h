@@ -53,3 +53,8 @@ QPoint pageOf(const QRect& area, QSize page, PageGrid grid);
 // Areas are moved by `viewport` out of the screen's coordinates into the desktop's.
 std::vector<WorldWindow> worldWindows(const std::vector<Client>& clients,
     std::span<const quint32> stacking, quint32 desktop, QPoint viewport);
+
+// Whether `next` is `shown` with two or more of its windows moved by one offset and the viewport
+// where it was: a page switch read after fvwm has moved the windows and before it writes the
+// viewport, which shows them a page off.
+bool awaitsViewport(const World& shown, const World& next);

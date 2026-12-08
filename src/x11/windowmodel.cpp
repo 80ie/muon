@@ -14,6 +14,9 @@ namespace {
 // A change of page or focus arrives as events spread over a millisecond or two, which one update
 // should take in together.
 constexpr int gatherMs = 5;
+// A world awaiting its viewport is held, at most this long: fvwm wrote the viewport 0.13 ms after
+// the moves in the idle rig. A move of several windows by one offset shows this late.
+constexpr int holdMs = 250;
 constexpr quint32 clientEvents = XCB_EVENT_MASK_STRUCTURE_NOTIFY | XCB_EVENT_MASK_PROPERTY_CHANGE;
 // In 32-bit units: as much as any property holds.
 constexpr quint32 wholeProperty = 1 << 24;
@@ -74,6 +77,13 @@ WindowModel::WindowModel(XConnection& x)
     m_update.setSingleShot(true);
     m_update.setInterval(gatherMs);
     connect(&m_update, &QTimer::timeout, this, &WindowModel::update);
+    m_hold.setSingleShot(true);
+    m_hold.setInterval(holdMs);
+    connect(&m_hold, &QTimer::timeout, this, [this] {
+        qCInfo(traceX, "%.3f world held too long", traceClock());
+        m_world = std::move(m_held);
+        emit worldChanged();
+    });
     connect(&x, &XConnection::received, this, &WindowModel::handle);
     const std::array<xcb_atom_t, 6> root = rootProperties(x.atoms());
     m_staleRoot.insert(root.begin(), root.end());
@@ -204,7 +214,6 @@ void WindowModel::update()
     world.grid = pageGrid(m_desktopSize, m_screen.size());
     world.viewport = m_viewport;
     world.windows = worldWindows(m_clients, m_stacking, m_desktop, m_viewport);
-    const bool worldDiffers = world != m_world;
     const bool differs = shown != m_shown;
     qCInfo(traceX, "%.3f update in %.3f ms, %d round trips, %zu shown%s", traceClock(),
         traceClock() - started, roundTrips, shown.size(), differs ? ", changed" : "");
@@ -212,13 +221,29 @@ void WindowModel::update()
         m_shown = std::move(shown);
         emit changed();
     }
-    if (worldDiffers) {
-        m_world = std::move(world);
-        emit worldChanged();
-    }
+    offerWorld(std::move(world));
     for (quint32 window : added)
         if (const Client* client = find(window))
             emit appeared(*client);
+}
+
+// fvwm moves the windows of a page switch under a server grab, then writes the viewport after a
+// round trip of its own, and under load an update can fall between.
+void WindowModel::offerWorld(World world)
+{
+    if (awaitsViewport(m_world, world)) {
+        qCInfo(traceX, "%.3f world held", traceClock());
+        m_held = std::move(world);
+        if (!m_hold.isActive())
+            m_hold.start();
+        return;
+    }
+    m_hold.stop();
+    if (world == m_world)
+        return;
+    qCInfo(traceX, "%.3f world changed", traceClock());
+    m_world = std::move(world);
+    emit worldChanged();
 }
 
 std::vector<WindowModel::RootRequest> WindowModel::requestRoot()
