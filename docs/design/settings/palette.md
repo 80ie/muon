@@ -14,7 +14,7 @@ Palette
 
 Palette settings are scoped to each workspace.
 
-![[icons/settings/big/palette.png]]
+![[../imgs/icons/palette.png]]
 
 | Name:        | Palette                                                                                    |
 | ------------ | ------------------------------------------------------------------------------------------ |
@@ -25,7 +25,7 @@ Palette settings are scoped to each workspace.
 
 ---
 
-![[icons/settings/big/palette_generate.png]]
+![[../imgs/icons/palette_generate.png]]
 
 | Name:        | Generate                                |
 | ------------ | --------------------------------------- |
@@ -36,7 +36,7 @@ Palette settings are scoped to each workspace.
 
 ---
 
-![[icons/settings/big/palette_presets.png]]
+![[../imgs/icons/palette_presets.png]]
 
 | Name:        | Presets                    |
 | ------------ | -------------------------- |
@@ -47,7 +47,7 @@ Palette settings are scoped to each workspace.
 
 ---
 
-![[icons/settings/big/palette_exports.png]]
+![[../imgs/icons/palette_exports.png]]
 
 | Name:        | Exports                         |
 | ------------ | ------------------------------- |
