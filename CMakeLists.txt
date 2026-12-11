@@ -36,6 +36,7 @@ add_library(muoncore SHARED
     src/paint/titlebar.cpp
     src/panel/config.cpp
     src/panel/configini.cpp
+    src/panel/configtoml.cpp
     src/panel/dock.cpp
     src/panel/layout.cpp
     src/panel/lineup.cpp

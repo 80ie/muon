@@ -1,5 +1,6 @@
 #include "settings/itempage.h"
 #include "panel/config.h"
+#include "panel/configtoml.h"
 #include "panel/panel.h"
 #include "sdk/section.h"
 #include "settings/itemheader.h"

@@ -110,7 +110,7 @@ style = "Roman"
   `shelf.items`). A group listed in itself, directly or through other groups, is one such. A
   group left with nothing to say is dropped too. Groups off the shelf are not walked.
   `poppedOut` is the items with `window = true` that are on the shelf, at any depth, in that
-  order. In `tests/config_test.cpp`.
+  order. In `tests/configtoml_test.cpp`.
 - Items are written through `QSaveFile`, warning `<path>: cannot write` once
   on failure.
 - An item reads its settings through its `ItemStore` when it is made (see
@@ -217,7 +217,7 @@ library exports only the throwing `toml::v3::ex::parse` and `parse_file`; the
 non-throwing `noex` ones are not in it. So `muoncore` takes the headers alone
 and not the imported target: `TOML_HEADER_ONLY=1` and `TOML_EXCEPTIONS=0`,
 with the include directories from the target's property, in `CMakeLists.txt`.
-Only `src/panel/config.cpp` includes toml++. With exceptions off `toml::parse`
+Only `src/panel/configtoml.cpp` includes toml++. With exceptions off `toml::parse`
 gives a `parse_result`, and `loadConfig` checks it.
 
 Verified, 2026-11-25:

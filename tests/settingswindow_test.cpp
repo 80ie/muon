@@ -2,6 +2,7 @@
 #include "palette/export.h"
 #include "palette/palette.h"
 #include "panel/config.h"
+#include "panel/configtoml.h"
 #include "panel/lineup.h"
 #include "panel/panel.h"
 #include "plugindir.h"

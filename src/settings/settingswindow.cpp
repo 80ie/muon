@@ -3,6 +3,7 @@
 #include "paint/font.h"
 #include "palette/palette.h"
 #include "panel/config.h"
+#include "panel/configtoml.h"
 #include "panel/panel.h"
 #include "panel/windowclass.h"
 #include "settings/asktosave.h"

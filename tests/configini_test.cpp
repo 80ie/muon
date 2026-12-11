@@ -1,4 +1,5 @@
 #include "panel/configini.h"
+#include "panel/configtoml.h"
 
 #include <QFile>
 #include <QRegularExpression>

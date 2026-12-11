@@ -1,5 +1,6 @@
 #include "settings/workspacepage.h"
 #include "panel/config.h"
+#include "panel/configtoml.h"
 #include "panel/panel.h"
 #include "sdk/fontgroup.h"
 

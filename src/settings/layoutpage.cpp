@@ -1,5 +1,6 @@
 #include "settings/layoutpage.h"
 #include "panel/config.h"
+#include "panel/configtoml.h"
 #include "panel/panel.h"
 #include "settings/paletteeditor.h"
 #include "settings/placement.h"

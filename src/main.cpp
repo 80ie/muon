@@ -6,6 +6,7 @@
 #include "palette/widgetpalette.h"
 #include "panel/config.h"
 #include "panel/configini.h"
+#include "panel/configtoml.h"
 #include "panel/panel.h"
 #include "panel/render.h"
 #include "sdk/itemplugin.h"

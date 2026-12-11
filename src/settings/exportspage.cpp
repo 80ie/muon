@@ -1,6 +1,7 @@
 #include "settings/exportspage.h"
 #include "palette/export.h"
 #include "panel/config.h"
+#include "panel/configtoml.h"
 #include "settings/pagefooter.h"
 #include "settings/paletteeditor.h"
 
