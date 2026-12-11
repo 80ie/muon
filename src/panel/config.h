@@ -23,10 +23,15 @@ struct ItemConfig {
     QVariantMap settings;
     // Face above and below the docked widget.
     int padding = 0;
+    // Unset where the item's type decides.
+    std::optional<bool> titlebar = std::nullopt;
+    // Shows the titlebar alone. Only an item with a titlebar can be.
+    bool collapsed = false;
 
     bool empty() const
     {
-        return type.isEmpty() && name.isEmpty() && settings.isEmpty() && padding == 0;
+        return type.isEmpty() && name.isEmpty() && settings.isEmpty() && padding == 0 && !titlebar
+            && !collapsed;
     }
     bool operator==(const ItemConfig&) const = default;
 };
@@ -68,6 +73,10 @@ struct Config {
     void setName(const QString& key, const QString& name);
     int padding(const QString& key) const;
     void setPadding(const QString& key, int padding);
+    bool titlebar(const QString& key) const;
+    void setTitlebar(const QString& key, bool on);
+    bool collapsed(const QString& key) const;
+    void setCollapsed(const QString& key, bool collapsed);
 
     bool operator==(const Config&) const = default;
 };

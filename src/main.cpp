@@ -154,6 +154,11 @@ int runPanel(const QDir& dir, Config config, bool imported, Catalog& catalog, Se
         saveConfig(config, configPath);
     });
 
+    QObject::connect(&panel, &Panel::collapsedChanged, &panel, [&](const QString& id, bool shut) {
+        config.setCollapsed(id, shut);
+        saveConfig(config, configPath);
+    });
+
     PaletteEditor editor(palette, dir);
     QObject::connect(&editor, &PaletteEditor::liveChanged, &panel, &Panel::paletteChanged);
     QObject::connect(&editor, &PaletteEditor::liveChanged, &panel, look);

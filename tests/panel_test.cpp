@@ -1,6 +1,7 @@
 #include "paint/font.h"
 #include "palette/palette.h"
 #include "panel/config.h"
+#include "panel/lineup.h"
 #include "panel/panel.h"
 #include "panel/render.h"
 #include "plugindir.h"
@@ -189,6 +190,74 @@ private slots:
         panel.dock(u"a"_s);
         QCOMPARE(panel.widget(u"a"_s)->geometry().y(), 7);
         QCOMPARE(panel.widget(u"b"_s)->geometry().y(), 55);
+    }
+
+    void aTitlebarAddsARowAboveTheBoxAndCollapsesTheItem()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        const Config config;
+        Panel panel(palette, none, config, { },
+            [](const QString&, QWidget* parent) { return new Tall(parent); });
+        panel.show();
+        panel.resize(200, 200);
+        panel.arrange({ u"a"_s, u"b"_s }, { });
+        panel.setTitlebar(u"a"_s, true);
+        QCOMPARE(panel.widget(u"a"_s)->geometry().y(), 20);
+        QCOMPARE(panel.widget(u"b"_s)->geometry().y(), 20 + 40 + 1 + 1);
+        panel.setCollapsed(u"a"_s, true);
+        QVERIFY(panel.widget(u"a"_s)->isHidden());
+        QCOMPARE(panel.widget(u"b"_s)->geometry().y(), 19 + 1);
+        panel.popOut(u"a"_s);
+        QVERIFY(!panel.widget(u"a"_s)->isHidden());
+        QCOMPARE(panel.widget(u"a"_s)->height(), 40);
+        panel.dock(u"a"_s);
+        QVERIFY(panel.widget(u"a"_s)->isHidden());
+        panel.setTitlebar(u"a"_s, false);
+        QVERIFY(!panel.widget(u"a"_s)->isHidden());
+        QCOMPARE(panel.widget(u"a"_s)->geometry().y(), 1);
+    }
+
+    void aCollapsedItemIsNeverCutOff()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        const Config config;
+        Panel panel(palette, none, config, { },
+            [](const QString&, QWidget* parent) { return new Tall(parent); });
+        panel.show();
+        panel.resize(200, 80);
+        panel.arrange({ u"a"_s, u"b"_s }, { });
+        panel.setTitlebar(u"a"_s, true);
+        panel.setTitlebar(u"b"_s, true);
+        QCOMPARE(panel.cutOff(), QStringList { u"b"_s });
+        panel.setCollapsed(u"a"_s, true);
+        panel.setCollapsed(u"b"_s, true);
+        QVERIFY(panel.cutOff().isEmpty());
+    }
+
+    void aClickOnATitlebarCollapsesAndOpensTheItem()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        const Config config;
+        Panel panel(palette, none, config, { },
+            [](const QString&, QWidget* parent) { return new Tall(parent); });
+        panel.show();
+        panel.resize(200, 200);
+        panel.arrange({ u"a"_s }, { });
+        panel.setTitlebar(u"a"_s, true);
+        auto* lineup = panel.findChild<Lineup*>();
+        QSignalSpy spy(&panel, &Panel::collapsedChanged);
+        QTest::mouseClick(lineup, Qt::LeftButton, { }, QPoint(10, 5));
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.at(0).at(1).toBool(), true);
+        QVERIFY(panel.widget(u"a"_s)->isHidden());
+        QTest::mouseClick(lineup, Qt::LeftButton, { }, QPoint(10, 5));
+        QCOMPARE(spy.at(1).at(1).toBool(), false);
+        QVERIFY(!panel.widget(u"a"_s)->isHidden());
+        QTest::mouseClick(lineup, Qt::LeftButton, { }, QPoint(10, 30));
+        QCOMPARE(spy.count(), 2);
     }
 
     void aWidgetInAWindowIsNeverCutOff()

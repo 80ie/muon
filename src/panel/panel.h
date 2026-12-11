@@ -41,6 +41,9 @@ public:
     void setSpacing(int spacing);
     // Face above and below the docked item `id`. Its popped-out window ignores it.
     void setPadding(const QString& id, int padding);
+    // A titlebar above the docked item `id`, which can collapse the item to it.
+    void setTitlebar(const QString& id, bool on);
+    void setCollapsed(const QString& id, bool collapsed);
     // Gives every widget, docked or in a window, `font` as the workspace's.
     void setWorkspaceFont(const paint::FontChoice& font);
     void paletteChanged();
@@ -89,6 +92,8 @@ signals:
     // A widget took its new name.
     void renamed(const QString& id);
     void paddingChanged();
+    // A click on the titlebar of the item `id` collapsed it or opened it.
+    void collapsedChanged(const QString& id, bool collapsed);
     // `id` is the widget whose menu asked, empty for the shelf's.
     void settingsRequested(const QString& id);
     void quitRequested();

@@ -67,15 +67,20 @@ style = "Roman"
   is then called its type's name); `window = true` puts the item in a window
   of its own; `position = [x, y]` is where that window was last; `padding`
   (0 to 20, default 0) is face above and below the docked item, ignored by
-  Separator and popped-out windows and written only when not 0; `settings`
-  is the plug-in's. An item with none of these has no table, and no table is
+  Separator and popped-out windows and written only when not 0;
+  `titlebar` and `collapsed` (booleans, both default false) put Photon's header
+  above the item's box and show it alone, each written only when set (a
+  `collapsed` without a `titlebar` is ignored, and a popped-out window has
+  neither); `settings` is the plug-in's. An item with none of these has no table, and no table is
   written empty.
 - A key of the settings stays flat: `<sink>/icon` is one quoted key, not a
   nested table.
 - `Config` keeps each item's type, name, padding and settings in `Config::items`, by key,
   and gives `typeOf(key)`, `setType(key, type)`, `newKey(type, order)` (the key for a new item of
   a type, see plugins.md), `settings(key)`, `setSettings(key, values)`, `name(key)` and
-  `setName(key, name)`, `padding(key)` and `setPadding(key, padding)`; an
+  `setName(key, name)`, `padding(key)` and `setPadding(key, padding)`, `titlebar(key)`, `setTitlebar(key, on)`,
+  `collapsed(key)` and `setCollapsed(key, shut)` (`ItemConfig::titlebar` is unset where the
+  item's type decides, off for every type for now); an
   `ItemConfig` with nothing in it is dropped.
   A save writes every item from `Config::items`, `poppedOut` and
   `windowPositions`, so an item that is missing, cannot run here or is unknown

@@ -202,6 +202,8 @@ void readItem(const Reader& read, const QString& key, const toml::table& table, 
         item.name = *label;
     item.padding
         = read.integer(table, "padding", name + u".padding"_s, 0, tallestSpacing).value_or(0);
+    item.titlebar = read.flag(table, "titlebar", name + u".titlebar"_s);
+    item.collapsed = read.flag(table, "collapsed", name + u".collapsed"_s).value_or(false);
     if (const std::optional<QPoint> at = read.point(table, "position", name + u".position"_s))
         config.windowPositions[key] = *at;
     if (const toml::table* settings = read.table(table, "settings", name + u".settings"_s))
@@ -285,6 +287,10 @@ toml::table itemTables(const Config& config)
             tables[key].insert_or_assign("name", item.name.toStdString());
         if (item.padding)
             tables[key].insert_or_assign("padding", item.padding);
+        if (item.titlebar)
+            tables[key].insert_or_assign("titlebar", *item.titlebar);
+        if (item.collapsed)
+            tables[key].insert_or_assign("collapsed", true);
         if (item.settings.isEmpty())
             continue;
         toml::table settings;
@@ -427,6 +433,34 @@ void Config::setPadding(const QString& key, int padding)
 {
     ItemConfig& item = items[key];
     item.padding = padding;
+    if (item.empty())
+        items.erase(key);
+}
+
+bool Config::titlebar(const QString& key) const
+{
+    const auto found = items.find(key);
+    return found != items.end() && found->second.titlebar.value_or(false);
+}
+
+void Config::setTitlebar(const QString& key, bool on)
+{
+    ItemConfig& item = items[key];
+    item.titlebar = on ? std::optional(true) : std::nullopt;
+    if (item.empty())
+        items.erase(key);
+}
+
+bool Config::collapsed(const QString& key) const
+{
+    const auto found = items.find(key);
+    return found != items.end() && found->second.collapsed;
+}
+
+void Config::setCollapsed(const QString& key, bool collapsed)
+{
+    ItemConfig& item = items[key];
+    item.collapsed = collapsed;
     if (item.empty())
         items.erase(key);
 }

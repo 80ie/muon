@@ -2,6 +2,7 @@
 #include "palette/export.h"
 #include "palette/palette.h"
 #include "panel/config.h"
+#include "panel/lineup.h"
 #include "panel/panel.h"
 #include "plugindir.h"
 #include "sdk/section.h"
@@ -114,6 +115,8 @@ struct Window {
             config.widgets = panel.order();
             config.poppedOut = panel.poppedOut();
         });
+        QObject::connect(&panel, &Panel::collapsedChanged, &panel,
+            [this](const QString& id, bool shut) { config.setCollapsed(id, shut); });
         QObject::connect(&window, &SettingsWindow::configRestored, &panel, [this] {
             panel.setWorkspaceFont(config.font);
             panel.arrange(config.widgets, config.poppedOut);
@@ -289,7 +292,6 @@ private slots:
             QVERIFY(page->findChild<ItemHeader*>());
             QVERIFY(page->findChild<QLineEdit*>());
             QCOMPARE(page->findChild<QLineEdit*>()->text(), name);
-            QVERIFY(!page->findChild<QCheckBox*>());
             QVERIFY(Window::button(page, u"Remove"_s));
         }
         QVERIFY(w.page(u"a"_s)->findChild<QWidget*>(u"own"_s));
@@ -643,6 +645,44 @@ private slots:
         QCOMPARE(w.config.padding(u"a"_s), 4);
         QCOMPARE(w.panel.widget(u"a"_s)->y(), top + 4);
         QCOMPARE(loadConfig(w.dir.filePath(u"config.toml"_s))->padding(u"a"_s), 4);
+    }
+
+    void displayOptionsAreOnEveryItemsPageButSeparators()
+    {
+        Window w;
+        w.panel.arrange({ u"a"_s, u"separator"_s }, { });
+        const auto boxes = w.page(u"a"_s)->findChildren<QCheckBox*>();
+        QCOMPARE(boxes.size(), 2);
+        QCOMPARE(boxes[0]->text(), u"Titlebar"_s);
+        QCOMPARE(boxes[1]->text(), u"Collapsed"_s);
+        QVERIFY(!w.page(u"Separator"_s)->findChild<QCheckBox*>());
+    }
+
+    void collapsedFollowsTheTitlebarAndTheShelf()
+    {
+        Window w;
+        const auto boxes = w.page(u"a"_s)->findChildren<QCheckBox*>();
+        QCheckBox* titlebar = boxes[0];
+        QCheckBox* collapsed = boxes[1];
+        QVERIFY(!collapsed->isEnabled());
+        titlebar->setChecked(true);
+        QVERIFY(collapsed->isEnabled());
+        QVERIFY(w.config.titlebar(u"a"_s));
+        collapsed->setChecked(true);
+        QVERIFY(w.config.collapsed(u"a"_s));
+        QVERIFY(w.panel.widget(u"a"_s)->isHidden());
+        QVERIFY(loadConfig(w.dir.filePath(u"config.toml"_s))->collapsed(u"a"_s));
+        auto* lineup = w.panel.findChild<Lineup*>();
+        QTest::mouseClick(lineup, Qt::LeftButton, { }, QPoint(10, 5));
+        QVERIFY(!collapsed->isChecked());
+        QVERIFY(!w.config.collapsed(u"a"_s));
+        QTest::mouseClick(lineup, Qt::LeftButton, { }, QPoint(10, 5));
+        QVERIFY(collapsed->isChecked());
+        titlebar->setChecked(false);
+        QVERIFY(!collapsed->isEnabled());
+        QVERIFY(!collapsed->isChecked());
+        QVERIFY(!w.config.collapsed(u"a"_s));
+        QVERIFY(!w.panel.widget(u"a"_s)->isHidden());
     }
 
     void cancelPutsBackOnlyWhatChangedSinceTheLastApply()

@@ -16,19 +16,19 @@ Waiting on the owner: History's description, for its header.
     - Direction follows the shelf: column on side shelves, row on horizontal ones.
     - Between a group's items: the shelf's spacing, a rule above 0.
     Name and titlebar:
-    - Display Options on every item's page but Separator: Titlebar, Collapsed.
+    - Titlebar and Collapsed in the Layout section under Padding, on every item's page but Separator.
     - Titlebar on by default for groups, off for other items.
     - Collapsed unavailable while Titlebar is off; turning Titlebar off opens the item.
     ```
 
     In steps, each green:
-    1. The column of slots (layout, boxes, rules, padding, cut-off, pop-out,
+    1. Done: The column of slots (layout, boxes, rules, padding, cut-off, pop-out,
        menus) leaves `Panel` for a widget that a group can hold too. Nothing
        changes on screen.
-    2. A titlebar on any item: Photon's 19 px header (`photon-look.md`,
+    2. Done: A titlebar on any item: Photon's 19 px header (`photon-look.md`,
        Group header) above the item's box; a click collapses the item to it
        and opens it again. `titlebar` and `collapsed` in the item's table;
-       Display Options on its page. None in a popped-out window.
+       Titlebar and Collapsed in its page's Layout. None in a popped-out window.
     3. Groups in the config: a group's items listed in its table, nesting.
     4. Group, an item of the program's: New Item lists it; its items in a
        column under its titlebar, no box of its own; it pops out with

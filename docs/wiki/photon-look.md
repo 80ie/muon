@@ -69,6 +69,13 @@ Outside in: etch, outline, bevel.
   bottom and right). A toggle cell 15×17 at x 1, fill face−20 (`c4`), darker
   than the label; − is 6×2 at (4,7) in the cell, + is 6×6 with 2 px arms,
   both `606060`. The name in bold from x 19, black.
+  - **muon** (`paint::titlebar`, drawn by `Lineup` directly above the item's box, no gap): the
+    raised box is `paint::box`, whose ±50 gives `ff` and `a6` on `d8`. Compared with the open
+    header of `leftsidebar.png` (rows 259 to 277), muon's render at scale 1 matches in height
+    (19 rows), the cell (15×17 at (1,1)), the − at (4,7) in it, the name's first column (19)
+    and its capitals' top row (4 rows below the box's). The + is not in any screenshot: 6×6
+    centred on the − (at (4,5) in the cell), 2 px arms. Font: the workspace's, bold
+    (`QFont::setBold`), cut with `paint::elided` 2 px short of the right edge.
 - **Separator.** Fills its slot, with no raised box. Its top and bottom
   rows are the `4b` outline; inside them a row under the top and a column
   on the left are `c0`−50 (`8e`), and the rest is `c0`. No light edge and

@@ -74,6 +74,8 @@ private slots:
             { "future", { "separator", { }, { { "kept", "as is" } } } },
         };
         changed.items["clock"].padding = 4;
+        changed.items["tasks"].titlebar = true;
+        changed.items["tasks"].collapsed = true;
         changed.exportOnSave = true;
         changed.font = { "Fixed", "Bold", paint::FontQuality::Smooth, 12 };
         QTest::newRow("changed") << changed;
@@ -142,6 +144,25 @@ private slots:
         QVERIFY(config.items.empty());
         QVERIFY(saveConfig(config, path));
         QVERIFY(!readText(path).contains("padding"));
+    }
+
+    void titlebarAndCollapsedAreKeptOnlyWhereSet()
+    {
+        Config config;
+        config.setTitlebar("media", true);
+        config.setCollapsed("media", true);
+        QVERIFY(config.titlebar("media"));
+        QVERIFY(config.collapsed("media"));
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("config.toml");
+        QVERIFY(saveConfig(config, path));
+        QVERIFY(readText(path).contains("[items.media]\ncollapsed = true\ntitlebar = true"));
+        config.setTitlebar("media", false);
+        config.setCollapsed("media", false);
+        QVERIFY(config.items.empty());
+        QVERIFY(saveConfig(config, path));
+        const QString text = readText(path);
+        QVERIFY(!text.contains("titlebar") && !text.contains("collapsed"));
     }
 
     void aTypeIsKeptOnlyWhereItDiffersFromTheKey()
@@ -258,6 +279,10 @@ private slots:
             << QByteArray("[items.clock]\npadding = -1\n") << "items.clock.padding" << Config();
         QTest::newRow("large padding")
             << QByteArray("[items.clock]\npadding = 21\n") << "items.clock.padding" << Config();
+        QTest::newRow("titlebar") << QByteArray("[items.clock]\ntitlebar = 1\n")
+                                  << "items.clock.titlebar" << Config();
+        QTest::newRow("collapsed") << QByteArray("[items.clock]\ncollapsed = \"yes\"\n")
+                                   << "items.clock.collapsed" << Config();
         QTest::newRow("window") << QByteArray("[items.clock]\nwindow = \"yes\"\n")
                                 << "items.clock.window" << Config();
         QTest::newRow("position") << QByteArray("[items.clock]\nposition = [1]\n")

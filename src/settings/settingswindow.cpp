@@ -125,6 +125,7 @@ SettingsWindow::SettingsWindow(Panel& panel, Config& config, PaletteEditor& pale
     connect(&m_panel, &Panel::arranged, this, &SettingsWindow::refreshState);
     connect(&m_panel, &Panel::renamed, this, &SettingsWindow::refreshState);
     connect(&m_panel, &Panel::paddingChanged, this, &SettingsWindow::refreshState);
+    connect(&m_panel, &Panel::collapsedChanged, this, &SettingsWindow::refreshState);
     connect(&m_panel, &Panel::widthDragged, this, &SettingsWindow::refreshState);
     refreshState();
 }

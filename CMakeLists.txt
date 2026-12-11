@@ -33,6 +33,7 @@ add_library(muoncore SHARED
     src/paint/bevel.cpp
     src/paint/font.cpp
     src/paint/sheet.cpp
+    src/paint/titlebar.cpp
     src/panel/config.cpp
     src/panel/configini.cpp
     src/panel/dock.cpp
@@ -101,6 +102,7 @@ target_sources(muoncore PUBLIC FILE_SET HEADERS BASE_DIRS src FILES
     src/media/pulse.h
     src/paint/bevel.h
     src/paint/font.h
+    src/paint/titlebar.h
     src/palette/palette.h
     src/sdk/fontgroup.h
     src/sdk/itemplugin.h

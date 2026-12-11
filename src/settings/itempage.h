@@ -5,6 +5,7 @@
 class ItemHeader;
 class Panel;
 class QLineEdit;
+class Section;
 struct Config;
 struct Palette;
 
@@ -20,6 +21,8 @@ public:
 
 private:
     void rename(const QString& text);
+    // Padding, Titlebar and Collapsed.
+    Section* layoutSection(const Palette& palette);
 
     Panel& m_panel;
     Config& m_config;

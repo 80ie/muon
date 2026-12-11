@@ -6,8 +6,10 @@
 #include "settings/pagefooter.h"
 #include "widgets/catalog.h"
 
+#include <QCheckBox>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QSignalBlocker>
 #include <QSpinBox>
 #include <QVBoxLayout>
 
@@ -38,24 +40,8 @@ ItemPage::ItemPage(Panel& panel, Config& config, QString configPath, QString key
     body->setContentsMargins(plain ? plainMargins : QMargins());
     if (own)
         body->addWidget(own);
-    if (type != u"separator"_s) {
-        auto* section = new Section(u"Layout"_s, palette);
-        auto* rows = new Rows;
-        section->body()->addLayout(rows);
-        auto* padding = new QSpinBox(section);
-        padding->setRange(0, tallestSpacing);
-        padding->setAlignment(Qt::AlignRight);
-        padding->setFixedWidth(spinWidth);
-        padding->setKeyboardTracking(false);
-        padding->setValue(config.padding(m_key));
-        rows->add(u"Padding:"_s, padding);
-        body->addWidget(section);
-        connect(padding, &QSpinBox::valueChanged, this, [this](int value) {
-            m_config.setPadding(m_key, value);
-            m_panel.setPadding(m_key, value);
-            saveConfig(m_config, m_configPath);
-        });
-    }
+    if (type != u"separator"_s)
+        body->addWidget(layoutSection(palette));
     if (!own)
         body->addStretch();
     auto* layout = new QVBoxLayout(this);
@@ -69,6 +55,54 @@ ItemPage::ItemPage(Panel& panel, Config& config, QString configPath, QString key
     connect(m_name, &QLineEdit::editingFinished, this,
         [this] { m_name->setText(m_panel.name(m_key)); });
     connect(remove, &QPushButton::clicked, this, [this] { m_panel.remove(m_key); });
+}
+
+Section* ItemPage::layoutSection(const Palette& palette)
+{
+    auto* section = new Section(u"Layout"_s, palette);
+    auto* rows = new Rows;
+    section->body()->addLayout(rows);
+    auto* padding = new QSpinBox(section);
+    padding->setRange(0, tallestSpacing);
+    padding->setAlignment(Qt::AlignRight);
+    padding->setFixedWidth(spinWidth);
+    padding->setKeyboardTracking(false);
+    padding->setValue(m_config.padding(m_key));
+    rows->add(u"Padding:"_s, padding);
+    connect(padding, &QSpinBox::valueChanged, this, [this](int value) {
+        m_config.setPadding(m_key, value);
+        m_panel.setPadding(m_key, value);
+        saveConfig(m_config, m_configPath);
+    });
+    auto* titlebar = new QCheckBox(u"Titlebar"_s, section);
+    titlebar->setChecked(m_config.titlebar(m_key));
+    auto* collapsed = new QCheckBox(u"Collapsed"_s, section);
+    collapsed->setChecked(m_config.collapsed(m_key));
+    collapsed->setEnabled(titlebar->isChecked());
+    rows->add(titlebar);
+    rows->add(collapsed);
+    connect(titlebar, &QCheckBox::toggled, this, [this, collapsed](bool on) {
+        collapsed->setEnabled(on);
+        if (!on)
+            collapsed->setChecked(false);
+        m_config.setTitlebar(m_key, on);
+        m_panel.setTitlebar(m_key, on);
+        saveConfig(m_config, m_configPath);
+    });
+    connect(collapsed, &QCheckBox::toggled, this, [this](bool shut) {
+        m_config.setCollapsed(m_key, shut);
+        m_panel.setCollapsed(m_key, shut);
+        saveConfig(m_config, m_configPath);
+    });
+    // A click on the shelf's titlebar.
+    connect(&m_panel, &Panel::collapsedChanged, collapsed,
+        [this, collapsed](const QString& id, bool shut) {
+            if (id != m_key)
+                return;
+            const QSignalBlocker blocker(collapsed);
+            collapsed->setChecked(shut);
+        });
+    return section;
 }
 
 // Clearing the field, or typing the type's name, stores no name.

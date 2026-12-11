@@ -46,6 +46,7 @@ Panel::Panel(const Palette& palette, const Catalog& catalog, const Config& confi
     connect(&m_lineup, &Lineup::widgetsChanged, this, &Panel::widgetsChanged);
     connect(&m_lineup, &Lineup::cutOffChanged, this, &Panel::cutOffChanged);
     connect(&m_lineup, &Lineup::paddingChanged, this, &Panel::paddingChanged);
+    connect(&m_lineup, &Lineup::collapsedChanged, this, &Panel::collapsedChanged);
     connect(&m_lineup, &Lineup::menuRequested, this, &Panel::showMenu);
     connect(QGuiApplication::primaryScreen(), &QScreen::geometryChanged, this,
         [this] { place(width()); });
@@ -90,6 +91,13 @@ void Panel::setWidth(int width) { place(width); }
 void Panel::setSpacing(int spacing) { m_lineup.setSpacing(spacing); }
 
 void Panel::setPadding(const QString& id, int padding) { m_lineup.setPadding(id, padding); }
+
+void Panel::setTitlebar(const QString& id, bool on) { m_lineup.setTitlebar(id, on); }
+
+void Panel::setCollapsed(const QString& id, bool collapsed)
+{
+    m_lineup.setCollapsed(id, collapsed);
+}
 
 void Panel::setWorkspaceFont(const paint::FontChoice& font) { m_lineup.setWorkspaceFont(font); }
 

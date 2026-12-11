@@ -34,6 +34,10 @@ public:
     void setSide(Qt::Edge side);
     void setSpacing(int spacing);
     void setPadding(const QString& id, int padding);
+    // A titlebar above the item `id`'s box, with the item hidden while `collapsed`. Turning the
+    // titlebar off opens the item. A window never has one.
+    void setTitlebar(const QString& id, bool on);
+    void setCollapsed(const QString& id, bool collapsed);
     void setWorkspaceFont(const paint::FontChoice& font);
     void paletteChanged();
     void paletteSettled();
@@ -57,12 +61,15 @@ signals:
     void widgetsChanged();
     void cutOffChanged();
     void paddingChanged();
+    // A click on the titlebar of the item `id` collapsed it or opened it.
+    void collapsedChanged(const QString& id, bool collapsed);
     // A right click on the item `id`: `at` in its widget's coordinates, `global` on the screen.
     void menuRequested(const QString& id, QPoint at, QPoint global);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    void mousePressEvent(QMouseEvent* event) override;
     void contextMenuEvent(QContextMenuEvent* event) override;
 
 private:
@@ -74,8 +81,14 @@ private:
         // Where the widget is while it is docked.
         QRect rect;
         int padding = 0;
+        bool titlebar = false;
+        bool collapsed = false;
 
         bool docked() const { return widget && !window; }
+        // Shows its titlebar alone.
+        bool shut() const { return docked() && collapsed; }
+        int titleHeight() const;
+        QRect titleRect() const { return { rect.topLeft(), QSize(rect.width(), titleHeight()) }; }
     };
 
     // The face a docked slot keeps above and below it.
