@@ -1,4 +1,5 @@
 #include "widgets/catalog.h"
+#include "panel/config.h"
 #include "sdk/itemplugin.h"
 
 #include <QCoreApplication>
@@ -18,9 +19,9 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-// The built-ins' order; plug-ins come in no order of their own.
-constexpr std::array<QStringView, 7> order { u"clock", u"worldview", u"tasks", u"separator",
-    u"media", u"sound", u"tray" };
+// The built-ins' order, Group first as in Photon's list; plug-ins come in no order of their own.
+constexpr std::array<QStringView, 8> order { groupType, u"clock", u"worldview", u"tasks",
+    u"separator", u"media", u"sound", u"tray" };
 
 constexpr QLatin1StringView pluginIcon = ":/icons/settings/big/plugin.png"_L1;
 constexpr QLatin1StringView pluginTreeIcon = ":/icons/settings/tree/tree_plugin.png"_L1;
@@ -96,6 +97,9 @@ bool linkPlugin(const QString& file, const QString& directory)
 
 Catalog::Catalog(const QStringList& directories)
 {
+    m_types.push_back({ groupType.toString(), u"Group"_s,
+        u"A group holds items in a column or a row."_s, u":/icons/settings/big/group.png"_s,
+        u":/icons/settings/tree/group.png"_s, { u"side"_s }, false, nullptr });
     QStringList seen;
     for (const QString& directory : directories) {
         const QDir dir(directory);
@@ -132,10 +136,11 @@ QString Catalog::add(const QString& file, const QString& linkDirectory)
 QStringList Catalog::offered(const Services& services) const
 {
     QStringList offered;
-    for (const ItemType& type : m_types)
-        if (const ItemPlugin* plugin = pluginOf(type);
-            plugin && plugin->unavailable(services).isEmpty())
+    for (const ItemType& type : m_types) {
+        const ItemPlugin* plugin = type.loader ? pluginOf(type) : nullptr;
+        if (!type.loader || (plugin && plugin->unavailable(services).isEmpty()))
             offered.append(type.id);
+    }
     return offered;
 }
 
@@ -179,6 +184,10 @@ ShelfWidget* Catalog::create(QStringView type, const ItemContext& context) const
     const auto found = std::ranges::find(m_types, type, &ItemType::id);
     if (found == m_types.end()) {
         qWarning("no widget called %s", qUtf8Printable(type.toString()));
+        return nullptr;
+    }
+    if (!found->loader) {
+        qWarning("%s: made by the shelf, not a plug-in", qUtf8Printable(type.toString()));
         return nullptr;
     }
     const ItemPlugin* plugin = pluginOf(*found);

@@ -38,6 +38,7 @@ add_library(muoncore SHARED
     src/panel/configini.cpp
     src/panel/configtoml.cpp
     src/panel/dock.cpp
+    src/panel/group.cpp
     src/panel/layout.cpp
     src/panel/lineup.cpp
     src/panel/order.cpp
@@ -138,13 +139,14 @@ qt_add_resources(muoncore icons PREFIX / FILES icons/speaker.png icons/speaker-m
     icons/settings/tree/palette_exports.png icons/settings/tree/clock.png
     icons/settings/tree/world-view.png icons/settings/tree/tasks.png icons/settings/tree/sep.png
     icons/settings/tree/media.png icons/settings/tree/sound.png icons/settings/tree/tray.png
+    icons/settings/tree/group.png
     icons/settings/big/all_shelves.png icons/settings/big/workspace.png
     icons/settings/big/shelf.png icons/settings/big/plugin.png icons/settings/big/palette.png
     icons/settings/big/palette_generate.png icons/settings/big/palette_presets.png
     icons/settings/big/palette_history.png icons/settings/big/palette_exports.png
     icons/settings/big/clock.png icons/settings/big/world-view.png icons/settings/big/tasks.png
     icons/settings/big/sep.png icons/settings/big/media.png icons/settings/big/audio.png
-    icons/settings/big/tray.png)
+    icons/settings/big/tray.png icons/settings/big/group.png)
 qt_add_resources(muoncore photon PREFIX / FILES photon/picker.pal)
 qt_add_resources(muoncore fonts PREFIX / FILES
     fonts/tt2001m_.ttf fonts/tt2002m_.ttf fonts/tt2003m_.ttf fonts/tt2004m_.ttf

@@ -1,4 +1,5 @@
 #include "palette/palette.h"
+#include "panel/config.h"
 #include "plugindir.h"
 #include "sdk/itemplugin.h"
 #include "sdk/services.h"
@@ -44,14 +45,36 @@ private slots:
         QStringList found = ids(catalog);
         found.sort();
         QCOMPARE(found,
-            (QStringList { u"clock"_s, u"media"_s, u"separator"_s, u"sound"_s, u"tasks"_s,
-                u"tray"_s, u"worldview"_s }));
+            (QStringList { u"clock"_s, u"group"_s, u"media"_s, u"separator"_s, u"sound"_s,
+                u"tasks"_s, u"tray"_s, u"worldview"_s }));
+    }
+
+    void theGroupIsTheProgramsOwn()
+    {
+        const Catalog catalog(QStringList { });
+        Services offline(nullptr);
+        QCOMPARE(ids(catalog), QStringList { u"group"_s });
+        QCOMPARE(catalog.name(groupType), u"Group"_s);
+        QCOMPARE(catalog.description(groupType), u"A group holds items in a column or a row."_s);
+        QVERIFY(!catalog.icon(groupType).isNull());
+        QVERIFY(!catalog.treeIcon(groupType).isNull());
+        QCOMPARE(catalog.icon(groupType).toImage(),
+            QPixmap(u":/icons/settings/big/group.png"_s).toImage());
+        QCOMPARE(catalog.offered(offline), QStringList { u"group"_s });
+        QCOMPARE(
+            catalog.fitting(u"side", { u"group"_s }, { u"group"_s }), QStringList { u"group"_s });
+        const Palette palette;
+        ItemStore store(u"group"_s, { });
+        QTest::ignoreMessage(QtWarningMsg, "group: made by the shelf, not a plug-in");
+        QVERIFY(!catalog.create(groupType, { palette, &store, offline, nullptr }));
     }
 
     void metadataIsWellFormed()
     {
         const Catalog catalog({ buildPluginDirectory() });
         for (const ItemType& found : catalog.types()) {
+            if (!found.loader)
+                continue;
             const QJsonObject type = found.loader->metaData().value("MetaData"_L1).toObject();
             const QString id = found.id;
             QVERIFY2(!type.value("name"_L1).toString().isEmpty(), qPrintable(id));
@@ -97,8 +120,8 @@ private slots:
         const Catalog catalog({ buildPluginDirectory() });
         const Services offline(nullptr);
         QCOMPARE(catalog.offered(offline),
-            (QStringList { u"clock"_s, u"worldview"_s, u"tasks"_s, u"separator"_s, u"media"_s,
-                u"sound"_s, u"tray"_s }));
+            (QStringList { u"group"_s, u"clock"_s, u"worldview"_s, u"tasks"_s, u"separator"_s,
+                u"media"_s, u"sound"_s, u"tray"_s }));
         QCOMPARE(catalog.name(u"worldview"), u"World View"_s);
     }
 
@@ -130,7 +153,7 @@ private slots:
         const Catalog catalog({ QCoreApplication::applicationDirPath() + u"/../lib/muon/refused"_s,
             buildPluginDirectory() });
         QVERIFY(!ids(catalog).contains(u"old"_s));
-        QCOMPARE(catalog.types().size(), 7);
+        QCOMPARE(catalog.types().size(), 8);
     }
 
     void takesTheFirstPluginOfAnId()
@@ -138,7 +161,7 @@ private slots:
         const QTemporaryDir copy;
         QVERIFY(QFile::copy(buildPluginDirectory() + u"/clock.so"_s, copy.filePath(u"clock.so"_s)));
         const Catalog catalog({ copy.path(), buildPluginDirectory() });
-        QCOMPARE(catalog.types().size(), 7);
+        QCOMPARE(catalog.types().size(), 8);
         const auto clock = std::ranges::find(catalog.types(), u"clock"_s, &ItemType::id);
         QCOMPARE(QFileInfo(clock->loader->fileName()).canonicalPath(),
             QFileInfo(copy.path()).canonicalFilePath());
@@ -149,12 +172,12 @@ private slots:
         Catalog catalog(QStringList { });
         const QString file = buildPluginDirectory() + u"/clock.so"_s;
         QCOMPARE(catalog.add(file), u"clock"_s);
-        QCOMPARE(ids(catalog), (QStringList { u"clock"_s }));
+        QCOMPARE(ids(catalog), (QStringList { u"group"_s, u"clock"_s }));
         QCOMPARE(catalog.name(u"clock"), u"Clock"_s);
         QCOMPARE(catalog.add(buildPluginDirectory() + u"/separator.so"_s), u"separator"_s);
-        QCOMPARE(ids(catalog), (QStringList { u"clock"_s, u"separator"_s }));
+        QCOMPARE(ids(catalog), (QStringList { u"group"_s, u"clock"_s, u"separator"_s }));
         QCOMPARE(catalog.add(file), u"clock"_s);
-        QCOMPARE(catalog.types().size(), 2);
+        QCOMPARE(catalog.types().size(), 3);
     }
 
     void aFileForAnotherInterfaceAddsNothing()
@@ -168,7 +191,7 @@ private slots:
         const QString file
             = QCoreApplication::applicationDirPath() + u"/../lib/muon/refused/oldiid.so"_s;
         QVERIFY(catalog.add(file, kept.filePath(u"plugins"_s)).isEmpty());
-        QVERIFY(catalog.types().empty());
+        QCOMPARE(ids(catalog), QStringList { u"group"_s });
         QVERIFY(!QFileInfo::exists(kept.filePath(u"plugins"_s)));
     }
 
@@ -182,7 +205,7 @@ private slots:
         const QFileInfo link(plugins + u"/clock.so"_s);
         QVERIFY(link.isSymLink());
         QCOMPARE(link.canonicalFilePath(), QFileInfo(file).canonicalFilePath());
-        QCOMPARE(Catalog({ plugins }).types().size(), 1);
+        QCOMPARE(ids(Catalog({ plugins })), (QStringList { u"group"_s, u"clock"_s }));
     }
 
     void aTypeAlreadyThereIsNotLinked()
@@ -192,7 +215,7 @@ private slots:
         QVERIFY(QFile::copy(buildPluginDirectory() + u"/clock.so"_s, copy.filePath(u"clock.so"_s)));
         Catalog catalog({ buildPluginDirectory() });
         QCOMPARE(catalog.add(copy.filePath(u"clock.so"_s), kept.path()), u"clock"_s);
-        QCOMPARE(catalog.types().size(), 7);
+        QCOMPARE(catalog.types().size(), 8);
         QVERIFY(QDir(kept.path()).isEmpty());
     }
 
@@ -204,7 +227,7 @@ private slots:
             QRegularExpression(u"clock\\.so: not replaced by a link to .*clock\\.so$"_s));
         Catalog catalog(QStringList { });
         QVERIFY(catalog.add(buildPluginDirectory() + u"/clock.so"_s, kept.path()).isEmpty());
-        QVERIFY(catalog.types().empty());
+        QCOMPARE(ids(catalog), QStringList { u"group"_s });
         QVERIFY(!QFileInfo(kept.filePath(u"clock.so"_s)).isSymLink());
     }
 
@@ -243,6 +266,8 @@ private slots:
         Services offline(nullptr);
         const Palette palette;
         for (const QString& id : catalog.offered(offline)) {
+            if (id == groupType)
+                continue;
             ItemStore store(id, { });
             const std::unique_ptr<ShelfWidget> item(
                 catalog.create(id, { palette, &store, offline, nullptr }));

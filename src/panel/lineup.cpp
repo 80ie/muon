@@ -3,7 +3,7 @@
 #include "paint/titlebar.h"
 #include "palette/palette.h"
 #include "panel/config.h"
-#include "panel/layout.h"
+#include "panel/group.h"
 #include "panel/order.h"
 #include "panel/popout.h"
 #include "widgets/catalog.h"
@@ -52,9 +52,7 @@ void Lineup::arrange(const QStringList& order, const QStringList& poppedOut)
     for (const QString& id : order)
         m_slots.push_back(make(id));
     relayout();
-    for (Slot& slot : m_slots)
-        if (slot.docked() && poppedOut.contains(slot.id))
-            lift(slot);
+    liftAll(poppedOut);
     emit widgetsChanged();
 }
 
@@ -69,6 +67,9 @@ void Lineup::setSide(Qt::Edge side)
 void Lineup::setSpacing(int spacing)
 {
     m_spacing = spacing;
+    for (const Slot& slot : m_slots)
+        if (Lineup* inner = Group::lineupOf(slot.widget))
+            inner->setSpacing(spacing);
     relayout();
 }
 
@@ -77,7 +78,7 @@ void Lineup::setPadding(const QString& id, int padding)
     Slot* slot = find(id);
     if (!slot || std::exchange(slot->padding, padding) == padding)
         return;
-    relayout();
+    reflow();
     emit paddingChanged();
 }
 
@@ -87,7 +88,7 @@ void Lineup::setTitlebar(const QString& id, bool on)
     if (!slot || std::exchange(slot->titlebar, on) == on)
         return;
     slot->collapsed = slot->collapsed && on;
-    relayout();
+    reflow();
 }
 
 void Lineup::setCollapsed(const QString& id, bool collapsed)
@@ -96,7 +97,7 @@ void Lineup::setCollapsed(const QString& id, bool collapsed)
     collapsed = collapsed && slot && slot->titlebar;
     if (!slot || std::exchange(slot->collapsed, collapsed) == collapsed)
         return;
-    relayout();
+    reflow();
 }
 
 void Lineup::setWorkspaceFont(const paint::FontChoice& font)
@@ -132,12 +133,25 @@ void Lineup::makeMissing()
         if (!slot.widget) {
             slot = make(slot.id);
             made = made || slot.widget;
+        } else if (Lineup* inner = Group::lineupOf(slot.widget)) {
+            inner->makeMissing();
         }
     }
     if (!made)
         return;
-    relayout();
+    reflow();
     emit widgetsChanged();
+}
+
+int Lineup::heightForWidth(int width) const { return column(width).natural; }
+
+int Lineup::minimumHeightForWidth(int width) const { return column(width).minimum; }
+
+bool Lineup::wantsSpare() const
+{
+    return std::ranges::any_of(m_slots, [](const Slot& slot) {
+        return slot.docked() && !slot.shut() && slot.widget->wantsSpare();
+    });
 }
 
 QString Lineup::name(QStringView id) const
@@ -152,15 +166,6 @@ QStringList Lineup::order() const
     QStringList ids;
     for (const Slot& slot : m_slots)
         ids.append(slot.id);
-    return ids;
-}
-
-QStringList Lineup::poppedOut() const
-{
-    QStringList ids;
-    for (const Slot& slot : m_slots)
-        if (slot.window)
-            ids.append(slot.id);
     return ids;
 }
 
@@ -181,7 +186,7 @@ void Lineup::put(const QString& id, const QString& before)
     }
     const QStringList order = placed(this->order(), id, before);
     std::ranges::sort(m_slots, { }, [&order](const Slot& slot) { return order.indexOf(slot.id); });
-    relayout();
+    reflow();
     if (made)
         emit widgetsChanged();
     emit arranged();
@@ -195,7 +200,7 @@ void Lineup::remove(const QString& id)
     if (slot->docked())
         delete slot->widget;
     m_slots.erase(slot);
-    relayout();
+    reflow();
     emit widgetsChanged();
     emit arranged();
 }
@@ -254,7 +259,7 @@ void Lineup::mousePressEvent(QMouseEvent* event)
         return;
     }
     slot->collapsed = !slot->collapsed;
-    relayout();
+    reflow();
     emit collapsedChanged(slot->id, slot->collapsed);
 }
 
@@ -272,6 +277,17 @@ void Lineup::contextMenuEvent(QContextMenuEvent* event)
 
 int Lineup::Slot::titleHeight() const { return titlebar ? paint::titlebarHeight : 0; }
 
+SlotHeights Lineup::Slot::heights(int width) const
+{
+    const int title = titleHeight();
+    if (shut())
+        return { title, title, false };
+    const int edge = inset(*widget);
+    const int frame = title + 2 * (edge + padding);
+    return { frame + widget->heightForWidth(width - 2 * edge),
+        frame + widget->minimumHeightForWidth(width - 2 * edge), widget->wantsSpare() };
+}
+
 int Lineup::room(const Slot& slot) const { return slot.widget->wantsSpacing() ? m_spacing : 0; }
 
 int Lineup::gap(const Slot& above, const Slot& below) const
@@ -281,52 +297,71 @@ int Lineup::gap(const Slot& above, const Slot& below) const
 
 int Lineup::ruleTop(const Slot& above) const { return above.rect.bottom() + 1 + room(above); }
 
+Lineup::Column Lineup::column(int width) const
+{
+    Column column;
+    const Slot* above = nullptr;
+    for (std::size_t i = 0; i < m_slots.size(); ++i) {
+        const Slot& slot = m_slots[i];
+        if (!slot.docked())
+            continue;
+        const int gap = above ? this->gap(*above, slot) : 0;
+        if (above)
+            column.gaps.push_back(gap);
+        column.docked.push_back(i);
+        column.heights.push_back(slot.heights(width));
+        column.natural += gap + column.heights.back().natural;
+        column.minimum += gap + column.heights.back().minimum;
+        above = &slot;
+    }
+    if (m_endRoom && above) {
+        column.top = room(m_slots[column.docked.front()]);
+        column.bottom = room(*above);
+    }
+    column.natural += column.top + column.bottom;
+    column.minimum += column.top + column.bottom;
+    return column;
+}
+
 void Lineup::relayout()
 {
-    std::vector<Slot*> docked;
-    for (Slot& slot : m_slots)
-        if (slot.docked())
-            docked.push_back(&slot);
-    QRect area = rect();
-    if (!docked.empty())
-        area.adjust(0, room(*docked.front()), 0, -room(*docked.back()));
-    std::vector<int> gaps;
-    std::vector<SlotHeights> heights;
-    for (std::size_t i = 0; i < docked.size(); ++i) {
-        const ShelfWidget* widget = docked[i]->widget;
-        const int edge = inset(*widget);
-        const int padding = docked[i]->padding;
-        const int title = docked[i]->titleHeight();
-        const int inner = area.width() - 2 * edge;
-        if (i > 0)
-            gaps.push_back(gap(*docked[i - 1], *docked[i]));
-        if (docked[i]->shut()) {
-            heights.push_back({ title, title, false });
-            continue;
-        }
-        heights.push_back({ title + widget->heightForWidth(inner) + 2 * (edge + padding),
-            title + widget->minimumHeightForWidth(inner) + 2 * (edge + padding),
-            widget->wantsSpare() });
-    }
-    const std::vector<QRect> rects = layoutSlots(area, gaps, heights);
+    const Column column = this->column(width());
+    const QRect area = rect().adjusted(0, column.top, 0, -column.bottom);
+    const std::vector<QRect> rects = layoutSlots(area, column.gaps, column.heights);
     QStringList cut;
     for (const std::size_t i : cutOffSlots(area, rects))
-        cut.append(docked[i]->id);
+        cut.append(m_slots[column.docked[i]].id);
     if (std::exchange(m_cutOff, cut) != cut)
         emit cutOffChanged();
-    for (std::size_t i = 0; i < rects.size(); ++i) {
-        Slot& slot = *docked[i];
-        const int edge = inset(*slot.widget);
-        const int top = edge + slot.padding + slot.titleHeight();
-        slot.rect = rects[i];
-        QRect inside = rects[i].adjusted(edge, top, -edge, -edge - slot.padding);
-        // A hidden widget keeps the height it would have, for a window it pops out into.
-        if (slot.shut())
-            inside.setHeight(slot.widget->heightForWidth(inside.width()));
-        slot.widget->setGeometry(inside);
-        slot.widget->setVisible(!slot.shut());
-    }
+    for (std::size_t i = 0; i < rects.size(); ++i)
+        place(m_slots[column.docked[i]], rects[i]);
     update();
+}
+
+// Gives the docked `slot` the rectangle `r`, and its widget the inside of the slot's box.
+void Lineup::place(Slot& slot, const QRect& r)
+{
+    const int edge = inset(*slot.widget);
+    slot.rect = r;
+    QRect inside
+        = r.adjusted(edge, edge + slot.padding + slot.titleHeight(), -edge, -edge - slot.padding);
+    // A hidden widget keeps the height it would have, for a window it pops out into.
+    if (slot.shut())
+        inside.setHeight(slot.widget->heightForWidth(inside.width()));
+    slot.widget->setGeometry(inside);
+    // Qt holds a hidden widget's resize event until it is shown, and an item popping out of the
+    // group needs its place now.
+    if (Lineup* inner = Group::lineupOf(slot.widget)) {
+        inner->setGeometry(QRect(QPoint(), inside.size()));
+        inner->relayout();
+    }
+    slot.widget->setVisible(!slot.shut());
+}
+
+void Lineup::reflow()
+{
+    relayout();
+    emit heightChanged();
 }
 
 // A slot for `id`, holding a new widget unless the widget cannot run here.
@@ -338,9 +373,9 @@ Lineup::Slot Lineup::make(const QString& id)
         slot.padding = m_config.padding(id);
     slot.titlebar = m_config.titlebar(id);
     slot.collapsed = slot.titlebar && m_config.collapsed(id);
-    slot.widget = m_create(id, this);
+    slot.widget = m_config.typeOf(id) == groupType ? makeGroup(id) : m_create(id, this);
     if (slot.widget) {
-        connect(slot.widget, &ShelfWidget::heightChanged, this, &Lineup::relayout);
+        connect(slot.widget, &ShelfWidget::heightChanged, this, &Lineup::reflow);
         slot.widget->setSide(m_side);
         slot.widget->setWorkspaceFont(m_workspaceFont);
         slot.widget->show();
@@ -384,7 +419,7 @@ void Lineup::lift(Slot& slot)
     }
     window.move(at);
     window.show();
-    relayout();
+    reflow();
 }
 
 void Lineup::dock(Slot& slot)
@@ -393,6 +428,6 @@ void Lineup::dock(Slot& slot)
     slot.widget->setParent(this);
     slot.widget->show();
     slot.window.reset();
-    relayout();
+    reflow();
     emit arranged();
 }

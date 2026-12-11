@@ -208,7 +208,15 @@ metadata or an error (another Qt: Qt keeps the metadata and gives the reason as 
 loader's error, so the check is that the error is the one a new loader has), when its IID
 is not `muon.Item/4`, or when it has no `id`. The first plug-in of an `id` wins, silently.
 The same directory twice (`~/.local` is both) is read once. Types are sorted by the built-ins'
-order and then by id. `Catalog` owns the loaders and answers `types()`, `offered(services)`,
+order and then by id. Group, the program's own type (`groupType`, `config.h`), is in every
+catalog from the start, first, as Photon's New Item list puts its containers first: an
+`ItemType` with no loader, named "Group", described with the owner's sentence from items.md (`A
+group holds items in a column or a row.`), with `icons/settings/big/group.png` and
+`tree/group.png`, fitting `side`, not single. `offered` lists it without loading anything, so a
+plug-in of id `group` loses to it, and `create` gives null for it with one warning, `group: made
+by the shelf, not a plug-in` (so `muon --only group` ends with 1); `Lineup::make` makes a group
+itself, since a group needs the lineup's palette, catalog, config, `create` and window places
+(Groups, below). `Catalog` owns the loaders and answers `types()`, `offered(services)`,
 `name(id)` and `create(type, context)`. The program makes one in `main()` from
 `pluginDirectories()`, `<program's dir>/../lib/muon/plugins` and `~/.local/lib/muon/plugins`
 in that order, and hands it by const reference to `Panel`, `renderPanel` and the functions
@@ -292,7 +300,8 @@ rows above the rule, the footer under it. Generate has no footer; it is two sect
 Built (14.3), in `SettingsWindow` (`src/settings/settingswindow.cpp`) and `NewItemPage`.
 
 - `Panel::put` and `Panel::remove` emit `arranged`, which `main.cpp` answers by writing the
-  order, `poppedOut` and window positions to `config.toml`. So the tree, a drop and Remove save
+  order, every placed group's items (`Config::setGroups(Panel::groups())`, which clears the list of
+  a group no longer placed), `poppedOut` and window positions to `config.toml`. So the tree, a drop and Remove save
   in one place, and the settings window itself writes nothing for them (its
   tests watch the signal). `arrange()` still announces only `widgetsChanged`, which the window
   answers by making its nodes again.
@@ -319,9 +328,10 @@ Built (14.3), in `SettingsWindow` (`src/settings/settingswindow.cpp`) and `NewIt
   with no current item. A page the window deletes (`makeWidgetPages`, the New Item going) is
   deleted later too; see To check.
 - The New Item page (`NewItemPage`) is a list of `Catalog::fitting("side", Panel::offered(),
-  the types of the placed items)`, each with the plain plug and the type's name. A click picks the
-  key with `Config::newKey(type, order)`: the type, else `type2`, `type3`, ..., the first not on
-  the shelf and not another type's in the config (an item taken off the shelf has its key back,
+  the types of the placed items)`, each with the plain plug and the type's name; the placed items
+  are `Panel::keys()`, those in groups too, so a tray in a group keeps a second one off the list.
+  A click picks the key with `Config::newKey(type, Panel::keys())`: the type, else `type2`,
+  `type3`, ..., the first not on the shelf at any depth and not another type's in the config (an item taken off the shelf has its key back,
   with its settings; a key the config holds for another type is skipped), writes the type with
   `Config::setType` before `Panel::put`, since `createItem` reads `Config::typeOf`, and selects
   the new node.
@@ -399,7 +409,11 @@ a virtual changed the vtable plug-ins are built against, so the IID went from `m
   `Panel::contextMenuEvent`, as it does one on the frame: the shelf's menu. `PopOut` emits
   `menuRequested(at, global)` for a click the widget left alone, and the lineup passes it on with
   the item's id. Checked offscreen with `QContextMenuEvent`s sent to a widget, its box's edge, the
-  face below and the frame, and to a popped-out widget.
+  face below and the frame, and to a popped-out widget. A click on a group's face that no slot in
+  it takes (the spacing and rules between its items) is ignored by the group's lineup and by the
+  group, so Qt passes it to the lineup the group sits in, which gives the group's menu; in a
+  group's window it reaches the `PopOut`. Checked in `panel_test` with `QContextMenuEvent`s sent to
+  a group's lineup between its items and on one.
 - An item's menu: Settings…, Pop out or Dock, Remove, a separator, the item's entries and a
   separator after them if it added any, Quit. The shelf's: Settings…, a separator, Quit. Tasks
   adds its entries only over a task, Media the sources, Sound the outputs.
@@ -416,6 +430,57 @@ a virtual changed the vtable plug-ins are built against, so the IID went from `m
   following each step: the clock's, a task's (Pin to Close), Media's and the separator's menus,
   and the frame's; Pop out, the same menu from the window with Dock, then Dock; Remove from a
   window; `Settings…` from a window opened on that item's node.
+
+## Groups
+
+Built (20.4): `src/panel/group.{h,cpp}`. A `Group` is a `ShelfWidget` whose `id()` is
+`groupType`, holding a `Lineup` of its own that fills it (`resizeEvent`), with no box
+(`wantsBox` false). Its height for a width is its lineup's column (`Lineup::heightForWidth` and
+`minimumHeightForWidth`, from the same `Lineup::column(width)` that `relayout` lays out); it wants
+spare height when a docked item in it that shows does; `setSide`, `paletteChanged`,
+`paletteSettled` and the workspace font (`workspaceFontChanged`) go down to its lineup.
+
+- `Lineup::make` makes a group for the type `group` (`makeGroup`): the inner lineup takes the
+  outer one's side, spacing and font, keeps no room at its ends (`m_endRoom`), and is filled from
+  `Config::groupItems`, groups in it made the same way. Its `arranged`, `widgetsChanged`,
+  `paddingChanged`, `collapsedChanged` and `menuRequested` are connected to the outer lineup's
+  signals, so `Panel` hears every depth through its own lineup. Nested cut-offs are not passed
+  on: a group gets at least its minimum height, so nothing in it runs past its end, and a group
+  that runs past the shelf's is listed itself.
+- Room at a lineup's ends is the shelf's. The group's slot keeps the shelf's spacing above and
+  below it in the outer lineup, like any slot that wants spacing, and its own lineup has none at
+  its ends, so a group's titlebar (its slot's, painted by the outer lineup) sits directly above
+  its first item's box, as an item's titlebar sits above its own. Between a group's items: the
+  shelf's spacing, a rule above 0 (`setSpacing` passes down). At spacing 2, a group of two items
+  40 tall is 42 + 7 + 42 = 91 (the rule is 3 rows) and its first item starts 22 rows down the
+  shelf, as a titled item's does (`panel_test`).
+- Height changes go up through `Lineup::heightChanged`, which `reflow()` emits after a change to
+  the column (an item's `heightChanged`, put, remove, padding, titlebar, collapse, pop-out, dock,
+  a widget made); the group passes it on as its own `heightChanged`, which the lineup it sits in,
+  or its window, follows. `relayout()` alone emits nothing, so one layout never starts another.
+- Qt holds a hidden widget's resize event until the widget is shown, and `runPanel` arranges the
+  panel before showing it, so a group's `resizeEvent` comes too late for an item in it that pops
+  out at start: the inner lineup still had Qt's default size for a child (100 by 30), and the
+  item came out 100 px wide in its window instead of its place's 192. So `Lineup::place` sets
+  the inner lineup's geometry and lays it out itself, and `liftAll` lifts depth-first after the
+  layout, a group before the items in it. `panel_test`'s
+  `anItemInAGroupOpensItsWindowAsWideAsItsPlace` fails with that taken out.
+- The calls that name an item reach one in a group through `Lineup::holder(id)`, the lineup that
+  holds `id`, or the shelf's where none does, whose calls ignore an unknown id: `Panel::widget`,
+  `setPadding`, `setTitlebar`, `setCollapsed`, `popOut`, `dock`, `remove` and `retitle`. A new
+  item put before one in a group goes into that group; a placed item moves within the lineup
+  that holds it, since moving into or out of a group is the tree's (20.5). `Panel::order()` is
+  the shelf's own items, `keys()` every item depth-first with each group's after it,
+  `poppedOut()` in that order, and `groups()` each placed group's items.
+- Removing a group deletes its widget, which takes its lineup, the items docked in it and the
+  windows of those popped out (their `PopOut`s are the inner slots'). Checked with `QPointer`s
+  in `panel_test` under ASan, with no leak reported.
+- A group pops out with everything in it: its window holds the group, whose items stay docked
+  in it; an item in it can still pop out on its own, from the window too, and docks back into
+  the group wherever the group is. The titlebar is the slot's, so a window has none.
+- A lineup sees a group in a slot through `Group::lineupOf(widget)`, a `qobject_cast`. The
+  lineup's walks into its groups (`keys`, `poppedOut`, `groups`, `holder`, `makeGroup`,
+  `liftAll`) are defined in `group.cpp`, which keeps `lineup.cpp` near 400 lines.
 
 ## Browse…
 

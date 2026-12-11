@@ -1,6 +1,7 @@
 #pragma once
 
 #include "paint/font.h"
+#include "panel/layout.h"
 
 #include <QWidget>
 
@@ -17,7 +18,8 @@ struct Palette;
 
 // Items in slots down a column, each widget in a raised box unless it asks for none, with the
 // shelf's spacing and a rule between slots. An item can leave its slot for a window of its own
-// and come back to it.
+// and come back to it. A group in a slot holds a lineup of its own, which the calls that name an
+// item reach through holder().
 class Lineup : public QWidget {
     Q_OBJECT
 
@@ -41,14 +43,29 @@ public:
     void setWorkspaceFont(const paint::FontChoice& font);
     void paletteChanged();
     void paletteSettled();
-    // Makes the widgets that could not run before.
+    // Makes the widgets that could not run before, in groups too.
     void makeMissing();
+
+    // The column at `width`: the docked slots, the face between them and the room at its ends.
+    int heightForWidth(int width) const override;
+    int minimumHeightForWidth(int width) const;
+    // A docked item that shows takes a share of spare height.
+    bool wantsSpare() const;
 
     QString name(QStringView id) const;
     QStringList order() const;
+    // Every item placed, in order, each group's items after it.
+    QStringList keys() const;
+    // The items in windows of their own, in the order of keys().
     QStringList poppedOut() const;
+    // Each group placed, by key, with its items in order.
+    std::map<QString, QStringList> groups() const;
     const QStringList& cutOff() const { return m_cutOff; }
     ShelfWidget* widget(const QString& id) const;
+    // The lineup that holds the item `id`: this one, or one in a group in it at any depth. This
+    // one where none does.
+    Lineup& holder(const QString& id);
+    const Lineup& holder(const QString& id) const;
 
     void put(const QString& id, const QString& before);
     void remove(const QString& id);
@@ -65,6 +82,8 @@ signals:
     void collapsedChanged(const QString& id, bool collapsed);
     // A right click on the item `id`: `at` in its widget's coordinates, `global` on the screen.
     void menuRequested(const QString& id, QPoint at, QPoint global);
+    // The column's natural height may have changed.
+    void heightChanged();
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -89,6 +108,20 @@ private:
         bool shut() const { return docked() && collapsed; }
         int titleHeight() const;
         QRect titleRect() const { return { rect.topLeft(), QSize(rect.width(), titleHeight()) }; }
+        // What the docked slot asks for in a column `width` wide.
+        SlotHeights heights(int width) const;
+    };
+
+    struct Column {
+        // The indices of the docked slots, top to bottom.
+        std::vector<std::size_t> docked;
+        std::vector<int> gaps;
+        std::vector<SlotHeights> heights;
+        // The room above the first docked slot and below the last.
+        int top = 0;
+        int bottom = 0;
+        int natural = 0;
+        int minimum = 0;
     };
 
     // The face a docked slot keeps above and below it.
@@ -98,10 +131,18 @@ private:
     int gap(const Slot& above, const Slot& below) const;
     // The top row of the rule under `above`.
     int ruleTop(const Slot& above) const;
+    Column column(int width) const;
     void relayout();
+    void place(Slot& slot, const QRect& r);
+    // Lays the slots out again after a change to the column, which a group's slot outside follows.
+    void reflow();
     Slot make(const QString& id);
+    ShelfWidget* makeGroup(const QString& id);
     Slot* find(const QString& id);
+    const Lineup* holding(const QString& id) const;
     void lift(Slot& slot);
+    // Lifts the docked items `ids` names, in groups too, each after its group has its place.
+    void liftAll(const QStringList& ids);
     void dock(Slot& slot);
 
     const Palette& m_palette;
@@ -111,6 +152,9 @@ private:
     std::map<QString, QPoint>& m_windowPositions;
     Qt::Edge m_side = Qt::RightEdge;
     int m_spacing = 0;
+    // The spacing above the first slot and below the last is the shelf's, which a group's lineup
+    // leaves to the group's slot outside.
+    bool m_endRoom = true;
     paint::FontChoice m_workspaceFont = paint::textChoice();
     std::vector<Slot> m_slots;
     QStringList m_cutOff;

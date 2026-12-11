@@ -55,7 +55,7 @@ Panel::Panel(const Palette& palette, const Catalog& catalog, const Config& confi
 QStringList Panel::fitting() const
 {
     QStringList placed;
-    for (const QString& key : order())
+    for (const QString& key : keys())
         placed.append(m_config.typeOf(key));
     return m_catalog.fitting(u"side", m_offered, placed);
 }
@@ -90,13 +90,16 @@ void Panel::setWidth(int width) { place(width); }
 
 void Panel::setSpacing(int spacing) { m_lineup.setSpacing(spacing); }
 
-void Panel::setPadding(const QString& id, int padding) { m_lineup.setPadding(id, padding); }
+void Panel::setPadding(const QString& id, int padding)
+{
+    m_lineup.holder(id).setPadding(id, padding);
+}
 
-void Panel::setTitlebar(const QString& id, bool on) { m_lineup.setTitlebar(id, on); }
+void Panel::setTitlebar(const QString& id, bool on) { m_lineup.holder(id).setTitlebar(id, on); }
 
 void Panel::setCollapsed(const QString& id, bool collapsed)
 {
-    m_lineup.setCollapsed(id, collapsed);
+    m_lineup.holder(id).setCollapsed(id, collapsed);
 }
 
 void Panel::setWorkspaceFont(const paint::FontChoice& font) { m_lineup.setWorkspaceFont(font); }
@@ -110,21 +113,26 @@ void Panel::paletteChanged()
 
 QStringList Panel::order() const { return m_lineup.order(); }
 
-ShelfWidget* Panel::widget(const QString& id) const { return m_lineup.widget(id); }
+QStringList Panel::keys() const { return m_lineup.keys(); }
+
+ShelfWidget* Panel::widget(const QString& id) const { return m_lineup.holder(id).widget(id); }
 
 QStringList Panel::poppedOut() const { return m_lineup.poppedOut(); }
 
-void Panel::put(const QString& id, const QString& before) { m_lineup.put(id, before); }
+void Panel::put(const QString& id, const QString& before)
+{
+    m_lineup.holder(keys().contains(id) ? id : before).put(id, before);
+}
 
-void Panel::remove(const QString& id) { m_lineup.remove(id); }
+void Panel::remove(const QString& id) { m_lineup.holder(id).remove(id); }
 
-void Panel::popOut(const QString& id) { m_lineup.popOut(id); }
+void Panel::popOut(const QString& id) { m_lineup.holder(id).popOut(id); }
 
-void Panel::dock(const QString& id) { m_lineup.dock(id); }
+void Panel::dock(const QString& id) { m_lineup.holder(id).dock(id); }
 
 void Panel::retitle(const QString& id)
 {
-    m_lineup.retitle(id);
+    m_lineup.holder(id).retitle(id);
     emit renamed(id);
 }
 
@@ -170,8 +178,8 @@ void Panel::showMenu(const QString& id, QPoint at, QPoint global)
     auto* menu = new QMenu(this);
     menu->setAttribute(Qt::WA_DeleteOnClose);
     menu->addAction(u"Settings…"_s, this, [this, id] { emit settingsRequested(id); });
-    if (ShelfWidget* widget = m_lineup.widget(id)) {
-        if (m_lineup.poppedOut().contains(id))
+    if (ShelfWidget* widget = this->widget(id)) {
+        if (poppedOut().contains(id))
             menu->addAction(u"Dock"_s, this, [this, id] { dock(id); });
         else
             menu->addAction(u"Pop out"_s, this, [this, id] { popOut(id); });

@@ -18,7 +18,8 @@ constexpr int narrowestPanel = 110;
 constexpr int widestPanel = 420;
 
 // The top-level window down one side of the primary screen, holding a column of widgets. A
-// widget can leave the column for a window of its own and come back to its place.
+// widget can leave the column for a window of its own and come back to its place. The calls that
+// name an item reach it in a group too.
 class Panel : public QWidget {
     Q_OBJECT
 
@@ -58,8 +59,14 @@ public:
     const Catalog& catalog() const { return m_catalog; }
     // What the user calls the widget `id`: its name in the config, or else its type's.
     QString name(QStringView id) const;
+    // The shelf's own items, in order.
     QStringList order() const;
+    // Every item placed, in order, each group's items after it.
+    QStringList keys() const;
+    // The items in windows of their own, in the order of keys().
     QStringList poppedOut() const;
+    // Each group placed, by key, with its items in order.
+    std::map<QString, QStringList> groups() const { return m_lineup.groups(); }
     // The docked widgets, in order, that the layout runs past the end of the panel.
     const QStringList& cutOff() const { return m_lineup.cutOff(); }
     const std::map<QString, QPoint>& windowPositions() const { return m_windowPositions; }
@@ -67,7 +74,8 @@ public:
     ShelfWidget* widget(const QString& id) const;
 
     // Puts the widget `id` in front of `before`, or last when `before` is empty, making it if it
-    // is not placed.
+    // is not placed. A new widget goes into the group that holds `before`; a placed one moves
+    // within the column that holds it.
     void put(const QString& id, const QString& before);
     // Takes the widget `id` off the panel, whether or not it can run here.
     void remove(const QString& id);

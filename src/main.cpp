@@ -150,6 +150,7 @@ int runPanel(const QDir& dir, Config config, bool imported, Catalog& catalog, Se
     });
     QObject::connect(&panel, &Panel::arranged, &panel, [&] {
         config.widgets = panel.order();
+        config.setGroups(panel.groups());
         config.poppedOut = panel.poppedOut();
         config.windowPositions = panel.windowPositions();
         saveConfig(config, configPath);

@@ -11,7 +11,7 @@ class Services;
 class ShelfWidget;
 struct ItemContext;
 
-// A type of item some plug-in offers, from the plug-in's metadata.
+// A type of item some plug-in offers, from the plug-in's metadata, or the program's own Group.
 struct ItemType {
     QString id;
     QString name;
@@ -24,7 +24,7 @@ struct ItemType {
     QStringList fits;
     // At most one on a shelf.
     bool single = false;
-    // Loads the plug-in when asked for its instance.
+    // Loads the plug-in when asked for its instance. None for Group, which the shelf makes.
     std::unique_ptr<QPluginLoader> loader;
 };
 
@@ -36,9 +36,9 @@ QStringList pluginDirectories();
 // there. False after a warning if a different file of that name is there, or none can be made.
 bool linkPlugin(const QString& file, const QString& directory);
 
-// The item types the plug-ins in some directories offer, in the panel's default order. Each
-// plug-in's metadata is read without loading it, and the first of an id wins. A plug-in built for
-// another muon or Qt is refused with a warning.
+// Group, then the item types the plug-ins in some directories offer, in the panel's default order.
+// Each plug-in's metadata is read without loading it, and the first of an id wins. A plug-in built
+// for another muon or Qt is refused with a warning.
 class Catalog {
 public:
     explicit Catalog(const QStringList& directories);
@@ -49,8 +49,8 @@ public:
     QString add(const QString& file, const QString& linkDirectory = { });
 
     const std::vector<ItemType>& types() const { return m_types; }
-    // The types that can run here. World View needs fvwm and the tray stalonetray, when there is
-    // X to run them on.
+    // The types that can run here: Group always. World View needs fvwm and the tray stalonetray,
+    // when there is X to run them on.
     QStringList offered(const Services& services) const;
     // The ids of the types that fit `shelf` and are in `offered`, in the catalog's order, leaving
     // out single ones whose id is in `placed`.
@@ -64,7 +64,8 @@ public:
     // such type, or where it names none.
     QPixmap icon(QStringView id) const;
     QPixmap treeIcon(QStringView id) const;
-    // A new item of the type `type`, or nullptr if there is none or it cannot run here.
+    // A new item of the type `type`, or nullptr if there is none, it cannot run here or no plug-in
+    // makes it (Group).
     ShelfWidget* create(QStringView type, const ItemContext& context) const;
 
 private:

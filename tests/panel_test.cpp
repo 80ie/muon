@@ -1,6 +1,8 @@
+#include "paint/bevel.h"
 #include "paint/font.h"
 #include "palette/palette.h"
 #include "panel/config.h"
+#include "panel/group.h"
 #include "panel/lineup.h"
 #include "panel/panel.h"
 #include "panel/render.h"
@@ -8,6 +10,8 @@
 #include "widgets/catalog.h"
 #include "widgets/shelfwidget.h"
 
+#include <QContextMenuEvent>
+#include <QPointer>
 #include <QSignalSpy>
 #include <QTest>
 
@@ -48,6 +52,26 @@ public:
     QString id() const override { return u"tall"_s; }
     int heightForWidth(int) const override { return 40; }
 };
+
+class Spare : public Tall {
+public:
+    using Tall::Tall;
+
+    bool wantsSpare() const override { return true; }
+};
+
+ShelfWidget* tall(const QString&, QWidget* parent) { return new Tall(parent); }
+
+// Where `widget` starts down the panel.
+int top(const QWidget* widget, const Panel& panel) { return widget->mapTo(&panel, QPoint()).y(); }
+
+// The config of a group "group" holding a and b.
+Config grouped()
+{
+    Config config;
+    config.setGroupItems(u"group"_s, { u"a"_s, u"b"_s });
+    return config;
+}
 
 } // namespace
 
@@ -304,6 +328,232 @@ private slots:
         panel.setOffered({ u"new"_s });
         QVERIFY(panel.widget(u"new"_s));
         QCOMPARE(changed.count(), 1);
+    }
+
+    void aGroupHoldsItsItemsInAColumnUnderItsTitlebar()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        const Config config = grouped();
+        Panel panel(palette, none, config, { }, tall);
+        panel.show();
+        panel.resize(200, 400);
+        panel.setSpacing(2);
+        panel.arrange({ u"group"_s, u"c"_s }, { });
+        ShelfWidget* group = panel.widget(u"group"_s);
+        QCOMPARE(group->id(), u"group"_s);
+        QVERIFY(!group->wantsBox());
+        QCOMPARE(group->heightForWidth(group->width()), 42 + 7 + 42);
+        QCOMPARE(top(group, panel), 2 + 19);
+        QCOMPARE(top(panel.widget(u"a"_s), panel), 2 + 19 + 1);
+        QCOMPARE(top(panel.widget(u"b"_s), panel), 2 + 19 + 42 + 7 + 1);
+        QCOMPARE(top(panel.widget(u"c"_s), panel), 2 + 19 + 91 + 7 + 1);
+        panel.setSpacing(0);
+        QCOMPARE(group->heightForWidth(group->width()), 84);
+        QCOMPARE(top(panel.widget(u"c"_s), panel), 19 + 84 + 1);
+    }
+
+    void aGroupsTitlebarCanBeOff()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        Config config = grouped();
+        config.setTitlebar(u"group"_s, false);
+        Panel panel(palette, none, config, { }, tall);
+        panel.show();
+        panel.resize(200, 400);
+        panel.arrange({ u"group"_s }, { });
+        QCOMPARE(top(panel.widget(u"a"_s), panel), 1);
+    }
+
+    void aClickOnAGroupsTitlebarCollapsesEverythingInIt()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        const Config config = grouped();
+        Panel panel(palette, none, config, { }, tall);
+        panel.show();
+        panel.resize(200, 400);
+        panel.arrange({ u"group"_s, u"c"_s }, { });
+        QSignalSpy spy(&panel, &Panel::collapsedChanged);
+        QTest::mouseClick(panel.findChild<Lineup*>(), Qt::LeftButton, { }, QPoint(10, 5));
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.at(0).at(0).toString(), u"group"_s);
+        QVERIFY(!panel.widget(u"a"_s)->isVisibleTo(&panel));
+        QCOMPARE(top(panel.widget(u"c"_s), panel), 19 + 1);
+    }
+
+    void callsReachTheItemsInAGroup()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        Config config = grouped();
+        config.setGroupItems(u"group"_s, { u"a"_s, u"inner"_s, u"b"_s });
+        config.setType(u"inner"_s, groupType.toString());
+        Panel panel(palette, none, config, { }, tall);
+        panel.show();
+        panel.resize(200, 400);
+        panel.arrange({ u"group"_s, u"c"_s }, { });
+        QCOMPARE(panel.order(), (QStringList { u"group"_s, u"c"_s }));
+        QCOMPARE(panel.keys(), (QStringList { u"group"_s, u"a"_s, u"inner"_s, u"b"_s, u"c"_s }));
+        QSignalSpy padded(&panel, &Panel::paddingChanged);
+        panel.setPadding(u"a"_s, 3);
+        QCOMPARE(padded.count(), 1);
+        QCOMPARE(top(panel.widget(u"c"_s), panel), 19 + 42 + 6 + 19 + 42 + 1);
+        panel.setTitlebar(u"b"_s, true);
+        panel.setCollapsed(u"b"_s, true);
+        QVERIFY(!panel.widget(u"b"_s)->isVisibleTo(&panel));
+        QSignalSpy arranged(&panel, &Panel::arranged);
+        panel.put(u"d"_s, u"b"_s);
+        QCOMPARE(
+            panel.keys(), (QStringList { u"group"_s, u"a"_s, u"inner"_s, u"d"_s, u"b"_s, u"c"_s }));
+        panel.put(u"d"_s, { });
+        QCOMPARE(
+            panel.keys(), (QStringList { u"group"_s, u"a"_s, u"inner"_s, u"b"_s, u"d"_s, u"c"_s }));
+        panel.remove(u"a"_s);
+        QCOMPARE(arranged.count(), 3);
+        QVERIFY(!panel.widget(u"a"_s));
+        QCOMPARE(panel.groups(),
+            (std::map<QString, QStringList> {
+                { u"group"_s, { u"inner"_s, u"b"_s, u"d"_s } }, { u"inner"_s, { } } }));
+    }
+
+    void itemsInGroupsPopOutInTheShelfsOrder()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        Config config;
+        config.setGroupItems(u"group"_s, { u"a"_s, u"group2"_s });
+        config.setType(u"group2"_s, groupType.toString());
+        config.setGroupItems(u"group2"_s, { u"b"_s });
+        Panel panel(palette, none, config, { }, tall);
+        panel.setWidth(200);
+        panel.arrange({ u"group"_s, u"c"_s }, { u"c"_s, u"b"_s, u"group"_s });
+        QCOMPARE(panel.poppedOut(), (QStringList { u"group"_s, u"b"_s, u"c"_s }));
+        QCOMPARE(panel.widget(u"a"_s)->width(), 200 - paint::frameWidth - 2 * paint::boxEdge);
+        QCOMPARE(panel.widget(u"b"_s)->width(), panel.widget(u"a"_s)->width());
+    }
+
+    void anItemInAGroupOpensItsWindowAsWideAsItsPlace()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        const Config config = grouped();
+        Panel panel(palette, none, config, { }, tall);
+        panel.setWidth(200);
+        panel.arrange({ u"group"_s }, { u"b"_s });
+        QCOMPARE(panel.poppedOut(), QStringList { u"b"_s });
+        QCOMPARE(panel.widget(u"a"_s)->width(), 200 - paint::frameWidth - 2 * paint::boxEdge);
+        QCOMPARE(panel.widget(u"b"_s)->width(), panel.widget(u"a"_s)->width());
+    }
+
+    void aGroupPopsOutWithEverythingInIt()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        const Config config = grouped();
+        Panel panel(palette, none, config, { }, tall);
+        panel.show();
+        panel.resize(200, 400);
+        panel.arrange({ u"group"_s, u"c"_s }, { });
+        ShelfWidget* group = panel.widget(u"group"_s);
+        ShelfWidget* a = panel.widget(u"a"_s);
+        panel.popOut(u"group"_s);
+        QVERIFY(group->window() != &panel);
+        QCOMPARE(a->window(), group->window());
+        QVERIFY(a->isVisible());
+        QCOMPARE(group->window()->height(), 84 + 8);
+        QCOMPARE(top(panel.widget(u"c"_s), panel), 1);
+        panel.popOut(u"a"_s);
+        QCOMPARE(panel.poppedOut(), (QStringList { u"group"_s, u"a"_s }));
+        QVERIFY(a->window() != group->window());
+        QCOMPARE(group->window()->height(), 42 + 8);
+        panel.dock(u"group"_s);
+        QCOMPARE(group->window(), &panel);
+        QVERIFY(a->window() != &panel);
+        panel.dock(u"a"_s);
+        QCOMPARE(a->window(), &panel);
+        QVERIFY(panel.poppedOut().isEmpty());
+    }
+
+    void removingAGroupTakesEverythingInItAndClearsItsList()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        Config config = grouped();
+        Panel panel(palette, none, config, { }, tall);
+        panel.show();
+        panel.resize(200, 400);
+        panel.arrange({ u"group"_s, u"c"_s }, { u"a"_s });
+        const QPointer<QWidget> group = panel.widget(u"group"_s);
+        const QPointer<QWidget> a = panel.widget(u"a"_s);
+        const QPointer<QWidget> window = a->window();
+        const QPointer<QWidget> b = panel.widget(u"b"_s);
+        QVERIFY(window != &panel);
+        panel.remove(u"group"_s);
+        QVERIFY(!group && !a && !window && !b);
+        QCOMPARE(panel.keys(), QStringList { u"c"_s });
+        config.setGroups(panel.groups());
+        QVERIFY(config.groupItems(u"group"_s).isEmpty());
+    }
+
+    void aRightClickOnAGroupsFaceGivesTheGroupsMenu()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        const Config config = grouped();
+        Panel panel(palette, none, config, { }, tall);
+        panel.show();
+        panel.resize(200, 400);
+        panel.setSpacing(4);
+        panel.arrange({ u"group"_s }, { });
+        auto* outer = panel.findChild<Lineup*>();
+        Lineup* inner = Group::lineupOf(panel.widget(u"group"_s));
+        QObject::disconnect(outer, &Lineup::menuRequested, &panel, nullptr);
+        QSignalSpy menu(outer, &Lineup::menuRequested);
+        const auto rightClick = [](QWidget* widget, QPoint at) {
+            QContextMenuEvent event(QContextMenuEvent::Mouse, at, widget->mapToGlobal(at));
+            QApplication::sendEvent(widget, &event);
+        };
+        rightClick(inner, QPoint(10, 42 + 5));
+        QCOMPARE(menu.count(), 1);
+        QCOMPARE(menu.at(0).at(0).toString(), u"group"_s);
+        rightClick(inner, QPoint(10, 10));
+        QCOMPARE(menu.count(), 2);
+        QCOMPARE(menu.at(1).at(0).toString(), u"a"_s);
+    }
+
+    void aGroupTakesSpareHeightForTheItemsInItThatWantIt()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        const Config config = grouped();
+        Panel panel(palette, none, config, { }, [](const QString& id, QWidget* parent) {
+            return id == u"b"_s ? new Spare(parent) : new Tall(parent);
+        });
+        panel.show();
+        panel.resize(200, 400);
+        panel.arrange({ u"group"_s, u"c"_s }, { });
+        QVERIFY(panel.widget(u"group"_s)->wantsSpare());
+        QCOMPARE(top(panel.widget(u"c"_s), panel), 400 - 41);
+        QCOMPARE(panel.widget(u"b"_s)->height(), 400 - 19 - 42 - 42 - 2);
+    }
+
+    void theItemsInAGroupLearnTheShelfsSideAndFont()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        const Config config = grouped();
+        Panel panel(palette, none, config, { },
+            [](const QString&, QWidget* parent) { return new Sided(parent); });
+        panel.setSide(Qt::LeftEdge);
+        panel.setWorkspaceFont(paint::fixedChoice());
+        panel.arrange({ u"group"_s }, { });
+        auto* a = static_cast<Sided*>(panel.widget(u"a"_s));
+        QCOMPARE(a->sides.last(), Qt::LeftEdge);
+        QCOMPARE(a->workspaceFont(), paint::fixedChoice());
+        panel.setSide(Qt::RightEdge);
+        QCOMPARE(a->sides.last(), Qt::RightEdge);
     }
 };
 
