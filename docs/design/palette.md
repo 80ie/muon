@@ -37,3 +37,9 @@ All text should remain legible against its background. Specifically:
 - Legible: at least WCAG 4.5:1 (PROVISIONAL: revisit). A text color that falls
   short moves toward the nearer end of the ramp until it passes.
 - Glyph and outline: at least 3:1 on face.
+- Accents (active, balloon, window) take hues from the image, Photon's lightness offsets from the face.
+- Greys (sunk, outline, glyph, field, lattice, desk, current desk) follow the face: its hue, Photon's lightness offsets.
+- Dim ink: at least 3:1 on face.
+- Title: the active titlebar's text, white by default, at least 4.5:1 on chrome.
+- Text already at black or white, or derived (dim ink, selection ink), moves its background or amount instead.
+ 
