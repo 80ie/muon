@@ -25,6 +25,10 @@ onsave = true
 name = "Berlin"
 type = "clock"
 
+[items.group]
+items = [ "media", "sound" ]
+name = "Music"
+
 [items.media]
 position = [ 1220, 300 ]
 window = true
@@ -39,7 +43,7 @@ title = "%title%"
 
 [shelf]
 edge = "left"
-items = [ "clock", "worldview", "tasks", "separator", "media", "sound", "tray" ]
+items = [ "clock", "worldview", "tasks", "separator", "group", "tray" ]
 scale = 1
 spacing = 0
 width = 179
@@ -71,13 +75,15 @@ style = "Roman"
   `titlebar` and `collapsed` (booleans, both default false) put Photon's header
   above the item's box and show it alone, each written only when set (a
   `collapsed` without a `titlebar` is ignored, and a popped-out window has
-  neither); `settings` is the plug-in's. An item with none of these has no table, and no table is
+  neither); `settings` is the plug-in's; `items` is a group's (type `group`): the keys of its
+  items in order, as `shelf.items` is the shelf's, groups among them, read only for a group and
+  written only when not empty. An item with none of these has no table, and no table is
   written empty.
 - A key of the settings stays flat: `<sink>/icon` is one quoted key, not a
   nested table.
-- `Config` keeps each item's type, name, padding and settings in `Config::items`, by key,
-  and gives `typeOf(key)`, `setType(key, type)`, `newKey(type, order)` (the key for a new item of
-  a type, see plugins.md), `settings(key)`, `setSettings(key, values)`, `name(key)` and
+- `Config` keeps each item's type, name, padding, settings and, for a group, items
+  (`ItemConfig::items`) in `Config::items`, by key, and gives `typeOf(key)`, `setType(key, type)`,
+  `newKey(type, order)` (the key for a new item of a type, see plugins.md), `settings(key)`, `setSettings(key, values)`, `name(key)` and
   `setName(key, name)`, `padding(key)` and `setPadding(key, padding)`, `titlebar(key)`, `setTitlebar(key, on)`,
   `collapsed(key)` and `setCollapsed(key, shut)` (`ItemConfig::titlebar` is unset where the
   item's type decides, off for every type for now); an
@@ -96,9 +102,15 @@ style = "Roman"
   value, at any depth, takes its default with one `qWarning` naming it,
   `<path>: bad shelf.width`, and the rest loads: this includes a table of the
   wrong kind and an item table that is not a table. Empty strings in
-  `shelf.items` are dropped. `poppedOut` is the items with `window = true`
-  that are on the shelf, in the shelf's order. A `type` equal to its key is
+  `shelf.items` and a group's `items` are dropped. A `type` equal to its key is
   read as none, so a save and a load give the same config.
+- The shelf is a tree, `Config::widgets` its top level. Reading walks it in the shelf's order,
+  each group's items right after the group, and drops a key from any place after its first, with
+  one `qWarning` each, `<path>: media placed twice, dropped from items.group.items` (or
+  `shelf.items`). A group listed in itself, directly or through other groups, is one such. A
+  group left with nothing to say is dropped too. Groups off the shelf are not walked.
+  `poppedOut` is the items with `window = true` that are on the shelf, at any depth, in that
+  order. In `tests/config_test.cpp`.
 - Items are written through `QSaveFile`, warning `<path>: cannot write` once
   on failure.
 - An item reads its settings through its `ItemStore` when it is made (see

@@ -31,6 +31,18 @@ QRegularExpression badKey(const QString& key)
     return QRegularExpression("config\\.toml: bad " + QRegularExpression::escape(key) + "$");
 }
 
+// `widgets` on the shelf, and each group's items by its key.
+Config onShelf(const QStringList& widgets, const std::map<QString, QStringList>& groups)
+{
+    Config config;
+    config.widgets = widgets;
+    for (const auto& [key, items] : groups) {
+        config.setType(key, "group");
+        config.items[key].items = items;
+    }
+    return config;
+}
+
 } // namespace
 
 class ConfigTest : public QObject {
@@ -46,8 +58,8 @@ private slots:
         changed.width = 233;
         changed.spacing = 20;
         changed.scale = 2;
-        changed.widgets = QStringList { "tasks", "clock", "media", "clock2", "a.b c" };
-        changed.poppedOut = QStringList { "media" };
+        changed.widgets = QStringList { "tasks", "clock", "music", "clock2", "a.b c" };
+        changed.poppedOut = QStringList { "music", "media", "sound" };
         changed.windowPositions = { { "media", QPoint(1220, 300) }, { "clock", QPoint(-4, 0) },
             { "gone", QPoint(8, 9) } };
         changed.items = {
@@ -76,6 +88,9 @@ private slots:
         changed.items["clock"].padding = 4;
         changed.items["tasks"].titlebar = true;
         changed.items["tasks"].collapsed = true;
+        changed.items["music"] = { "group", "Music", { } };
+        changed.items["music"].items = { "media", "group" };
+        changed.items["group"].items = { "sound" };
         changed.exportOnSave = true;
         changed.font = { "Fixed", "Bold", paint::FontQuality::Smooth, 12 };
         QTest::newRow("changed") << changed;
@@ -291,6 +306,10 @@ private slots:
                                        << "items.clock.position" << Config();
         QTest::newRow("settings") << QByteArray("[items.clock]\nsettings = 3\n")
                                   << "items.clock.settings" << Config();
+        QTest::newRow("group items")
+            << QByteArray("[items.group]\nitems = 3\n") << "items.group.items" << Config();
+        QTest::newRow("group item kinds") << QByteArray("[items.group]\nitems = [\"clock\", 1]\n")
+                                          << "items.group.items" << Config();
         QTest::newRow("onsave") << QByteArray("[exports]\nonsave = \"yes\"\n") << "exports.onsave"
                                 << Config();
         QTest::newRow("exports") << QByteArray("exports = 1\n") << "exports" << Config();
@@ -394,6 +413,76 @@ private slots:
         QVERIFY(loaded);
         QCOMPARE(loaded->widgets, (QStringList { "media", "clock", "tray" }));
         QCOMPARE(loaded->poppedOut, (QStringList { "media", "tray" }));
+    }
+
+    void anItemInAGroupPopsOutInTheShelfsOrder()
+    {
+        const std::optional<Config> loaded
+            = loadText("[shelf]\nitems = [\"clock\", \"group\", \"tray\"]\n"
+                       "[items.group]\nitems = [\"media\"]\nwindow = true\n"
+                       "[items.media]\nwindow = true\n"
+                       "[items.tray]\nwindow = true\n"
+                       "[items.off]\ntype = \"group\"\nitems = [\"sound\"]\n"
+                       "[items.sound]\nwindow = true\n");
+        QVERIFY(loaded);
+        QCOMPARE(loaded->poppedOut, (QStringList { "group", "media", "tray" }));
+    }
+
+    void onlyAGroupHoldsItems()
+    {
+        QTest::failOnWarning();
+        const std::optional<Config> loaded
+            = loadText("[shelf]\nitems = [\"clock\"]\n[items.clock]\nitems = [\"tasks\"]\n");
+        QVERIFY(loaded);
+        QVERIFY(*loaded == onShelf({ "clock" }, { }));
+    }
+
+    void anItemPlacedTwiceKeepsItsFirstPlace_data()
+    {
+        QTest::addColumn<QByteArray>("text");
+        QTest::addColumn<QString>("warning");
+        QTest::addColumn<Config>("expected");
+        QTest::newRow("on the shelf")
+            << QByteArray("[shelf]\nitems = [\"clock\", \"media\", \"clock\"]\n")
+            << "clock placed twice, dropped from shelf.items" << onShelf({ "clock", "media" }, { });
+        QTest::newRow("in a group first")
+            << QByteArray("[shelf]\nitems = [\"group\", \"media\"]\n"
+                          "[items.group]\nitems = [\"media\", \"sound\"]\n")
+            << "media placed twice, dropped from shelf.items"
+            << onShelf({ "group" }, { { "group", { "media", "sound" } } });
+        QTest::newRow("in two groups")
+            << QByteArray("[shelf]\nitems = [\"group\", \"group2\"]\n"
+                          "[items.group]\nitems = [\"clock\"]\n"
+                          "[items.group2]\ntype = \"group\"\nitems = [\"clock\", \"tasks\"]\n")
+            << "clock placed twice, dropped from items.group2.items"
+            << onShelf(
+                   { "group", "group2" }, { { "group", { "clock" } }, { "group2", { "tasks" } } });
+        QTest::newRow("in itself") << QByteArray("[shelf]\nitems = [\"group\"]\n"
+                                                 "[items.group]\nitems = [\"group\", \"clock\"]\n")
+                                   << "group placed twice, dropped from items.group.items"
+                                   << onShelf({ "group" }, { { "group", { "clock" } } });
+        QTest::newRow("only itself")
+            << QByteArray("[shelf]\nitems = [\"group\"]\n[items.group]\nitems = [\"group\"]\n")
+            << "group placed twice, dropped from items.group.items" << onShelf({ "group" }, { });
+        QTest::newRow("in itself through another")
+            << QByteArray("[shelf]\nitems = [\"group\"]\n"
+                          "[items.group]\nitems = [\"group2\"]\n"
+                          "[items.group2]\ntype = \"group\"\nitems = [\"group\"]\n")
+            << "group placed twice, dropped from items.group2.items"
+            << onShelf({ "group" }, { { "group", { "group2" } }, { "group2", { } } });
+    }
+
+    void anItemPlacedTwiceKeepsItsFirstPlace()
+    {
+        QFETCH(QByteArray, text);
+        QFETCH(QString, warning);
+        QFETCH(Config, expected);
+        QTest::failOnWarning();
+        QTest::ignoreMessage(QtWarningMsg,
+            QRegularExpression("config\\.toml: " + QRegularExpression::escape(warning) + "$"));
+        const std::optional<Config> loaded = loadText(text);
+        QVERIFY(loaded);
+        QVERIFY(*loaded == expected);
     }
 
     void theShelfItemsAreNotAddedTo()

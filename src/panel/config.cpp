@@ -34,6 +34,12 @@ public:
         qWarning("%s: bad %s", qUtf8Printable(m_path), qUtf8Printable(name));
     }
 
+    void placedTwice(const QString& key, const QString& name) const
+    {
+        qWarning("%s: %s placed twice, dropped from %s", qUtf8Printable(m_path),
+            qUtf8Printable(key), qUtf8Printable(name));
+    }
+
     const toml::table* table(
         const toml::table& parent, std::string_view key, const QString& name) const
     {
@@ -80,14 +86,17 @@ public:
         return std::nullopt;
     }
 
-    std::optional<QStringList> list(
+    // Items' keys, the empty ones left out.
+    std::optional<QStringList> keys(
         const toml::table& parent, std::string_view key, const QString& name) const
     {
         const toml::node* found = parent.get(key);
         if (!found)
             return std::nullopt;
-        if (std::optional<QStringList> strings = stringsOf(*found))
+        if (std::optional<QStringList> strings = stringsOf(*found)) {
+            strings->removeAll(QString());
             return strings;
+        }
         bad(name);
         return std::nullopt;
     }
@@ -182,10 +191,7 @@ void readShelf(const Reader& read, const toml::table& shelf, Config& config)
                          .value_or(config.spacing);
     config.scale
         = read.integer(shelf, "scale", u"shelf.scale"_s, 1, largestScale).value_or(config.scale);
-    if (std::optional<QStringList> items = read.list(shelf, "items", u"shelf.items"_s)) {
-        items->removeAll(QString());
-        config.widgets = *items;
-    }
+    config.widgets = read.keys(shelf, "items", u"shelf.items"_s).value_or(config.widgets);
 }
 
 // Reads the item `key` into `config`, and into `windowed` if it has a window of its own.
@@ -208,8 +214,34 @@ void readItem(const Reader& read, const QString& key, const toml::table& table, 
         config.windowPositions[key] = *at;
     if (const toml::table* settings = read.table(table, "settings", name + u".settings"_s))
         item.settings = read.settings(*settings, name + u".settings"_s);
+    if ((item.type.isEmpty() ? key : item.type) == "group"_L1)
+        item.items = read.keys(table, "items", name + u".items"_s).value_or(QStringList());
     if (!item.empty())
         config.items[key] = item;
+}
+
+// `list`, named `name`, without the keys placed already, each with a warning. Places the rest,
+// each group's items right after it, so a key keeps its first place in the shelf's order.
+QStringList placeOnce(const Reader& read, const QStringList& list, const QString& name,
+    Config& config, QStringList& placed)
+{
+    QStringList kept;
+    for (const QString& key : list) {
+        if (placed.contains(key)) {
+            read.placedTwice(key, name);
+            continue;
+        }
+        kept.append(key);
+        placed.append(key);
+        const auto group = config.items.find(key);
+        if (group == config.items.end() || group->second.items.isEmpty())
+            continue;
+        group->second.items
+            = placeOnce(read, group->second.items, u"items."_s + key + u".items"_s, config, placed);
+        if (group->second.empty())
+            config.items.erase(group);
+    }
+    return kept;
 }
 
 // The font in the keys an item's font is kept in, each missing part the default's.
@@ -291,6 +323,8 @@ toml::table itemTables(const Config& config)
             tables[key].insert_or_assign("titlebar", *item.titlebar);
         if (item.collapsed)
             tables[key].insert_or_assign("collapsed", true);
+        if (!item.items.isEmpty())
+            tables[key].insert_or_assign("items", stringArray(item.items));
         if (item.settings.isEmpty())
             continue;
         toml::table settings;
@@ -335,7 +369,9 @@ std::optional<Config> loadConfig(const QString& path)
             else
                 read.bad(u"items."_s + qstring(key.str()));
         }
-    for (const QString& key : config.widgets)
+    QStringList placed;
+    config.widgets = placeOnce(read, config.widgets, u"shelf.items"_s, config, placed);
+    for (const QString& key : placed)
         if (windowed.contains(key))
             config.poppedOut.append(key);
     if (const toml::table* exports = read.table(parsed.table(), "exports", u"exports"_s))

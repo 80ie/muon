@@ -27,11 +27,13 @@ struct ItemConfig {
     std::optional<bool> titlebar = std::nullopt;
     // Shows the titlebar alone. Only an item with a titlebar can be.
     bool collapsed = false;
+    // A group's items, in order.
+    QStringList items = { };
 
     bool empty() const
     {
         return type.isEmpty() && name.isEmpty() && settings.isEmpty() && padding == 0 && !titlebar
-            && !collapsed;
+            && !collapsed && items.isEmpty();
     }
     bool operator==(const ItemConfig&) const = default;
 };
@@ -42,11 +44,12 @@ struct Config {
     int spacing = 0;
     // Screen pixels to each of the shelf's, as Qt's scale factor. Read at start.
     int scale = 1;
+    // The shelf's items, in order. A group's are in its `ItemConfig::items`.
     QStringList widgets { QStringLiteral("clock"), QStringLiteral("worldview"),
         QStringLiteral("tasks"), QStringLiteral("separator"), QStringLiteral("media"),
         QStringLiteral("sound"), QStringLiteral("tray") };
-    // Items out of the panel in windows of their own. Each keeps its place in `widgets`, where
-    // it docks again.
+    // Items out of the panel in windows of their own, in the shelf's order, each group's items
+    // after it. Each keeps its place on the shelf, where it docks again.
     QStringList poppedOut;
     // Where each widget's window was last, kept once it docks for the next time it pops out.
     std::map<QString, QPoint> windowPositions;
@@ -81,7 +84,8 @@ struct Config {
     bool operator==(const Config&) const = default;
 };
 
-// A key the file leaves out or gets wrong keeps its default, with a warning for a wrong one. A file
-// that does not parse gives none.
+// A key the file leaves out or gets wrong keeps its default, with a warning for a wrong one. An
+// item placed again on the shelf, in a group too, is left out there with a warning, so the shelf
+// is a tree. A file that does not parse gives none.
 std::optional<Config> loadConfig(const QString& path);
 bool saveConfig(const Config& config, const QString& path);

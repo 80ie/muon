@@ -29,7 +29,7 @@ Waiting on the owner: History's description, for its header.
        Group header) above the item's box; a click collapses the item to it
        and opens it again. `titlebar` and `collapsed` in the item's table;
        Titlebar and Collapsed in its page's Layout. None in a popped-out window.
-    3. Groups in the config: a group's items listed in its table, nesting.
+    3. Done: Groups in the config: a group's items listed in its table, nesting.
     4. Group, an item of the program's: New Item lists it; its items in a
        column under its titlebar, no box of its own; it pops out with
        everything in it.
