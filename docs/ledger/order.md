@@ -30,15 +30,13 @@ Waiting on the owner: History's description, for its header.
        and opens it again. `titlebar` and `collapsed` in the item's table;
        Titlebar and Collapsed in its page's Layout. None in a popped-out window.
     3. Done: Groups in the config: a group's items listed in its table, nesting.
-    4. Group, an item of the program's: New Item lists it; its items in a
-       column under its titlebar, no box of its own; it pops out with
-       everything in it. Removing a group takes its items off the shelf and
-       clears its list. `newKey` and `Panel`'s id calls see nested keys. A
-       titlebar is stored only where it differs from the type's default, so
-       a group's off is `false`. One named constant for the group type.
+    4. Done: Group, an item of the program's, first in New Item; its items
+       in a column under its titlebar, no box of its own; it pops out with
+       everything in it. Moving a placed item into or out of a group is 5's.
     5. The tree nests: a group's node holds its items' nodes; a drag moves
-       an item into or out of a group; Before and After add beside an item
-       inside one.
+       an item into or out of a group (`Panel::put` moves a placed item only
+       within the column holding it); Before and After add beside an item
+       inside one. Cut-offs inside a group show on its items' nodes.
 21. Drawers and flyouts.
 22. Shelf sets with their monitor and palette, several shelves, horizontal
     shelves (Photon's taskbar rows).
