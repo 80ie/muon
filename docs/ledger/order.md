@@ -32,7 +32,10 @@ Waiting on the owner: History's description, for its header.
     3. Done: Groups in the config: a group's items listed in its table, nesting.
     4. Group, an item of the program's: New Item lists it; its items in a
        column under its titlebar, no box of its own; it pops out with
-       everything in it.
+       everything in it. Removing a group takes its items off the shelf and
+       clears its list. `newKey` and `Panel`'s id calls see nested keys. A
+       titlebar is stored only where it differs from the type's default, so
+       a group's off is `false`. One named constant for the group type.
     5. The tree nests: a group's node holds its items' nodes; a drag moves
        an item into or out of a group; Before and After add beside an item
        inside one.
