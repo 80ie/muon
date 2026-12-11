@@ -1,0 +1,104 @@
+#pragma once
+
+#include "paint/font.h"
+
+#include <QWidget>
+
+#include <functional>
+#include <map>
+#include <memory>
+#include <vector>
+
+class Catalog;
+class PopOut;
+class ShelfWidget;
+struct Config;
+struct Palette;
+
+// Items in slots down a column, each widget in a raised box unless it asks for none, with the
+// shelf's spacing and a rule between slots. An item can leave its slot for a window of its own
+// and come back to it.
+class Lineup : public QWidget {
+    Q_OBJECT
+
+public:
+    // Makes the item the config calls `id`, or gives null for one that cannot run here.
+    using Create = std::function<ShelfWidget*(const QString& id, QWidget* parent)>;
+
+    // Keeps `windowPositions` up to date: where each item's window was last, by id.
+    Lineup(const Palette& palette, const Catalog& catalog, const Config& config, Create create,
+        std::map<QString, QPoint>& windowPositions, QWidget* parent);
+    ~Lineup() override;
+
+    void arrange(const QStringList& order, const QStringList& poppedOut);
+    void setSide(Qt::Edge side);
+    void setSpacing(int spacing);
+    void setPadding(const QString& id, int padding);
+    void setWorkspaceFont(const paint::FontChoice& font);
+    void paletteChanged();
+    void paletteSettled();
+    // Makes the widgets that could not run before.
+    void makeMissing();
+
+    QString name(QStringView id) const;
+    QStringList order() const;
+    QStringList poppedOut() const;
+    const QStringList& cutOff() const { return m_cutOff; }
+    ShelfWidget* widget(const QString& id) const;
+
+    void put(const QString& id, const QString& before);
+    void remove(const QString& id);
+    void popOut(const QString& id);
+    void dock(const QString& id);
+    void retitle(const QString& id);
+
+signals:
+    void arranged();
+    void widgetsChanged();
+    void cutOffChanged();
+    void paddingChanged();
+    // A right click on the item `id`: `at` in its widget's coordinates, `global` on the screen.
+    void menuRequested(const QString& id, QPoint at, QPoint global);
+
+protected:
+    void paintEvent(QPaintEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
+    void contextMenuEvent(QContextMenuEvent* event) override;
+
+private:
+    struct Slot {
+        QString id;
+        ShelfWidget* widget = nullptr;
+        // Holds the widget while it is out of its slot.
+        std::unique_ptr<PopOut> window;
+        // Where the widget is while it is docked.
+        QRect rect;
+        int padding = 0;
+
+        bool docked() const { return widget && !window; }
+    };
+
+    // The face a docked slot keeps above and below it.
+    int room(const Slot& slot) const;
+    // The face between the docked slots `above` and `below`: the rule and the room beside it, or
+    // nothing when there is no spacing.
+    int gap(const Slot& above, const Slot& below) const;
+    // The top row of the rule under `above`.
+    int ruleTop(const Slot& above) const;
+    void relayout();
+    Slot make(const QString& id);
+    Slot* find(const QString& id);
+    void lift(Slot& slot);
+    void dock(Slot& slot);
+
+    const Palette& m_palette;
+    const Catalog& m_catalog;
+    const Config& m_config;
+    Create m_create;
+    std::map<QString, QPoint>& m_windowPositions;
+    Qt::Edge m_side = Qt::RightEdge;
+    int m_spacing = 0;
+    paint::FontChoice m_workspaceFont = paint::textChoice();
+    std::vector<Slot> m_slots;
+    QStringList m_cutOff;
+};

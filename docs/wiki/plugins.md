@@ -44,12 +44,12 @@ What `ShelfWidget` asks of a widget today carries over:
 - `wantsSpacing`; tasks and separators say no; tasks run to the rules.
 - `wantsBox`; separators say no and take the whole slot, not the raised box.
 - `setSide(Qt::Edge)`, the shelf's side, called when the item is put on the shelf and
-  whenever the shelf changes sides (`Panel::make`, `Panel::setSide`). Only the separator
+  whenever the shelf changes sides (`Lineup::make`, `Lineup::setSide`). Only the separator
   uses it, to put its dark column on the inner side (drawing.md). Adding it changed the
   vtable, so the IID went to `muon.Item/3`.
 - `workspaceFont()`, the workspace's font (config.md), which the panel hands every widget,
   docked or in a window, with `setWorkspaceFont()` when it makes it and whenever it changes
-  (`Panel::make`, `Panel::setWorkspaceFont`; `main`'s `apply` and `--only`, `renderPanel`).
+  (`Lineup::make`, `Lineup::setWorkspaceFont`; `main`'s `apply` and `--only`, `renderPanel`).
   A change emits `workspaceFontChanged(font)`, a signal rather than a virtual so that an
   item's Font group on an open settings page follows it too, connected for as long as both
   live; the item connects its own re-layout to it. The member changed `ShelfWidget`'s
@@ -213,11 +213,12 @@ order and then by id. `Catalog` owns the loaders and answers `types()`, `offered
 `pluginDirectories()`, `<program's dir>/../lib/muon/plugins` and `~/.local/lib/muon/plugins`
 in that order, and hands it by const reference to `Panel`, `renderPanel` and the functions
 of `main.cpp`, and by reference to the settings window, the one that adds to it; the names are
-read once, with no static. Only `Panel` keeps it, and gives it out as `Panel::catalog()` for a
-type's name and description. An item's own name is `Panel::name(key)`: the `name` the config holds
+read once, with no static. Only `Panel` and its `Lineup` keep it; the panel gives it out as
+`Panel::catalog()` for a type's name and description. An item's own name is `Lineup::name(key)`,
+which `Panel::name(key)` gives: the `name` the config holds
 for the item, else its type's name from the catalog (the type being `Config::typeOf(key)`, so a
-second clock is "Clock" and not "clock2"). `Panel` takes the `Config` by const reference and reads
-it each time, so it holds no copy of a name; the settings window asks
+second clock is "Clock" and not "clock2"). Both take the `Config` by const reference and read
+it each time, so they hold no copy of a name; the settings window asks
 `Panel::name()`, and a pop-out has its title from it, which
 `Panel::retitle(key)` sets again after a rename and announces with `renamed(key)`, as the
 tree follows it.
@@ -327,9 +328,9 @@ Built (14.3), in `SettingsWindow` (`src/settings/settingswindow.cpp`) and `NewIt
 - Unavailable items (`Panel::widget(key)` null) have their node's text in the tree's own
   `QPalette::Disabled` text color, and stay selectable (seen with an item `bogus` that no
   plug-in makes, in `muon --settings` on an `Xvfb`).
-- Cut off: `Panel::relayout` takes the slots `cutOffSlots(area, rects)` (`panel/layout.h`) finds
-  to end below the bottom of the layout's area, keeps their ids as `Panel::cutOff()` and emits
-  `cutOffChanged` when the list changes. A popped-out item or one that cannot run is no docked
+- Cut off: `Lineup::relayout` takes the slots `cutOffSlots(area, rects)` (`panel/layout.h`) finds
+  to end below the bottom of the layout's area, keeps their ids as `cutOff()` and emits
+  `cutOffChanged` when the list changes; `Panel` passes both on. A popped-out item or one that cannot run is no docked
   slot, so is never listed. The tree shows the warning icon on those nodes, with the tooltip
   `Cut off`.
   Seen with 70 clocks in the config on a 1000 px screen: the nodes past the panel's bottom were marked, the
@@ -386,16 +387,19 @@ put the width back and ended the program with no sanitizer report.
 
 ## Menus
 
-Built (14.5), in `Panel::contextMenuEvent` and `Panel::showMenu`. The panel builds the one menu,
+Built (14.5), in `Lineup::contextMenuEvent` and `Panel::showMenu`. The panel builds the one menu,
 an item's or the shelf's, and an item adds to it through `ShelfWidget::addMenuEntries(QMenu&,
 QPoint at)`, `at` in the item's own coordinates, so that no item pops up a menu itself. Adding
 a virtual changed the vtable plug-ins are built against, so the IID went from `muon.Item/1` to
 `/2` with it (the registry test's refused plug-in stays at `/0`).
 
-- A right click that no child takes reaches `Panel::contextMenuEvent`, which finds the docked
-  slot whose rectangle, box included, holds the point; anywhere else (the frame, the spacing,
-  spare face) it is the shelf's menu. `PopOut::contextMenuEvent` emits `menuRequested(at,
-  global)` for a click the widget left alone, and the panel shows the same menu there.
+- A right click that no widget takes reaches `Lineup::contextMenuEvent`, which finds the docked
+  slot whose rectangle, box included, holds the point and emits `menuRequested(id, at, global)`;
+  anywhere else (the spacing, spare face) it ignores the click, which Qt passes up to
+  `Panel::contextMenuEvent`, as it does one on the frame: the shelf's menu. `PopOut` emits
+  `menuRequested(at, global)` for a click the widget left alone, and the lineup passes it on with
+  the item's id. Checked offscreen with `QContextMenuEvent`s sent to a widget, its box's edge, the
+  face below and the frame, and to a popped-out widget.
 - An item's menu: Settings…, Pop out or Dock, Remove, a separator, the item's entries and a
   separator after them if it added any, Quit. The shelf's: Settings…, a separator, Quit. Tasks
   adds its entries only over a task, Media the sources, Sound the outputs.

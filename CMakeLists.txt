@@ -37,6 +37,7 @@ add_library(muoncore SHARED
     src/panel/configini.cpp
     src/panel/dock.cpp
     src/panel/layout.cpp
+    src/panel/lineup.cpp
     src/panel/order.cpp
     src/panel/panel.cpp
     src/panel/popout.cpp

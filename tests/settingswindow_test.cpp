@@ -553,6 +553,8 @@ private slots:
         const QImage warning = QPixmap(u":/icons/settings/tree/warning.png"_s).toImage();
         QVERIFY(plain != warning);
         QCOMPARE(w.tree->columnCount(), 1);
+        // Qt holds a hidden window's resize events until it is shown.
+        w.panel.show();
         w.panel.resize(200, 20);
         w.panel.arrange({ u"a"_s, u"b"_s, u"c"_s, u"gone"_s }, { });
         QCOMPARE(icon(u"a"_s), plain);

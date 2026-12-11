@@ -43,3 +43,7 @@ Build and test commands are in AGENTS.md.
 - `coverart` runs with `tests/lsan.supp`, which suppresses `libcrypto.so`: Qt loads OpenSSL for
   `QNetworkAccessManager`, and LeakSanitizer reports 612 bytes it allocated. Every assertion
   passed before and after.
+- A hidden `Panel` gets no resize event from `resize()`: Qt holds it until the panel is shown,
+  and the panel places its `Lineup` beside the ridge in `resizeEvent` and `place`. So a test that
+  sizes the panel with `resize()` shows it first. Seen in `panel_test` and `settingswindow_test`:
+  the cut-off tests failed with the panel hidden and passed shown, offscreen.

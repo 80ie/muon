@@ -153,6 +153,8 @@ private slots:
         Panel panel(palette, none, config, { },
             [](const QString&, QWidget* parent) { return new Tall(parent); });
         QSignalSpy changed(&panel, &Panel::cutOffChanged);
+        // Qt holds a hidden window's resize events until it is shown.
+        panel.show();
         panel.resize(200, 100);
         panel.arrange({ u"a"_s, u"b"_s, u"c"_s }, { });
         QCOMPARE(panel.cutOff(), (QStringList { u"c"_s }));
@@ -174,6 +176,7 @@ private slots:
         const Config config;
         Panel panel(palette, none, config, { },
             [](const QString&, QWidget* parent) { return new Tall(parent); });
+        panel.show();
         panel.resize(200, 200);
         panel.arrange({ u"a"_s, u"b"_s }, { });
         panel.setPadding(u"a"_s, 6);
@@ -195,6 +198,7 @@ private slots:
         const Config config;
         Panel panel(palette, none, config, { },
             [](const QString&, QWidget* parent) { return new Tall(parent); });
+        panel.show();
         panel.resize(200, 100);
         panel.arrange({ u"a"_s, u"b"_s, u"c"_s }, { });
         panel.popOut(u"c"_s);
@@ -209,6 +213,7 @@ private slots:
         Panel panel(palette, none, config, { }, [](const QString& id, QWidget* parent) {
             return id == u"gone"_s ? nullptr : new Tall(parent);
         });
+        panel.show();
         panel.resize(200, 100);
         panel.arrange({ u"a"_s, u"gone"_s, u"b"_s, u"c"_s }, { });
         QCOMPARE(panel.cutOff(), (QStringList { u"c"_s }));

@@ -2,19 +2,15 @@
 
 #include "panel/config.h"
 #include "panel/dock.h"
+#include "panel/lineup.h"
 
 #include <QTimer>
 #include <QWidget>
 
-#include <functional>
 #include <map>
-#include <memory>
 #include <optional>
-#include <utility>
-#include <vector>
 
 class Catalog;
-class PopOut;
 class ShelfWidget;
 struct Palette;
 
@@ -27,14 +23,10 @@ class Panel : public QWidget {
     Q_OBJECT
 
 public:
-    // Makes the item the config calls `id`, or gives null for one that cannot run here.
-    using Create = std::function<ShelfWidget*(const QString& id, QWidget* parent)>;
-
     // `offered` names the widgets that can run here, which New Item offers. `catalog` gives the
     // names of their types, and `config` the names the user gave the items.
     Panel(const Palette& palette, const Catalog& catalog, const Config& config, QStringList offered,
-        Create create);
-    ~Panel() override;
+        Lineup::Create create);
 
     // Replaces the widgets with those `order` names, `poppedOut` of them in windows of their own.
     // A widget that cannot run here keeps its place in the order.
@@ -66,7 +58,7 @@ public:
     QStringList order() const;
     QStringList poppedOut() const;
     // The docked widgets, in order, that the layout runs past the end of the panel.
-    const QStringList& cutOff() const { return m_cutOff; }
+    const QStringList& cutOff() const { return m_lineup.cutOff(); }
     const std::map<QString, QPoint>& windowPositions() const { return m_windowPositions; }
     // The widget `id` docked or in a window, or null if it is not placed or cannot run here.
     ShelfWidget* widget(const QString& id) const;
@@ -110,17 +102,6 @@ protected:
     void contextMenuEvent(QContextMenuEvent* event) override;
 
 private:
-    struct Slot {
-        QString id;
-        ShelfWidget* widget = nullptr;
-        // Holds the widget while it is out of the panel.
-        std::unique_ptr<PopOut> window;
-        // Where the widget is while it is docked.
-        QRect rect;
-        int padding = 0;
-
-        bool docked() const { return widget && !window; }
-    };
     struct Drag {
         int fromX = 0;
         int width = 0;
@@ -129,18 +110,7 @@ private:
     QRect frameRect() const;
     QRect slotArea() const;
     void place(int width);
-    // The face a docked slot keeps above and below it.
-    int room(const Slot& slot) const;
-    // The face between the docked slots `above` and `below`: the rule and the room beside it, or
-    // nothing when there is no spacing.
-    int gap(const Slot& above, const Slot& below) const;
-    // The top row of the rule under `above`.
-    int ruleTop(const Slot& above) const;
-    void relayout();
-    Slot make(const QString& id);
-    Slot* find(const QString& id);
-    void lift(Slot& slot);
-    void dock(Slot& slot);
+    void placeChildren();
     // Pops up the menu for a right click at `at` in the widget `id`, or the shelf's if `id` is
     // empty, at `global` on the screen.
     void showMenu(const QString& id, QPoint at, QPoint global);
@@ -149,16 +119,12 @@ private:
     const Catalog& m_catalog;
     const Config& m_config;
     QStringList m_offered;
-    Create m_create;
     Qt::Edge m_side = Qt::RightEdge;
-    int m_spacing = 0;
-    paint::FontChoice m_workspaceFont = paint::textChoice();
-    std::vector<Slot> m_slots;
-    QStringList m_cutOff;
     std::map<QString, QPoint> m_windowPositions;
     // Carries the resize cursor over the frame, where a cursor on the panel would leak into
     // the widgets.
     QWidget m_grip { this };
+    Lineup m_lineup;
     std::optional<Drag> m_drag;
     DockHints m_dock;
     QTimer m_settle;
