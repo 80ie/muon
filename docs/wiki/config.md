@@ -28,6 +28,7 @@ type = "clock"
 [items.group]
 items = [ "media", "sound" ]
 name = "Music"
+titlebar = false
 
 [items.media]
 position = [ 1220, 300 ]
@@ -72,13 +73,15 @@ style = "Roman"
   of its own; `position = [x, y]` is where that window was last; `padding`
   (0 to 20, default 0) is face above and below the docked item, ignored by
   Separator and popped-out windows and written only when not 0;
-  `titlebar` and `collapsed` (booleans, both default false) put Photon's header
-  above the item's box and show it alone, each written only when set (a
-  `collapsed` without a `titlebar` is ignored, and a popped-out window has
-  neither); `settings` is the plug-in's; `items` is a group's (type `group`): the keys of its
-  items in order, as `shelf.items` is the shelf's, groups among them, read only for a group and
-  written only when not empty. An item with none of these has no table, and no table is
-  written empty.
+  `titlebar` (a boolean, default true for a group and false for every other type) puts
+  Photon's header above the item's box and is written only where it differs from the type's
+  default, so a group's says `titlebar = false` and a clock's `titlebar = true`; a value equal
+  to the default is read as none, so a round trip drops it. `collapsed` (default false) shows
+  the header alone, written only when set (a `collapsed` without a titlebar is ignored, and a
+  popped-out window has neither); `settings` is the plug-in's; `items` is a group's (type
+  `group`, `groupType` in `config.h`): the keys of its items in order, as `shelf.items` is the
+  shelf's, groups among them, read only for a group and written only when not empty. An item
+  with none of these has no table, and no table is written empty.
 - A key of the settings stays flat: `<sink>/icon` is one quoted key, not a
   nested table.
 - `Config` keeps each item's type, name, padding, settings and, for a group, items
@@ -86,8 +89,12 @@ style = "Roman"
   `newKey(type, order)` (the key for a new item of a type, see plugins.md), `settings(key)`, `setSettings(key, values)`, `name(key)` and
   `setName(key, name)`, `padding(key)` and `setPadding(key, padding)`, `titlebar(key)`, `setTitlebar(key, on)`,
   `collapsed(key)` and `setCollapsed(key, shut)` (`ItemConfig::titlebar` is unset where the
-  item's type decides, off for every type for now); an
-  `ItemConfig` with nothing in it is dropped.
+  item's type decides: `titlebar(key)` gives on for a group, off otherwise, and `setTitlebar`
+  keeps a value only where it differs), `groupItems(key)` and `setGroupItems(key, keys)`, and
+  `setGroups(groups)`, which gives each group in the map its items and every other group none;
+  an `ItemConfig` with nothing in it is dropped. `main`'s `arranged` handler calls
+  `setGroups(Panel::groups())`, so a group taken off the shelf has its list cleared, and the
+  groups inside it theirs.
   A save writes every item from `Config::items`, `poppedOut` and
   `windowPositions`, so an item that is missing, cannot run here or is unknown
   keeps its settings.
@@ -108,7 +115,9 @@ style = "Roman"
   each group's items right after the group, and drops a key from any place after its first, with
   one `qWarning` each, `<path>: media placed twice, dropped from items.group.items` (or
   `shelf.items`). A group listed in itself, directly or through other groups, is one such. A
-  group left with nothing to say is dropped too. Groups off the shelf are not walked.
+  group left with nothing to say is dropped too. Groups off the shelf are not walked, and their
+  lists are dropped without a warning, as a removed group's are (`setGroups`): a group put back
+  on the shelf starts empty, and cannot bring back an item that is on the shelf already.
   `poppedOut` is the items with `window = true` that are on the shelf, at any depth, in that
   order. In `tests/configtoml_test.cpp`.
 - Items are written through `QSaveFile`, warning `<path>: cannot write` once

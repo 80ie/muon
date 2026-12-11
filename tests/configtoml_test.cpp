@@ -180,6 +180,48 @@ private slots:
         QVERIFY(!text.contains("titlebar") && !text.contains("collapsed"));
     }
 
+    void aGroupsTitlebarIsWrittenOnlyWhenOff()
+    {
+        Config config;
+        config.widgets = { "group" };
+        config.setGroupItems("group", { "clock" });
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("config.toml");
+        QVERIFY(saveConfig(config, path));
+        QVERIFY(!readText(path).contains("titlebar"));
+        config.setTitlebar("group", false);
+        QVERIFY(saveConfig(config, path));
+        QVERIFY(readText(path).contains("titlebar = false"));
+        const std::optional<Config> loaded = loadConfig(path);
+        QVERIFY(loaded);
+        QVERIFY(*loaded == config);
+        QVERIFY(!loaded->titlebar("group"));
+    }
+
+    void aTitlebarLikeTheTypesIsReadAsNone()
+    {
+        QTest::failOnWarning();
+        const std::optional<Config> loaded
+            = loadText("[shelf]\nitems = [\"group\", \"clock\"]\n"
+                       "[items.group]\ntitlebar = true\nitems = [\"media\"]\n"
+                       "[items.clock]\ntitlebar = false\n");
+        QVERIFY(loaded);
+        QVERIFY(*loaded == onShelf({ "group", "clock" }, { { "group", { "media" } } }));
+    }
+
+    void aGroupOffTheShelfHoldsNothing()
+    {
+        QTest::failOnWarning();
+        const std::optional<Config> loaded
+            = loadText("[shelf]\nitems = [\"clock\"]\n"
+                       "[items.group]\nitems = [\"media\"]\n"
+                       "[items.off]\ntype = \"group\"\nitems = [\"clock\"]\n");
+        QVERIFY(loaded);
+        Config expected = onShelf({ "clock" }, { });
+        expected.setType("off", "group");
+        QVERIFY(*loaded == expected);
+    }
+
     void aFileThatCannotBeWrittenWarns()
     {
         const QTemporaryDir dir;

@@ -208,13 +208,16 @@ void readItem(const Reader& read, const QString& key, const toml::table& table, 
         item.name = *label;
     item.padding
         = read.integer(table, "padding", name + u".padding"_s, 0, tallestSpacing).value_or(0);
+    const bool group = (item.type.isEmpty() ? key : item.type) == groupType;
     item.titlebar = read.flag(table, "titlebar", name + u".titlebar"_s);
+    if (item.titlebar == group)
+        item.titlebar.reset();
     item.collapsed = read.flag(table, "collapsed", name + u".collapsed"_s).value_or(false);
     if (const std::optional<QPoint> at = read.point(table, "position", name + u".position"_s))
         config.windowPositions[key] = *at;
     if (const toml::table* settings = read.table(table, "settings", name + u".settings"_s))
         item.settings = read.settings(*settings, name + u".settings"_s);
-    if ((item.type.isEmpty() ? key : item.type) == "group"_L1)
+    if (group)
         item.items = read.keys(table, "items", name + u".items"_s).value_or(QStringList());
     if (!item.empty())
         config.items[key] = item;
@@ -371,6 +374,12 @@ std::optional<Config> loadConfig(const QString& path)
         }
     QStringList placed;
     config.widgets = placeOnce(read, config.widgets, u"shelf.items"_s, config, placed);
+    // A group off the shelf holds nothing, as after it is removed.
+    std::map<QString, QStringList> groups;
+    for (const QString& key : placed)
+        if (const QStringList keys = config.groupItems(key); !keys.isEmpty())
+            groups[key] = keys;
+    config.setGroups(groups);
     for (const QString& key : placed)
         if (windowed.contains(key))
             config.poppedOut.append(key);

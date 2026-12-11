@@ -12,6 +12,8 @@
 
 constexpr int tallestSpacing = 20;
 constexpr int largestScale = 4;
+// The type of an item that holds items, which the program makes and no plug-in brings.
+constexpr QStringView groupType = u"group";
 
 // What the config keeps of one item, besides where its window was.
 struct ItemConfig {
@@ -76,10 +78,16 @@ struct Config {
     void setName(const QString& key, const QString& name);
     int padding(const QString& key) const;
     void setPadding(const QString& key, int padding);
+    // On for a group and off for every other type, unless the config says otherwise.
     bool titlebar(const QString& key) const;
     void setTitlebar(const QString& key, bool on);
     bool collapsed(const QString& key) const;
     void setCollapsed(const QString& key, bool collapsed);
+    // The items of the group `key`, in order.
+    QStringList groupItems(const QString& key) const;
+    void setGroupItems(const QString& key, const QStringList& keys);
+    // Gives each group in `groups` its items, and every other group none.
+    void setGroups(const std::map<QString, QStringList>& groups);
 
     bool operator==(const Config&) const = default;
 };

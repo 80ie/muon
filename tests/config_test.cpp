@@ -44,6 +44,51 @@ private slots:
         config.setSettings("clock3", { { "kept", "as is" } });
         QCOMPARE(config.newKey("clock", { }), QString("clock4"));
     }
+
+    void aTitlebarIsKeptOnlyWhereItDiffersFromTheTypes()
+    {
+        Config config;
+        config.setType("music", "group");
+        QVERIFY(config.titlebar("group"));
+        QVERIFY(config.titlebar("music"));
+        QVERIFY(!config.titlebar("clock"));
+        config.setTitlebar("music", false);
+        config.setTitlebar("clock", true);
+        QVERIFY(!config.titlebar("music"));
+        QVERIFY(config.titlebar("clock"));
+        QCOMPARE(config.items.at("music").titlebar, std::optional(false));
+        QCOMPARE(config.items.at("clock").titlebar, std::optional(true));
+        config.setTitlebar("group", true);
+        config.setTitlebar("music", true);
+        config.setTitlebar("clock", false);
+        QVERIFY(config.items.at("music").titlebar == std::nullopt);
+        QCOMPARE(config.items.size(), 1u);
+    }
+
+    void aGroupWithNoItemsKeepsNoList()
+    {
+        Config config;
+        config.setGroupItems("group", { "clock", "media" });
+        QCOMPARE(config.groupItems("group"), (QStringList { "clock", "media" }));
+        QVERIFY(config.groupItems("clock").isEmpty());
+        config.setGroupItems("group", { });
+        QVERIFY(config.items.empty());
+    }
+
+    void groupsNotGivenHoldNothing()
+    {
+        Config config;
+        config.setType("music", "group");
+        config.setGroupItems("music", { "media" });
+        config.setGroupItems("group", { "clock" });
+        config.setGroupItems("group2", { "tasks" });
+        config.setGroups({ { "group2", { "tasks", "tray" } }, { "group3", { "sound" } } });
+        QVERIFY(config.groupItems("music").isEmpty());
+        QCOMPARE(config.typeOf("music"), QString("group"));
+        QVERIFY(!config.items.contains("group"));
+        QCOMPARE(config.groupItems("group2"), (QStringList { "tasks", "tray" }));
+        QCOMPARE(config.groupItems("group3"), QStringList { "sound" });
+    }
 };
 
 QTEST_GUILESS_MAIN(ConfigTest)

@@ -68,13 +68,15 @@ void Config::setPadding(const QString& key, int padding)
 bool Config::titlebar(const QString& key) const
 {
     const auto found = items.find(key);
-    return found != items.end() && found->second.titlebar.value_or(false);
+    const std::optional<bool> on = found == items.end() ? std::nullopt : found->second.titlebar;
+    return on.value_or(typeOf(key) == groupType);
 }
 
 void Config::setTitlebar(const QString& key, bool on)
 {
+    const bool byType = typeOf(key) == groupType;
     ItemConfig& item = items[key];
-    item.titlebar = on ? std::optional(true) : std::nullopt;
+    item.titlebar = on == byType ? std::nullopt : std::optional(on);
     if (item.empty())
         items.erase(key);
 }
@@ -91,4 +93,28 @@ void Config::setCollapsed(const QString& key, bool collapsed)
     item.collapsed = collapsed;
     if (item.empty())
         items.erase(key);
+}
+
+QStringList Config::groupItems(const QString& key) const
+{
+    const auto found = items.find(key);
+    return found == items.end() ? QStringList() : found->second.items;
+}
+
+void Config::setGroupItems(const QString& key, const QStringList& keys)
+{
+    ItemConfig& item = items[key];
+    item.items = keys;
+    if (item.empty())
+        items.erase(key);
+}
+
+void Config::setGroups(const std::map<QString, QStringList>& groups)
+{
+    for (auto& [key, item] : items)
+        if (!groups.contains(key))
+            item.items.clear();
+    std::erase_if(items, [](const auto& entry) { return entry.second.empty(); });
+    for (const auto& [key, keys] : groups)
+        setGroupItems(key, keys);
 }
