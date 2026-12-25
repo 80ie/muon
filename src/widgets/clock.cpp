@@ -73,7 +73,7 @@ Clock::Clock(const Palette& palette, ItemStore* store, QWidget* parent)
     , m_time(QDateTime::currentDateTime())
 {
     connect(this, &ShelfWidget::workspaceFontChanged, this, [this] {
-        emit heightChanged();
+        emit lengthChanged();
         update();
     });
     m_timer.setSingleShot(true);
@@ -104,7 +104,7 @@ void Clock::setLines(const std::vector<ClockLine>& lines)
     if (isVisible())
         tick();
     if (heightForWidth(width()) != before)
-        emit heightChanged();
+        emit lengthChanged();
     update();
     m_store->set(values);
 }
@@ -114,7 +114,7 @@ void Clock::setTime(const QDateTime& time)
     const int before = heightForWidth(width());
     m_time = time;
     if (heightForWidth(width()) != before)
-        emit heightChanged();
+        emit lengthChanged();
     update();
     emit timeChanged(time);
 }

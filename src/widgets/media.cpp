@@ -106,7 +106,7 @@ Media::Media(const Palette& palette, ItemStore* store, Mpris* mpris, QWidget* pa
     setLines();
     connect(this, &ShelfWidget::workspaceFontChanged, this, [this] {
         setLines();
-        emit heightChanged();
+        emit lengthChanged();
         restartTimers();
         update();
     });
@@ -270,7 +270,7 @@ void Media::refresh(int heightBefore)
         m_cover->setTrack(QString(), QString(), QString());
     setLines();
     if (heightForWidth(width()) != heightBefore)
-        emit heightChanged();
+        emit lengthChanged();
     restartTimers();
     update();
 }

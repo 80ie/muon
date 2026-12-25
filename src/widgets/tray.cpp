@@ -325,5 +325,5 @@ void Tray::setIcons(int icons)
     const int before = heightForWidth(width());
     m_icons = icons;
     if (heightForWidth(width()) != before)
-        emit heightChanged();
+        emit lengthChanged();
 }

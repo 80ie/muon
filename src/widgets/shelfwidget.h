@@ -54,7 +54,7 @@ public:
     virtual void addMenuEntries(QMenu&, QPoint) { }
 
 signals:
-    void heightChanged();
+    void lengthChanged();
     void workspaceFontChanged(const paint::FontChoice& font);
 
 private:

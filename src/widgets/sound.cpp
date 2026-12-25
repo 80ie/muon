@@ -135,7 +135,7 @@ void Sound::setIconSize(int iconSize)
 {
     m_iconSize = iconSize;
     resolveIcon();
-    emit heightChanged();
+    emit lengthChanged();
     update();
     m_store->set({ { u"iconSize"_s, iconSize } });
 }

@@ -80,7 +80,7 @@ int runWidget(QStringView id, const Palette& palette, const Config& config, cons
     widget->setWorkspaceFont(config.font);
     const int width = config.shelves.begin()->second.width - paint::frameWidth - 2 * paint::boxEdge;
     widget->resize(width, widget->heightForWidth(width));
-    QObject::connect(widget.get(), &ShelfWidget::heightChanged, widget.get(),
+    QObject::connect(widget.get(), &ShelfWidget::lengthChanged, widget.get(),
         [&widget] { widget->resize(widget->width(), widget->heightForWidth(widget->width())); });
     widget->show();
     return QApplication::exec();

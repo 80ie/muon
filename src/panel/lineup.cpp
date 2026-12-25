@@ -361,7 +361,7 @@ void Lineup::place(Slot& slot, const QRect& r)
 void Lineup::reflow()
 {
     relayout();
-    emit heightChanged();
+    emit lengthChanged();
 }
 
 // A slot for `id`, holding a new widget unless the widget cannot run here.
@@ -375,7 +375,7 @@ Lineup::Slot Lineup::make(const QString& id)
     slot.collapsed = slot.titlebar && m_config.collapsed(id);
     slot.widget = m_config.typeOf(id) == groupType ? makeGroup(id) : m_create(id, this);
     if (slot.widget) {
-        connect(slot.widget, &ShelfWidget::heightChanged, this, &Lineup::reflow);
+        connect(slot.widget, &ShelfWidget::lengthChanged, this, &Lineup::reflow);
         slot.widget->setSide(m_side);
         slot.widget->setWorkspaceFont(m_workspaceFont);
         slot.widget->show();

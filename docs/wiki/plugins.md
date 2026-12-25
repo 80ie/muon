@@ -454,9 +454,9 @@ spare height when a docked item in it that shows does; `setSide`, `paletteChange
   shelf's spacing, a rule above 0 (`setSpacing` passes down). At spacing 2, a group of two items
   40 tall is 42 + 7 + 42 = 91 (the rule is 3 rows) and its first item starts 22 rows down the
   shelf, as a titled item's does (`panel_test`).
-- Height changes go up through `Lineup::heightChanged`, which `reflow()` emits after a change to
-  the column (an item's `heightChanged`, put, remove, padding, titlebar, collapse, pop-out, dock,
-  a widget made); the group passes it on as its own `heightChanged`, which the lineup it sits in,
+- Height changes go up through `Lineup::lengthChanged`, which `reflow()` emits after a change to
+  the column (an item's `lengthChanged`, put, remove, padding, titlebar, collapse, pop-out, dock,
+  a widget made); the group passes it on as its own `lengthChanged`, which the lineup it sits in,
   or its window, follows. `relayout()` alone emits nothing, so one layout never starts another.
 - Qt holds a hidden widget's resize event until the widget is shown, and `runPanel` arranges the
   panel before showing it, so a group's `resizeEvent` comes too late for an item in it that pops

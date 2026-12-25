@@ -82,8 +82,8 @@ signals:
     void collapsedChanged(const QString& id, bool collapsed);
     // A right click on the item `id`: `at` in its widget's coordinates, `global` on the screen.
     void menuRequested(const QString& id, QPoint at, QPoint global);
-    // The column's natural height may have changed.
-    void heightChanged();
+    // The column's natural length may have changed.
+    void lengthChanged();
 
 protected:
     void paintEvent(QPaintEvent* event) override;

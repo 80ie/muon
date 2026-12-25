@@ -22,7 +22,7 @@ PopOut::PopOut(ShelfWidget& widget, const QString& title, int width, const Palet
     setWindowTitle(title);
     widget.setParent(this);
     widget.show();
-    connect(&widget, &ShelfWidget::heightChanged, this, &PopOut::fit);
+    connect(&widget, &ShelfWidget::lengthChanged, this, &PopOut::fit);
     resize(width + 2 * margin, 0);
     fit();
     m_settle.setSingleShot(true);

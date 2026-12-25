@@ -9,7 +9,7 @@ Group::Group(const Palette& palette, const Catalog& catalog, const Config& confi
     : ShelfWidget(parent)
     , m_lineup(palette, catalog, config, std::move(create), windowPositions, this)
 {
-    connect(&m_lineup, &Lineup::heightChanged, this, &ShelfWidget::heightChanged);
+    connect(&m_lineup, &Lineup::lengthChanged, this, &ShelfWidget::lengthChanged);
     connect(this, &ShelfWidget::workspaceFontChanged, &m_lineup, &Lineup::setWorkspaceFont);
 }
 

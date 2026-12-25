@@ -233,7 +233,7 @@ void WorldView::setSettings(const WorldViewSettings& settings)
     m_settings = settings;
     if (iconsChanged)
         loadIcons(true);
-    emit heightChanged();
+    emit lengthChanged();
     update();
     writeSettings(*m_store, settings);
     if (!m_windows)
@@ -257,7 +257,7 @@ void WorldView::setWorld(const World& world)
         return;
     loadIcons(false);
     if (regrid)
-        emit heightChanged();
+        emit lengthChanged();
     update();
 }
 
@@ -289,7 +289,7 @@ void WorldView::loadIcons(bool all)
 void WorldView::setScreen(QSize size)
 {
     m_screen = size;
-    emit heightChanged();
+    emit lengthChanged();
 }
 
 void WorldView::paletteSettled()

@@ -234,7 +234,7 @@ private slots:
         Clock clock(palette, &store, nullptr);
         clock.setTime(friday);
         QCOMPARE(clock.heightForWidth(500), 21);
-        QSignalSpy changed(&clock, &ShelfWidget::heightChanged);
+        QSignalSpy changed(&clock, &ShelfWidget::lengthChanged);
         clock.setLines({ { photons, bold } });
         QVERIFY(clock.heightForWidth(500) > 21);
         QVERIFY(changed.count() > 0);
@@ -246,7 +246,7 @@ private slots:
         ItemStore store(u"clock"_s, { });
         Clock clock(palette, &store, nullptr);
         clock.setTime(friday);
-        QSignalSpy changed(&clock, &ShelfWidget::heightChanged);
+        QSignalSpy changed(&clock, &ShelfWidget::lengthChanged);
         paint::FontChoice big = paint::textChoice();
         big.points = 16;
         clock.setWorkspaceFont(big);

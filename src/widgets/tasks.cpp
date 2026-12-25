@@ -235,7 +235,7 @@ void Tasks::useTitleFont()
     const QFont title = paint::font(paint::filled(m_settings.titleFont, workspaceFont()));
     setFont(title);
     m_buttonHeight = paint::boxHeight(m_settings.taskHeight, title, paint::textFont());
-    emit heightChanged();
+    emit lengthChanged();
     update();
 }
 
@@ -251,7 +251,7 @@ void Tasks::setClients(const std::vector<Client>& clients)
     m_counts = countTasks(m_tasks);
     if (m_counts.pinned != before.pinned || m_counts.rows != before.rows
         || m_counts.thumbnails != before.thumbnails)
-        emit heightChanged();
+        emit lengthChanged();
     update();
 }
 
