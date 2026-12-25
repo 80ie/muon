@@ -62,15 +62,13 @@ Outside in: etch, outline, bevel.
   lower one's light row. The screen edge is the item's own edge.
 - **Closed** leaves the ridge alone, with end caps: light at the left end,
   dark at the right.
-- **Corners.** The right-hand shelf runs the full height and the bottom one
-  stops at its ridge (`taskbar.png`, row 742: `4b` to x 894, the ridge's last
-  column).
-  Photon mitres the two ridges. Of the 6×6 pixels where they cross (x 889 to
-  894, rows 737 to 742 there), the first row is the side ridge's, the next
-  three are face but for the side ridge's last two columns, so the shelves'
-  faces join, and the last two rows are the bottom ridge's running on. muon
-  does not: its top and bottom shelves end at the side ridge, which stays
-  whole (`shelfRoom`).
+- **Corners.** The bottom shelf runs the full width and the right-hand one
+  ends on it: from row 743 of `taskbar.png` the bottom shelf's face runs to x
+  1023, and in `double-taskbar2.png` its clock stands there. The two ridges
+  mitre round the desktop, the side's columns 889 to 894 turning into rows 737
+  to 742. muon does the opposite, as `shelves.md` has it: the side shelves run
+  the full height and the top and bottom ones end at their ridges
+  (`shelfRoom`), with no mitre.
 - **Drag.** On release the thickness w becomes 26·⌊(w+8)/26⌋+5, on every edge
   alike: 31, 57, 83, 109, 135 (`FUN_080503fc`). Under 7 it closes. Only a
   drag snaps. muon steps by the same 26 px, the tray's slot: 26n+6 on the top
