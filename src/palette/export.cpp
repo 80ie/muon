@@ -90,6 +90,15 @@ std::optional<QString> valueOf(QStringView placeholder, const Palette& palette)
     return std::nullopt;
 }
 
+// A brace opens a placeholder only before a letter; any other, a CSS rule's among them, is text.
+qsizetype nextPlaceholder(QStringView text, qsizetype from)
+{
+    qsizetype open = text.indexOf(u'{', from);
+    while (open >= 0 && (open + 1 == text.size() || !text[open + 1].isLetter()))
+        open = text.indexOf(u'{', open + 1);
+    return open;
+}
+
 QString targetPath(const QDir& dir, const QString& name, const QString& file)
 {
     return dir.filePath(u"exports/"_s + name + u'/' + file);
@@ -136,7 +145,7 @@ Rendering render(QStringView text, const Palette& palette)
     Rendering rendering;
     qsizetype at = 0;
     while (true) {
-        const qsizetype open = text.indexOf(u'{', at);
+        const qsizetype open = nextPlaceholder(text, at);
         rendering.text += text.sliced(at, (open < 0 ? text.size() : open) - at);
         if (open < 0)
             return rendering;
