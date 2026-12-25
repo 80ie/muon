@@ -168,7 +168,7 @@ void SettingsWindow::makeTree(Catalog& catalog, const Services& services)
             new PresetsPage(m_palette, m_stack), m_stack),
         presetsIcon);
     addNode(*m_tree, *m_stack, palettes, u"History"_s,
-        nodePage(palette, u"History"_s, historyLarge, QString(),
+        nodePage(palette, u"History"_s, historyLarge, u"All of your previous palettes."_s,
             new HistoryPage(m_palette, m_stack), m_stack),
         historyIcon);
     addNode(*m_tree, *m_stack, palettes, u"Exports"_s,
