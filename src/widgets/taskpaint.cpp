@@ -28,12 +28,18 @@ struct Parts {
 
 bool showsTitle(const QRect& tile) { return tile.width() >= 2 * tile.height(); }
 
-Parts rowParts(const QRect& button, int buttonHeight)
+// A button with less than `leastTitle` for its title shows its icon alone, centred.
+Parts rowParts(const QRect& button, int buttonHeight, int leastTitle)
 {
     const int left = button.left() + titleLeft;
     const int lower = (buttonHeight - photonButtonHeight) / 2;
-    return { iconSlot.translated(button.left(), button.top() + lower),
-        QRect(left, button.top(), button.right() + 1 - titleRight - left, buttonHeight) };
+    const QRect icon = iconSlot.translated(button.left(), button.top() + lower);
+    const QRect title(left, button.top(), button.right() + 1 - titleRight - left, buttonHeight);
+    if (title.width() >= leastTitle)
+        return { icon, title };
+    const int width = std::min(iconSlot.width(), button.width());
+    return { QRect(button.left() + (button.width() - width) / 2, icon.top(), width, icon.height()),
+        QRect() };
 }
 
 // The icon is three quarters of the tile's height, as Photon's 24 in 32, and centred when the
@@ -52,9 +58,10 @@ Parts tileParts(const QRect& button)
         QRect(left, button.top(), button.right() + 1 - titleRight - left, button.height()) };
 }
 
-Parts partsOf(const QRect& button, bool tile, int buttonHeight)
+Parts partsOf(const QRect& button, bool tile, int buttonHeight, const QFontMetrics& metrics)
 {
-    return tile ? tileParts(button) : rowParts(button, buttonHeight);
+    return tile ? tileParts(button)
+                : rowParts(button, buttonHeight, metrics.horizontalAdvance(u"..."_s));
 }
 
 void drawButton(QPainter& p, const QRect& r, const Client& client, const Palette& palette)
@@ -124,7 +131,7 @@ QString titleOf(const Client& client)
 void drawTask(QPainter& p, const QRect& button, const Client& client, int thumbnail,
     const TaskLook& look, const Palette& palette)
 {
-    const Parts parts = partsOf(button, client.pinned, look.buttonHeight);
+    const Parts parts = partsOf(button, client.pinned, look.buttonHeight, p.fontMetrics());
     drawButton(p, button, client, palette);
 
     const QRect icon = parts.icon.translated(client.focused ? 1 : 0, 0);
@@ -143,6 +150,6 @@ void drawTask(QPainter& p, const QRect& button, const Client& client, int thumbn
 bool isTitleCut(
     const QRect& button, const Client& client, int buttonHeight, const QFontMetrics& metrics)
 {
-    const QRect title = partsOf(button, client.pinned, buttonHeight).title;
+    const QRect title = partsOf(button, client.pinned, buttonHeight, metrics).title;
     return title.isEmpty() || metrics.horizontalAdvance(titleOf(client)) > title.width();
 }

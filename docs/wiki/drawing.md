@@ -179,6 +179,29 @@ The rules every item keeps. Painters live in `src/paint/`; `muon
 - **Thumbnail**: a 1 px outline box 5 px in from each side and 1 px under
   the title row, 8 px above the button's bottom; the button grows to hold
   it, and the minimized mark sits below the box.
+- **Tasks in a row** (a top or bottom shelf; `taskrow`, sizes inside the
+  item's box): a button is 22 tall, grown only by a taller title font, not by
+  `taskHeight`. rows = max(1, (height - 1) / (button + 1)), the first at y 1,
+  1 px apart, what is left over under the last: a 32 px shelf gives 24 and one
+  row, 58 gives 50 and two, 84 gives 76 and three. Pinned tiles come first, at
+  x 1, then the other windows, 1 px between any two and both filled down each
+  column first. A button is min(125, room / cols - 1) wide, room being the
+  width right of the tiles less the first pixel; no scrolling and no least
+  width. With no room for the three dots it shows its icon alone, centred, and
+  nothing draws outside a button.
+  - Tiles span the rows' band, rows * (button + 1) - 1, in
+    max(1, (band + 1) / (tile + 1)) rows that share it exactly, each square.
+    Where they share it unevenly (33 and 34 at three rows) a tile column is as
+    wide as the taller.
+  - Natural width: 1 + tile columns * (tile + 1) + cols * 126. Minimum: the
+    tiles and one button of 34, the icon slot with its margins. With no
+    windows it is 1, the box round one column of face.
+  - No captures: a minimized window is a button with its mark, and keeps its
+    place in the opening order, where a column puts it last.
+  - Against `taskbar.png` and `double-taskbar2.png`, pixel columns and rows of a
+    one-row render at 26 and a two-row one at 52 (bevels, pitch 126, the box's
+    top) match, but that the two rows leave 4 px under them, not 3: Photon's
+    shelf there is 1 px thinner (57).
 - **Text field** (`paint::textField`): Photon's display, outside in: an etch
   (black 20/255 on top and left, white 40/255 on bottom and right, the
   top-right and bottom-left pixels left alone), the outline, a bevel of

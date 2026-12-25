@@ -16,8 +16,8 @@ groups, titlebars and collapsing are done; `git log -- docs/ledger/order.md` has
     4. The top and bottom edges, between the sides: struts, ridge, separator,
        rules, titlebars, groups in a row, the Placement picture. An item that does not fit there
        (Media, World View, Tray) keeps its place, greyed.
-    5. Tasks in a row: Photon's buttons in as many rows as fit, pinned tiles
-       first.
+    5. Done: Tasks in a row, Photon's buttons in as many rows as fit, pinned
+       tiles first.
     6. Clock and Sound in a row.
     7. A shelf is added from the Workspace node, named, and removed; an item
        can be dragged to another shelf.

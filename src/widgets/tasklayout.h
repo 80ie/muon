@@ -40,8 +40,9 @@ struct TaskSettings {
 // widget wrote.
 TaskSettings readTaskSettings(ItemStore& store);
 
-// Pinned windows, then the others, then minimized ones, each in the order given.
-std::vector<Client> taskOrder(std::vector<Client> clients);
+// Pinned windows, then the others, each in the order given. With `minimizedLast`, as in a column,
+// minimized ones follow the rest.
+std::vector<Client> taskOrder(std::vector<Client> clients, bool minimizedLast);
 
 struct TaskCounts {
     int pinned = 0;

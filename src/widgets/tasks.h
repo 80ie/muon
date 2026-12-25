@@ -20,6 +20,8 @@ public:
     QString id() const override;
     int heightForWidth(int width) const override;
     int minimumHeightForWidth(int width) const override;
+    int widthForHeight(int height) const override;
+    int minimumWidthForHeight(int height) const override;
     bool wantsSpacing() const override { return false; }
     QWidget* settingsPage() override;
     // Over a task: pin, minimize and the like.
@@ -45,12 +47,16 @@ private:
 
     void useTitleFont();
     Layout layout() const;
+    Layout columnLayout() const;
+    Layout rowLayout() const;
     std::optional<std::size_t> taskAt(const Layout& layout, QPoint pos) const;
 
     const Palette& m_palette;
     ItemStore* m_store;
     TaskSettings m_settings;
     WindowModel* m_model;
+    // As given, and in the order the shelf's side shows them.
+    std::vector<Client> m_clients;
     std::vector<Client> m_tasks;
     TaskCounts m_counts;
     int m_buttonHeight = 0;

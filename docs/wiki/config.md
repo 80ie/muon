@@ -206,7 +206,7 @@ Settings, by the item's type:
   `lines`, an older clock's `showDate`, `showSeconds`, `ampm`, `font`, `style`, `quality` and
   `points` are read as one line; the first edit writes `lines` and drops them, and with them
   `formats`, `time`, `date`, `timeSize` and `dateSize`, which are no longer read.
-- `tasks`: `taskHeight` (24; 22 to 64; a row's button at Photon's 8 pt PrimaSans BT),
+- `tasks`: `taskHeight` (24; 22 to 64; a row's button at Photon's 8 pt PrimaSans BT, in a column only),
   `tile` (32, a pinned tile's height), `thumbnail` (136) and `floor` (80),
   each of the last three at least 1; `themeIcons`, a flag (off); and the
   title's font as `titleFont`, `titleStyle`, `titleQuality` and

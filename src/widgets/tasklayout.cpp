@@ -44,10 +44,10 @@ TaskSettings readTaskSettings(ItemStore& store)
     return settings;
 }
 
-std::vector<Client> taskOrder(std::vector<Client> clients)
+std::vector<Client> taskOrder(std::vector<Client> clients, bool minimizedLast)
 {
-    std::ranges::stable_sort(clients, { }, [](const Client& client) {
-        return client.pinned ? 0 : client.minimized ? 2 : 1;
+    std::ranges::stable_sort(clients, { }, [minimizedLast](const Client& client) {
+        return client.pinned ? 0 : client.minimized && minimizedLast ? 2 : 1;
     });
     return clients;
 }

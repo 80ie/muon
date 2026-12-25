@@ -441,12 +441,12 @@ a virtual changed the vtable plug-ins are built against, so the IID went from `m
 
 ## Fits
 
-`fits` names the kinds of shelf a type can be on, `side` and `horizontal` (`shelfKind`). Group
-and the separator name both. An item whose type does not fit its shelf has no widget, as one
-that cannot run here: it keeps its place in the order, and `Lineup::setSide` removes or makes
-the widgets, in groups too, when the shelf turns. A window of one closes, its place remembered,
-and does not reopen when the shelf turns back. A type the catalog does not know counts as
-fitting.
+`fits` names the kinds of shelf a type can be on, `side` and `horizontal` (`shelfKind`). Group,
+Tasks and the separator name both. An item whose type does not fit its shelf has no widget, as
+one that cannot run here: it keeps its place in the order, and `Lineup::setSide` removes or
+makes the widgets, in groups too, when the shelf turns. A window of one closes, its place
+remembered, and does not reopen when the shelf turns back. A type the catalog does not know
+counts as fitting. Tasks changes its arrangement and order on `sideChanged`.
 
 ## Rows
 

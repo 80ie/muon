@@ -3,6 +3,6 @@
   "name": "Tasks",
   "icon": ":/icons/settings/big/tasks.png",
   "treeIcon": ":/icons/settings/tree/tasks.png",
-  "fits": ["side"],
+  "fits": ["side", "horizontal"],
   "single": false
 }

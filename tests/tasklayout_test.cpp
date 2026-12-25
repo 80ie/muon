@@ -38,14 +38,25 @@ class TaskLayoutTest : public QObject {
     Q_OBJECT
 
 private slots:
-    void orderPutsPinnedFirstAndMinimizedLast()
+    void orderPutsPinnedFirst_data()
     {
-        const std::vector<Client> order = taskOrder({ task(1, false, true), task(2, false, false),
-            task(3, true, true), task(4, false, false), task(5, true, false) });
-        std::vector<quint32> windows;
-        for (const Client& client : order)
-            windows.push_back(client.window);
-        QCOMPARE(windows, (std::vector<quint32> { 3, 5, 2, 4, 1 }));
+        QTest::addColumn<bool>("minimizedLast");
+        QTest::addColumn<QList<quint32>>("expected");
+        QTest::newRow("column") << true << QList<quint32> { 3, 5, 2, 4, 1 };
+        QTest::newRow("row keeps the opening order") << false << QList<quint32> { 3, 5, 1, 2, 4 };
+    }
+
+    void orderPutsPinnedFirst()
+    {
+        QFETCH(bool, minimizedLast);
+        QFETCH(QList<quint32>, expected);
+        QList<quint32> windows;
+        for (const Client& client :
+            taskOrder({ task(1, false, true), task(2, false, false), task(3, true, true),
+                          task(4, false, false), task(5, true, false) },
+                minimizedLast))
+            windows.append(client.window);
+        QCOMPARE(windows, expected);
     }
 
     void countSortsMinimizedByCapture()

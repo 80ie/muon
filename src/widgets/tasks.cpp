@@ -1,10 +1,12 @@
 #include "widgets/tasks.h"
 #include "paint/font.h"
+#include "paint/side.h"
 #include "palette/palette.h"
 #include "sdk/fontgroup.h"
 #include "sdk/section.h"
 #include "widgets/itemstore.h"
 #include "widgets/taskpaint.h"
+#include "widgets/taskrow.h"
 #include "x11/appicons.h"
 #include "x11/requests.h"
 #include "x11/thumbnails.h"
@@ -46,6 +48,10 @@ Tasks::Tasks(const Palette& palette, ItemStore* store, WindowModel* model, QWidg
 {
     useTitleFont();
     connect(this, &ShelfWidget::workspaceFontChanged, this, &Tasks::useTitleFont);
+    connect(this, &ShelfWidget::sideChanged, this, [this] {
+        m_tasks = taskOrder(m_clients, !isHorizontal(side()));
+        useTitleFont();
+    });
     if (m_model) {
         connect(m_model, &WindowModel::changed, this, [this] { setClients(m_model->shown()); });
         setClients(m_model->shown());
@@ -127,7 +133,9 @@ void Tasks::useTitleFont()
 {
     const QFont title = paint::font(paint::filled(m_settings.titleFont, workspaceFont()));
     setFont(title);
-    m_buttonHeight = paint::boxHeight(m_settings.taskHeight, title, paint::textFont());
+    // The task height is a column's: a row's buttons are Photon's.
+    const int height = isHorizontal(side()) ? smallestTask : m_settings.taskHeight;
+    m_buttonHeight = paint::boxHeight(height, title, paint::textFont());
     emit lengthChanged();
     update();
 }
@@ -137,10 +145,21 @@ int Tasks::minimumHeightForWidth(int width) const
     return ::minimumHeight(width, m_counts, m_settings, m_buttonHeight);
 }
 
+int Tasks::widthForHeight(int height) const
+{
+    return taskRowWidth(height, m_counts, m_settings, m_buttonHeight);
+}
+
+int Tasks::minimumWidthForHeight(int height) const
+{
+    return minimumTaskRowWidth(height, m_counts, m_settings, m_buttonHeight);
+}
+
 void Tasks::setClients(const std::vector<Client>& clients)
 {
     const TaskCounts before = m_counts;
-    m_tasks = taskOrder(clients);
+    m_clients = clients;
+    m_tasks = taskOrder(clients, !isHorizontal(side()));
     m_counts = countTasks(m_tasks);
     if (m_counts.pinned != before.pinned || m_counts.rows != before.rows
         || m_counts.thumbnails != before.thumbnails)
@@ -173,7 +192,7 @@ void Tasks::paintEvent(QPaintEvent*)
     p.fillRect(rect(), m_palette.face);
     const TaskLook look { m_buttonHeight, m_settings.themeIcons, m_settings.thumbnailHeight };
     for (std::size_t i = 0; i < m_tasks.size(); ++i) {
-        p.setClipRect(m_tasks[i].pinned ? l.tiles : l.rows);
+        p.setClipRect(l.rects[i] & (m_tasks[i].pinned ? l.tiles : l.rows));
         drawTask(p, l.rects[i], m_tasks[i], l.thumbnails[i], look, m_palette);
     }
     qCInfo(traceX, "%.3f tasks painted %zu", traceClock(), m_tasks.size());
@@ -224,8 +243,10 @@ void Tasks::wheelEvent(QWheelEvent* event)
     update();
 }
 
+Tasks::Layout Tasks::layout() const { return isHorizontal(side()) ? rowLayout() : columnLayout(); }
+
 // Pinned tasks come first in m_tasks, so a task's index is also its place in the grid.
-Tasks::Layout Tasks::layout() const
+Tasks::Layout Tasks::columnLayout() const
 {
     const TaskFit fit = fitTasks(size(), m_counts, m_settings, m_buttonHeight);
     const TaskAreas areas = taskAreas(size(), m_counts, m_settings);
@@ -249,6 +270,17 @@ Tasks::Layout Tasks::layout() const
         l.thumbnails.push_back(thumbnail);
         y += height + 1;
     }
+    return l;
+}
+
+Tasks::Layout Tasks::rowLayout() const
+{
+    const TaskRow row = taskRow(size(), m_counts, m_settings, m_buttonHeight);
+    Layout l;
+    l.tiles = l.rows = rect();
+    l.rects = row.tiles;
+    l.rects.insert(l.rects.end(), row.buttons.begin(), row.buttons.end());
+    l.thumbnails.assign(l.rects.size(), 0);
     return l;
 }
 
