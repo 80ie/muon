@@ -4,7 +4,7 @@
 
 struct Palette;
 
-// The room the shelf has left over: as tall as that, and none when there is none.
+// The room the shelf has left over: as long as that, and none when there is none.
 class Separator : public ShelfWidget {
     Q_OBJECT
 
@@ -13,6 +13,7 @@ public:
 
     QString id() const override;
     int heightForWidth(int) const override { return 0; }
+    int widthForHeight(int) const override { return 0; }
     bool wantsSpare() const override { return true; }
     bool wantsBox() const override { return false; }
     bool wantsSpacing() const override { return false; }

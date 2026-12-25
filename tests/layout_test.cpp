@@ -6,7 +6,7 @@ namespace {
 
 constexpr int gap = 4;
 
-std::vector<QRect> layout(int height, const std::vector<SlotHeights>& heights)
+std::vector<QRect> layout(int height, const std::vector<SlotLengths>& heights)
 {
     const std::vector<int> gaps(heights.size() - 1, gap);
     return layoutSlots(QRect(0, 0, 100, height), gaps, heights);
@@ -53,7 +53,7 @@ private slots:
     void eachGapKeepsItsOwnHeight()
     {
         const std::vector<int> gaps { 0, 7 };
-        const std::vector<SlotHeights> heights { { 20, 20, false }, { 10, 5, true },
+        const std::vector<SlotLengths> heights { { 20, 20, false }, { 10, 5, true },
             { 20, 20, false } };
         const auto rects = layoutSlots(QRect(0, 0, 100, 100), gaps, heights);
         QCOMPARE(rects,

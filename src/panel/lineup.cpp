@@ -259,7 +259,7 @@ void Lineup::contextMenuEvent(QContextMenuEvent* event)
 
 int Lineup::Slot::titleHeight() const { return titlebar ? paint::titlebarHeight : 0; }
 
-SlotHeights Lineup::Slot::heights(int width) const
+SlotLengths Lineup::Slot::heights(int width) const
 {
     const int title = titleHeight();
     if (shut())

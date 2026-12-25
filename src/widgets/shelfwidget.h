@@ -22,10 +22,14 @@ public:
 
     // The item type's id, stable across versions: config.toml names a type by it.
     virtual QString id() const = 0;
-    // The natural height.
+    // The natural height, in a column or a window of its own.
     int heightForWidth(int width) const override = 0;
     virtual int minimumHeightForWidth(int width) const { return heightForWidth(width); }
-    // Takes a share of the height the panel has left over.
+    // The natural width on a shelf along the top or the bottom, which only an item whose type
+    // fits "horizontal" is asked for.
+    virtual int widthForHeight(int height) const { return height; }
+    virtual int minimumWidthForHeight(int height) const { return widthForHeight(height); }
+    // Takes a share of the length the shelf has left over.
     virtual bool wantsSpare() const { return false; }
     // The panel draws a raised box round it and insets the widget by the box. Without, the widget
     // is the whole slot.

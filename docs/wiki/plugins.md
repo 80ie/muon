@@ -25,7 +25,7 @@ found in the plug-in directories are built.
 `QPluginLoader` with `Q_PLUGIN_METADATA(IID … FILE "item.json")`. The JSON
 is readable without loading the library (`QPluginLoader::metaData()`), so
 New Item can list types, icons, descriptions and orientations without
-running plug-in code. Version the IID (`muon.Item/4`) and bump it when the
+running plug-in code. Version the IID (`muon.Item/5`) and bump it when the
 interface breaks: Qt then refuses a mismatched plug-in before any call. The
 loader also refuses one built against an incompatible Qt.
 
@@ -38,8 +38,11 @@ Browse… should say where the file came from, no more.
 
 What `ShelfWidget` asks of a widget today carries over:
 
-- `heightForWidth`, `minimumHeightForWidth`; becomes a length for a given
-  thickness, on either axis.
+- `heightForWidth`, `minimumHeightForWidth`: the natural and least length in a column, which
+  is also what a popped-out window shows. `widthForHeight`, `minimumWidthForHeight`: the same
+  on a top or bottom shelf, asked only of an item whose type fits `horizontal`; the default is a
+  square, and the least is the natural. Adding them changed the vtable, so the IID went to
+  `muon.Item/5`.
 - `wantsSpare`; only separators answer yes now.
 - `wantsSpacing`; tasks and separators say no; tasks run to the rules.
 - `wantsBox`; separators say no and take the whole slot, not the raised box.
@@ -62,7 +65,7 @@ What `ShelfWidget` asks of a widget today carries over:
   item's own setters, so a change shows at once, and the item writes it to its
   settings store, which signals so the config is written.
 
-New: orientation, icon form for collapsed mode, access to the shared services (window
+New: icon form for collapsed mode, access to the shared services (window
 list, PulseAudio, MPRIS). Menu entries are built (see Menus).
 
 ## Settings store
@@ -127,7 +130,7 @@ paints its own divider above its strip. Sound and World View are a `Body`.
 ## The item interface and services
 
 `src/sdk/itemplugin.h` is the interface, `Q_DECLARE_INTERFACE(ItemPlugin,
-"muon.Item/4")`: `unavailable(const Services&)`, why the type cannot run, empty
+"muon.Item/5")`: `unavailable(const Services&)`, why the type cannot run, empty
 if it can, and `create(const ItemContext&)`, which makes the item from the
 palette, its `ItemStore`, the services and its parent. The JSON holds `id`
 (the type's id, which an item names in `type`, or by its key where it has none; the
@@ -181,7 +184,7 @@ works in the tree and out of it). The list is the closure of what the seven buil
 include that is not their own: `sdk/`, `widgets/{shelfwidget,itemstore,foreignslot}.h`,
 `palette/palette.h`, `paint/{bevel,font}.h`, `media/{pulse,mpris,player,coverart}.h` and
 `x11/*` the window model needs. A header a built-in starts to include must join the list.
-The interface id is `Q_DECLARE_INTERFACE(ItemPlugin, "muon.Item/4")` in
+The interface id is `Q_DECLARE_INTERFACE(ItemPlugin, "muon.Item/5")` in
 `sdk/itemplugin.h`; a plug-in repeats the literal in its `Q_PLUGIN_METADATA`, since moc
 reads no constant, and one that does not match is refused when found.
 
@@ -206,7 +209,7 @@ which parses the file's ELF note without `dlopen`). A plug-in is refused with on
 `qWarning` naming the file and the reason, and its type is not listed, when Qt gives no
 metadata or an error (another Qt: Qt keeps the metadata and gives the reason as the
 loader's error, so the check is that the error is the one a new loader has), when its IID
-is not `muon.Item/4`, or when it has no `id`. The first plug-in of an `id` wins, silently.
+is not `muon.Item/5`, or when it has no `id`. The first plug-in of an `id` wins, silently.
 The same directory twice (`~/.local` is both) is read once. Types are sorted by the built-ins'
 order and then by id. Group, the program's own type (`groupType`, `config.h`), is in every
 catalog from the start, first, as Photon's New Item list puts its containers first: an

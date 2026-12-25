@@ -7,10 +7,10 @@ namespace {
 
 // Takes `amount` from the slots in `group` as evenly as their minimums allow, and returns
 // what could not be taken.
-int shrink(std::vector<int>& heights, std::span<const SlotHeights> slotHeights,
+int shrink(std::vector<int>& heights, std::span<const SlotLengths> slotLengths,
     std::vector<std::size_t> group, int amount)
 {
-    const auto room = [&](std::size_t i) { return heights[i] - slotHeights[i].minimum; };
+    const auto room = [&](std::size_t i) { return heights[i] - slotLengths[i].minimum; };
     // Least room first, so that a share one slot cannot give falls to the rest.
     std::ranges::stable_sort(group, { }, room);
     int count = int(group.size());
@@ -26,16 +26,16 @@ int shrink(std::vector<int>& heights, std::span<const SlotHeights> slotHeights,
 } // namespace
 
 std::vector<QRect> layoutSlots(
-    const QRect& area, std::span<const int> gaps, std::span<const SlotHeights> slotHeights)
+    const QRect& area, std::span<const int> gaps, std::span<const SlotLengths> slotLengths)
 {
     std::vector<int> heights;
     std::vector<std::size_t> spare;
     std::vector<std::size_t> others;
     int left = area.height() - std::reduce(gaps.begin(), gaps.end());
-    for (std::size_t i = 0; i < slotHeights.size(); ++i) {
-        heights.push_back(slotHeights[i].natural);
-        left -= slotHeights[i].natural;
-        (slotHeights[i].wantsSpare ? spare : others).push_back(i);
+    for (std::size_t i = 0; i < slotLengths.size(); ++i) {
+        heights.push_back(slotLengths[i].natural);
+        left -= slotLengths[i].natural;
+        (slotLengths[i].wantsSpare ? spare : others).push_back(i);
     }
 
     if (left > 0 && !spare.empty()) {
@@ -43,7 +43,7 @@ std::vector<QRect> layoutSlots(
         for (int n = 0; n < count; ++n)
             heights[spare[n]] += left / count + (n < left % count ? 1 : 0);
     } else if (left < 0) {
-        shrink(heights, slotHeights, others, shrink(heights, slotHeights, spare, -left));
+        shrink(heights, slotLengths, others, shrink(heights, slotLengths, spare, -left));
     }
 
     std::vector<QRect> rects;

@@ -109,14 +109,14 @@ private:
         int titleHeight() const;
         QRect titleRect() const { return { rect.topLeft(), QSize(rect.width(), titleHeight()) }; }
         // What the docked slot asks for in a column `width` wide.
-        SlotHeights heights(int width) const;
+        SlotLengths heights(int width) const;
     };
 
     struct Column {
         // The indices of the docked slots, top to bottom.
         std::vector<std::size_t> docked;
         std::vector<int> gaps;
-        std::vector<SlotHeights> heights;
+        std::vector<SlotLengths> heights;
         // The room above the first docked slot and below the last.
         int top = 0;
         int bottom = 0;
