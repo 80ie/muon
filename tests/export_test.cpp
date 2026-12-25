@@ -120,7 +120,7 @@ private slots:
         const QTemporaryDir temporary;
         const QDir dir(temporary.path());
         QVERIFY(dir.mkpath(u"exports/gtk3"_s));
-        const ExportTarget target { u"~/.themes/Redmond97 Deer/gtk-3.0/gtk.css"_s,
+        const ExportTarget target { u"~/.themes/Muon/gtk-3.0/gtk.css"_s,
             u"FvwmCommand 'Read colorsets', \"then\"; done"_s, true };
         QVERIFY(saveTarget(target, dir, u"gtk3"_s));
         QCOMPARE(loadTarget(dir, u"gtk3"_s), target);

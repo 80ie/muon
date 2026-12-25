@@ -146,7 +146,7 @@ already holds what would be written.
   them at it once.
 - KDE: `~/.local/share/color-schemes/Muon.colors`. Not
   `plasma-apply-colorscheme` as its command: it refuses a scheme in use.
-- GTK 3: `~/.themes/Redmond97 Deer/gtk-3.0/gtk.css`; GTK 4:
+- GTK 3: `~/.themes/Muon/gtk-3.0/gtk.css`; GTK 4:
   `~/.config/gtk-4.0/gtk.css`.
 - The fvwm, KDE and GTK 3 targets draw the active title's text in `{title}`.
 - Roles without a color take the nearest: CPU meter fill is fill, tooltip
