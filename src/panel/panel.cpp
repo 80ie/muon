@@ -29,6 +29,7 @@ Panel::Panel(const Palette& palette, const Catalog& catalog, Config& config, Lin
     : QWidget(nullptr, Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus)
     , m_palette(palette)
     , m_catalog(catalog)
+    , m_room(QGuiApplication::primaryScreen()->geometry())
     , m_lineup(palette, catalog, config, std::move(create), config.windowPositions, this)
     , m_dock(winId())
 {
@@ -193,50 +194,13 @@ void Panel::showMenu(const QString& id, QPoint at, QPoint global)
     menu->popup(global);
 }
 
-QRect Panel::slotArea() const
-{
-    constexpr int ridge = paint::frameWidth;
-    return rect().adjusted(m_side == Qt::RightEdge ? ridge : 0,
-        m_side == Qt::BottomEdge ? ridge : 0, m_side == Qt::LeftEdge ? -ridge : 0,
-        m_side == Qt::TopEdge ? -ridge : 0);
-}
-
-// What the slots leave, on the panel's inner side.
-QRect Panel::frameRect() const
-{
-    const QRect area = slotArea();
-    switch (m_side) {
-    case Qt::LeftEdge:
-        return rect().adjusted(area.width(), 0, 0, 0);
-    case Qt::RightEdge:
-        return rect().adjusted(0, 0, -area.width(), 0);
-    case Qt::TopEdge:
-        return rect().adjusted(0, area.height(), 0, 0);
-    case Qt::BottomEdge:
-        return rect().adjusted(0, 0, 0, -area.height());
-    }
-    Q_UNREACHABLE_RETURN({ });
-}
+// The ridge, on the panel's inner side, which the slots leave free.
+QRect Panel::frameRect() const { return strip(rect(), opposite(m_side), paint::frameWidth); }
 
 void Panel::place()
 {
     const QScreen* screen = QGuiApplication::primaryScreen();
-    const QRect room = m_room.isNull() ? screen->geometry() : m_room;
-    QRect docked = room;
-    switch (m_side) {
-    case Qt::LeftEdge:
-        docked.setWidth(m_thickness);
-        break;
-    case Qt::RightEdge:
-        docked.setLeft(room.right() + 1 - m_thickness);
-        break;
-    case Qt::TopEdge:
-        docked.setHeight(m_thickness);
-        break;
-    case Qt::BottomEdge:
-        docked.setTop(room.bottom() + 1 - m_thickness);
-        break;
-    }
+    const QRect docked = strip(m_room, m_side, m_thickness);
     setGeometry(docked);
     // A hidden panel gets its resize event only once shown.
     placeChildren();
@@ -247,5 +211,5 @@ void Panel::place()
 void Panel::placeChildren()
 {
     m_grip.setGeometry(frameRect());
-    m_lineup.setGeometry(slotArea());
+    m_lineup.setGeometry(beside(rect(), opposite(m_side), paint::frameWidth));
 }

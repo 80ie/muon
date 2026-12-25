@@ -46,23 +46,8 @@ QPoint Lineup::windowPlace(const QRect& docked, QSize size) const
 
 QRect Lineup::desktopSide() const
 {
-    const QRect panel = window()->geometry();
-    QRect side = screen()->geometry();
-    switch (m_side) {
-    case Qt::LeftEdge:
-        side.setLeft(panel.right() + 1 + windowGap);
-        break;
-    case Qt::RightEdge:
-        side.setRight(panel.left() - 1 - windowGap);
-        break;
-    case Qt::TopEdge:
-        side.setTop(panel.bottom() + 1 + windowGap);
-        break;
-    case Qt::BottomEdge:
-        side.setBottom(panel.top() - 1 - windowGap);
-        break;
-    }
-    return side;
+    const int thickness = turned(window()->geometry()).width();
+    return beside(screen()->geometry(), m_side, thickness + windowGap);
 }
 
 void Lineup::lift(Slot& slot)

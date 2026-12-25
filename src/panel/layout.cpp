@@ -29,14 +29,14 @@ int shrink(std::vector<int>& heights, std::span<const SlotLengths> slotLengths,
 
 int standardThickness(int thickness, Qt::Edge edge)
 {
-    // A row of tasks is as tall as a tray slot. Across a side shelf the icons also have the
-    // tray's insets and its box round them.
-    const int round
+    // Photon steps every edge by the 26 px of a tray slot, which also hold a row of tasks. Across
+    // a side shelf the icons have the tray's insets and its box round them.
+    const int around
         = paint::frameWidth + (isHorizontal(edge) ? 0 : 2 * (trayInset + paint::boxEdge));
     const auto [least, most] = thicknessLimits(edge);
-    const int steps = std::clamp(qRound(double(thickness - round) / traySlot),
-        (least - round + traySlot - 1) / traySlot, (most - round) / traySlot);
-    return steps * traySlot + round;
+    const int steps = std::clamp(qRound(double(thickness - around) / traySlot),
+        (least - around + traySlot - 1) / traySlot, (most - around) / traySlot);
+    return steps * traySlot + around;
 }
 
 std::vector<QRect> layoutSlots(

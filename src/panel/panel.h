@@ -117,7 +117,6 @@ private:
     };
 
     QRect frameRect() const;
-    QRect slotArea() const;
     void place();
     void placeChildren();
     // Pops up the menu for a right click at `at` in the widget `id`, or the shelf's if `id` is
@@ -129,7 +128,6 @@ private:
     Qt::Edge m_side = Qt::RightEdge;
     int m_thickness = 160;
     bool m_standardIncrements = true;
-    // Null for the whole screen.
     QRect m_room;
     // Carries the resize cursor over the frame, where a cursor on the panel would leak into
     // the widgets.
