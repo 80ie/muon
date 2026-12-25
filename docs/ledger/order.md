@@ -12,8 +12,7 @@ groups, titlebars and collapsing are done; `git log -- docs/ledger/order.md` has
     1. Done: `config.toml` holds a shelf per edge, `[shelf.left]`.
     2. A `Panel` for each shelf, and one owner of them all that keeps the config:
        top and bottom fit between the sides. The tree has a node for each.
-    3. An item gives a length for a thickness on either axis, and `Lineup` lays
-       out along the shelf. Nothing changes on screen.
+    3. Done: an item gives a length on either axis, and `Lineup` lays out a row.
     4. The top and bottom edges: struts, ridge, separator, rules, titlebars,
        groups in a row, the Placement picture. An item that does not fit there
        (Media, World View, Tray) keeps its place, greyed.

@@ -6,8 +6,6 @@
 #include "widgets/catalog.h"
 #include "widgets/shelfwidget.h"
 
-#include <utility>
-
 using namespace Qt::StringLiterals;
 
 // A slot for `id`, holding a new widget unless the widget cannot run here or does not fit.
@@ -53,11 +51,13 @@ void Lineup::dropUnfit()
     for (Slot& slot : m_slots) {
         if (!slot.widget || m_catalog.fits(m_config.typeOf(slot.id), shelfKind(m_side)))
             continue;
-        if (slot.window)
+        if (slot.window) {
             m_windowPositions[slot.id] = slot.window->pos();
-        // A window takes its widget with it.
-        if (!std::exchange(slot.window, nullptr))
+            // The window takes its widget with it.
+            slot.window.reset();
+        } else {
             delete slot.widget;
+        }
         slot.widget = nullptr;
         dropped = true;
     }

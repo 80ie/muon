@@ -1,6 +1,6 @@
 #include "widgets/catalog.h"
+#include "paint/side.h"
 #include "panel/config.h"
-#include "panel/layout.h"
 #include "sdk/itemplugin.h"
 
 #include <QCoreApplication>

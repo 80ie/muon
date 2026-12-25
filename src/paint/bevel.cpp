@@ -1,4 +1,5 @@
 #include "paint/bevel.h"
+#include "paint/side.h"
 #include "palette/palette.h"
 
 #include <QPainter>
@@ -307,9 +308,8 @@ void rule(QPainter& p, const QRect& r, const Palette& palette, Qt::Orientation o
 void separator(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge side)
 {
     const QColor dark = shade(palette.sunk, -palette.edge);
-    const bool row = side == Qt::TopEdge || side == Qt::BottomEdge;
-    // Drawn as in a column, with x and y exchanged for a row.
-    const QRect c = row ? QRect(r.y(), r.x(), r.height(), r.width()) : r;
+    const bool row = isHorizontal(side);
+    const QRect c = row ? transposed(r) : r;
     p.save();
     p.setClipRect(r);
     if (row)

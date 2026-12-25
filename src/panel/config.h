@@ -1,6 +1,7 @@
 #pragma once
 
 #include "paint/font.h"
+#include "paint/side.h"
 
 #include <QPoint>
 #include <QString>
@@ -15,8 +16,6 @@ constexpr int largestScale = 4;
 // The type of an item that holds items, which the program makes and no plug-in brings.
 constexpr QStringView groupType = u"group";
 
-constexpr bool topOrBottom(Qt::Edge edge) { return edge == Qt::TopEdge || edge == Qt::BottomEdge; }
-
 // What the config keeps of the shelf on one edge of the screen.
 struct ShelfConfig {
     // Its thickness on the left or right edge, and on the top or bottom. Both are kept, so a
@@ -27,10 +26,10 @@ struct ShelfConfig {
     // The shelf's items, in order. A group's are in its `ItemConfig::items`.
     QStringList items = { };
 
-    int thickness(Qt::Edge edge) const { return topOrBottom(edge) ? height : width; }
+    int thickness(Qt::Edge edge) const { return isHorizontal(edge) ? height : width; }
     void setThickness(Qt::Edge edge, int thickness)
     {
-        (topOrBottom(edge) ? height : width) = thickness;
+        (isHorizontal(edge) ? height : width) = thickness;
     }
     bool operator==(const ShelfConfig&) const = default;
 };

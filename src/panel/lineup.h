@@ -1,6 +1,7 @@
 #pragma once
 
 #include "paint/font.h"
+#include "paint/side.h"
 #include "panel/layout.h"
 
 #include <QWidget>
