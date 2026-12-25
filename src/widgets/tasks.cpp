@@ -1,10 +1,10 @@
 #include "widgets/tasks.h"
-#include "paint/bevel.h"
 #include "paint/font.h"
 #include "palette/palette.h"
 #include "sdk/fontgroup.h"
 #include "sdk/section.h"
 #include "widgets/itemstore.h"
+#include "widgets/taskpaint.h"
 #include "x11/appicons.h"
 #include "x11/requests.h"
 #include "x11/thumbnails.h"
@@ -26,25 +26,6 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-// The button height that the icon slot below is placed for; a taller button centres it.
-constexpr int photonButtonHeight = 22;
-// A row's icon slot from the button's top left, and where its title begins.
-constexpr QRect iconSlot(5, 1, 24, 18);
-constexpr int titleLeft = 33;
-// The title's distance from the button's right edge: both rings and 4 px clear.
-constexpr int titleRight = 6;
-
-struct Parts {
-    QRect icon;
-    // Empty where the button shows no title.
-    QRect title;
-};
-
-QString titleOf(const Client& client)
-{
-    return client.title.isEmpty() ? u"(untitled)"_s : client.title;
-}
-
 // What the settings page previews the font on: the focused task's title, else the first's.
 QString previewOf(const std::vector<Client>& tasks)
 {
@@ -52,94 +33,6 @@ QString previewOf(const std::vector<Client>& tasks)
         return u"Tasks"_s;
     const auto focused = std::ranges::find_if(tasks, &Client::focused);
     return titleOf(focused == tasks.end() ? tasks.front() : *focused);
-}
-
-bool showsTitle(const QRect& tile) { return tile.width() >= 2 * tile.height(); }
-
-Parts rowParts(const QRect& button, int buttonHeight)
-{
-    const int left = button.left() + titleLeft;
-    const int lower = (buttonHeight - photonButtonHeight) / 2;
-    return { iconSlot.translated(button.left(), button.top() + lower),
-        QRect(left, button.top(), button.right() + 1 - titleRight - left, buttonHeight) };
-}
-
-// The icon is three quarters of the tile's height, as Photon's 24 in 32, and centred when the
-// tile shows no title.
-Parts tileParts(const QRect& button)
-{
-    const int size = button.height() * 3 / 4;
-    const int inset = (button.height() - size) / 2;
-    const bool titled = showsTitle(button);
-    const QRect icon(button.left() + (titled ? inset : (button.width() - size) / 2),
-        button.top() + inset, size, size);
-    if (!titled)
-        return { icon, QRect() };
-    const int left = icon.right() + 1 + inset;
-    return { icon,
-        QRect(left, button.top(), button.right() + 1 - titleRight - left, button.height()) };
-}
-
-Parts partsOf(const QRect& button, bool tile, int buttonHeight)
-{
-    return tile ? tileParts(button) : rowParts(button, buttonHeight);
-}
-
-void drawButton(QPainter& p, const QRect& r, const Client& client, const Palette& palette)
-{
-    paint::taskButton(p, r, palette, client.focused);
-    if (client.minimized)
-        paint::minimizedMark(p, r, palette);
-}
-
-// The icon that fits `box` in the screen's pixels is drawn as it is, centred; one that does not
-// is scaled down. A theme icon is rendered to fit.
-void drawIcon(QPainter& p, const Client& client, const QRect& box, bool themeIcons)
-{
-    const qreal ratio = p.device()->devicePixelRatioF();
-    const QSize room(qRound(box.width() * ratio), qRound(box.height() * ratio));
-    QImage icon = iconImage(client, room, themeIcons);
-    icon.setDevicePixelRatio(ratio);
-    const QPointF spare((room.width() - icon.width()) / 2, (room.height() - icon.height()) / 2);
-    p.drawImage(QPointF(box.topLeft()) + spare / ratio, icon);
-}
-
-// Cut to the box's width and centred in its height.
-void drawTitle(QPainter& p, const QRect& box, const Client& client, const Palette& palette)
-{
-    const QFontMetrics metrics = p.fontMetrics();
-    p.setPen(palette.ink);
-    p.drawText(box.left(), box.top() + (box.height() + metrics.capHeight()) / 2,
-        paint::elided(titleOf(client), metrics, box.width()));
-}
-
-// Scaled to cover `box`'s width and `height` pixels, top first, so that a box shorter than
-// `height` crops the capture rather than squashing it. Scaled in the screen's pixels.
-void drawCropped(QPainter& p, const QImage& image, const QRect& box, int height)
-{
-    const qreal ratio = p.device()->devicePixelRatio();
-    const double scale
-        = ratio * std::max(double(box.width()) / image.width(), double(height) / image.height());
-    QImage scaled = image.scaled(qRound(image.width() * scale), qRound(image.height() * scale),
-        Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-    scaled.setDevicePixelRatio(ratio);
-    const int width = qRound(scaled.deviceIndependentSize().width());
-    p.save();
-    p.setClipRect(box, Qt::IntersectClip);
-    p.drawImage(box.left() + (box.width() - width) / 2, box.top(), scaled);
-    p.restore();
-}
-
-// In its button below the title, `height` tall, in an outline.
-void drawThumbnail(QPainter& p, const QRect& button, const Client& client, int height, int full,
-    const Palette& palette)
-{
-    const QRect box(button.left() + thumbnailSide,
-        button.bottom() + 1 - thumbnailBelow - height - 2, button.width() - 2 * thumbnailSide,
-        height + 2);
-    p.setPen(palette.outline);
-    p.drawRect(box.adjusted(0, 0, -1, -1));
-    drawCropped(p, client.thumbnail, box.adjusted(1, 1, -1, -1), full);
 }
 
 } // namespace
@@ -262,7 +155,7 @@ bool Tasks::event(QEvent* event)
     const auto* help = static_cast<QHelpEvent*>(event);
     const Layout l = layout();
     const std::optional<std::size_t> task = taskAt(l, help->pos());
-    if (task && isCut(l.rects[*task], m_tasks[*task])) {
+    if (task && isTitleCut(l.rects[*task], m_tasks[*task], m_buttonHeight, fontMetrics())) {
         // A tooltip renders anything that looks like markup, and any program can set a title.
         QToolTip::showText(help->globalPos(), Qt::convertFromPlainText(titleOf(m_tasks[*task])),
             this, l.rects[*task]);
@@ -278,9 +171,10 @@ void Tasks::paintEvent(QPaintEvent*)
     const Layout l = layout();
     QPainter p(this);
     p.fillRect(rect(), m_palette.face);
+    const TaskLook look { m_buttonHeight, m_settings.themeIcons, m_settings.thumbnailHeight };
     for (std::size_t i = 0; i < m_tasks.size(); ++i) {
         p.setClipRect(m_tasks[i].pinned ? l.tiles : l.rows);
-        paintTask(p, l, i);
+        drawTask(p, l.rects[i], m_tasks[i], l.thumbnails[i], look, m_palette);
     }
     qCInfo(traceX, "%.3f tasks painted %zu", traceClock(), m_tasks.size());
 }
@@ -365,31 +259,4 @@ std::optional<std::size_t> Tasks::taskAt(const Layout& layout, QPoint pos) const
             && (m_tasks[i].pinned ? layout.tiles : layout.rows).contains(pos))
             return i;
     return std::nullopt;
-}
-
-// Whether the title is not all there to be read: cut, or not shown.
-bool Tasks::isCut(const QRect& button, const Client& client) const
-{
-    const QRect title = partsOf(button, client.pinned, m_buttonHeight).title;
-    return title.isEmpty() || fontMetrics().horizontalAdvance(titleOf(client)) > title.width();
-}
-
-void Tasks::paintTask(QPainter& p, const Layout& layout, std::size_t task) const
-{
-    const Client& client = m_tasks[task];
-    const QRect r = layout.rects[task];
-    const Parts parts = partsOf(r, client.pinned, m_buttonHeight);
-    drawButton(p, r, client, m_palette);
-
-    const QRect icon = parts.icon.translated(client.focused ? 1 : 0, 0);
-    if (!client.icons.empty() || !client.themeIcon.isEmpty()) {
-        drawIcon(p, client, icon, m_settings.themeIcons);
-    } else if (client.pinned) {
-        p.setPen(m_palette.ink);
-        p.drawText(icon, Qt::AlignCenter, client.title.isEmpty() ? u"?"_s : client.title.left(1));
-    }
-    if (!parts.title.isEmpty())
-        drawTitle(p, parts.title, client, m_palette);
-    if (const int thumbnail = layout.thumbnails[task]; thumbnail > 0)
-        drawThumbnail(p, r, client, thumbnail, m_settings.thumbnailHeight, m_palette);
 }

@@ -174,7 +174,7 @@ add_item(clock src/widgets/clock.cpp src/widgets/clockfield.cpp src/widgets/cloc
     src/widgets/clocklayout.cpp src/widgets/clockpage.cpp)
 add_item(worldview src/widgets/worldlayout.cpp src/widgets/worldpaint.cpp
     src/widgets/worldview.cpp src/widgets/worldviewpage.cpp)
-add_item(tasks src/widgets/tasklayout.cpp src/widgets/tasks.cpp)
+add_item(tasks src/widgets/tasklayout.cpp src/widgets/taskpaint.cpp src/widgets/tasks.cpp)
 add_item(separator src/widgets/separator.cpp)
 add_item(media src/widgets/media.cpp src/widgets/mediaformat.cpp src/widgets/medialayout.cpp
     src/widgets/mediapage.cpp src/widgets/mediapaint.cpp src/widgets/trackstyle.cpp)

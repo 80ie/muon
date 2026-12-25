@@ -46,8 +46,6 @@ private:
     void useTitleFont();
     Layout layout() const;
     std::optional<std::size_t> taskAt(const Layout& layout, QPoint pos) const;
-    bool isCut(const QRect& button, const Client& client) const;
-    void paintTask(QPainter& p, const Layout& layout, std::size_t task) const;
 
     const Palette& m_palette;
     ItemStore* m_store;
