@@ -65,8 +65,9 @@ style = "Roman"
 - A shelf per screen edge: `[shelf.left]`, `[shelf.right]`, `[shelf.top]` and `[shelf.bottom]`
   (`Config::shelves`, a `ShelfConfig` each; the default is one on the right). Each is written in
   full: `width`, its thickness on the left or right edge (160), `height`, on the top or bottom
-  (32), `spacing` (0 to `tallestSpacing`) and `items`, the keys of its items in order. `name`,
-  what the user calls the shelf, is written only when set, as an item's is. A table
+  (32), `spacing` (0 to `tallestSpacing`), `standardincrements` (true) and `items`, the keys of
+  its items in order. `name`, what the user calls the shelf, is written only when set, as an
+  item's is. A table
   without `items` is an empty shelf. A table under `shelf` with another name warns
   `bad shelf.<name>`.
 - `Shelves` (`src/panel/shelves.h`) owns the `Config` and a `Panel` for each entry of

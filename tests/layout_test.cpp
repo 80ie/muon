@@ -18,6 +18,22 @@ class LayoutTest : public QObject {
     Q_OBJECT
 
 private slots:
+    void standardThicknessHoldsWholeTraySlotsAndTaskRows()
+    {
+        const auto at
+            = [](Qt::Edge edge, int thickness) { return standardThickness(thickness, edge); };
+        QCOMPARE(at(Qt::RightEdge, 160), 150);
+        QCOMPARE(at(Qt::LeftEdge, 136), 124);
+        QCOMPARE(at(Qt::LeftEdge, 137), 150);
+        QCOMPARE(at(Qt::RightEdge, 0), 124);
+        QCOMPARE(at(Qt::RightEdge, 1000), 410);
+        QCOMPARE(at(Qt::BottomEdge, 0), 32);
+        QCOMPARE(at(Qt::TopEdge, 44), 32);
+        QCOMPARE(at(Qt::BottomEdge, 45), 58);
+        QCOMPARE(at(Qt::BottomEdge, 90), 84);
+        QCOMPARE(at(Qt::BottomEdge, 1000), 136);
+    }
+
     void naturalHeightsFromTheTop()
     {
         const auto rects = layout(200, { { 30, 20, false }, { 40, 40, false } });

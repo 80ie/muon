@@ -1,6 +1,7 @@
 #include "widgets/tray.h"
 #include "palette/palette.h"
 #include "widgets/foreignslot.h"
+#include "widgets/trayslot.h"
 #include "x11/connection.h"
 #include "x11/reply.h"
 #include "x11/windowmodel.h"
@@ -26,8 +27,6 @@ namespace {
 Q_LOGGING_CATEGORY(trayLog, "muon.tray", QtInfoMsg)
 
 constexpr int iconSize = 22;
-constexpr int slotSize = 26;
-constexpr int inset = 6;
 
 QString geometryOf(const QStringList& arguments)
 {
@@ -85,7 +84,7 @@ QStringList trayArguments(int columns, qreal ratio)
     return { u"--config"_s, u"/dev/null"_s, u"--parent-bg"_s, u"--geometry"_s,
         u"%1x1"_s.arg(columns), u"--max-geometry"_s, u"%1x0"_s.arg(columns), u"--icon-size"_s,
         QString::number(qRound(iconSize * ratio)), u"--slot-size"_s,
-        QString::number(qRound(slotSize * ratio)), u"--kludges"_s, u"force_icons_size"_s,
+        QString::number(qRound(traySlot * ratio)), u"--kludges"_s, u"force_icons_size"_s,
         u"--skip-taskbar"_s };
 }
 
@@ -95,12 +94,12 @@ bool isMuonTray(const QStringList& commandLine)
         && shapeOf(commandLine.mid(1)) == shapeOf(trayArguments(1, 1));
 }
 
-int trayColumns(int width) { return std::max(1, (width - 2 * inset) / slotSize); }
+int trayColumns(int width) { return std::max(1, (width - 2 * trayInset) / traySlot); }
 
 int trayHeight(int width, int icons)
 {
     const int columns = trayColumns(width);
-    return std::max(1, (icons + columns - 1) / columns) * slotSize;
+    return std::max(1, (icons + columns - 1) / columns) * traySlot;
 }
 
 int countIcons(std::span<const QRect> geometries)
@@ -166,7 +165,7 @@ void Tray::resizeEvent(QResizeEvent*)
 {
     if (!m_slot)
         return;
-    m_slot->setGeometry(inset, 0, trayColumns(width()) * slotSize, height());
+    m_slot->setGeometry(trayInset, 0, trayColumns(width()) * traySlot, height());
     m_reconcile.start();
 }
 

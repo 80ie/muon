@@ -1,4 +1,6 @@
 #include "panel/layout.h"
+#include "paint/bevel.h"
+#include "widgets/trayslot.h"
 
 #include <algorithm>
 #include <numeric>
@@ -24,6 +26,18 @@ int shrink(std::vector<int>& heights, std::span<const SlotLengths> slotLengths,
 }
 
 } // namespace
+
+int standardThickness(int thickness, Qt::Edge edge)
+{
+    // A row of tasks is as tall as a tray slot. Across a side shelf the icons also have the
+    // tray's insets and its box round them.
+    const int round
+        = paint::frameWidth + (isHorizontal(edge) ? 0 : 2 * (trayInset + paint::boxEdge));
+    const auto [least, most] = thicknessLimits(edge);
+    const int steps = std::clamp(qRound(double(thickness - round) / traySlot),
+        (least - round + traySlot - 1) / traySlot, (most - round) / traySlot);
+    return steps * traySlot + round;
+}
 
 std::vector<QRect> layoutSlots(
     const QRect& area, std::span<const int> gaps, std::span<const SlotLengths> slotLengths)

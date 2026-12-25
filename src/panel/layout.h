@@ -18,6 +18,10 @@ constexpr ThicknessLimits thicknessLimits(Qt::Edge edge)
     return isHorizontal(edge) ? ThicknessLimits { 32, 136 } : ThicknessLimits { 110, 420 };
 }
 
+// `thickness` as Resize by Standard Increments has it: the nearest within the limits at which a
+// side shelf holds a whole number of tray icons across, or a top or bottom one of rows of tasks.
+int standardThickness(int thickness, Qt::Edge edge);
+
 // What the widget in a slot asks for along the shelf, at the shelf's thickness.
 struct SlotLengths {
     int natural = 0;

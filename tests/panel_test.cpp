@@ -110,6 +110,7 @@ private slots:
         Panel panel(palette, none, config, tall);
         panel.setSide(Qt::BottomEdge);
         panel.setThickness(32);
+        panel.setStandardIncrements(false);
         panel.show();
         QSignalSpy dragged(&panel, &Panel::thicknessDragged);
         const auto mouse = [&panel](QEvent::Type type, QPoint global) {
@@ -124,6 +125,15 @@ private slots:
         QCOMPARE(panel.height(), 136);
         mouse(QEvent::MouseButtonRelease, { 40, 100 });
         QCOMPARE(dragged.value(0).value(0).toInt(), 136);
+
+        panel.setStandardIncrements(true);
+        panel.setThickness(40);
+        QCOMPARE(panel.height(), 40);
+        mouse(QEvent::MouseButtonPress, { 10, 500 });
+        mouse(QEvent::MouseMove, { 10, 481 });
+        QCOMPARE(panel.height(), 58);
+        mouse(QEvent::MouseButtonRelease, { 10, 481 });
+        QCOMPARE(dragged.value(1).value(0).toInt(), 58);
     }
 
     void paletteSettlesOnce()

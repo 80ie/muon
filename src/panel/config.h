@@ -27,6 +27,8 @@ struct ShelfConfig {
     QStringList items = { };
     // What the user calls the shelf, empty for the default.
     QString name = { };
+    // A drag of its ridge goes by standardThickness().
+    bool standardIncrements = true;
 
     int thickness(Qt::Edge edge) const { return isHorizontal(edge) ? height : width; }
     void setThickness(Qt::Edge edge, int thickness)

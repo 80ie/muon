@@ -368,6 +368,18 @@ private slots:
         QVERIFY(!w.shelves.panel(Qt::RightEdge));
     }
 
+    void theShelfsIncrementsCheckBoxGoesToTheConfig()
+    {
+        Window w;
+        auto* increments = w.page(u"Shelf"_s)->findChild<QCheckBox*>();
+        QVERIFY(increments->isChecked());
+        increments->setChecked(false);
+        QVERIFY(!w.config().shelves.at(Qt::RightEdge).standardIncrements);
+        w.press(u"Cancel"_s);
+        QVERIFY(w.config() == oneShelf());
+        QVERIFY(w.page(u"Shelf"_s)->findChild<QCheckBox*>()->isChecked());
+    }
+
     void aDeletedShelfsPageLeavesTheConfigAlone()
     {
         Window w(twoShelves());

@@ -314,6 +314,8 @@ private slots:
             << edge("height = \"tall\"") << "shelf.bottom.height" << bottom;
         QTest::newRow("shelf spacing") << edge("spacing = 21") << "shelf.bottom.spacing" << bottom;
         QTest::newRow("shelf name") << edge("name = 3") << "shelf.bottom.name" << bottom;
+        QTest::newRow("shelf increments")
+            << edge("standardincrements = 1") << "shelf.bottom.standardincrements" << bottom;
         QTest::newRow("shelf items") << edge("items = 3") << "shelf.bottom.items" << bottom;
         QTest::newRow("workspace scale")
             << QByteArray("[workspace]\nscale = 5\n") << "workspace.scale" << Config();
@@ -548,7 +550,8 @@ private slots:
         QVERIFY(saveConfig(*loaded, path));
         const QByteArray text = readText(path);
         QVERIFY(text.contains("[shelf.left]\nheight = 32\nitems = [ \"clock\" ]\n"
-                              "spacing = 0\nwidth = 179"));
+                              "spacing = 0\nstandardincrements = true\n"
+                              "width = 179"));
         QVERIFY(text.contains("[workspace]") && text.contains("scale = 2"));
         QVERIFY(!text.contains("edge") && !text.contains("[shelf]"));
         QVERIFY(*loadConfig(path) == expected);

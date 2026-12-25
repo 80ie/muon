@@ -33,6 +33,8 @@ public:
     void setThickness(int thickness);
     // The part of the screen the shelf lies along its edge of: all of it until this is called.
     void setRoom(const QRect& room);
+    // Whether a drag of the ridge goes by standardThickness().
+    void setStandardIncrements(bool on) { m_standardIncrements = on; }
     // Pixels of face above and below each widget that wants spacing, around a rule between
     // widgets. None, and no rule, at 0.
     void setSpacing(int spacing);
@@ -126,6 +128,7 @@ private:
     const Catalog& m_catalog;
     Qt::Edge m_side = Qt::RightEdge;
     int m_thickness = 160;
+    bool m_standardIncrements = true;
     // Null for the whole screen.
     QRect m_room;
     // Carries the resize cursor over the frame, where a cursor on the panel would leak into

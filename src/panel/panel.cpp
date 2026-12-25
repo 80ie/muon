@@ -153,7 +153,8 @@ void Panel::mouseMoveEvent(QMouseEvent* event)
     const QPoint moved = event->globalPosition().toPoint() - m_drag->from;
     const int along = isHorizontal(m_side) ? moved.y() : moved.x();
     const bool nearEdge = m_side == Qt::LeftEdge || m_side == Qt::TopEdge;
-    setThickness(m_drag->thickness + (nearEdge ? along : -along));
+    const int free = m_drag->thickness + (nearEdge ? along : -along);
+    setThickness(m_standardIncrements ? standardThickness(free, m_side) : free);
 }
 
 void Panel::mouseReleaseEvent(QMouseEvent* event)

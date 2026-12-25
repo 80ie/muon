@@ -73,7 +73,10 @@ Outside in: etch, outline, bevel.
   whole (`shelfRoom`).
 - **Drag.** On release the thickness w becomes 26·⌊(w+8)/26⌋+5, on every edge
   alike: 31, 57, 83, 109, 135 (`FUN_080503fc`). Under 7 it closes. Only a
-  drag snaps.
+  drag snaps. muon steps by the same 26 px, the tray's slot: 26n+6 on the top
+  and bottom (32 to 136), and 26n+20 on the sides (124 to 410), so that n tray
+  icons fit inside the ridge, the tray's box and its insets
+  (`standardThickness`).
 - **Lengths on a horizontal shelf**, from each plug-in's sizes: the clock its
   text and 6 (box 24 tall), Volume its widgets or 100, whichever is more, the
   taskbar what its columns take. A group's header lies at its left end, its

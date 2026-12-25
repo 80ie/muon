@@ -21,8 +21,8 @@ groups, titlebars and collapsing are done; `git log -- docs/ledger/order.md` has
     6. Done: Clock and Sound in a row.
     7. Done: A shelf is added from the Workspace node, named, and removed; an item
        can be dragged to another shelf.
-    8. Resize by Standard Increments, per shelf: 26 px, which is a tray slot on
-       a side and a row of tasks along the bottom.
+    8. Done: Resize by Standard Increments, per shelf: 26 px, which is a tray
+       slot on a side and a row of tasks along the bottom.
 21. **The tree nests**, the last of groups: a group's node holds its items' nodes;
     a drag moves an item into or out of a group (`Panel::put` moves a placed item
     only within the column holding it); Before and After add beside an item

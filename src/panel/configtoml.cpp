@@ -189,6 +189,9 @@ void readShelf(
     shelf.height = read.integer(table, "height", name + u".height"_s).value_or(shelf.height);
     shelf.spacing = read.integer(table, "spacing", name + u".spacing"_s, 0, tallestSpacing)
                         .value_or(shelf.spacing);
+    shelf.standardIncrements
+        = read.flag(table, "standardincrements", name + u".standardincrements"_s)
+              .value_or(shelf.standardIncrements);
     shelf.items = read.keys(table, "items", name + u".items"_s).value_or(shelf.items);
     shelf.name = read.text(table, "name", name + u".name"_s).value_or(shelf.name);
 }
