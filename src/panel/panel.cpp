@@ -66,7 +66,7 @@ void Panel::setSide(Qt::Edge side)
     update();
 }
 
-void Panel::setWidth(int width) { place(width); }
+void Panel::setThickness(int thickness) { place(thickness); }
 
 void Panel::setSpacing(int spacing) { m_lineup.setSpacing(spacing); }
 
@@ -137,17 +137,17 @@ void Panel::mouseMoveEvent(QMouseEvent* event)
     if (!m_drag)
         return;
     const int moved = qRound(event->globalPosition().x()) - m_drag->fromX;
-    place(m_drag->width + (m_side == Qt::RightEdge ? -moved : moved));
+    place(m_drag->thickness + (m_side == Qt::RightEdge ? -moved : moved));
 }
 
 void Panel::mouseReleaseEvent(QMouseEvent* event)
 {
     if (event->button() != Qt::LeftButton || !m_drag)
         return;
-    const bool resized = width() != m_drag->width;
+    const bool resized = width() != m_drag->thickness;
     m_drag.reset();
     if (resized)
-        emit widthDragged(width());
+        emit thicknessDragged(width());
 }
 
 // A right click on the frame, or on the lineup's face that no slot takes.
@@ -188,11 +188,12 @@ QRect Panel::frameRect() const
     return QRect(x, 0, paint::frameWidth, height());
 }
 
-void Panel::place(int width)
+void Panel::place(int thickness)
 {
     const QScreen* screen = QGuiApplication::primaryScreen();
     const QRect bounds = screen->geometry();
-    width = std::clamp(width, narrowestPanel, widestPanel);
+    const auto [least, most] = thicknessLimits(m_side);
+    const int width = std::clamp(thickness, least, most);
     const int x = m_side == Qt::LeftEdge ? bounds.left() : bounds.right() + 1 - width;
     const QRect docked(x, bounds.top(), width, bounds.height());
     setGeometry(docked);

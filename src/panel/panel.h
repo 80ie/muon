@@ -14,9 +14,6 @@ class Catalog;
 class ShelfWidget;
 struct Palette;
 
-constexpr int narrowestPanel = 110;
-constexpr int widestPanel = 420;
-
 // The top-level window down one side of the primary screen, holding a column of widgets. A
 // widget can leave the column for a window of its own and come back to its place. The calls that
 // name an item reach it in a group too.
@@ -32,8 +29,8 @@ public:
     // A widget that cannot run here keeps its place in the order.
     void arrange(const QStringList& order, const QStringList& poppedOut);
     void setSide(Qt::Edge side);
-    // Clamped between narrowestPanel and widestPanel.
-    void setWidth(int width);
+    // Clamped to the edge's thicknessLimits.
+    void setThickness(int thickness);
     // Pixels of face above and below each widget that wants spacing, around a rule between
     // widgets. None, and no rule, at 0.
     void setSpacing(int spacing);
@@ -81,7 +78,7 @@ public:
 
 signals:
     // Changes made on the panel itself, not through the setters.
-    void widthDragged(int width);
+    void thicknessDragged(int thickness);
     // A widget was put or removed, popped out or came back, or a window holding one settled
     // somewhere new.
     void arranged();
@@ -109,12 +106,12 @@ protected:
 private:
     struct Drag {
         int fromX = 0;
-        int width = 0;
+        int thickness = 0;
     };
 
     QRect frameRect() const;
     QRect slotArea() const;
-    void place(int width);
+    void place(int thickness);
     void placeChildren();
     // Pops up the menu for a right click at `at` in the widget `id`, or the shelf's if `id` is
     // empty, at `global` on the screen.

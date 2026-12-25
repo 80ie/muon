@@ -141,7 +141,7 @@ QImage renderPanel(const Palette& palette, const Config& config, const Catalog& 
     });
     const auto& [edge, shelf] = *config.shelves.begin();
     panel.setSide(edge);
-    panel.setWidth(shelf.thickness(edge));
+    panel.setThickness(shelf.thickness(edge));
     panel.setSpacing(shelf.spacing);
     panel.setWorkspaceFont(config.font);
     panel.arrange(shelf.items, { });

@@ -414,7 +414,7 @@ private slots:
         config.setType(u"group2"_s, groupType.toString());
         config.setGroupItems(u"group2"_s, { u"b"_s });
         Panel panel(palette, none, config, tall);
-        panel.setWidth(200);
+        panel.setThickness(200);
         panel.arrange({ u"group"_s, u"c"_s }, { u"c"_s, u"b"_s, u"group"_s });
         QCOMPARE(panel.poppedOut(), (QStringList { u"group"_s, u"b"_s, u"c"_s }));
         QCOMPARE(panel.widget(u"a"_s)->width(), 200 - paint::frameWidth - 2 * paint::boxEdge);
@@ -427,7 +427,7 @@ private slots:
         const Catalog none(QStringList { });
         Config config = grouped();
         Panel panel(palette, none, config, tall);
-        panel.setWidth(200);
+        panel.setThickness(200);
         panel.arrange({ u"group"_s }, { u"b"_s });
         QCOMPARE(panel.poppedOut(), QStringList { u"b"_s });
         QCOMPARE(panel.widget(u"a"_s)->width(), 200 - paint::frameWidth - 2 * paint::boxEdge);

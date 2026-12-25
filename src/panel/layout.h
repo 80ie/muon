@@ -5,6 +5,14 @@
 #include <span>
 #include <vector>
 
+struct ThicknessLimits {
+    int least = 0;
+    int most = 0;
+};
+
+// How thin and how thick the shelf on `edge` can be.
+constexpr ThicknessLimits thicknessLimits(Qt::Edge) { return { 110, 420 }; }
+
 // What the widget in a slot asks for along the shelf, at the shelf's thickness.
 struct SlotLengths {
     int natural = 0;
