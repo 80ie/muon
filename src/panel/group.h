@@ -25,7 +25,6 @@ public:
     int minimumWidthForHeight(int height) const override { return m_lineup.minimumLength(height); }
     bool wantsSpare() const override { return m_lineup.wantsSpare(); }
     bool wantsBox() const override { return false; }
-    void setSide(Qt::Edge side) override { m_lineup.setSide(side); }
     void paletteChanged() override { m_lineup.paletteChanged(); }
     void paletteSettled() override { m_lineup.paletteSettled(); }
 

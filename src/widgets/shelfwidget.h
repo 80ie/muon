@@ -36,9 +36,16 @@ public:
     virtual bool wantsBox() const { return true; }
     // Keeps the panel's spacing between itself and the rules and edges beside it.
     virtual bool wantsSpacing() const { return true; }
-    // The side of the screen the shelf is on, when the widget is put on it and when the shelf
-    // changes sides.
-    virtual void setSide(Qt::Edge) { }
+    // The side of the screen the shelf is on, which the panel gives the widget when it is put on
+    // it and when the shelf changes sides.
+    Qt::Edge side() const { return m_side; }
+    void setSide(Qt::Edge side)
+    {
+        if (std::exchange(m_side, side) == side)
+            return;
+        emit sideChanged(side);
+        update();
+    }
     // The workspace's font, which the panel gives the widget when it is made and when it changes.
     // An item's font takes from it each part it leaves unset.
     const paint::FontChoice& workspaceFont() const { return m_workspaceFont; }
@@ -59,8 +66,10 @@ public:
 
 signals:
     void lengthChanged();
+    void sideChanged(Qt::Edge side);
     void workspaceFontChanged(const paint::FontChoice& font);
 
 private:
+    Qt::Edge m_side = Qt::RightEdge;
     paint::FontChoice m_workspaceFont = paint::textChoice();
 };

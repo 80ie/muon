@@ -29,9 +29,6 @@ public:
     int heightForWidth(int) const override { return 40; }
     int widthForHeight(int) const override { return m_length; }
     int minimumWidthForHeight(int) const override { return 20; }
-    void setSide(Qt::Edge edge) override { side = edge; }
-
-    Qt::Edge side = Qt::RightEdge;
 
 private:
     int m_length;
@@ -224,15 +221,15 @@ private slots:
         Item* item = row.item(id);
         QVERIFY(item->window() != &row.lineup);
         QCOMPARE(item->size(), QSize(width, 40));
-        QCOMPARE(item->side, Qt::RightEdge);
+        QCOMPARE(item->side(), Qt::RightEdge);
         row.lineup.setSide(Qt::TopEdge);
-        QCOMPARE(item->side, Qt::RightEdge);
+        QCOMPARE(item->side(), Qt::RightEdge);
         row.lineup.setSide(Qt::LeftEdge);
-        QCOMPARE(item->side, Qt::LeftEdge);
+        QCOMPARE(item->side(), Qt::LeftEdge);
         row.lineup.setSide(Qt::TopEdge);
         row.lineup.dock(id);
         QCOMPARE(item->window(), &row.lineup);
-        QCOMPARE(item->side, Qt::TopEdge);
+        QCOMPARE(item->side(), Qt::TopEdge);
         QCOMPARE(item->height(), 28);
     }
 

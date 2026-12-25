@@ -46,10 +46,9 @@ What `ShelfWidget` asks of a widget today carries over:
 - `wantsSpare`; only separators answer yes now.
 - `wantsSpacing`; tasks and separators say no; tasks run to the rules.
 - `wantsBox`; separators say no and take the whole slot, not the raised box.
-- `setSide(Qt::Edge)`, the shelf's side, called when the item is put on the shelf and
-  whenever the shelf changes sides (`Lineup::make`, `Lineup::setSide`). Only the separator
-  uses it, to put its dark column on the inner side (drawing.md). Adding it changed the
-  vtable, so the IID went to `muon.Item/3`.
+- `side()`, the shelf's side, which the panel gives every widget with `setSide()` when it is put
+  on the shelf and whenever the shelf changes sides (`Lineup::make`, `Lineup::setSide`), with
+  `sideChanged`. A widget in a window of its own is on a left or right side whatever its shelf's.
 - `workspaceFont()`, the workspace's font (config.md), which the panel hands every widget,
   docked or in a window, with `setWorkspaceFont()` when it makes it and whenever it changes
   (`Lineup::make`, `Lineup::setWorkspaceFont`; `main`'s `apply` and `--only`, `renderPanel`).

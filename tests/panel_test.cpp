@@ -34,17 +34,6 @@ public:
     int settled = 0;
 };
 
-class Sided : public ShelfWidget {
-public:
-    using ShelfWidget::ShelfWidget;
-
-    QString id() const override { return u"sided"_s; }
-    int heightForWidth(int) const override { return 10; }
-    void setSide(Qt::Edge side) override { sides.append(side); }
-
-    QList<Qt::Edge> sides;
-};
-
 class Tall : public ShelfWidget {
 public:
     using ShelfWidget::ShelfWidget;
@@ -121,16 +110,14 @@ private slots:
         const Palette palette;
         const Catalog none(QStringList { });
         const Config config;
-        Sided* sided = nullptr;
-        Panel panel(palette, none, config, { }, [&sided](const QString&, QWidget* parent) {
-            sided = new Sided(parent);
-            return sided;
-        });
+        Panel panel(palette, none, config, { },
+            [](const QString&, QWidget* parent) { return new Tall(parent); });
         panel.setSide(Qt::LeftEdge);
         panel.arrange({ u"a"_s }, { });
-        QCOMPARE(sided->sides, (QList<Qt::Edge> { Qt::LeftEdge }));
+        const ShelfWidget* a = panel.widget(u"a"_s);
+        QCOMPARE(a->side(), Qt::LeftEdge);
         panel.setSide(Qt::RightEdge);
-        QCOMPARE(sided->sides, (QList<Qt::Edge> { Qt::LeftEdge, Qt::RightEdge }));
+        QCOMPARE(a->side(), Qt::RightEdge);
     }
 
     void widgetsLearnTheWorkspacesFont()
@@ -545,15 +532,15 @@ private slots:
         const Catalog none(QStringList { });
         const Config config = grouped();
         Panel panel(palette, none, config, { },
-            [](const QString&, QWidget* parent) { return new Sided(parent); });
+            [](const QString&, QWidget* parent) { return new Tall(parent); });
         panel.setSide(Qt::LeftEdge);
         panel.setWorkspaceFont(paint::fixedChoice());
         panel.arrange({ u"group"_s }, { });
-        auto* a = static_cast<Sided*>(panel.widget(u"a"_s));
-        QCOMPARE(a->sides.last(), Qt::LeftEdge);
+        const ShelfWidget* a = panel.widget(u"a"_s);
+        QCOMPARE(a->side(), Qt::LeftEdge);
         QCOMPARE(a->workspaceFont(), paint::fixedChoice());
         panel.setSide(Qt::RightEdge);
-        QCOMPARE(a->sides.last(), Qt::RightEdge);
+        QCOMPARE(a->side(), Qt::RightEdge);
     }
 };
 
