@@ -67,18 +67,17 @@ style = "Roman"
   full: `width`, its thickness on the left or right edge (160), `height`, on the top or bottom
   (32), `spacing` (0 to `tallestSpacing`), `standardincrements` (true) and `items`, the keys of
   its items in order. `name`, what the user calls the shelf, is written only when set, as an
-  item's is. A table
-  without `items` is an empty shelf. A table under `shelf` with another name warns
-  `bad shelf.<name>`.
+  item's is. A table without `items` is an empty shelf. A table under `shelf` with another name
+  warns `bad shelf.<name>`.
 - `Shelves` (`src/panel/shelves.h`) owns the `Config` and a `Panel` for each entry of
   `Config::shelves`, in that map's order: top, left, right, bottom (Qt's values of `Qt::Edge`).
   `Shelves::giveRooms` gives each panel the room it lies in (`shelfRoom`): the screen for a side
-  shelf, the screen less the side shelves' widths for a top or bottom one. Every change is written through `Shelves::save()`,
-  which emits `changed`. `load()` takes a config without writing it: a panel whose edge stays is
-  kept, others are deleted and made, and every panel is arranged again. `add` and `remove` change
-  the shelves and save. Choosing a side on a
-  shelf's page is `Shelves::move`, which takes the table and the panel to that edge, unless a
-  shelf is there already. `muon --only` and `--render` take the first shelf alone.
+  shelf, the screen less the side shelves' widths for a top or bottom one. Every change is
+  written through `Shelves::save()`, which emits `changed`. `load()` takes a config without
+  writing it: a panel whose edge stays is kept, others are deleted and made, and every panel is
+  arranged again. `add` and `remove` change the shelves and save. Choosing a side on a shelf's
+  page is `Shelves::move`, which takes the table and the panel to that edge, unless a shelf is
+  there already. `muon --only` and `--render` take the first shelf alone.
 - The older form, `edge` (`left`, or `right` by default), `width`, `spacing`, `scale` and `items`
   directly in `[shelf]`, still reads where there is no edge table, and is never written.
 - `[workspace]` is written in full: `scale` (1 to `largestScale`, default 1) and the

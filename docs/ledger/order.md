@@ -13,14 +13,15 @@ groups, titlebars and collapsing are done; `git log -- docs/ledger/order.md` has
     2. Done: a `Panel` for each shelf, and `Shelves`, which owns them and the
        config. The tree has a node for each.
     3. Done: an item gives a length on either axis, and `Lineup` lays out a row.
-    4. Done: the top and bottom edges, between the sides: struts, ridge, separator,
-       rules, titlebars, groups in a row, the Placement picture. An item that
-       does not fit there (Media, World View, Tray) keeps its place, greyed.
+    4. Done: the top and bottom edges, between the sides: struts, ridge,
+       separator, rules, titlebars, groups in a row, the Placement picture. An
+       item that does not fit there (Media, World View, Tray) keeps its place,
+       greyed.
     5. Done: Tasks in a row, Photon's buttons in as many rows as fit, pinned
        tiles first.
     6. Done: Clock and Sound in a row.
-    7. Done: A shelf is added from the Workspace node, named, and removed; an item
-       can be dragged to another shelf.
+    7. Done: a shelf is added from the Workspace node, named, and removed; an
+       item can be dragged to another shelf.
     8. Done: Resize by Standard Increments, per shelf: 26 px, which is a tray
        slot on a side and a row of tasks along the bottom.
 21. **The tree nests**, the last of groups: a group's node holds its items' nodes;

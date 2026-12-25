@@ -13,9 +13,10 @@ Build and test commands are in AGENTS.md.
   offscreen, through the built-in modules, with canned data: a fixed time
   (2026-11-13 09:41), the shipped fonts, a 1600x900 screen, scale 1,
   foreign slots as empty wells, World View drawn from a canned 3x3 world with
-  the screen on the middle page. `tests/golden/panel.png` is compared exactly, as is `bottom.png`, a shelf of two rows along the
-  bottom that `panel_test` draws the same way (`--render` reads no config); redraw them
-  when a change is meant to change the picture.
+  the screen on the middle page. `tests/golden/panel.png` is compared exactly,
+  as is `bottom.png`, a shelf of two rows along the bottom that `panel_test`
+  draws the same way (`--render` reads no config); redraw them when a change is
+  meant to change the picture.
 - `muon --render-sheet out.png` draws every painter and the ramp.
 - `muon --only <widget>` runs one widget as a plain window, as tall as it
   asks.
