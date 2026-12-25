@@ -45,6 +45,11 @@ private slots:
         Palette palette;
         QTest::newRow("plain") << u"no colors, $[x] (y)"_s << u"no colors, $[x] (y)"_s;
         QTest::newRow("named") << u"bg {face};"_s << u"bg #d8d8d8;"_s;
+        QTest::newRow("css rule") << u"window { color: {ink}; }"_s
+                                  << u"window { color: #000000; }"_s;
+        QTest::newRow("css block") << u"a {\n  color: {ink};\n}\n"_s
+                                   << u"a {\n  color: #000000;\n}\n"_s;
+        QTest::newRow("brace at the end") << u"a {"_s << u"a {"_s;
         QTest::newRow("rgb") << u"{ink:rgb}"_s << u"0,0,0"_s;
         QTest::newRow("no hash") << u"#ff{selection:noHash}"_s << u"#ff7a110f"_s;
         QTest::newRow("tones") << u"{tone-6} {tone+5}"_s
@@ -105,7 +110,6 @@ private slots:
         QTest::newRow("format") << u"{face:hsl}"_s << u"{face:hsl}"_s;
         QTest::newRow("empty format") << u"{face:}"_s << u"{face:}"_s;
         QTest::newRow("unclosed") << u"x {face\n}"_s << u"{face"_s;
-        QTest::newRow("css rule") << u"window { color: red; }"_s << u"{ color: red; }"_s;
     }
 
     void unknownPlaceholders()

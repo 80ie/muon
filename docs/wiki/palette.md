@@ -133,8 +133,9 @@ is `{desk}` under its old name.
 A base takes a shade of 1 to 255 either way: `{face+50}`, `{sunk-50:rgb}`.
 Chrome, dim and selection ink take none; chrome keeps its four tones. A shade
 is of the base, while `{face}` is the ramp's face with its chroma scaled, so
-the two part when chroma is not 1. Any other brace stops the export before
-anything is written; there is no escape.
+the two part when chroma is not 1. A brace before a letter that names no
+color stops the export before anything is written; any other brace is text, so
+a template can hold CSS rules if a space or a line's end follows their brace.
 
 Shipped targets are copied from resources when `exports/` is missing, all
 disabled. The previous file goes to `history/<target>/` first, unless it
