@@ -77,23 +77,23 @@ The rules every item keeps. Painters live in `src/paint/`; `muon
   edge. Too short for that, it keeps its top rows: under 3 rows there is no
   bottom outline.
   With no separator the spare room is plain face at the shelf's end.
-- **Clock**: the clock's font, by default the text font, ink on face, in
-  the C locale. Photon's `ddd-dd hh:mmAP` with only the parts that are on
-  (`clockTexts`), as a chain of texts: the full one, then each part that was
-  on dropped in turn, date, then seconds, then AM/PM. The first no wider
-  than the widget is drawn, centred; none fits, nothing. Photon's own chain
-  was `ddd-dd hh:mmAP`, `hh:mm AP`, `HH:mm`, which the defaults give, so the
-  date goes with its glued `AP` and what is left is `hh:mm AP`, and without
-  AM/PM the time is 24-hour, `HH:mm`. Seconds add `:ss` before the `AP`. To check: where
-  Photon puts the seconds; the screenshots show none.
-  The clock ticks each second with Show Seconds on, each minute otherwise.
-  One line is 21 px tall, grown by `boxHeight` for a bigger font, capitals on
-  rows 6 to 13; a text with a newline adds a line's spacing for each line
-  more (`clockLayout`; none of the chain has one). Checked: ink on rows 7 to
+- **Clock**: a stack of lines, ink on face, each a strftime format in a font of its own
+  (`ClockLine`), by default the workspace's. Codes go through `strftime_l` in the C locale
+  (`formatted`), since QApplication sets the user's; `QDateTime`'s own formats have no week
+  number and need quotes round plain text. A line wider than the clock wraps at its spaces, and a
+  word still too wide is cut with dots. The default is Photon's `Tue-24 09:17PM`; Photon's
+  fallbacks for a narrow shelf (`hh:mm AP`, `HH:mm`) are gone, since muon cannot know what to drop
+  from a user's format.
+  A row is as tall as its font; together they stand in 21 px, more for a bigger font or more rows,
+  one 8 pt line with its capitals on rows 6 to 13 (`clockLayout`). Checked: ink on rows 7 to
   14 of the box in the render and in `sidepanel-top.png`.
-  Settings page: Display Options (the checkboxes Show Date, Show Seconds
-  and AM/PM format, Photon's labels, `clock-settings.png`) beside Font Style
-  & Size, its sample the longest text.
+  The clock ticks each second when a line changes within a minute (`showsSeconds` formats two times
+  a second apart, so `%T` and `%s` count too), each minute otherwise.
+  Settings page: Display Options (`ClockField` and Insert) beside Font Style & Size, which is the
+  cursor's line's. In the field a code is one object character drawn as a tile, and a line's font is
+  a property of its text block, so it moves, splits and undoes with the line. A typed code becomes
+  a tile in the key handler, not on `textChanged`, where an undo would make it a tile again. The
+  menu shows a part's forms at 9 March, 16:05, when `03`, `3` and `Mar` all differ.
 - **World View** (not the pager): the whole slot, a pane as tall as its grid
   needs. Pane: a raised 1 px box in `sunk` ±`edge` (corners dark) on `sunk`.
   Inside it, from the top left: 2 px of `sunk`, the rim (face −`button` on

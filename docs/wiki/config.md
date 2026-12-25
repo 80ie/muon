@@ -180,10 +180,12 @@ Settings, by the item's type:
   sends its `MiniIcons`; `frames` (`always`, `never` or `size`, default
   `size`; anything else is `size`) is when muon draws the windows, and
   the pager ignores it.
-- `clock`: `showDate` (default on), `showSeconds` (off) and `ampm` (on), flags. `formats`,
-  `time`, `date`, `timeSize` and `dateSize` are no longer read and drop when the clock is
-  made. The font is `font`, `style`, `quality` and `points`, with no prefix (each part default
-  the workspace's).
+- `clock`: `lines`, a list of strftime formats, one to a line of the clock (default
+  `[ "%a-%d %I:%M%p" ]`; `%%` is a percent sign). Line n's font is `line<n>Font`, `line<n>Style`,
+  `line<n>Quality` and `line<n>Points`, n from 1 (each part default the workspace's). Without
+  `lines`, an older clock's `showDate`, `showSeconds`, `ampm`, `font`, `style`, `quality` and
+  `points` are read as one line; the first edit writes `lines` and drops them, and with them
+  `formats`, `time`, `date`, `timeSize` and `dateSize`, which are no longer read.
 - `tasks`: `taskHeight` (24; 22 to 64; a row's button at Photon's 8 pt PrimaSans BT),
   `tile` (32, a pinned tile's height), `thumbnail` (136) and `floor` (80),
   each of the last three at least 1; `themeIcons`, a flag (off); and the

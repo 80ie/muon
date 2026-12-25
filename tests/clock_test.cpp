@@ -2,6 +2,7 @@
 #include "palette/palette.h"
 #include "sdk/fontgroup.h"
 #include "widgets/clock.h"
+#include "widgets/clockformat.h"
 #include "widgets/clocklayout.h"
 #include "widgets/itemstore.h"
 
@@ -10,15 +11,21 @@
 #include <QTest>
 
 using namespace Qt::StringLiterals;
+using Parts = std::vector<FormatPart>;
+using Lines = std::vector<ClockLine>;
 
 namespace {
 
-constexpr int line = 21;
-
 const QDateTime friday(QDate(2026, 11, 13), QTime(9, 41, 5));
+const QString photons = u"%a-%d %I:%M%p"_s;
+const paint::FontParts bold { u"PrimaSans BT"_s, u"Bold"_s, paint::FontQuality::Plain, 16 };
 
-// Photon's chain with the default parts, longest first.
-const QStringList chain = clockTexts(friday, ClockParts());
+QFont sized(int points)
+{
+    paint::FontChoice choice = paint::textChoice();
+    choice.points = points;
+    return paint::font(choice);
+}
 
 } // namespace
 
@@ -47,184 +54,206 @@ private slots:
         QCOMPARE(::msecsToNextTick(now, seconds), msecs);
     }
 
-    void textsDropWhatIsOn_data()
+    void formatsAreCodesAndText()
     {
-        QTest::addColumn<ClockParts>("parts");
-        QTest::addColumn<QStringList>("texts");
-        QTest::newRow("Photon's default")
-            << ClockParts() << QStringList { u"Fri-13 09:41AM"_s, u"09:41 AM"_s, u"09:41"_s };
-        QTest::newRow("all on") << ClockParts { true, true, true }
-                                << QStringList { u"Fri-13 09:41:05AM"_s, u"09:41:05 AM"_s,
-                                       u"09:41 AM"_s, u"09:41"_s };
-        QTest::newRow("no date") << ClockParts { false, true, true }
-                                 << QStringList { u"09:41:05 AM"_s, u"09:41 AM"_s, u"09:41"_s };
-        QTest::newRow("24 hours") << ClockParts { true, true,
-            false } << QStringList { u"Fri-13 09:41:05"_s, u"09:41:05"_s, u"09:41"_s };
-        QTest::newRow("date and time")
-            << ClockParts { true, false, false } << QStringList { u"Fri-13 09:41"_s, u"09:41"_s };
-        QTest::newRow("time and AM/PM")
-            << ClockParts { false, false, true } << QStringList { u"09:41 AM"_s, u"09:41"_s };
-        QTest::newRow("time") << ClockParts { false, false, false } << QStringList { u"09:41"_s };
+        QCOMPARE(formatParts(u"at %H:%-M"),
+            (Parts { { u"at "_s }, { u"%H"_s, true }, { u":"_s }, { u"%-M"_s, true } }));
+        QCOMPARE(formatParts(u"%_d%0e%^a%#b"),
+            (Parts {
+                { u"%_d"_s, true }, { u"%0e"_s, true }, { u"%^a"_s, true }, { u"%#b"_s, true } }));
+        QCOMPARE(formatParts(u"100%%d"), (Parts { { u"100%d"_s } }));
+        QCOMPARE(formatParts(u"%"), (Parts { { u"%"_s } }));
+        QCOMPARE(formatParts(u"%M %"), (Parts { { u"%M"_s, true }, { u" %"_s } }));
+        QCOMPARE(formatParts(u"%n%t%Ex%5d%-"), (Parts { { u"%n%t%Ex%5d%-"_s } }));
+        QCOMPARE(formatParts(u""), Parts());
     }
 
-    void textsDropWhatIsOn()
-    {
-        QFETCH(ClockParts, parts);
-        QFETCH(QStringList, texts);
-        QCOMPARE(clockTexts(friday, parts), texts);
-    }
-
-    void afternoonsAreTwelveHoursOnlyWithAmPm()
+    void timesAreFormattedInEnglish()
     {
         const QDateTime evening(QDate(2026, 11, 24), QTime(21, 17));
-        QCOMPARE(clockTexts(evening, ClockParts()).front(), u"Tue-24 09:17PM"_s);
-        QCOMPARE(clockTexts(evening, { true, false, false }).front(), u"Tue-24 21:17"_s);
+        QCOMPARE(formatted(photons, friday), u"Fri-13 09:41AM"_s);
+        QCOMPARE(formatted(photons, evening), u"Tue-24 09:17PM"_s);
+        QCOMPARE(formatted(u"%A %-d %B, 5%%", evening), u"Tuesday 24 November, 5%"_s);
+        QVERIFY(!formatted(u"%Z", evening).isEmpty());
     }
 
-    void firstThatFitsWins_data()
+    void secondsAreSeen_data()
     {
-        QTest::addColumn<ClockParts>("parts");
-        QTest::newRow("default") << ClockParts();
-        QTest::newRow("all on") << ClockParts { true, true, true };
-        QTest::newRow("24 hours") << ClockParts { true, true, false };
+        QTest::addColumn<QString>("format");
+        QTest::addColumn<bool>("seconds");
+        for (const QString& code : { u"%S"_s, u"%T"_s, u"%s"_s, u"%c"_s })
+            QTest::newRow(qPrintable(code)) << code << true;
+        QTest::newRow("minutes") << u"%M"_s << false;
+        QTest::newRow("literal") << u"%%S"_s << false;
     }
 
-    void firstThatFitsWins()
+    void secondsAreSeen()
     {
-        QFETCH(ClockParts, parts);
-        const QStringList texts = clockTexts(friday, parts);
-        const QFontMetrics metrics(paint::textFont());
-        for (const QString& text : texts) {
-            const ClockLayout l
-                = clockLayout(metrics.horizontalAdvance(text), metrics, texts, line);
-            QCOMPARE(l.lines.size(), 1u);
-            QCOMPARE(l.lines.front().text, text);
-        }
-        QCOMPARE(clockLayout(500, metrics, texts, line).lines.front().text, texts.front());
-    }
-
-    void noneFittingShowsNothing_data() { firstThatFitsWins_data(); }
-
-    void noneFittingShowsNothing()
-    {
-        QFETCH(ClockParts, parts);
-        const QStringList texts = clockTexts(friday, parts);
-        const QFontMetrics metrics(paint::textFont());
-        const ClockLayout l
-            = clockLayout(metrics.horizontalAdvance(texts.back()) - 1, metrics, texts, line);
-        QVERIFY(l.lines.empty());
-        QCOMPARE(l.height, 21);
-        QVERIFY(clockLayout(500, metrics, { }, line).lines.empty());
-    }
-
-    void everyLineMustFit()
-    {
-        const QFontMetrics metrics(paint::textFont());
-        const QStringList texts { u"09:41AM\nFriday-13 November"_s, u"09:41 AM\nFri-13"_s };
-        const int width = metrics.horizontalAdvance(u"09:41 AM"_s);
-        const ClockLayout l = clockLayout(width, metrics, texts, line);
-        QCOMPARE(l.lines.size(), 2u);
-        QCOMPARE(l.lines.back().text, u"Fri-13"_s);
+        QFETCH(QString, format);
+        QFETCH(bool, seconds);
+        QCOMPARE(showsSeconds(format), seconds);
     }
 
     void oneLineSitsAsPhotons()
     {
         const QFontMetrics metrics(paint::textFont());
-        const int width = 127;
-        const ClockLayout l = clockLayout(width, metrics, chain, line);
+        const QString text = formatted(photons, friday);
+        const ClockLayout l = clockLayout(127, { { text, paint::textFont() } });
         QCOMPARE(l.height, 21);
         QCOMPARE(metrics.capHeight(), 8);
         // Capitals on rows 6 to 13.
-        QCOMPARE(l.lines.front().origin.y(), 14);
-        QCOMPARE(
-            l.lines.front().origin.x(), (width - metrics.horizontalAdvance(chain.front())) / 2);
+        QCOMPARE(l.rows.front().origin, QPoint((127 - metrics.horizontalAdvance(text)) / 2, 14));
     }
 
-    void moreLinesAddTheLineSpacing()
+    void aWideLineWrapsAtItsSpaces()
     {
         const QFontMetrics metrics(paint::textFont());
-        const int step = metrics.lineSpacing();
-        const ClockLayout one = clockLayout(127, metrics, { u"Fri-13"_s }, line);
-        const ClockLayout three = clockLayout(127, metrics, { u"Fri\n13\n09:41"_s }, line);
-        QCOMPARE(three.height, one.height + 2 * step);
-        QCOMPARE(three.lines.size(), 3u);
-        QCOMPARE(three.lines[0].origin.y(), one.lines[0].origin.y());
-        QCOMPARE(three.lines[1].origin.y() - three.lines[0].origin.y(), step);
-        QCOMPARE(three.lines[2].origin.y() - three.lines[1].origin.y(), step);
-        const int centred = (127 - metrics.horizontalAdvance(u"09:41"_s)) / 2;
-        QCOMPARE(three.lines[2].origin.x(), centred);
+        const int width = metrics.horizontalAdvance(u"Friday 13"_s);
+        const ClockLayout l = clockLayout(width, { { u"Friday 13 Nov"_s, paint::textFont() } });
+        QCOMPARE(l.rows.size(), 2u);
+        QCOMPARE(l.rows[0].text, u"Friday 13"_s);
+        QCOMPARE(l.rows[1].text, u"Nov"_s);
+        QCOMPARE(l.rows[1].origin.y() - l.rows[0].origin.y(), metrics.height());
     }
 
-    void partsComeFromTheStore_data()
+    void aLongWordIsCut()
+    {
+        const QFontMetrics metrics(paint::textFont());
+        const ClockLayout l = clockLayout(30, { { u"Wednesday"_s, paint::textFont() } });
+        QCOMPARE(l.rows.size(), 1u);
+        QCOMPARE(l.rows.front().text, paint::elided(u"Wednesday"_s, metrics, 30));
+        QVERIFY(l.rows.front().text.endsWith(u"..."_s));
+    }
+
+    void aLineThatFitsIsUntouched()
+    {
+        const ClockLayout l = clockLayout(500, { { u"  a   b "_s, paint::textFont() } });
+        QCOMPARE(l.rows.front().text, u"  a   b "_s);
+    }
+
+    void linesStackInTheirFonts()
+    {
+        const QFontMetrics small(paint::textFont());
+        const QFontMetrics big(sized(16));
+        const ClockLayout l = clockLayout(500,
+            { { u"09:41"_s, sized(16) }, { QString(), paint::textFont() },
+                { u"Friday"_s, paint::textFont() } });
+        QCOMPARE(l.rows.size(), 3u);
+        QCOMPARE(l.height, big.height() + 2 * small.height() + 21 - small.height());
+        const int top = l.rows[2].origin.y() - small.capHeight();
+        QVERIFY(top > l.rows[0].origin.y());
+        QVERIFY(l.rows[2].origin.y() < l.height);
+    }
+
+    void aNewClockHasPhotonsLine()
+    {
+        const ItemStore store(u"clock"_s, { });
+        QCOMPARE(readLines(store), (Lines { { photons, { } } }));
+        const ItemStore empty(u"clock"_s, { { u"lines"_s, QStringList() } });
+        QCOMPARE(readLines(empty), (Lines { { photons, { } } }));
+    }
+
+    void linesComeFromTheStore()
+    {
+        const ItemStore store(u"clock"_s,
+            { { u"lines"_s, QStringList { u"%H"_s, u"%M"_s } }, { u"line2Points"_s, 12 },
+                { u"showDate"_s, false } });
+        QCOMPARE(readLines(store), (Lines { { u"%H"_s, { } }, { u"%M"_s, { .points = 12 } } }));
+    }
+
+    void anOlderClockIsRead_data()
     {
         QTest::addColumn<QVariantMap>("values");
-        QTest::addColumn<ClockParts>("parts");
-        QTest::newRow("absent") << QVariantMap() << ClockParts();
-        QTest::newRow("all off") << QVariantMap { { u"showDate"_s, false },
-            { u"showSeconds"_s, false }, { u"ampm"_s, false } }
-                                 << ClockParts { false, false, false };
-        QTest::newRow("seconds") << QVariantMap { { u"showSeconds"_s, true } }
-                                 << ClockParts { true, true, true };
+        QTest::addColumn<QString>("format");
+        const auto row
+            = [](const char* name, bool date, bool seconds, bool ampm, const QString& format) {
+                  QTest::newRow(name) << QVariantMap { { u"showDate"_s, date },
+                      { u"showSeconds"_s, seconds }, { u"ampm"_s, ampm } }
+                                      << format;
+              };
+        row("all on", true, true, true, u"%a-%d %I:%M:%S%p"_s);
+        row("no date", false, false, true, u"%I:%M %p"_s);
+        row("24 hours", true, false, false, u"%a-%d %H:%M"_s);
+        row("time", false, false, false, u"%H:%M"_s);
+        QTest::newRow("seconds alone")
+            << QVariantMap { { u"showSeconds"_s, true } } << u"%a-%d %I:%M:%S%p"_s;
+        QTest::newRow("a font alone") << QVariantMap { { u"points"_s, 12 } } << photons;
     }
 
-    void partsComeFromTheStore()
+    void anOlderClockIsRead()
     {
         QFETCH(QVariantMap, values);
-        QFETCH(ClockParts, parts);
-        ItemStore store(u"clock"_s, values);
-        QCOMPARE(readParts(store), parts);
+        QFETCH(QString, format);
+        const ItemStore store(u"clock"_s, values);
+        const Lines lines = readLines(store);
+        QCOMPARE(lines.size(), 1u);
+        QCOMPARE(lines.front().format, format);
+        QCOMPARE(store.values(), values);
     }
 
-    void chosenPartsAreWrittenToTheStore()
+    void theOldFontIsTheLines()
+    {
+        const ItemStore store(u"clock"_s,
+            { { u"font"_s, u"PrimaSans BT"_s }, { u"style"_s, u"Bold"_s },
+                { u"quality"_s, u"plain"_s }, { u"points"_s, 16 } });
+        QCOMPARE(readLines(store), (Lines { { photons, bold } }));
+    }
+
+    void theFirstChangeDropsTheOldKeys()
+    {
+        const Palette palette;
+        ItemStore store(u"clock"_s,
+            { { u"showDate"_s, false }, { u"showSeconds"_s, true }, { u"ampm"_s, false },
+                { u"font"_s, u"Fixed"_s }, { u"style"_s, u"Bold"_s }, { u"quality"_s, u"plain"_s },
+                { u"points"_s, 16 }, { u"time"_s, u"HH:mm"_s }, { u"date"_s, u"dddd"_s },
+                { u"timeSize"_s, u"big"_s }, { u"dateSize"_s, u"0"_s },
+                { u"formats"_s, QStringList { u"HH:mm"_s } } });
+        const QVariantMap older = store.values();
+        Clock clock(palette, &store, nullptr);
+        QCOMPARE(store.values(), older);
+        clock.setLines({ { u"%H"_s, { } } });
+        QCOMPARE(store.values(), (QVariantMap { { u"lines"_s, QStringList { u"%H"_s } } }));
+    }
+
+    void chosenLinesAreWrittenToTheStore()
     {
         const Palette palette;
         ItemStore store(u"clock"_s, { });
         Clock clock(palette, &store, nullptr);
-        clock.setParts({ false, true, false });
-        QCOMPARE(readParts(store), (ClockParts { false, true, false }));
-        clock.setParts(ClockParts());
-        QCOMPARE(readParts(store), ClockParts());
+        const Lines two { { u"%H:%M"_s, bold }, { u"%A"_s, { .points = 10 } } };
+        clock.setLines(two);
+        QCOMPARE(readLines(store), two);
+        clock.setLines({ { u"%S"_s, { } } });
+        QCOMPARE(store.values(), (QVariantMap { { u"lines"_s, QStringList { u"%S"_s } } }));
     }
 
     void aBiggerFontMakesATallerClock()
     {
-        paint::addFonts();
         const Palette palette;
         ItemStore store(u"clock"_s, { });
         Clock clock(palette, &store, nullptr);
-        clock.setTime(QDateTime(QDate(2026, 11, 13), QTime(9, 41)));
+        clock.setTime(friday);
         QCOMPARE(clock.heightForWidth(500), 21);
-        clock.setTextFont({ u"PrimaSans BT"_s, u"Bold"_s, paint::FontQuality::Plain, 16 });
+        QSignalSpy changed(&clock, &ShelfWidget::heightChanged);
+        clock.setLines({ { photons, bold } });
         QVERIFY(clock.heightForWidth(500) > 21);
-        QCOMPARE(readFont(store, QString()),
-            (paint::FontParts { u"PrimaSans BT"_s, u"Bold"_s, paint::FontQuality::Plain, 16 }));
+        QVERIFY(changed.count() > 0);
     }
 
     void theWorkspacesFontFillsTheClocksUnsetParts()
     {
-        paint::addFonts();
         const Palette palette;
         ItemStore store(u"clock"_s, { });
         Clock clock(palette, &store, nullptr);
-        clock.setTime(QDateTime(QDate(2026, 11, 13), QTime(9, 41)));
+        clock.setTime(friday);
         QSignalSpy changed(&clock, &ShelfWidget::heightChanged);
         paint::FontChoice big = paint::textChoice();
         big.points = 16;
         clock.setWorkspaceFont(big);
         QCOMPARE(changed.count(), 1);
         QVERIFY(clock.heightForWidth(500) > 21);
-        clock.setTextFont({ .points = 8 });
+        clock.setLines({ { photons, { .points = 8 } } });
         QCOMPARE(clock.heightForWidth(500), 21);
-    }
-
-    void theOldKeysAreDropped()
-    {
-        ItemStore store(u"clock"_s,
-            { { u"time"_s, u"HH:mm"_s }, { u"date"_s, u"dddd"_s }, { u"timeSize"_s, u"big"_s },
-                { u"dateSize"_s, u"0"_s }, { u"formats"_s, QStringList { u"HH:mm"_s } },
-                { u"showSeconds"_s, true } });
-        QCOMPARE(readParts(store), (ClockParts { true, true, true }));
-        QCOMPARE(store.values(), (QVariantMap { { u"showSeconds"_s, true } }));
     }
 };
 

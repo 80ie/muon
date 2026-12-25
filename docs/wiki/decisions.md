@@ -48,6 +48,12 @@ Options tried or weighed, and why they lost. Newest first within a topic.
 
 ## Behavior
 
+- **The clock's formats** went from a time and a date with sizes, to a list of
+  Qt formats of which the first that fit was shown (each line a fallback, a
+  line break written `\n`, a table of syntax under it), to Photon's three
+  checkboxes, which could not leave out the time. Tiles won (2026-12-24): the
+  field reads as the clock does and needs no syntax. Two clocks for a big time
+  over a small date were drawn too: each is in its own box, with an edge between.
 - **Media's source** and **sound's output** were drop-downs; both moved to
   the item's menu, being set once and seldom changed.
 - **Media's picture-in-picture monitor** was dropped: too small at shelf

@@ -4,31 +4,28 @@
 #include "widgets/shelfwidget.h"
 
 #include <QDateTime>
-#include <QStringList>
 #include <QTimer>
 
+#include <vector>
+
 class ItemStore;
+struct ClockLayout;
 struct Palette;
 
-// What the clock shows: its settings, all on or off.
-struct ClockParts {
-    bool date = true;
-    bool seconds = false;
-    bool ampm = true;
+// One line of the clock: a strftime format and its font.
+struct ClockLine {
+    QString format;
+    paint::FontParts font;
 
-    bool operator==(const ClockParts&) const = default;
+    bool operator==(const ClockLine&) const = default;
 };
 
-// The parts the store holds, the default for each it holds none of. Drops the keys an older clock
-// wrote.
-ClockParts readParts(ItemStore& store);
-// Photon's `ddd-dd hh:mmAP` at `time` with only the parts that are on, then the same with the
-// date off, then the seconds, then AM/PM, each that was on.
-QStringList clockTexts(const QDateTime& time, ClockParts parts);
+// The lines the store holds, or the one line that an older or a new clock shows.
+std::vector<ClockLine> readLines(const ItemStore& store);
 // How long from `now` until a clock that shows seconds, or only minutes, next changes.
 int msecsToNextTick(const QTime& now, bool seconds);
 
-// The first of its texts that fits, centred on the panel face.
+// Its lines, centred on the panel face.
 class Clock : public ShelfWidget {
     Q_OBJECT
 
@@ -37,12 +34,14 @@ public:
 
     QString id() const override;
     int heightForWidth(int width) const override;
-    // The parts and the font.
+    // The lines and their fonts.
     QWidget* settingsPage() override;
     // Shows `time` until the next tick. Ticks follow the wall clock while the clock is visible.
     Q_INVOKABLE void setTime(const QDateTime& time);
-    void setParts(const ClockParts& parts);
-    void setTextFont(const paint::FontParts& parts);
+    void setLines(const std::vector<ClockLine>& lines);
+
+signals:
+    void timeChanged(const QDateTime& time);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -51,15 +50,11 @@ protected:
 
 private:
     void tick();
-    paint::FontChoice drawnFont() const;
-    void useFont();
-    int lineHeight() const;
+    ClockLayout layoutFor(int width) const;
 
     const Palette& m_palette;
     ItemStore* m_store;
-    ClockParts m_parts;
-    paint::FontParts m_font;
-    // The time as `clockTexts` gives it.
-    QStringList m_texts;
+    std::vector<ClockLine> m_lines;
+    QDateTime m_time;
     QTimer m_timer;
 };

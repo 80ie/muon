@@ -166,7 +166,8 @@ function(add_item type)
     install(TARGETS ${type} LIBRARY DESTINATION lib/muon/plugins)
 endfunction()
 
-add_item(clock src/widgets/clock.cpp src/widgets/clocklayout.cpp)
+add_item(clock src/widgets/clock.cpp src/widgets/clockfield.cpp src/widgets/clockformat.cpp
+    src/widgets/clocklayout.cpp src/widgets/clockpage.cpp)
 add_item(worldview src/widgets/worldlayout.cpp src/widgets/worldpaint.cpp
     src/widgets/worldview.cpp src/widgets/worldviewpage.cpp)
 add_item(tasks src/widgets/tasklayout.cpp src/widgets/tasks.cpp)

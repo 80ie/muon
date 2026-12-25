@@ -1,33 +1,54 @@
 #include "widgets/clocklayout.h"
+#include "paint/font.h"
+
+#include <QFontMetrics>
+#include <QStringList>
 
 #include <algorithm>
 
 namespace {
 
-bool fits(const QFontMetrics& metrics, const QStringList& lines, int width)
+// Photon's box of 23 less its two edges.
+constexpr int lineBox = 21;
+
+QStringList wrapped(const QString& line, const QFontMetrics& metrics, int width)
 {
-    return std::ranges::all_of(
-        lines, [&](const QString& line) { return metrics.horizontalAdvance(line) <= width; });
+    if (metrics.horizontalAdvance(line) <= width)
+        return { line };
+    QStringList rows { QString() };
+    for (const QString& word : line.split(u' ', Qt::SkipEmptyParts)) {
+        const QString longer = rows.back().isEmpty() ? word : rows.back() + u' ' + word;
+        if (rows.back().isEmpty() || metrics.horizontalAdvance(longer) <= width)
+            rows.back() = longer;
+        else
+            rows.append(word);
+    }
+    for (QString& row : rows)
+        row = paint::elided(row, metrics, width);
+    return rows;
 }
 
 } // namespace
 
-ClockLayout clockLayout(
-    int width, const QFontMetrics& metrics, const QStringList& texts, int lineHeight)
+ClockLayout clockLayout(int width, const std::vector<ClockText>& lines)
 {
-    for (const QString& text : texts) {
-        const QStringList lines = text.split(u'\n');
-        if (!fits(metrics, lines, width))
-            continue;
-        const int step = metrics.lineSpacing();
-        ClockLayout layout { { }, lineHeight + int(lines.size() - 1) * step };
-        int baseline = (lineHeight + metrics.capHeight()) / 2;
-        for (const QString& line : lines) {
-            layout.lines.push_back(
-                { line, QPoint((width - metrics.horizontalAdvance(line)) / 2, baseline) });
-            baseline += step;
+    ClockLayout layout;
+    int rowsHeight = 0;
+    for (const ClockText& line : lines) {
+        const QFontMetrics metrics(line.font);
+        for (const QString& row : wrapped(line.text, metrics, width)) {
+            layout.rows.push_back({ row, line.font, { } });
+            rowsHeight += metrics.height();
         }
-        return layout;
     }
-    return { { }, lineHeight };
+    const int spare = lineBox - QFontMetrics(paint::textFont()).height();
+    layout.height = std::max(lineBox, rowsHeight + spare);
+    int top = (layout.height - rowsHeight) / 2;
+    for (ClockRow& row : layout.rows) {
+        const QFontMetrics metrics(row.font);
+        row.origin = QPoint((width - metrics.horizontalAdvance(row.text)) / 2,
+            top + (metrics.height() + metrics.capHeight()) / 2);
+        top += metrics.height();
+    }
+    return layout;
 }

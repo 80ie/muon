@@ -1,51 +1,62 @@
 #include "widgets/clock.h"
 #include "palette/palette.h"
 #include "sdk/fontgroup.h"
-#include "sdk/section.h"
+#include "widgets/clockformat.h"
 #include "widgets/clocklayout.h"
 #include "widgets/itemstore.h"
 
-#include <QCheckBox>
-#include <QLocale>
 #include <QPainter>
+
+#include <algorithm>
 
 using namespace Qt::StringLiterals;
 
 namespace {
 
-QString format(const ClockParts& parts)
+QString fontPrefix(size_t line) { return u"line%1"_s.arg(line + 1); }
+
+QVariantMap lineValues(const std::vector<ClockLine>& lines)
 {
-    QString text = parts.date ? u"ddd-dd "_s : QString();
-    text += parts.ampm ? u"hh:mm"_s : u"HH:mm"_s;
-    if (parts.seconds)
-        text += u":ss"_s;
-    if (parts.ampm)
-        text += parts.date ? u"AP"_s : u" AP"_s;
-    return text;
+    QVariantMap values;
+    QStringList formats;
+    for (size_t i = 0; i < lines.size(); ++i) {
+        formats.append(lines[i].format);
+        values.insert(fontValues(fontPrefix(i), lines[i].font));
+    }
+    values.insert(u"lines"_s, formats);
+    // What older clocks wrote.
+    for (const QString& key :
+        { u"showDate"_s, u"showSeconds"_s, u"ampm"_s, u"font"_s, u"style"_s, u"quality"_s,
+            u"points"_s, u"formats"_s, u"time"_s, u"date"_s, u"timeSize"_s, u"dateSize"_s })
+        values.insert(key, QVariant());
+    return values;
+}
+
+// The one line that a clock of three switches and a font showed, and a new clock shows.
+ClockLine olderLine(const ItemStore& store)
+{
+    const bool date = store.flag(u"showDate"_s).value_or(true);
+    const bool ampm = store.flag(u"ampm"_s).value_or(true);
+    QString format = date ? u"%a-%d "_s : QString();
+    format += ampm ? u"%I:%M"_s : u"%H:%M"_s;
+    if (store.flag(u"showSeconds"_s).value_or(false))
+        format += u":%S"_s;
+    if (ampm)
+        format += date ? u"%p"_s : u" %p"_s;
+    return { format, readFont(store, QString()) };
 }
 
 } // namespace
 
-ClockParts readParts(ItemStore& store)
+std::vector<ClockLine> readLines(const ItemStore& store)
 {
-    store.remove({ u"formats"_s, u"time"_s, u"date"_s, u"timeSize"_s, u"dateSize"_s });
-    ClockParts parts;
-    parts.date = store.flag(u"showDate"_s).value_or(parts.date);
-    parts.seconds = store.flag(u"showSeconds"_s).value_or(parts.seconds);
-    parts.ampm = store.flag(u"ampm"_s).value_or(parts.ampm);
-    return parts;
-}
-
-QStringList clockTexts(const QDateTime& time, ClockParts parts)
-{
-    QStringList texts { QLocale::c().toString(time, format(parts)) };
-    for (bool ClockParts::* part : { &ClockParts::date, &ClockParts::seconds, &ClockParts::ampm }) {
-        if (!(parts.*part))
-            continue;
-        parts.*part = false;
-        texts.append(QLocale::c().toString(time, format(parts)));
-    }
-    return texts;
+    const QStringList formats = store.value(u"lines"_s).toStringList();
+    if (formats.isEmpty())
+        return { olderLine(store) };
+    std::vector<ClockLine> lines;
+    for (const QString& format : formats)
+        lines.push_back({ format, readFont(store, fontPrefix(lines.size())) });
+    return lines;
 }
 
 int msecsToNextTick(const QTime& now, bool seconds)
@@ -58,11 +69,13 @@ Clock::Clock(const Palette& palette, ItemStore* store, QWidget* parent)
     : ShelfWidget(parent)
     , m_palette(palette)
     , m_store(store)
-    , m_parts(readParts(*store))
-    , m_font(readFont(*store, QString()))
+    , m_lines(readLines(*store))
+    , m_time(QDateTime::currentDateTime())
 {
-    setFont(paint::font(drawnFont()));
-    connect(this, &ShelfWidget::workspaceFontChanged, this, &Clock::useFont);
+    connect(this, &ShelfWidget::workspaceFontChanged, this, [this] {
+        emit heightChanged();
+        update();
+    });
     m_timer.setSingleShot(true);
     m_timer.setTimerType(Qt::PreciseTimer);
     connect(&m_timer, &QTimer::timeout, this, &Clock::tick);
@@ -70,77 +83,40 @@ Clock::Clock(const Palette& palette, ItemStore* store, QWidget* parent)
 
 QString Clock::id() const { return u"clock"_s; }
 
-int Clock::heightForWidth(int width) const
+int Clock::heightForWidth(int width) const { return layoutFor(width).height; }
+
+ClockLayout Clock::layoutFor(int width) const
 {
-    return clockLayout(width, QFontMetrics(font()), m_texts, lineHeight()).height;
+    std::vector<ClockText> texts;
+    for (const ClockLine& line : m_lines)
+        texts.push_back({ formatted(line.format, m_time),
+            paint::font(paint::filled(line.font, workspaceFont())) });
+    return clockLayout(width, texts);
 }
 
-paint::FontChoice Clock::drawnFont() const { return paint::filled(m_font, workspaceFont()); }
-
-void Clock::useFont()
+void Clock::setLines(const std::vector<ClockLine>& lines)
 {
-    setFont(paint::font(drawnFont()));
-    emit heightChanged();
-    update();
-}
-
-// Photon's box of 23 less its two edges, for a line in its font.
-int Clock::lineHeight() const { return paint::boxHeight(21, font(), paint::textFont()); }
-
-QWidget* Clock::settingsPage()
-{
-    auto* page = new Sections(m_palette);
-    auto* options = new Section(u"Display Options"_s, m_palette);
-    const auto check = [this, options](const QString& label, bool ClockParts::* part) {
-        auto* box = new QCheckBox(label, options);
-        box->setChecked(m_parts.*part);
-        connect(box, &QCheckBox::toggled, this, [this, part](bool on) {
-            ClockParts parts = m_parts;
-            parts.*part = on;
-            setParts(parts);
-        });
-        options->body()->addWidget(box);
-    };
-    options->body()->setSpacing(6);
-    check(u"Show Date"_s, &ClockParts::date);
-    check(u"Show Seconds"_s, &ClockParts::seconds);
-    check(u"AM/PM format"_s, &ClockParts::ampm);
-    auto* font = new FontGroup(m_palette);
-    font->setBase(workspaceFont());
-    font->setParts(m_font);
-    font->setPreview(m_texts.value(0));
-    connect(font, &FontGroup::chosen, this, &Clock::setTextFont);
-    connect(this, &ShelfWidget::workspaceFontChanged, font, &FontGroup::setBase);
-    page->add(options);
-    page->add(font, 1);
-    return page;
-}
-
-void Clock::setParts(const ClockParts& parts)
-{
-    m_parts = parts;
+    const int before = heightForWidth(width());
+    QVariantMap values = lineValues(lines);
+    for (size_t i = lines.size(); i < m_lines.size(); ++i)
+        values.insert(fontValues(fontPrefix(i), { }));
+    m_lines = lines;
     if (isVisible())
         tick();
-    else
-        setTime(QDateTime::currentDateTime());
-    m_store->set({ { u"showDate"_s, parts.date }, { u"showSeconds"_s, parts.seconds },
-        { u"ampm"_s, parts.ampm } });
-}
-
-void Clock::setTextFont(const paint::FontParts& parts)
-{
-    m_font = parts;
-    useFont();
-    m_store->set(fontValues(QString(), parts));
+    if (heightForWidth(width()) != before)
+        emit heightChanged();
+    update();
+    m_store->set(values);
 }
 
 void Clock::setTime(const QDateTime& time)
 {
     const int before = heightForWidth(width());
-    m_texts = clockTexts(time, m_parts);
+    m_time = time;
     if (heightForWidth(width()) != before)
         emit heightChanged();
     update();
+    emit timeChanged(time);
 }
 
 void Clock::paintEvent(QPaintEvent*)
@@ -148,9 +124,10 @@ void Clock::paintEvent(QPaintEvent*)
     QPainter p(this);
     p.fillRect(rect(), m_palette.face);
     p.setPen(m_palette.ink);
-    for (const ClockLine& line :
-        clockLayout(width(), QFontMetrics(font()), m_texts, lineHeight()).lines)
-        p.drawText(line.origin, line.text);
+    for (const ClockRow& row : layoutFor(width()).rows) {
+        p.setFont(row.font);
+        p.drawText(row.origin, row.text);
+    }
 }
 
 void Clock::showEvent(QShowEvent*) { tick(); }
@@ -161,5 +138,7 @@ void Clock::tick()
 {
     const QDateTime now = QDateTime::currentDateTime();
     setTime(now);
-    m_timer.start(msecsToNextTick(now.time(), m_parts.seconds));
+    const bool seconds = std::ranges::any_of(
+        m_lines, [](const ClockLine& line) { return showsSeconds(line.format); });
+    m_timer.start(msecsToNextTick(now.time(), seconds));
 }

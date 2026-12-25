@@ -1,14 +1,15 @@
-foreach(name appicons asktosave colorgrid colorpatch font fontgroup palette widgetpalette export extract library scheme paletteeditor palettepage placement settingswindow sheet bevel layout order config configini configtoml itemstore dock clock client pages tasklayout thumbnails tray worldlayout worldview panel player pulse coverart media mediaformat medialayout soundlayout registry)
+foreach(name appicons asktosave colorgrid colorpatch font fontgroup palette widgetpalette export extract library scheme paletteeditor palettepage placement settingswindow sheet bevel layout order config configini configtoml itemstore dock clock clockfield client pages tasklayout thumbnails tray worldlayout worldview panel player pulse coverart media mediaformat medialayout soundlayout registry)
     add_executable(${name}_test ${name}_test.cpp)
     target_link_libraries(${name}_test PRIVATE muoncore Qt6::Test)
     add_test(NAME ${name} COMMAND ${name}_test)
 endforeach()
-set_tests_properties(asktosave font fontgroup settingswindow palettepage placement sheet clock worldview panel registry media PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=")
+set_tests_properties(asktosave font fontgroup settingswindow palettepage placement sheet clock clockfield worldview panel registry media PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=")
 # OpenSSL, which Qt loads for QNetworkAccessManager, leaves allocations LeakSanitizer reports.
 set_tests_properties(coverart PROPERTIES ENVIRONMENT LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp)
 
 # The tests of an item's own code link its widget library.
 target_link_libraries(clock_test PRIVATE clockwidget)
+target_link_libraries(clockfield_test PRIVATE clockwidget)
 target_link_libraries(tasklayout_test PRIVATE taskswidget)
 target_link_libraries(tray_test PRIVATE traywidget)
 target_link_libraries(worldlayout_test PRIVATE worldviewwidget)
