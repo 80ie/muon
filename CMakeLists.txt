@@ -42,6 +42,7 @@ add_library(muoncore SHARED
     src/panel/group.cpp
     src/panel/layout.cpp
     src/panel/lineup.cpp
+    src/panel/lineupwindows.cpp
     src/panel/order.cpp
     src/panel/panel.cpp
     src/panel/popout.cpp
