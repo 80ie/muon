@@ -1,9 +1,9 @@
-foreach(name appicons asktosave colorgrid colorpatch font fontgroup palette widgetpalette export extract library scheme paletteeditor palettepage placement settingswindow sheet bevel layout order config configini configtoml itemstore dock clock clockfield client pages tasklayout thumbnails tray worldlayout worldview panel player pulse coverart media mediaformat medialayout soundlayout registry)
+foreach(name appicons asktosave colorgrid colorpatch font fontgroup palette widgetpalette export extract library scheme paletteeditor palettepage placement settingswindow sheet bevel layout lineup order config configini configtoml itemstore dock clock clockfield client pages tasklayout thumbnails tray worldlayout worldview panel player pulse coverart media mediaformat medialayout soundlayout registry)
     add_executable(${name}_test ${name}_test.cpp)
     target_link_libraries(${name}_test PRIVATE muoncore Qt6::Test)
     add_test(NAME ${name} COMMAND ${name}_test)
 endforeach()
-set_tests_properties(asktosave bevel font fontgroup settingswindow palettepage placement sheet clock clockfield worldview panel registry media PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=")
+set_tests_properties(asktosave bevel font fontgroup settingswindow palettepage placement sheet clock clockfield worldview lineup panel registry media PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=")
 # OpenSSL, which Qt loads for QNetworkAccessManager, leaves allocations LeakSanitizer reports.
 set_tests_properties(coverart PROPERTIES ENVIRONMENT LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp)
 

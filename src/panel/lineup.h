@@ -16,10 +16,10 @@ class ShelfWidget;
 struct Config;
 struct Palette;
 
-// Items in slots down a column, each widget in a raised box unless it asks for none, with the
-// shelf's spacing and a rule between slots. An item can leave its slot for a window of its own
-// and come back to it. A group in a slot holds a lineup of its own, which the calls that name an
-// item reach through holder().
+// Items in slots down a column, or along a row on a top or bottom shelf, each widget in a raised
+// box unless it asks for none, with the shelf's spacing and a rule between slots. An item can leave
+// its slot for a window of its own and come back to it. A group in a slot holds a lineup of its
+// own, which the calls that name an item reach through holder().
 class Lineup : public QWidget {
     Q_OBJECT
 
@@ -36,8 +36,8 @@ public:
     void setSide(Qt::Edge side);
     void setSpacing(int spacing);
     void setPadding(const QString& id, int padding);
-    // A titlebar above the item `id`'s box, with the item hidden while `collapsed`. Turning the
-    // titlebar off opens the item. A window never has one.
+    // A titlebar above the item `id`'s box, or left of it in a row, with the item hidden while
+    // `collapsed`. Turning the titlebar off opens the item. A window never has one.
     void setTitlebar(const QString& id, bool on);
     void setCollapsed(const QString& id, bool collapsed);
     void setWorkspaceFont(const paint::FontChoice& font);
@@ -46,10 +46,11 @@ public:
     // Makes the widgets that could not run before, in groups too.
     void makeMissing();
 
-    // The column at `width`: the docked slots, the face between them and the room at its ends.
-    int heightForWidth(int width) const override;
-    int minimumHeightForWidth(int width) const;
-    // A docked item that shows takes a share of spare height.
+    // The length of the column or row `thickness` thick: the docked slots, the face between them
+    // and the room at its ends.
+    int naturalLength(int thickness) const;
+    int minimumLength(int thickness) const;
+    // A docked item that shows takes a share of spare length.
     bool wantsSpare() const;
 
     QString name(QStringView id) const;
@@ -82,7 +83,7 @@ signals:
     void collapsedChanged(const QString& id, bool collapsed);
     // A right click on the item `id`: `at` in its widget's coordinates, `global` on the screen.
     void menuRequested(const QString& id, QPoint at, QPoint global);
-    // The column's natural length may have changed.
+    // The natural length may have changed.
     void lengthChanged();
 
 protected:
@@ -97,7 +98,7 @@ private:
         ShelfWidget* widget = nullptr;
         // Holds the widget while it is out of its slot.
         std::unique_ptr<PopOut> window;
-        // Where the widget is while it is docked.
+        // Where the widget is while it is docked, as if in a column.
         QRect rect;
         int padding = 0;
         bool titlebar = false;
@@ -106,41 +107,54 @@ private:
         bool docked() const { return widget && !window; }
         // Shows its titlebar alone.
         bool shut() const { return docked() && collapsed; }
-        int titleHeight() const;
-        QRect titleRect() const { return { rect.topLeft(), QSize(rect.width(), titleHeight()) }; }
-        // What the docked slot asks for in a column `width` wide.
-        SlotLengths heights(int width) const;
     };
 
-    struct Column {
-        // The indices of the docked slots, top to bottom.
+    struct Line {
+        // The indices of the docked slots, from the start.
         std::vector<std::size_t> docked;
         std::vector<int> gaps;
-        std::vector<SlotLengths> heights;
-        // The room above the first docked slot and below the last.
-        int top = 0;
-        int bottom = 0;
+        std::vector<SlotLengths> lengths;
+        // The room before the first docked slot and after the last.
+        int start = 0;
+        int end = 0;
         int natural = 0;
         int minimum = 0;
     };
 
-    // The face a docked slot keeps above and below it.
+    // Between the lineup's coordinates and a column's, either way.
+    QRect turned(const QRect& r) const { return isHorizontal(m_side) ? transposed(r) : r; }
+    // The side the widget of a window is on, which keeps it a column.
+    Qt::Edge windowSide() const { return isHorizontal(m_side) ? Qt::RightEdge : m_side; }
+    QFont titleFont() const;
+    // The titlebar's length along the shelf, 0 without one.
+    int titleLength(const Slot& slot) const;
+    QRect titleRect(const Slot& slot) const
+    {
+        return { slot.rect.topLeft(), QSize(slot.rect.width(), titleLength(slot)) };
+    }
+    // What `widget` asks for along the shelf, `thickness` thick.
+    SlotLengths asked(const ShelfWidget& widget, int thickness) const;
+    // What the docked slot asks for.
+    SlotLengths lengths(const Slot& slot, int thickness) const;
+    // The face a docked slot keeps before and after it.
     int room(const Slot& slot) const;
     // The face between the docked slots `above` and `below`: the rule and the room beside it, or
     // nothing when there is no spacing.
     int gap(const Slot& above, const Slot& below) const;
-    // The top row of the rule under `above`.
-    int ruleTop(const Slot& above) const;
-    Column column(int width) const;
+    // Where the rule after `above` starts.
+    int ruleStart(const Slot& above) const;
+    Line line(int thickness) const;
     void relayout();
     void place(Slot& slot, const QRect& r);
-    // Lays the slots out again after a change to the column, which a group's slot outside follows.
+    // Lays the slots out again after a change to them, which a group's slot outside follows.
     void reflow();
     Slot make(const QString& id);
     ShelfWidget* makeGroup(const QString& id);
     Slot* find(const QString& id);
     const Lineup* holding(const QString& id) const;
     void lift(Slot& slot);
+    // Where a window of `size` first opens for the slot at `docked`, both on the screen.
+    QPoint windowPlace(const QRect& docked, QSize size) const;
     // Lifts the docked items `ids` names, in groups too, each after its group has its place.
     void liftAll(const QStringList& ids);
     void dock(Slot& slot);
@@ -152,7 +166,7 @@ private:
     std::map<QString, QPoint>& m_windowPositions;
     Qt::Edge m_side = Qt::RightEdge;
     int m_spacing = 0;
-    // The spacing above the first slot and below the last is the shelf's, which a group's lineup
+    // The spacing before the first slot and after the last is the shelf's, which a group's lineup
     // leaves to the group's slot outside.
     bool m_endRoom = true;
     paint::FontChoice m_workspaceFont = paint::textChoice();

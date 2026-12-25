@@ -434,13 +434,26 @@ a virtual changed the vtable plug-ins are built against, so the IID went from `m
   and the frame's; Pop out, the same menu from the window with Dock, then Dock; Remove from a
   window; `Settings…` from a window opened on that item's node.
 
+## Rows
+
+A lineup given `Qt::TopEdge` or `Qt::BottomEdge` is a row (`lineup_test`; the panel cannot be
+put there yet). `Lineup` computes as for a column, slot rects included, and `Lineup::turned`
+transposes a rect where it meets a widget, a painter or the mouse; `layout.h` knows only
+columns. Padding, spacing, cut-off and shrinking therefore run along the row. A titlebar's
+length there depends on the name and the font, so `retitle` and `setWorkspaceFont` lay out again.
+
+A window always holds a column (`lineupwindows.cpp`). An item leaving a row is given
+`Qt::RightEdge` and the shelf's side again when it docks; a change of the shelf's side gives a
+windowed item a side edge too. The window is as wide as the item was, at most 160
+(`sideShelfWidth`), and first opens above a bottom shelf or below a top one.
+
 ## Groups
 
 Built (20.4): `src/panel/group.{h,cpp}`. A `Group` is a `ShelfWidget` whose `id()` is
 `groupType`, holding a `Lineup` of its own that fills it (`resizeEvent`), with no box
-(`wantsBox` false). Its height for a width is its lineup's column (`Lineup::heightForWidth` and
-`minimumHeightForWidth`, from the same `Lineup::column(width)` that `relayout` lays out); it wants
-spare height when a docked item in it that shows does; `setSide`, `paletteChanged`,
+(`wantsBox` false). Its length for a thickness is its lineup's (`Lineup::naturalLength` and
+`minimumLength`, from the same `Lineup::line(thickness)` that `relayout` lays out); it wants
+spare length when a docked item in it that shows does; `setSide`, `paletteChanged`,
 `paletteSettled` and the workspace font (`workspaceFontChanged`) go down to its lineup.
 
 - `Lineup::make` makes a group for the type `group` (`makeGroup`): the inner lineup takes the
@@ -457,8 +470,8 @@ spare height when a docked item in it that shows does; `setSide`, `paletteChange
   shelf's spacing, a rule above 0 (`setSpacing` passes down). At spacing 2, a group of two items
   40 tall is 42 + 7 + 42 = 91 (the rule is 3 rows) and its first item starts 22 rows down the
   shelf, as a titled item's does (`panel_test`).
-- Height changes go up through `Lineup::lengthChanged`, which `reflow()` emits after a change to
-  the column (an item's `lengthChanged`, put, remove, padding, titlebar, collapse, pop-out, dock,
+- Length changes go up through `Lineup::lengthChanged`, which `reflow()` emits after a change to
+  the slots (an item's `lengthChanged`, put, remove, padding, titlebar, collapse, pop-out, dock,
   a widget made); the group passes it on as its own `lengthChanged`, which the lineup it sits in,
   or its window, follows. `relayout()` alone emits nothing, so one layout never starts another.
 - Qt holds a hidden widget's resize event until the widget is shown, and `runPanel` arranges the

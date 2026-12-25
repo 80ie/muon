@@ -12,6 +12,12 @@ struct SlotLengths {
     bool wantsSpare = false;
 };
 
+// Whether a shelf at `side` holds a row.
+inline bool isHorizontal(Qt::Edge side) { return side == Qt::TopEdge || side == Qt::BottomEdge; }
+
+// `r` with x and y exchanged, and width and height. A row is laid out as a column and transposed.
+inline QRect transposed(const QRect& r) { return { r.y(), r.x(), r.height(), r.width() }; }
+
 // Stacks the slots down `area`, `gaps[i]` apart between slot i and the next. Spare height goes
 // to those that want it; short of room, slots shrink toward their minimum, those that want spare
 // first, and slots that do not fit even then run past the bottom.

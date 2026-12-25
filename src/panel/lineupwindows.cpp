@@ -11,6 +11,8 @@ namespace {
 
 // Between the panel and a widget's window the first time it pops out.
 constexpr int windowGap = 8;
+// The widest window that opens for an item from a row, as wide as a new side shelf.
+constexpr int sideShelfWidth = 160;
 
 } // namespace
 
@@ -28,13 +30,27 @@ void Lineup::dock(const QString& id)
         dock(*slot);
 }
 
-// The first time, the window opens beside the panel, level with the slot as far as the screen
-// allows.
+// Beside the panel on the desktop's side, level with the slot as far as the screen allows.
+QPoint Lineup::windowPlace(const QRect& docked, QSize size) const
+{
+    const QRect panel = turned(window()->geometry());
+    const QRect bounds = turned(screen()->geometry());
+    const QSize turnedSize = turned(QRect(QPoint(), size)).size();
+    const bool before = m_side == Qt::LeftEdge || m_side == Qt::TopEdge;
+    const int x
+        = before ? panel.right() + 1 + windowGap : panel.left() - windowGap - turnedSize.width();
+    const int y
+        = std::clamp(turned(docked).y(), bounds.top(), bounds.bottom() + 1 - turnedSize.height());
+    return turned(QRect(x, y, 0, 0)).topLeft();
+}
+
 void Lineup::lift(Slot& slot)
 {
-    const QRect panel = window()->geometry();
     const QRect docked(slot.widget->mapToGlobal(QPoint(0, 0)), slot.widget->size());
-    slot.window = std::make_unique<PopOut>(*slot.widget, name(slot.id), docked.width(), m_palette);
+    const int width
+        = isHorizontal(m_side) ? std::min(docked.width(), sideShelfWidth) : docked.width();
+    slot.widget->setSide(windowSide());
+    slot.window = std::make_unique<PopOut>(*slot.widget, name(slot.id), width, m_palette);
     PopOut& window = *slot.window;
     const QString id = slot.id;
     // Queued, so that the window is not deleted inside its own close event.
@@ -47,16 +63,9 @@ void Lineup::lift(Slot& slot)
         [this, id](QPoint at, QPoint global) { emit menuRequested(id, at, global); });
     // The place is the frame's, as pos() reads it back. Qt takes it so only for a window it has
     // yet to make; one made already goes by its inside, which fvwm put 11 pixels low.
-    QPoint at = docked.topLeft();
-    if (const auto remembered = m_windowPositions.find(id); remembered != m_windowPositions.end()) {
-        at = remembered->second;
-    } else {
-        const QRect bounds = screen()->geometry();
-        at.setX(m_side == Qt::LeftEdge ? panel.right() + 1 + windowGap
-                                       : panel.left() - windowGap - window.width());
-        at.setY(std::clamp(at.y(), bounds.top(), bounds.bottom() + 1 - window.height()));
-    }
-    window.move(at);
+    const auto remembered = m_windowPositions.find(id);
+    window.move(remembered != m_windowPositions.end() ? remembered->second
+                                                      : windowPlace(docked, window.size()));
     window.show();
     reflow();
 }
@@ -65,6 +74,7 @@ void Lineup::dock(Slot& slot)
 {
     m_windowPositions[slot.id] = slot.window->pos();
     slot.widget->setParent(this);
+    slot.widget->setSide(m_side);
     slot.widget->show();
     slot.window.reset();
     reflow();
