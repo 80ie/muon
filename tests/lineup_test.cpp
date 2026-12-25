@@ -248,11 +248,11 @@ private slots:
         QCOMPARE(row.at(u"b"_s).y(), row.at(u"a"_s).y());
     }
 
-    // The clock's type fits side shelves alone.
+    // Media's type fits side shelves alone.
     void anItemThatDoesNotFitHasNoWidgetUntilItDoes_data()
     {
         QTest::addColumn<QStringList>("order");
-        QTest::newRow("on the shelf") << QStringList { u"clock"_s, u"a"_s };
+        QTest::newRow("on the shelf") << QStringList { u"media"_s, u"a"_s };
         QTest::newRow("in a group") << QStringList { u"group"_s };
     }
 
@@ -260,19 +260,19 @@ private slots:
     {
         QFETCH(QStringList, order);
         Config config;
-        config.setGroupItems(u"group"_s, { u"clock"_s, u"a"_s });
+        config.setGroupItems(u"group"_s, { u"media"_s, u"a"_s });
         Row row(order, 400, config, { buildPluginDirectory() });
         const QStringList keys = row.lineup.keys();
-        const auto clock = [&row] { return row.lineup.holder(u"clock"_s).widget(u"clock"_s); };
-        QVERIFY(!clock());
+        const auto media = [&row] { return row.lineup.holder(u"media"_s).widget(u"media"_s); };
+        QVERIFY(!media());
         QSignalSpy changed(&row.lineup, &Lineup::widgetsChanged);
         row.lineup.setSide(Qt::RightEdge);
-        QVERIFY(clock());
+        QVERIFY(media());
         QCOMPARE(changed.count(), 1);
         row.lineup.setSide(Qt::LeftEdge);
         QCOMPARE(changed.count(), 1);
         row.lineup.setSide(Qt::TopEdge);
-        QVERIFY(!clock());
+        QVERIFY(!media());
         QCOMPARE(changed.count(), 2);
         QCOMPARE(row.lineup.keys(), keys);
     }
@@ -281,8 +281,8 @@ private slots:
     {
         Row row({ }, 400, { }, { buildPluginDirectory() });
         row.lineup.setSide(Qt::RightEdge);
-        row.lineup.arrange({ u"clock"_s }, { u"clock"_s });
-        const QPointer<QWidget> window = row.lineup.widget(u"clock"_s)->window();
+        row.lineup.arrange({ u"media"_s }, { u"media"_s });
+        const QPointer<QWidget> window = row.lineup.widget(u"media"_s)->window();
         row.lineup.setSide(Qt::BottomEdge);
         QVERIFY(!window);
         QVERIFY(row.lineup.poppedOut().isEmpty());

@@ -10,6 +10,9 @@ namespace {
 
 // Photon's box of 23 less its two edges.
 constexpr int lineBox = 21;
+// Photon's face between the box and the text of a row, and the room between two lines.
+constexpr int rowMargin = 5;
+constexpr int rowGap = 8;
 
 QStringList wrapped(const QString& line, const QFontMetrics& metrics, int width)
 {
@@ -42,6 +45,7 @@ ClockLayout clockLayout(int width, const std::vector<ClockText>& lines)
         }
     }
     const int spare = lineBox - QFontMetrics(paint::textFont()).height();
+    layout.width = width;
     layout.height = std::max(lineBox, rowsHeight + spare);
     int top = (layout.height - rowsHeight) / 2;
     for (ClockRow& row : layout.rows) {
@@ -50,5 +54,22 @@ ClockLayout clockLayout(int width, const std::vector<ClockText>& lines)
             top + (metrics.height() + metrics.capHeight()) / 2);
         top += metrics.height();
     }
+    return layout;
+}
+
+ClockLayout clockRow(int height, const std::vector<ClockText>& lines)
+{
+    ClockLayout layout;
+    layout.height = height;
+    int left = rowMargin;
+    for (const ClockText& line : lines) {
+        if (line.text.isEmpty())
+            continue;
+        const QFontMetrics metrics(line.font);
+        const QPoint origin(left, (height + metrics.capHeight()) / 2);
+        layout.rows.push_back({ line.text, line.font, origin });
+        left += metrics.horizontalAdvance(line.text) + rowGap;
+    }
+    layout.width = left - (layout.rows.empty() ? 0 : rowGap) + rowMargin;
     return layout;
 }

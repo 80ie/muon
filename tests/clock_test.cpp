@@ -145,6 +145,70 @@ private slots:
         QVERIFY(l.rows[2].origin.y() < l.height);
     }
 
+    void linesLieSideBySide()
+    {
+        const QFontMetrics small(paint::textFont());
+        const QFontMetrics big(sized(16));
+        const ClockLayout l
+            = clockRow(50, { { u"09:41"_s, sized(16) }, { u"Friday 13"_s, paint::textFont() } });
+        QCOMPARE(l.rows.size(), 2u);
+        QCOMPARE(l.rows[0].origin.x(), 5);
+        const int second = 5 + big.horizontalAdvance(u"09:41"_s) + 8;
+        QCOMPARE(l.rows[1].origin.x(), second);
+        QCOMPARE(l.width, second + small.horizontalAdvance(u"Friday 13"_s) + 5);
+        QCOMPARE(l.height, 50);
+        // Each font's capitals are centred by themselves.
+        QCOMPARE(l.rows[0].origin.y(), (50 + big.capHeight()) / 2);
+        QCOMPARE(l.rows[1].origin.y(), (50 + small.capHeight()) / 2);
+    }
+
+    void anEmptyLineTakesNoRoomInARow()
+    {
+        const ClockText text { u"09:41"_s, paint::textFont() };
+        const ClockText empty { QString(), sized(16) };
+        const ClockLayout l = clockRow(24, { empty, text, empty });
+        QCOMPARE(l.rows.size(), 1u);
+        QCOMPARE(l.rows[0].origin.x(), 5);
+        QCOMPARE(l.width, clockRow(24, { text }).width);
+    }
+
+    // Photon's clock at 57 px of shelf has its capitals on rows 21 to 28 of the 50 in its box.
+    void oneLineInARowSitsAsPhotons()
+    {
+        QCOMPARE(clockRow(50, { { u"Wed-25"_s, paint::textFont() } }).rows[0].origin.y(), 29);
+    }
+
+    void aRowsWidthIsToldWhenItChanges()
+    {
+        const Palette palette;
+        ItemStore store(u"clock"_s, { { u"lines"_s, QStringList { u"%A"_s } } });
+        Clock clock(palette, &store, nullptr);
+        clock.setSide(Qt::BottomEdge);
+        clock.resize(100, 24);
+        clock.setTime(friday);
+        QSignalSpy changed(&clock, &ShelfWidget::lengthChanged);
+        clock.setTime(friday.addSecs(60));
+        QCOMPARE(changed.count(), 0);
+        clock.setTime(friday.addDays(1));
+        QCOMPARE(changed.count(), 1);
+        const QFontMetrics metrics(paint::textFont());
+        QCOMPARE(clock.widthForHeight(24), metrics.horizontalAdvance(u"Saturday"_s) + 10);
+    }
+
+    void aClockGoesToARowAndBack()
+    {
+        const Palette palette;
+        ItemStore store(u"clock"_s, { });
+        Clock clock(palette, &store, nullptr);
+        clock.setTime(friday);
+        clock.resize(127, 24);
+        const QImage column = clock.grab().toImage();
+        clock.setSide(Qt::TopEdge);
+        QVERIFY(clock.grab().toImage() != column);
+        clock.setSide(Qt::LeftEdge);
+        QCOMPARE(clock.grab().toImage(), column);
+    }
+
     void aNewClockHasPhotonsLine()
     {
         const ItemStore store(u"clock"_s, { });

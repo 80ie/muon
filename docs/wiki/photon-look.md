@@ -72,6 +72,10 @@ Outside in: etch, outline, bevel.
   text and 6 (box 24 tall), Volume its widgets or 100, whichever is more, the
   taskbar what its columns take. A group's header lies at its left end, its
   own width long and as tall as the shelf (`FUN_08050d14`).
+- **The clock in a row**, measured on `Screenshot_qnxnc621_2026-11-24_13:59:11.png` (31 px) and
+  `double-taskbar2.png` (57 px): inside its box 5 px of face before the text's advance and 5 after,
+  so a `T` starts 5 px in and ink ending in `M` leaves 6. Capitals on rows 751 to 758 and 738 to
+  745, centred. Glyphs as muon's; Photon's space is 1 px wider.
 
 ## Items
 

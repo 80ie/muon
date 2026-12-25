@@ -1,4 +1,5 @@
 #include "widgets/clock.h"
+#include "paint/side.h"
 #include "palette/palette.h"
 #include "sdk/fontgroup.h"
 #include "widgets/clockformat.h"
@@ -83,27 +84,40 @@ Clock::Clock(const Palette& palette, ItemStore* store, QWidget* parent)
 
 QString Clock::id() const { return u"clock"_s; }
 
-int Clock::heightForWidth(int width) const { return layoutFor(width).height; }
+int Clock::heightForWidth(int width) const { return clockLayout(width, texts()).height; }
 
-ClockLayout Clock::layoutFor(int width) const
+int Clock::widthForHeight(int height) const { return clockRow(height, texts()).width; }
+
+std::vector<ClockText> Clock::texts() const
 {
     std::vector<ClockText> texts;
     for (const ClockLine& line : m_lines)
         texts.push_back({ formatted(line.format, m_time),
             paint::font(paint::filled(line.font, workspaceFont())) });
-    return clockLayout(width, texts);
+    return texts;
+}
+
+ClockLayout Clock::layout() const
+{
+    return isHorizontal(side()) ? clockRow(height(), texts()) : clockLayout(width(), texts());
+}
+
+QSize Clock::layoutSize() const
+{
+    const ClockLayout now = layout();
+    return { now.width, now.height };
 }
 
 void Clock::setLines(const std::vector<ClockLine>& lines)
 {
-    const int before = heightForWidth(width());
+    const QSize before = layoutSize();
     QVariantMap values = lineValues(lines);
     for (size_t i = lines.size(); i < m_lines.size(); ++i)
         values.insert(fontValues(fontPrefix(i), { }));
     m_lines = lines;
     if (isVisible())
         tick();
-    if (heightForWidth(width()) != before)
+    if (layoutSize() != before)
         emit lengthChanged();
     update();
     m_store->set(values);
@@ -111,9 +125,9 @@ void Clock::setLines(const std::vector<ClockLine>& lines)
 
 void Clock::setTime(const QDateTime& time)
 {
-    const int before = heightForWidth(width());
+    const QSize before = layoutSize();
     m_time = time;
-    if (heightForWidth(width()) != before)
+    if (layoutSize() != before)
         emit lengthChanged();
     update();
     emit timeChanged(time);
@@ -124,7 +138,7 @@ void Clock::paintEvent(QPaintEvent*)
     QPainter p(this);
     p.fillRect(rect(), m_palette.face);
     p.setPen(m_palette.ink);
-    for (const ClockRow& row : layoutFor(width()).rows) {
+    for (const ClockRow& row : layout().rows) {
         p.setFont(row.font);
         p.drawText(row.origin, row.text);
     }

@@ -91,6 +91,10 @@ The rules every item keeps. Painters live in `src/paint/`; `muon
   A row is as tall as its font; together they stand in 21 px, more for a bigger font or more rows,
   one 8 pt line with its capitals on rows 6 to 13 (`clockLayout`). Checked: ink on rows 7 to
   14 of the box in the render and in `sidepanel-top.png`.
+  In a row (`clockRow`) the lines lie side by side, unwrapped, 8 px apart, 5 px of face at each
+  end, each with its capitals centred in the height; an empty line takes no room. Its width is
+  what the texts take. Checked in a render at 26 and 52 px of shelf: the capitals are on
+  Photon's rows.
   The clock ticks each second when a line changes within a minute (`showsSeconds` formats two times
   a second apart, so `%T` and `%s` count too), each minute otherwise.
   Settings page: Display Options (`ClockField` and Insert) beside Font Style & Size, which is the

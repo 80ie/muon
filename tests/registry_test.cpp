@@ -135,7 +135,7 @@ private slots:
         QCOMPARE(catalog.fitting(u"side", { u"clock"_s, u"tasks"_s }, { }),
             (QStringList { u"clock"_s, u"tasks"_s }));
         QCOMPARE(catalog.fitting(u"horizontal", offered + QStringList { u"group"_s }, { }),
-            (QStringList { u"group"_s, u"separator"_s }));
+            (QStringList { u"group"_s, u"clock"_s, u"separator"_s }));
     }
 
     void aSingleTypeIsLeftOutOnceItIsPlaced()

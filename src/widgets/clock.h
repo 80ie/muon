@@ -10,6 +10,7 @@
 
 class ItemStore;
 struct ClockLayout;
+struct ClockText;
 struct Palette;
 
 // One line of the clock: a strftime format and its font.
@@ -34,6 +35,7 @@ public:
 
     QString id() const override;
     int heightForWidth(int width) const override;
+    int widthForHeight(int height) const override;
     // The lines and their fonts.
     QWidget* settingsPage() override;
     // Shows `time` until the next tick. Ticks follow the wall clock while the clock is visible.
@@ -50,7 +52,11 @@ protected:
 
 private:
     void tick();
-    ClockLayout layoutFor(int width) const;
+    std::vector<ClockText> texts() const;
+    // Of the widget's size, in the form its side asks for.
+    ClockLayout layout() const;
+    // The layout's size, whose length along the shelf is the clock's natural one.
+    QSize layoutSize() const;
 
     const Palette& m_palette;
     ItemStore* m_store;
