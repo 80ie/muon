@@ -62,6 +62,16 @@ Outside in: etch, outline, bevel.
   lower one's light row. The screen edge is the item's own edge.
 - **Closed** leaves the ridge alone, with end caps: light at the left end,
   dark at the right.
+- **Corners.** The right-hand shelf runs the full height and the bottom one
+  stops at its ridge (`taskbar.png`, row 742: `4b` to x 894, the ridge's last
+  column).
+- **Drag.** On release the thickness w becomes 26·⌊(w+8)/26⌋+5, on every edge
+  alike: 31, 57, 83, 109, 135 (`FUN_080503fc`). Under 7 it closes. Only a
+  drag snaps.
+- **Lengths on a horizontal shelf**, from each plug-in's sizes: the clock its
+  text and 6 (box 24 tall), Volume its widgets or 100, whichever is more, the
+  taskbar what its columns take. A group's header lies at its left end, its
+  own width long and as tall as the shelf (`FUN_08050d14`).
 
 ## Items
 
@@ -91,6 +101,10 @@ Outside in: etch, outline, bevel.
     the ridge: the left one on a right-hand shelf (as Photon's), the right
     one on a left-hand shelf (unlike Photon's). It follows the shelf when
     the side changes.
+  - **On a horizontal shelf** the outline is on its first and last columns,
+    rows 716 to 767 of `double-taskbar2.png` (x 464 and 749), the dark row
+    on top (717) and the dark column on the left (465), with no line at the
+    screen's edge: a right-hand shelf's, transposed.
 - **Task button.** 125×22, 1 px apart, on a raised plate of face that fills
   the item. Two rings: outer sunk, inner raised, both ±50; fill flat `d9`.
   - Focused: the inner ring becomes a black outline plus face−50 on top and
@@ -104,6 +118,12 @@ Outside in: etch, outline, bevel.
   - Right-click is the window manager's own window menu.
   - On a horizontal shelf: rows = ⌊(thickness−6)/22⌋, filled down each
     column first; width = min(125, ⌊(w−3)/cols⌋−1), no minimum, no scroll.
+    Verified in `taskbar.so` (0x1eec) and in pixels: `taskbar.png`, a 31 px
+    shelf, has its plate at x 83 to 589 and buttons of 125 from x 85, 126
+    apart, on rows 745 to 766; `double-taskbar2.png`, 57 px, has buttons on
+    rows 719 to 740 and 742 to 763, 3 rows of face left under them, and
+    its five windows down each column first. The item is only as long as
+    its columns, 126 each and 3, and the separator takes the rest.
 - **Clock.** 129×23, one line centred: `Tue-24 09:17PM`, which is Qt's
   `ddd-dd hh:mmAP`, in the C locale. Short of room it drops the date, then
   the seconds, then AM/PM, then shows nothing.
