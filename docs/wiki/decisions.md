@@ -26,6 +26,10 @@ Options tried or weighed, and why they lost. Newest first within a topic.
   rows, needs a new process per size, and a window to embed. The default is
   drawn by muon from the root properties; the pager stays behind a setting.
 
+- **Photon's corner** (2026-12-25): its bottom shelf runs the full width and
+  the side shelf stands on it, their ridges mitred. The owner kept the side
+  shelves at full height, with the top and bottom ones between them.
+
 - **Separating widgets**: tiles (raised on a -2 ground), grooves and bays
   (sunk 2 px from the edges) were compared side by side; bays won, then lost
   because a task row inside a bay was framed more strongly than the bay.
