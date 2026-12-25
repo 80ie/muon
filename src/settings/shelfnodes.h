@@ -62,6 +62,7 @@ private:
     // The key of the first item after `node` under its shelf, empty if there is none.
     QString keyAfter(QTreeWidgetItem* node) const;
     void showName(const QString& key);
+    void showShelfNames();
     // Each item shows its type's icon, or a warning where its shelf cuts it off.
     void showCutOff();
     // Takes the New Item away once another node is selected.

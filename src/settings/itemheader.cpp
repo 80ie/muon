@@ -91,6 +91,21 @@ void ItemHeader::paintEvent(QPaintEvent*)
     }
 }
 
+void editName(const ItemHeader& header, const QString& fallback,
+    std::function<void(const QString& name)> store)
+{
+    QLineEdit* field = header.name();
+    QObject::connect(field, &QLineEdit::textEdited, field,
+        [fallback, store = std::move(store)](const QString& text) {
+            const QString name = text.trimmed();
+            store(name == fallback ? QString() : name);
+        });
+    QObject::connect(field, &QLineEdit::editingFinished, field, [field, fallback] {
+        const QString name = field->text().trimmed();
+        field->setText(name.isEmpty() ? fallback : name);
+    });
+}
+
 // A page built of sections starts with one, wherever its root widget puts them.
 bool hasSections(const QWidget* page)
 {

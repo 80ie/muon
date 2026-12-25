@@ -286,7 +286,8 @@ so deleting the node's page deletes it too), in margins of Photon's unless it is
 `Sections`; then a rule and `Remove`. The header can show the name read-only, through
 `ItemHeader::name()`, for the nodes whose names are fixed. Typing in the name goes at once to
 `Config::setName`, `Shelves::save` and `Panel::retitle`; an emptied field, or the type's own name
-typed in, keeps no name, and the field takes the displayed name when editing ends. The `Window`
+typed in, keeps no name, and the field takes the displayed name when editing ends (`editName` in
+`itemheader.h`, which a shelf's page shares). The `Window`
 box is gone: Pop out and Dock are in the item's menu (`Panel::showMenu`), which shows one of them
 by whether the item is in a window. Built (14.3): `Remove` sits at the bottom of every item's
 page, also of one that cannot run, and calls `Panel::remove`, so the item's settings stay in the
@@ -301,8 +302,11 @@ rows above the rule, the footer under it. Generate has no footer; it is two sect
 
 Built (14.3), in `ShelfNodes` (`src/settings/shelfnodes.cpp`) and `NewItemPage`.
 
-- Each panel has a `Shelf` node with its layout page, last under the Workspace in the shelves'
-  order, and its items' nodes under it. `ShelfNodes` makes the Shelf nodes again on
+- Each panel has a node with its `ShelfPage`, last under the Workspace in the shelves' order,
+  and its items' nodes under it. The node shows `ShelfConfig::name`, or `Shelf`; the page is the
+  header, its name editable, over `LayoutPage`. A shelf whose panel a `load` keeps has its node
+  and page still, so both take the name again on `Shelves::loaded`, or Cancel would leave the
+  typed one. `ShelfNodes` makes the Shelf nodes again on
   `Shelves::shelvesChanged` (a panel made, deleted or moved) and the item nodes on a panel's
   `widgetsChanged`; the selection is kept by panel and key.
 - `Panel::put` and `Panel::remove` emit `arranged`, which `Shelves` answers by writing the

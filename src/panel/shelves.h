@@ -41,6 +41,8 @@ public:
     std::vector<Panel*> panels() const;
     // The panel on `edge`, or null.
     Panel* panel(Qt::Edge edge) const;
+    // The config of the shelf that `panel` shows, or null once it shows none.
+    ShelfConfig* configOf(const Panel* panel);
     // Moves the shelf on `from` to `to`. False where there is none or `to` is taken.
     bool move(Qt::Edge from, Qt::Edge to);
 

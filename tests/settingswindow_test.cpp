@@ -430,7 +430,7 @@ private slots:
     void everyNodeOfTheShelvesHasTheStripWithAFixedName()
     {
         Window w;
-        for (const QString& name : { u"All Shelves"_s, u"Workspace"_s, u"Shelf"_s }) {
+        for (const QString& name : { u"All Shelves"_s, u"Workspace"_s }) {
             QWidget* page = w.page(name);
             QVERIFY(page->findChild<ItemHeader*>());
             QCOMPARE(page->findChild<QLineEdit*>()->text(), name);
@@ -468,6 +468,37 @@ private slots:
         QCOMPARE(w.config().name(u"a"_s), QString());
         QVERIFY(w.config().items.empty());
         QCOMPARE(w.node(u"a"_s), w.tree->currentItem());
+    }
+
+    void aShelfIsNamedInTheTreeAndTheConfig()
+    {
+        Window w(twoShelves());
+        w.rename(u"Shelf"_s, u" Dock "_s);
+        QCOMPARE(w.config().shelves.at(Qt::LeftEdge).name, u"Dock"_s);
+        QVERIFY(w.config().shelves.at(Qt::RightEdge).name.isEmpty());
+        QVERIFY(w.node(u"Dock"_s));
+        QCOMPARE(
+            loadConfig(w.dir.filePath(u"config.toml"_s))->shelves.at(Qt::LeftEdge).name, u"Dock"_s);
+        QLineEdit* field = w.page(u"Dock"_s)->findChild<QLineEdit*>();
+        for (const QString& cleared : { u""_s, u"Shelf"_s }) {
+            field->selectAll();
+            QTest::keyClick(field, Qt::Key_Delete);
+            QTest::keyClicks(field, cleared);
+            emit field->editingFinished();
+            QCOMPARE(field->text(), u"Shelf"_s);
+            QVERIFY(w.config() == twoShelves());
+        }
+    }
+
+    void cancelPutsAShelfsNameBackOnItsNodeAndPage()
+    {
+        Window w;
+        w.rename(u"Shelf"_s, u"Dock"_s);
+        QWidget* page = w.page(u"Dock"_s);
+        w.press(u"Cancel"_s);
+        QVERIFY(w.config() == oneShelf());
+        QVERIFY(w.node(u"Shelf"_s));
+        QCOMPARE(page->findChild<QLineEdit*>()->text(), u"Shelf"_s);
     }
 
     void addIsForTheShelfAndItsItems()

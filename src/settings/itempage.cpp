@@ -6,7 +6,6 @@
 #include "widgets/catalog.h"
 
 #include <QCheckBox>
-#include <QLineEdit>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSpinBox>
@@ -29,7 +28,6 @@ ItemPage::ItemPage(Shelves& shelves, Panel& panel, QString key, QWidget* own,
         catalog.icon(type), catalog.description(type), this);
     const bool plain = type == u"separator"_s && !hasSections(own);
     header->setDivided(plain);
-    m_name = header->name();
 
     auto* footer = new PageFooter(palette, this);
     QPushButton* remove = footer->add(u"Remove"_s);
@@ -49,9 +47,7 @@ ItemPage::ItemPage(Shelves& shelves, Panel& panel, QString key, QWidget* own,
     layout->addLayout(body, 1);
     layout->addWidget(footer);
 
-    connect(m_name, &QLineEdit::textEdited, this, &ItemPage::rename);
-    connect(m_name, &QLineEdit::editingFinished, this,
-        [this] { m_name->setText(m_panel.name(m_key)); });
+    editName(*header, catalog.name(type), [this](const QString& name) { rename(name); });
     connect(remove, &QPushButton::clicked, this, [this] { m_panel.remove(m_key); });
 }
 
@@ -103,13 +99,9 @@ Section* ItemPage::layoutSection(const Palette& palette)
     return section;
 }
 
-// Clearing the field, or typing the type's name, stores no name.
-void ItemPage::rename(const QString& text)
+void ItemPage::rename(const QString& name)
 {
-    const QString name = text.trimmed();
-    Config& config = m_shelves.config();
-    const bool typesOwn = name == m_panel.catalog().name(config.typeOf(m_key));
-    config.setName(m_key, typesOwn ? QString() : name);
+    m_shelves.config().setName(m_key, name);
     m_shelves.save();
     m_panel.retitle(m_key);
 }

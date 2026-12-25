@@ -190,6 +190,7 @@ void readShelf(
     shelf.spacing = read.integer(table, "spacing", name + u".spacing"_s, 0, tallestSpacing)
                         .value_or(shelf.spacing);
     shelf.items = read.keys(table, "items", name + u".items"_s).value_or(shelf.items);
+    shelf.name = read.text(table, "name", name + u".name"_s).value_or(shelf.name);
 }
 
 // The one shelf that `[shelf]` itself holds in the older form of the file, and its scale.

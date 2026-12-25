@@ -4,6 +4,8 @@
 #include <QString>
 #include <QWidget>
 
+#include <functional>
+
 class QLineEdit;
 struct Palette;
 
@@ -33,6 +35,11 @@ private:
     QLineEdit* m_name;
     bool m_divided = false;
 };
+
+// Lets the user change the name in `header`. `store` gets what is typed, or nothing where that is
+// `fallback`, the default name, which an emptied field shows again.
+void editName(const ItemHeader& header, const QString& fallback,
+    std::function<void(const QString& name)> store);
 
 // Whether `page`, if there is one, has section strips, which then divide it from the header.
 bool hasSections(const QWidget* page);

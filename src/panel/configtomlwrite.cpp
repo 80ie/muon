@@ -65,10 +65,13 @@ toml::table workspaceTable(const Config& config)
 toml::table shelfTables(const Config& config)
 {
     toml::table tables;
-    for (const auto& [edge, shelf] : config.shelves)
-        tables.insert_or_assign(edgeName(edge),
-            toml::table { { "height", shelf.height }, { "items", stringArray(shelf.items) },
-                { "spacing", shelf.spacing }, { "width", shelf.width } });
+    for (const auto& [edge, shelf] : config.shelves) {
+        toml::table table { { "height", shelf.height }, { "items", stringArray(shelf.items) },
+            { "spacing", shelf.spacing }, { "width", shelf.width } };
+        if (!shelf.name.isEmpty())
+            table.insert_or_assign("name", shelf.name.toStdString());
+        tables.insert_or_assign(edgeName(edge), std::move(table));
+    }
     return tables;
 }
 

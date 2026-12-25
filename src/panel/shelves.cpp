@@ -127,6 +127,14 @@ Panel* Shelves::panel(Qt::Edge edge) const
     return found == m_panels.end() ? nullptr : found->second.get();
 }
 
+ShelfConfig* Shelves::configOf(const Panel* panel)
+{
+    for (const auto& [edge, own] : m_panels)
+        if (own.get() == panel)
+            return &m_config.shelves.at(edge);
+    return nullptr;
+}
+
 bool Shelves::move(Qt::Edge from, Qt::Edge to)
 {
     if (!m_panels.contains(from) || m_panels.contains(to))

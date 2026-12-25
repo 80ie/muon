@@ -4,7 +4,6 @@
 
 class ItemHeader;
 class Panel;
-class QLineEdit;
 class Section;
 class Shelves;
 struct Palette;
@@ -20,12 +19,11 @@ public:
         QWidget* parent);
 
 private:
-    void rename(const QString& text);
+    void rename(const QString& name);
     // Padding, Titlebar and Collapsed.
     Section* layoutSection(const Palette& palette);
 
     Shelves& m_shelves;
     Panel& m_panel;
     QString m_key;
-    QLineEdit* m_name;
 };

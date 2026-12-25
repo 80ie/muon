@@ -25,6 +25,8 @@ struct ShelfConfig {
     int spacing = 0;
     // The shelf's items, in order. A group's are in its `ItemConfig::items`.
     QStringList items = { };
+    // What the user calls the shelf, empty for the default.
+    QString name = { };
 
     int thickness(Qt::Edge edge) const { return isHorizontal(edge) ? height : width; }
     void setThickness(Qt::Edge edge, int thickness)

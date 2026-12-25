@@ -3,9 +3,9 @@
 #include "panel/shelves.h"
 #include "settings/itemheader.h"
 #include "settings/itempage.h"
-#include "settings/layoutpage.h"
 #include "settings/newitempage.h"
 #include "settings/paletteeditor.h"
+#include "settings/shelfpage.h"
 #include "settings/shelftree.h"
 #include "widgets/catalog.h"
 #include "widgets/shelfwidget.h"
@@ -25,7 +25,6 @@ constexpr int keyRole = Qt::UserRole;
 constexpr QLatin1StringView shelfIcon = ":/icons/settings/tree/tree_shelf.png"_L1;
 constexpr QLatin1StringView newItemIcon = ":/icons/settings/tree/new_item.png"_L1;
 constexpr QLatin1StringView warningIcon = ":/icons/settings/tree/warning.png"_L1;
-constexpr QLatin1StringView shelfLarge = ":/icons/settings/big/shelf.png"_L1;
 constexpr QLatin1StringView newItemLarge = ":/icons/settings/big/plugin.png"_L1;
 
 QString keyOf(const QTreeWidgetItem* node) { return node->data(0, keyRole).toString(); }
@@ -64,6 +63,8 @@ ShelfNodes::ShelfNodes(Shelves& shelves, PaletteEditor& palette, Catalog& catalo
             QMetaObject::invokeMethod(this, &ShelfNodes::dropNewItem, Qt::QueuedConnection);
     });
     connect(&m_shelves, &Shelves::shelvesChanged, this, &ShelfNodes::remake);
+    connect(&m_shelves, &Shelves::changed, this, &ShelfNodes::showShelfNames);
+    connect(&m_shelves, &Shelves::loaded, this, &ShelfNodes::showShelfNames);
     remake();
 }
 
@@ -98,19 +99,15 @@ void ShelfNodes::remake()
             addShelf(*panel);
         select(selected);
     }
+    showShelfNames();
     showCutOff();
     emit rebuilt();
 }
 
 void ShelfNodes::addShelf(Panel& panel)
 {
-    const Palette& palette = m_palette.edited();
-    auto* layout = new LayoutPage(m_shelves, panel, m_palette, &m_stack);
-    QTreeWidgetItem* node = addNode(*m_tree, m_stack, &m_workspace, u"Shelf"_s,
-        nodePage(palette, u"Shelf"_s, shelfLarge,
-            u"A shelf is a resizable container which is attached to the edge of a workspace."_s,
-            layout, &m_stack),
-        shelfIcon);
+    QTreeWidgetItem* node = addNode(*m_tree, m_stack, &m_workspace, { },
+        new ShelfPage(m_shelves, panel, m_palette, &m_stack), shelfIcon);
     node->setFlags(node->flags() | Qt::ItemIsDropEnabled);
     m_nodes.push_back({ &panel, node });
     fill(m_nodes.back());
@@ -206,6 +203,13 @@ void ShelfNodes::showName(const QString& key)
         for (int i = 0; i < shelf.node->childCount(); ++i)
             if (keyOf(shelf.node->child(i)) == key)
                 shelf.node->child(i)->setText(0, shelf.panel->name(key));
+}
+
+void ShelfNodes::showShelfNames()
+{
+    for (const Shelf& shelf : m_nodes)
+        if (const ShelfConfig* config = m_shelves.configOf(shelf.panel))
+            shelf.node->setText(0, ShelfPage::title(*config));
 }
 
 void ShelfNodes::showCutOff()

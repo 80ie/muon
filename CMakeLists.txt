@@ -64,6 +64,7 @@ add_library(muoncore SHARED
     src/settings/itemheader.cpp
     src/settings/itempage.cpp
     src/settings/layoutpage.cpp
+    src/settings/shelfpage.cpp
     src/settings/newitempage.cpp
     src/settings/pagefooter.cpp
     src/settings/paletteeditor.cpp

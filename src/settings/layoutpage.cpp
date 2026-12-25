@@ -54,12 +54,7 @@ LayoutPage::LayoutPage(Shelves& shelves, Panel& panel, PaletteEditor& palette, Q
     refresh();
 }
 
-ShelfConfig* LayoutPage::shelf() const
-{
-    if (!m_panel || m_shelves.panel(m_panel->side()) != m_panel)
-        return nullptr;
-    return &m_shelves.config().shelves.at(m_panel->side());
-}
+ShelfConfig* LayoutPage::shelf() const { return m_shelves.configOf(m_panel); }
 
 void LayoutPage::refresh()
 {

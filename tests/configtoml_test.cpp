@@ -104,6 +104,7 @@ private slots:
         QTest::newRow("no items") << empty;
         QTest::newRow("two shelves") << shelves({ { Qt::LeftEdge, { .items = { "clock" } } },
             { Qt::BottomEdge, { 160, 58, 2, { "tasks", "tray" } } } });
+        QTest::newRow("a named shelf") << shelves({ { Qt::TopEdge, { .name = "Bar \"one\"" } } });
         QTest::newRow("every edge, one empty")
             << shelves({ { Qt::TopEdge, { .items = { "clock" } } }, { Qt::LeftEdge, { } },
                    { Qt::RightEdge, { .items = { "tray" } } }, { Qt::BottomEdge, { } } });
@@ -312,6 +313,7 @@ private slots:
         QTest::newRow("shelf height")
             << edge("height = \"tall\"") << "shelf.bottom.height" << bottom;
         QTest::newRow("shelf spacing") << edge("spacing = 21") << "shelf.bottom.spacing" << bottom;
+        QTest::newRow("shelf name") << edge("name = 3") << "shelf.bottom.name" << bottom;
         QTest::newRow("shelf items") << edge("items = 3") << "shelf.bottom.items" << bottom;
         QTest::newRow("workspace scale")
             << QByteArray("[workspace]\nscale = 5\n") << "workspace.scale" << Config();
