@@ -4,7 +4,7 @@
 #include "widgets/shelfwidget.h"
 #include "widgets/soundlayout.h"
 
-#include <QPixmap>
+#include <QIcon>
 
 #include <map>
 #include <optional>
@@ -38,6 +38,8 @@ public:
 
     QString id() const override;
     int heightForWidth(int width) const override;
+    int widthForHeight(int height) const override;
+    int minimumWidthForHeight(int height) const override;
     // The icon size, and each output's icon and name.
     QWidget* settingsPage() override;
     // The outputs.
@@ -52,6 +54,7 @@ protected:
     void wheelEvent(QWheelEvent* event) override;
 
 private:
+    // Of the widget's size, in the form its side asks for.
     SoundLayout layout() const;
     void setIconSize(int iconSize);
     void dragVolume(int x);
@@ -69,7 +72,7 @@ private:
     int m_iconSize;
     Sinks m_sinks;
     // The default sink's own icon; null draws the speaker.
-    QPixmap m_icon;
+    QIcon m_icon;
     Pulse* m_pulse;
     // The volume under the held thumb.
     std::optional<double> m_volume;

@@ -25,6 +25,13 @@ struct SoundLayout {
 // The layout `width` wide, with icons `iconSize` tall.
 SoundLayout soundLayout(int width, int iconSize);
 
+// The layout of `size` on a shelf along the top or bottom: each part centred in the height, the
+// icon no taller than it has room for.
+SoundLayout soundRow(QSize size, int iconSize);
+// The natural width of a row `height` tall, and the width at which the slider is shortest.
+int soundRowWidth(int height, int iconSize);
+int soundRowMinimumWidth(int height, int iconSize);
+
 // The thumb's left edge on `slider` at `volume`, which runs from 0 to 1.
 int thumbLeft(const QRect& slider, double volume);
 // The volume a press at `x` on `slider` asks for.

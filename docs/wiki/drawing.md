@@ -312,6 +312,9 @@ The rules every item keeps. Painters live in `src/paint/`; `muon
     the groove (photon-look.md). The thumb's place is
     round(travel × volume); Photon's is ⌊93 × volume⌋, held to 92, a pixel
     off in places.
+  - In a row (`soundRow`) it is 98 px wide inside its box, Photon's 100 over all, and at
+    least marginX + speaker + 4 + 40 + marginX, which no icon size takes past 98. The speaker
+    and the slider are each centred in the height; the icon is at most the height less 4.
 - **Edit-mode bar** (going away): 20 px raised bar with a grip, the name,
   pop-out and remove buttons; the rest of the slot veiled with face at 60%.
 - **Python shelf's group header**, the model for titlebars: 20 px, a toggle

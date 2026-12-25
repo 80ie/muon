@@ -1,7 +1,9 @@
+#include "palette/palette.h"
 #include "widgets/itemstore.h"
 #include "widgets/sound.h"
 #include "widgets/soundlayout.h"
 
+#include <QImage>
 #include <QTest>
 
 using namespace Qt::StringLiterals;
@@ -73,6 +75,60 @@ private slots:
         QVERIFY(soundLayout(10, 16).slider.width() >= handleSize.width());
     }
 
+    void aRowCentresItsParts()
+    {
+        const SoundLayout l = soundRow({ 98, 50 }, 16);
+        QCOMPARE(l.speaker, QRect(3, 17, 14, 16));
+        QCOMPARE(l.slider, QRect(21, 16, 74, 18));
+        QCOMPARE(l.groove, QRect(25, 22, 66, 5));
+        QCOMPARE(l.height, 50);
+        QCOMPARE(tickAt(l, 0).y(), 31);
+    }
+
+    void aRowsWidths_data()
+    {
+        QTest::addColumn<int>("height");
+        QTest::addColumn<int>("iconSize");
+        QTest::addColumn<int>("drawn");
+        QTest::addColumn<int>("minimum");
+        QTest::newRow("16") << 24 << 16 << 16 << 64;
+        QTest::newRow("22") << 50 << 22 << 22 << 69;
+        QTest::newRow("48") << 76 << 48 << 48 << 92;
+        QTest::newRow("22 in 24") << 24 << 22 << 20 << 68;
+        QTest::newRow("48 in 24") << 24 << 48 << 20 << 68;
+        QTest::newRow("48 in 50") << 50 << 48 << 46 << 90;
+    }
+
+    void aRowsWidths()
+    {
+        QFETCH(int, height);
+        QFETCH(int, iconSize);
+        QFETCH(int, drawn);
+        QFETCH(int, minimum);
+        QCOMPARE(soundRowWidth(height, iconSize), 98);
+        QCOMPARE(soundRowMinimumWidth(height, iconSize), minimum);
+        const SoundLayout l = soundRow({ minimum, height }, iconSize);
+        QCOMPARE(l.speaker.height(), drawn);
+        QCOMPARE(l.speaker.top(), (height - drawn) / 2);
+        QCOMPARE(l.slider.width(), 40);
+        QCOMPARE(l.slider.right(), minimum - 4);
+    }
+
+    void aSoundGoesToARowAndBack()
+    {
+        const Palette palette;
+        ItemStore store(u"sound"_s, { { u"iconSize"_s, 22 } });
+        Sound sound(palette, &store, nullptr, nullptr);
+        sound.resize(127, 50);
+        const QImage column = sound.grab().toImage();
+        sound.setSide(Qt::BottomEdge);
+        QCOMPARE(sound.widthForHeight(50), 98);
+        QCOMPARE(sound.minimumWidthForHeight(50), 69);
+        QVERIFY(sound.grab().toImage() != column);
+        sound.setSide(Qt::RightEdge);
+        QCOMPARE(sound.grab().toImage(), column);
+    }
+
     void iconSizeComesFromTheStore_data()
     {
         QTest::addColumn<QString>("text");
@@ -117,5 +173,5 @@ private slots:
     }
 };
 
-QTEST_GUILESS_MAIN(SoundLayoutTest)
+QTEST_MAIN(SoundLayoutTest)
 #include "soundlayout_test.moc"

@@ -9,6 +9,8 @@ constexpr int marginY = 2;
 // Between the speaker and the slider.
 constexpr int iconGap = 4;
 constexpr int shortestSlider = 40;
+// Photon's 100 px, less the box's two edges.
+constexpr int rowWidth = 98;
 // The groove starts half a handle in, less the cap it has beyond its ends.
 constexpr int grooveInset = handleSize.width() / 2 - 1;
 // The groove's top row lies this far below the handle's top, and a mark this far above its bottom.
@@ -31,6 +33,28 @@ SoundLayout soundLayout(int width, int iconSize)
         l.slider.width() - 2 * grooveInset, 5);
     l.height = marginY + std::max(iconSize, handleSize.height()) + marginY;
     return l;
+}
+
+SoundLayout soundRow(QSize size, int iconSize)
+{
+    const int icon = std::min(iconSize, size.height() - 2 * marginY);
+    SoundLayout l = soundLayout(size.width(), icon);
+    const int drop = (size.height() - handleSize.height()) / 2 - l.slider.top();
+    l.slider.translate(0, drop);
+    l.groove.translate(0, drop);
+    l.speaker.moveTop((size.height() - icon) / 2);
+    l.height = size.height();
+    return l;
+}
+
+int soundRowMinimumWidth(int height, int iconSize)
+{
+    return soundRow(QSize(0, height), iconSize).slider.right() + 1 + marginX;
+}
+
+int soundRowWidth(int height, int iconSize)
+{
+    return std::max(rowWidth, soundRowMinimumWidth(height, iconSize));
 }
 
 int thumbLeft(const QRect& slider, double volume)

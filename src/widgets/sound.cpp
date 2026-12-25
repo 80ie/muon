@@ -1,5 +1,6 @@
 #include "widgets/sound.h"
 #include "paint/bevel.h"
+#include "paint/side.h"
 #include "palette/palette.h"
 #include "sdk/section.h"
 #include "widgets/itemstore.h"
@@ -8,7 +9,6 @@
 
 #include <QDir>
 #include <QHBoxLayout>
-#include <QIcon>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMouseEvent>
@@ -37,9 +37,11 @@ QIcon namedIcon(const QString& icon)
     return QDir::isAbsolutePath(icon) ? QIcon(icon) : QIcon::fromTheme(icon);
 }
 
-// Photon's speaker, with no waves when muted, or `icon` if there is one, faded when muted.
-void drawIcon(QPainter& p, const SoundLayout& l, const QPixmap& icon, bool muted)
+// Photon's speaker, with no waves when muted, or `own` if there is one, faded when muted.
+void drawIcon(QPainter& p, const SoundLayout& l, const QIcon& own, bool muted)
 {
+    const int side = l.speaker.height();
+    const QPixmap icon = own.pixmap(QSize(side, side), p.device()->devicePixelRatioF());
     if (icon.isNull()) {
         p.drawPixmap(
             l.speaker, QPixmap(muted ? u":/icons/speaker-muted.png"_s : u":/icons/speaker.png"_s));
@@ -116,6 +118,13 @@ QString Sound::id() const { return u"sound"_s; }
 
 int Sound::heightForWidth(int width) const { return soundLayout(width, m_iconSize).height; }
 
+int Sound::widthForHeight(int height) const { return soundRowWidth(height, m_iconSize); }
+
+int Sound::minimumWidthForHeight(int height) const
+{
+    return soundRowMinimumWidth(height, m_iconSize);
+}
+
 void Sound::setSinks(const Sinks& sinks)
 {
     const bool newDefault = sinks.defaultName != m_sinks.defaultName;
@@ -125,16 +134,11 @@ void Sound::setSinks(const Sinks& sinks)
     update();
 }
 
-void Sound::resolveIcon()
-{
-    m_icon = namedIcon(look(m_sinks.defaultName).icon)
-                 .pixmap(QSize(m_iconSize, m_iconSize), devicePixelRatioF());
-}
+void Sound::resolveIcon() { m_icon = namedIcon(look(m_sinks.defaultName).icon); }
 
 void Sound::setIconSize(int iconSize)
 {
     m_iconSize = iconSize;
-    resolveIcon();
     emit lengthChanged();
     update();
     m_store->set({ { u"iconSize"_s, iconSize } });
@@ -281,7 +285,10 @@ void Sound::wheelEvent(QWheelEvent* event)
     m_pulse->setVolume(output->volume + (event->angleDelta().y() > 0 ? wheelStep : -wheelStep));
 }
 
-SoundLayout Sound::layout() const { return soundLayout(width(), m_iconSize); }
+SoundLayout Sound::layout() const
+{
+    return isHorizontal(side()) ? soundRow(size(), m_iconSize) : soundLayout(width(), m_iconSize);
+}
 
 void Sound::addMenuEntries(QMenu& menu, QPoint)
 {
