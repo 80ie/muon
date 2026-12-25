@@ -161,6 +161,8 @@ private:
     void lift(Slot& slot);
     // Where a window of `size` first opens for the slot at `docked`, both on the screen.
     QPoint windowPlace(const QRect& docked, QSize size) const;
+    // The screen on the desktop's side of the panel, clear of it.
+    QRect desktopSide() const;
     // Lifts the docked items `ids` names, in groups too, each after its group has its place.
     void liftAll(const QStringList& ids);
     void dock(Slot& slot);

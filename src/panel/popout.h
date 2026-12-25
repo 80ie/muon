@@ -3,6 +3,8 @@
 #include <QTimer>
 #include <QWidget>
 
+#include <optional>
+
 class ShelfWidget;
 struct Palette;
 
@@ -17,6 +19,8 @@ public:
     PopOut(ShelfWidget& widget, const QString& title, int width, const Palette& palette);
 
     ShelfWidget& widget() const { return m_widget; }
+    // Moves a window whose frame opens past `area` back into it, once.
+    void keepWithin(const QRect& area) { m_within = area; }
 
 signals:
     // The window was closed, and the widget wants to go back.
@@ -41,4 +45,5 @@ private:
     const Palette& m_palette;
     ShelfWidget& m_widget;
     QTimer m_settle;
+    std::optional<QRect> m_within;
 };

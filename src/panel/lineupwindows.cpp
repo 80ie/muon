@@ -44,6 +44,27 @@ QPoint Lineup::windowPlace(const QRect& docked, QSize size) const
     return turned(QRect(x, y, 0, 0)).topLeft();
 }
 
+QRect Lineup::desktopSide() const
+{
+    const QRect panel = window()->geometry();
+    QRect side = screen()->geometry();
+    switch (m_side) {
+    case Qt::LeftEdge:
+        side.setLeft(panel.right() + 1 + windowGap);
+        break;
+    case Qt::RightEdge:
+        side.setRight(panel.left() - 1 - windowGap);
+        break;
+    case Qt::TopEdge:
+        side.setTop(panel.bottom() + 1 + windowGap);
+        break;
+    case Qt::BottomEdge:
+        side.setBottom(panel.top() - 1 - windowGap);
+        break;
+    }
+    return side;
+}
+
 void Lineup::lift(Slot& slot)
 {
     const QRect docked(slot.widget->mapToGlobal(QPoint(0, 0)), slot.widget->size());
@@ -64,6 +85,8 @@ void Lineup::lift(Slot& slot)
     // The place is the frame's, as pos() reads it back. Qt takes it so only for a window it has
     // yet to make; one made already goes by its inside, which fvwm put 11 pixels low.
     const auto remembered = m_windowPositions.find(id);
+    if (remembered == m_windowPositions.end())
+        window.keepWithin(desktopSide());
     window.move(remembered != m_windowPositions.end() ? remembered->second
                                                       : windowPlace(docked, window.size()));
     window.show();

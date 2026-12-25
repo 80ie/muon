@@ -17,6 +17,14 @@ again. fvwm3 leaves `_NET_WORKAREA` at the full screen. So `config` needs no
 With a left shelf and a bottom one, whose strut spans only the width between
 the sides (160 to 1599), a maximized window kept off both (2026-12-24).
 
+## Popped-out windows
+
+`move()` before a window is mapped gives fvwm the frame's corner, but the
+frame's size is not known then: a window placed just above a bottom shelf,
+reckoned by its inside, hung 24 px over it and under it, fvwm's title being
+27 px. `PopOut` moves a new window once, when its frame appears
+(2026-12-24).
+
 ## Styles in `~/.fvwm/config`
 
 ```

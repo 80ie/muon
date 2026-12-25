@@ -8,6 +8,8 @@
 #include <QGuiApplication>
 #include <QPainter>
 
+#include <algorithm>
+
 namespace {
 
 constexpr int margin = 4;
@@ -47,10 +49,20 @@ void PopOut::contextMenuEvent(QContextMenuEvent* event)
     emit menuRequested(m_widget.mapFrom(this, event->pos()), event->globalPos());
 }
 
+// The frame's size is known only once the window manager has put it on, which moves the window.
 void PopOut::moveEvent(QMoveEvent*)
 {
-    if (isVisible())
-        m_settle.start();
+    if (!isVisible())
+        return;
+    m_settle.start();
+    const QRect frame = frameGeometry();
+    if (!m_within || frame.size() == size())
+        return;
+    const QPoint at(
+        std::max(m_within->left(), std::min(frame.x(), m_within->right() + 1 - frame.width())),
+        std::max(m_within->top(), std::min(frame.y(), m_within->bottom() + 1 - frame.height())));
+    m_within.reset();
+    move(at);
 }
 
 void PopOut::resizeEvent(QResizeEvent*)
