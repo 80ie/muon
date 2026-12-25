@@ -39,6 +39,10 @@ On a horizontal shelf tasks become a taskbar: a button per window sharing the
 length, pinned tiles at one end. Collapsed, they are a column of icons; hovering
 one shows its title and thumbnail beside the shelf.
 
+- As many rows as fit, filled down each column.
+- Pinned tiles at the left.
+- Minimized windows keep their place.
+
 # Settings
 
 ---

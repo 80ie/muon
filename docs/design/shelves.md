@@ -17,7 +17,10 @@ full height; shelves on the top and bottom fit between them.
 Its thickness is dragged from its inner edge and snaps to standard increments,
 so that shelves stay tidy. The snap is an option, on by default.
 
-**Open**: the increment.
+- Increment: 26 px. One tray icon on side shelves, one row of tasks on top and bottom.
+- One shelf per edge; each remembers its width and its height.
+- Shelves are added from the Workspace node and removed on their own page; the last one stays.
+- An item that doesn't fit a shelf keeps its place, greyed.
 
 Items are laid along the shelf in order, each at its natural length. Separators
 share what is left. With no separator, what is left is plain face at the shelf's
