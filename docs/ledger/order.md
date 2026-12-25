@@ -20,7 +20,7 @@ groups, titlebars and collapsing are done; `git log -- docs/ledger/order.md` has
     5. Done: Tasks in a row, Photon's buttons in as many rows as fit, pinned
        tiles first.
     6. Done: Clock and Sound in a row.
-    7. A shelf is added from the Workspace node, named, and removed; an item
+    7. Done: A shelf is added from the Workspace node, named, and removed; an item
        can be dragged to another shelf.
     8. Resize by Standard Increments, per shelf: 26 px, which is a tray slot on
        a side and a row of tasks along the bottom.

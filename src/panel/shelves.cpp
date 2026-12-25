@@ -5,6 +5,9 @@
 #include "widgets/itemstore.h"
 #include "widgets/shelfwidget.h"
 
+#include <QSignalBlocker>
+
+#include <algorithm>
 #include <utility>
 
 Shelves::Shelves(const Palette& palette, const Catalog& catalog, const Config& config,
@@ -50,6 +53,30 @@ bool Shelves::remove(Qt::Edge edge)
         return false;
     matchPanels();
     keepArrangement();
+    return true;
+}
+
+bool Shelves::moveItem(const QString& key, Qt::Edge to, const QString& before)
+{
+    Panel* target = panel(to);
+    const auto held = std::ranges::find_if(
+        m_panels, [&key](const auto& shelf) { return shelf.second->order().contains(key); });
+    const QString type = m_config.typeOf(key);
+    if (!target || held == m_panels.end() || held->first == to || !m_offered.contains(type)
+        || !m_catalog.fits(type, shelfKind(to)))
+        return false;
+    Panel& source = *held->second;
+    const QStringList moved = m_config.withGroupItems({ key });
+    QStringList windows = source.poppedOut();
+    windows.removeIf([&moved](const QString& id) { return !moved.contains(id); });
+    {
+        // Else keepArrangement would clear the items of a group that no panel holds.
+        const QSignalBlocker blocker(source);
+        source.remove(key);
+    }
+    target->put(key, before);
+    for (const QString& id : std::as_const(windows))
+        target->popOut(id);
     return true;
 }
 

@@ -14,10 +14,9 @@ class QTreeWidgetItem;
 class Services;
 class Shelves;
 
-// The Shelf nodes under the Workspace, one for each panel with its page, which Add puts there
-// too. Under each, a node
-// with its page for every item on the shelf, and the New Item that Add puts among them, which a
-// click on a type turns into an item. A drop on the tree moves an item on its panel.
+// The Shelf nodes under the Workspace, one for each panel with its page. Under each, a node with
+// its page for every item on the shelf, and the New Item that Add puts among them, which a click
+// on a type turns into an item. A drop on the tree moves an item, to another shelf too.
 class ShelfNodes : public QObject {
     Q_OBJECT
 
@@ -79,6 +78,8 @@ private:
     void browse(const QString& file);
     // The node `node` has been dropped on a shelf.
     void moved(QTreeWidgetItem* node);
+    // Its item goes from another shelf to the one at `to`, or the tree goes back as it was.
+    void moveAcross(const QString& key, Qt::Edge to, const QString& before);
 
     Shelves& m_shelves;
     PaletteEditor& m_palette;

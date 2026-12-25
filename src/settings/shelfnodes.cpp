@@ -310,12 +310,26 @@ void ShelfNodes::browse(const QString& file)
 void ShelfNodes::moved(QTreeWidgetItem* node)
 {
     const Shelf* shelf = shelfOf(node);
+    if (!shelf)
+        return;
     const QString key = keyOf(node);
-    // Not onto another shelf yet, and not while the tree is still dropping.
-    if (!shelf || !shelf->panel->order().contains(key)) {
-        QMetaObject::invokeMethod(this, &ShelfNodes::rebuild, Qt::QueuedConnection);
+    const QString before = keyAfter(node);
+    if (shelf->panel->order().contains(key)) {
+        shelf->panel->put(key, before);
+        m_tree->setCurrentItem(node);
         return;
     }
-    shelf->panel->put(key, keyAfter(node));
-    m_tree->setCurrentItem(node);
+    // Not while the tree is still dropping: the move makes the nodes again.
+    QMetaObject::invokeMethod(
+        this, [this, key, to = shelf->panel->side(), before] { moveAcross(key, to, before); },
+        Qt::QueuedConnection);
+}
+
+void ShelfNodes::moveAcross(const QString& key, Qt::Edge to, const QString& before)
+{
+    if (!m_shelves.moveItem(key, to, before))
+        rebuild();
+    for (const Qt::Edge edge : edges)
+        if (QTreeWidgetItem* node = nodeOf(edge, key))
+            m_tree->setCurrentItem(node);
 }

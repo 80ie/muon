@@ -47,7 +47,8 @@ struct Fixture {
         : catalog({ buildPluginDirectory() })
         , services(nullptr)
         , shelves(palette, catalog, config, dir.filePath(u"config.toml"_s),
-              { u"clock"_s, u"tray"_s }, services, [](const QString&, const ItemContext& context) {
+              { u"clock"_s, u"tray"_s, u"group"_s }, services,
+              [](const QString&, const ItemContext& context) {
                   return new Fake(*context.store, context.parent);
               })
     {
@@ -177,14 +178,66 @@ private slots:
         QCOMPARE(f.shelves.panels().size(), 1u);
     }
 
+    void moveItemTakesAGroupWithItsItemsAndSettings()
+    {
+        Config config = two();
+        config.poppedOut = { u"e"_s };
+        config.setName(u"group"_s, u"Desk"_s);
+        config.setTitlebar(u"group"_s, false);
+        config.setPadding(u"d"_s, 3);
+        Fixture f(config);
+        ShelfWidget* b = f.left().widget(u"b"_s);
+        ShelfWidget* other = f.right().widget(u"f"_s);
+        QVERIFY(f.shelves.moveItem(u"group"_s, Qt::LeftEdge, u"b"_s));
+        QCOMPARE(f.left().keys(), (QStringList { u"clock"_s, u"group"_s, u"d"_s, u"e"_s, u"b"_s }));
+        QCOMPARE(f.right().keys(), QStringList { u"f"_s });
+        QCOMPARE(f.left().poppedOut(), QStringList { u"e"_s });
+        QCOMPARE(f.left().widget(u"b"_s), b);
+        QCOMPARE(f.right().widget(u"f"_s), other);
+        Config expected = config;
+        expected.shelves.at(Qt::LeftEdge).items = { u"clock"_s, u"group"_s, u"b"_s };
+        expected.shelves.at(Qt::RightEdge).items = { u"f"_s };
+        QVERIFY(f.shelves.config() == expected);
+        QVERIFY(f.written() == expected);
+    }
+
+    void moveItemBringsAnItemToAShelfItFits()
+    {
+        Config config;
+        config.shelves = { { Qt::LeftEdge, { } }, { Qt::BottomEdge, { .items = { u"tray"_s } } } };
+        Fixture f(config);
+        QVERIFY(!f.shelves.panel(Qt::BottomEdge)->widget(u"tray"_s));
+        QVERIFY(f.shelves.moveItem(u"tray"_s, Qt::LeftEdge, { }));
+        QVERIFY(f.left().widget(u"tray"_s));
+        QVERIFY(f.shelves.config().shelves.at(Qt::BottomEdge).items.isEmpty());
+    }
+
+    void moveItemRefusesWhatWouldBeLost()
+    {
+        Config config;
+        config.shelves = { { Qt::LeftEdge, { .items = { u"tray"_s, u"media"_s } } },
+            { Qt::RightEdge, { } }, { Qt::BottomEdge, { } } };
+        Fixture f(config);
+        // Does not fit the other shelf.
+        QVERIFY(!f.shelves.moveItem(u"tray"_s, Qt::BottomEdge, { }));
+        // Cannot run.
+        QVERIFY(!f.shelves.moveItem(u"media"_s, Qt::RightEdge, { }));
+        // No shelf there.
+        QVERIFY(!f.shelves.moveItem(u"tray"_s, Qt::TopEdge, { }));
+        QVERIFY(!f.shelves.moveItem(u"none"_s, Qt::BottomEdge, { }));
+        QVERIFY(f.shelves.config() == config);
+        QCOMPARE(f.left().keys(), (QStringList { u"tray"_s, u"media"_s }));
+    }
+
     void fittingLeavesOutASingleTypeOnAnyShelf()
     {
         Config config = two();
         Fixture f(config);
-        QCOMPARE(f.shelves.fitting(Qt::LeftEdge), (QStringList { u"clock"_s, u"tray"_s }));
+        QCOMPARE(
+            f.shelves.fitting(Qt::LeftEdge), (QStringList { u"group"_s, u"clock"_s, u"tray"_s }));
         config.shelves.at(Qt::RightEdge).items = { u"tray"_s };
         f.shelves.load(config);
-        QCOMPARE(f.shelves.fitting(Qt::LeftEdge), QStringList { u"clock"_s });
+        QCOMPARE(f.shelves.fitting(Qt::LeftEdge), (QStringList { u"group"_s, u"clock"_s }));
     }
 
     void anItemsSettingReachesTheConfig()

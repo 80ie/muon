@@ -50,6 +50,9 @@ public:
     // Removes the shelf on `edge`, its windows with it, and saves; its items keep their settings.
     // False where there is none or it is the only one.
     bool remove(Qt::Edge edge);
+    // Moves the item `key` to the shelf on `to`, in front of `before` or last, with its window and,
+    // for a group, its items. False, changing nothing, where it does not fit there or cannot run.
+    bool moveItem(const QString& key, Qt::Edge to, const QString& before);
 
     // The types New Item lists on the shelf at `edge`: those that fit it and are offered, leaving
     // out single ones that are on any shelf.

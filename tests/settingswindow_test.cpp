@@ -123,7 +123,7 @@ struct Window {
         : catalog({ buildPluginDirectory() })
         , services(nullptr)
         , shelves(live, catalog, start, dir.filePath(u"config.toml"_s),
-              { u"clock"_s, u"worldview"_s, u"separator"_s, u"tray"_s }, services, create)
+              { u"clock"_s, u"worldview"_s, u"separator"_s, u"tray"_s, u"c"_s }, services, create)
         , editor(live, QDir(dir.path()))
         , window(shelves, editor, catalog, services)
         , tree(window.findChild<QTreeWidget*>())
@@ -298,16 +298,39 @@ private slots:
         QCOMPARE(w.config().shelves.at(Qt::LeftEdge).items, QStringList { u"c"_s });
     }
 
-    void aDropOnAnotherShelfChangesNothing()
+    void aDropOnAnotherShelfMovesTheItemThere()
     {
         Window w(twoShelves());
-        const Config before = w.config();
+        w.rename(u"c"_s, u"Desk"_s);
         QTreeWidgetItem* left = w.shelfNodes().at(0);
         QTreeWidgetItem* right = w.shelfNodes().at(1);
         right->insertChild(1, left->takeChild(0));
-        QTRY_COMPARE(w.items(0), (QStringList { u"c"_s, u"d"_s }));
-        QCOMPARE(w.items(1), (QStringList { u"a"_s, u"b"_s, u"gone"_s }));
-        QVERIFY(w.config() == before);
+        QTRY_COMPARE(w.panel().order(), (QStringList { u"a"_s, u"c"_s, u"b"_s, u"gone"_s }));
+        QCOMPARE(w.items(1), (QStringList { u"a"_s, u"Desk"_s, u"b"_s, u"gone"_s }));
+        QCOMPARE(w.items(0), QStringList { u"d"_s });
+        QCOMPARE(w.tree->currentItem(), w.node(u"Desk"_s));
+        QCOMPARE(w.config().name(u"c"_s), u"Desk"_s);
+    }
+
+    void aRefusedDropPutsTheTreeBack()
+    {
+        Window w(twoShelves());
+        QTreeWidgetItem* left = w.shelfNodes().at(0);
+        QTreeWidgetItem* right = w.shelfNodes().at(1);
+        left->addChild(right->takeChild(2));
+        QTRY_COMPARE(w.items(1), (QStringList { u"a"_s, u"b"_s, u"gone"_s }));
+        QCOMPARE(w.items(0), (QStringList { u"c"_s, u"d"_s }));
+        QCOMPARE(w.tree->currentItem(), w.node(u"gone"_s));
+        QVERIFY(w.config() == twoShelves());
+    }
+
+    void aTrayOnABottomShelfIsGrey()
+    {
+        Config config;
+        config.shelves = { { Qt::BottomEdge, { .items = { u"tray"_s } } } };
+        Window w(config);
+        QCOMPARE(w.node(u"Tray"_s)->foreground(0).color(),
+            w.tree->palette().color(QPalette::Disabled, QPalette::Text));
     }
 
     void thePlacementPictureMovesTheShelfToAFreeEdgeAndCancelPutsItBack()

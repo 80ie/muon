@@ -332,9 +332,17 @@ Built (14.3), in `ShelfNodes` (`src/settings/shelfnodes.cpp`) and `NewItemPage`.
   the removal and stays there after the insert. The window answers `rowsInserted` for a node
   that has a key (only items have one, and `ShelfNodes::fill` gives a node its key after
   inserting it, so a rebuild is not a drop) with `Panel::put(key, key of the next item node)`
-  and selects the node again. A drop on another shelf is not supported: the key is not in that
-  panel's order, and the nodes are made again, queued, since the tree is still dropping. The same run in `muon --settings` on an `Xvfb`: the dragged item
+  and selects the node again. The same run in `muon --settings` on an `Xvfb`: the dragged item
   moved on the panel and in `config.toml`, and stayed selected.
+- A drop on another shelf, whose panel's order lacks the key, is queued, since the tree is still
+  dropping and the move makes the nodes again: `Shelves::moveItem(key, edge, before)`. It refuses,
+  and the tree is rebuilt as it was, where the type does not fit that shelf or cannot run
+  (`Lineup::put` places nothing it cannot make a widget of). An item greyed on a top or bottom
+  shelf can go to a side one. The item's widget is removed from one panel, its signals blocked,
+  or `keepArrangement` would clear a group's list before the second has read it, and made on the
+  other; the other widgets stay. A window, the item's or one of its group's, is popped out again
+  and opens where it was last. Checked with an `xdotool` drag of a group from a right to a left
+  shelf on an `Xvfb`.
 - A node holds its page as a member of a `QTreeWidgetItem` subclass: as item data, the
   `QWidget*` made every drag warn `QVariant::save: unable to save type 'QWidget*'`, since a drag
   writes all of a node's data out (seen in that run, gone with the subclass).
