@@ -1,4 +1,5 @@
 #include "settings/placement.h"
+#include "paint/side.h"
 
 #include <QImage>
 #include <QMouseEvent>
@@ -45,8 +46,6 @@ constexpr std::array<int, 4> deskFirst { -89, -95, -94, -97 };
 constexpr std::array<int, 4> deskSecond { -61, -46, -56, -61 };
 constexpr std::array<int, 4> deskLast { -81, -65, -69, -76 };
 
-bool available(Qt::Edge edge) { return edge == Qt::LeftEdge || edge == Qt::RightEdge; }
-
 void corner(QPainter& p, const QRect& r, const Palette& palette)
 {
     p.fillRect(r, shade(palette.face, plate));
@@ -73,26 +72,32 @@ void ghost(QPainter& p, const QRect& r, const Palette& palette)
     p.fillRect(r, QBrush(tile));
 }
 
-// A vertical bar with a raised face and a groove, on its right side or its left.
-void litBar(QPainter& p, const QRect& r, bool grooveRight, const Palette& palette)
+// A bar with a raised face and a groove on its inner side. A top or bottom bar is the left or
+// right one transposed, but for the bottom's darker outer row.
+void litBar(QPainter& p, const QRect& r, Qt::Edge edge, const Palette& palette)
 {
+    const bool row = isHorizontal(edge);
+    const bool grooveRight = edge == Qt::LeftEdge || edge == Qt::TopEdge;
+    const bool bottom = edge == Qt::BottomEdge;
+    const QRect column = row ? transposed(r) : r;
     const auto put = [&](int x, int y, int width, int height, int offset) {
-        p.fillRect(r.x() + x, r.y() + y, width, height, shade(palette.face, offset));
+        const QRect part(column.x() + x, column.y() + y, width, height);
+        p.fillRect(row ? transposed(part) : part, shade(palette.face, offset));
     };
     const int g = grooveRight ? 9 : 1;
-    const int last = r.height() - 1;
-    put(0, 0, r.width(), r.height(), plate);
+    const int last = column.height() - 1;
+    put(0, 0, column.width(), column.height(), plate);
     put(0, 0, 11, 1, light);
     put(g, 0, 1, 1, plate);
     put(0, 0, 1, last, light);
-    put(11, 1, 1, last - 1, grooveRight ? dark : low);
+    put(11, 1, 1, last - 1, grooveRight ? dark : bottom ? groove : low);
     put(g, 1, 1, last - 1, groove);
     put(g + 1, 1, 1, last - 1, light);
     put(1, last, 10, 1, low);
     put(g, last, 1, 1, grooveEnd);
     put(g + 1, last, 1, 1, plate);
     put(0, last, 1, 1, plate);
-    put(11, last, 1, 1, grooveRight ? groove : low);
+    put(11, last, 1, 1, grooveRight ? groove : bottom ? grooveEnd : low);
 }
 
 // A 4x4 tile whose greys run along the diagonals of x + y.
@@ -125,16 +130,15 @@ void miniature(QPainter& p, const Palette& palette)
     p.fillRect(inside.x(), inside.y(), inside.width(), 2, palette.chrome);
 }
 
-void paintBar(QPainter& p, const Bar& bar, bool lit, const Palette& palette)
+void paintBar(QPainter& p, const Bar& bar, bool lit, bool taken, const Palette& palette)
 {
     if (lit) {
-        litBar(p, bar.cell, bar.edge == Qt::LeftEdge, palette);
+        litBar(p, bar.cell, bar.edge, palette);
         return;
     }
-    const bool vertical = bar.cell.height() > bar.cell.width();
     unlitBar(p, bar.cell, shade(palette.face, unlit),
-        shade(palette.face, vertical ? sunkSide : sunkTop));
-    if (!available(bar.edge))
+        shade(palette.face, isHorizontal(bar.edge) ? sunkTop : sunkSide));
+    if (taken)
         ghost(p, bar.cell, palette);
 }
 
@@ -160,6 +164,14 @@ void Placement::setEdge(Qt::Edge edge)
     update();
 }
 
+void Placement::setTaken(const QList<Qt::Edge>& edges)
+{
+    if (edges == m_taken)
+        return;
+    m_taken = edges;
+    update();
+}
+
 std::optional<Qt::Edge> Placement::edgeAt(QPoint pos)
 {
     for (const Bar& bar : bars)
@@ -177,13 +189,13 @@ void Placement::paintEvent(QPaintEvent*)
     desktop(p, desktopCell, m_palette);
     miniature(p, m_palette);
     for (const Bar& bar : bars)
-        paintBar(p, bar, bar.edge == m_edge && available(bar.edge), m_palette);
+        paintBar(p, bar, bar.edge == m_edge, m_taken.contains(bar.edge), m_palette);
 }
 
 void Placement::mousePressEvent(QMouseEvent* event)
 {
     const auto edge = edgeAt(event->position().toPoint());
-    if (event->button() != Qt::LeftButton || !edge || !available(*edge) || *edge == m_edge)
+    if (event->button() != Qt::LeftButton || !edge || m_taken.contains(*edge) || *edge == m_edge)
         return;
     m_edge = *edge;
     update();

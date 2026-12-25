@@ -391,13 +391,14 @@ the screenshots do.
   `5e` above, `27` below), 2 title rows of inactive grey, a page of light
   greys; a shadow of 1 px at each side and 2 below. Four desktop icons:
   three in x 17-23, y 17-41, one in x 68-73, y 67-73.
-- **muon's picture** (`src/settings/placement.cpp`) was rendered offscreen
-  at scale 1 and compared with the rasters composed by `magick`: the
-  corners and the left and right bars, lit and unlit, have 0 differing
-  pixels, the desktop but for the miniature and icons 7 (those pixels). The frame is the ink; the miniature is a window of outline,
-  field and chrome, 39×24 at the same place, with no shadow or icons. Top
-  and bottom, unavailable, are the unlit bar under a 1 px checker of the
-  face.
+- **muon's picture** (`src/settings/placement.cpp`) draws a top or bottom lit bar as the left or
+  right one transposed, the bottom with −70 and −85 on its outer row. Rendered offscreen at scale 1
+  on the default palette with each of the four edges lit, and compared pixel by pixel with the base
+  under that edge's raster: 0 differing pixels outside the desktop, so the lit bar, the three unlit
+  ones and the corners match. All four differ in the same 1210 pixels of the desktop: 1014 in the
+  miniature's rectangle, the rest the icons, the shadow and the desktop's odd greys. The frame is
+  the ink; the miniature is a window of outline, field and chrome, 39×24 at the same place, with no
+  shadow or icons. An edge another shelf is on is the unlit bar under a 1 px checker of the face.
 - **On the shelf's page.** In `settings-shelf.png` the Placement section is 147 px wide; the
   picture's left edge is 27 px from the section's and its top 13 under the strip. Options holds
   `Spacing:`, a spin box of 60 px like the Font group's Size.

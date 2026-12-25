@@ -66,12 +66,16 @@ void LayoutPage::refresh()
     const QSignalBlocker blocker(m_spacing);
     m_placement->setColors(m_palette.edited());
     if (const ShelfConfig* shelf = this->shelf()) {
+        QList<Qt::Edge> taken;
+        for (const auto& [edge, other] : m_shelves.config().shelves)
+            if (edge != m_panel->side())
+                taken.append(edge);
+        m_placement->setTaken(taken);
         m_placement->setEdge(m_panel->side());
         m_spacing->setValue(shelf->spacing);
     }
 }
 
-// An edge that has a shelf is taken, this one's too.
 void LayoutPage::setSide(Qt::Edge side)
 {
     if (shelf() && m_shelves.move(m_panel->side(), side))

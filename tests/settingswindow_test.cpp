@@ -325,6 +325,26 @@ private slots:
         QCOMPARE(w.items(), (QStringList { u"a"_s, u"b"_s, u"gone"_s }));
     }
 
+    void thePlacementPictureKnowsWhereTheOtherShelvesAre()
+    {
+        Window w(twoShelves());
+        const auto click = [&w](int shelf, QPoint at) {
+            w.tree->setCurrentItem(w.shelfNodes().at(shelf));
+            auto* page = w.window.findChild<QStackedWidget*>()->currentWidget();
+            QTest::mouseClick(page->findChild<Placement*>(), Qt::LeftButton, { }, at);
+        };
+        const QPoint left(6, 45), right(84, 45), top(45, 6);
+        click(0, right);
+        QVERIFY(w.config() == twoShelves());
+        click(0, top);
+        QVERIFY(w.shelves.panel(Qt::TopEdge));
+        click(1, top);
+        QVERIFY(w.shelves.panel(Qt::RightEdge));
+        click(1, left);
+        QVERIFY(w.shelves.panel(Qt::LeftEdge));
+        QVERIFY(!w.shelves.panel(Qt::RightEdge));
+    }
+
     void aDeletedShelfsPageLeavesTheConfigAlone()
     {
         Window w(twoShelves());

@@ -30,18 +30,19 @@ private slots:
         QCOMPARE(Placement::edgeAt(pos), edge);
     }
 
-    void chooses_left_and_right_only()
+    void choosesAnyEdgeThatIsNotTaken()
     {
         Placement placement(nullptr);
+        placement.setTaken({ Qt::LeftEdge });
         QSignalSpy chosen(&placement, &Placement::chosen);
-        QTest::mouseClick(&placement, Qt::LeftButton, { }, QPoint(45, 6));
-        QTest::mouseClick(&placement, Qt::LeftButton, { }, QPoint(45, 84));
+        QTest::mouseClick(&placement, Qt::LeftButton, { }, QPoint(6, 45));
         QTest::mouseClick(&placement, Qt::LeftButton, { }, QPoint(84, 45));
         QCOMPARE(chosen.count(), 0);
-        QTest::mouseClick(&placement, Qt::LeftButton, { }, QPoint(6, 45));
-        QCOMPARE(chosen.count(), 1);
-        QCOMPARE(chosen.first().first().value<Qt::Edge>(), Qt::LeftEdge);
-        QCOMPARE(placement.edge(), Qt::LeftEdge);
+        QTest::mouseClick(&placement, Qt::LeftButton, { }, QPoint(45, 6));
+        QCOMPARE(placement.edge(), Qt::TopEdge);
+        QTest::mouseClick(&placement, Qt::LeftButton, { }, QPoint(45, 84));
+        QCOMPARE(chosen.count(), 2);
+        QCOMPARE(placement.edge(), Qt::BottomEdge);
     }
 };
 

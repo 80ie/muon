@@ -16,6 +16,7 @@ groups, titlebars and collapsing are done; `git log -- docs/ledger/order.md` has
     4. The top and bottom edges, between the sides: struts, ridge, separator,
        rules, titlebars, groups in a row, the Placement picture. An item that
        does not fit there (Media, World View, Tray) keeps its place, greyed.
+       The Placement picture is done.
     5. Done: Tasks in a row, Photon's buttons in as many rows as fit, pinned
        tiles first.
     6. Done: Clock and Sound in a row.
