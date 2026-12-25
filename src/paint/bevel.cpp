@@ -2,6 +2,7 @@
 #include "palette/palette.h"
 
 #include <QPainter>
+#include <QTransform>
 
 #include <utility>
 
@@ -291,27 +292,34 @@ void divider(QPainter& p, const QRect& r, const Palette& palette, Qt::Orientatio
     }
 }
 
-void rule(QPainter& p, const QRect& r, const Palette& palette)
+void rule(QPainter& p, const QRect& r, const Palette& palette, Qt::Orientation orientation)
 {
-    p.setPen(palette.tone(-4));
-    p.drawLine(r.left(), r.top(), r.right(), r.top());
-    p.setPen(palette.tone(-3));
-    p.drawLine(r.left(), r.top() + 1, r.right(), r.top() + 1);
-    p.setPen(palette.tone(2));
-    p.drawLine(r.left(), r.top() + 2, r.right(), r.top() + 2);
+    int at = 0;
+    for (const int tone : { -4, -3, 2 }) {
+        const QRect line = orientation == Qt::Horizontal
+            ? QRect(r.left(), r.top() + at, r.width(), 1)
+            : QRect(r.left() + at, r.top(), 1, r.height());
+        p.fillRect(line, palette.tone(tone));
+        ++at;
+    }
 }
 
 void separator(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge side)
 {
     const QColor dark = shade(palette.sunk, -palette.edge);
+    const bool row = side == Qt::TopEdge || side == Qt::BottomEdge;
+    // Drawn as in a column, with x and y exchanged for a row.
+    const QRect c = row ? QRect(r.y(), r.x(), r.height(), r.width()) : r;
     p.save();
     p.setClipRect(r);
-    p.fillRect(r, palette.sunk);
-    const int column = side == Qt::LeftEdge ? r.right() : r.left();
-    p.fillRect(column, r.top() + 1, 1, r.height() - 2, dark);
-    p.fillRect(r.left(), r.bottom(), r.width(), 1, palette.outline);
-    p.fillRect(r.left(), r.top() + 1, r.width(), 1, dark);
-    p.fillRect(r.left(), r.top(), r.width(), 1, palette.outline);
+    if (row)
+        p.setTransform(QTransform(0, 1, 1, 0, 0, 0), true);
+    p.fillRect(c, palette.sunk);
+    const int column = side == Qt::LeftEdge || side == Qt::TopEdge ? c.right() : c.left();
+    p.fillRect(column, c.top() + 1, 1, c.height() - 2, dark);
+    p.fillRect(c.left(), c.bottom(), c.width(), 1, palette.outline);
+    p.fillRect(c.left(), c.top() + 1, c.width(), 1, dark);
+    p.fillRect(c.left(), c.top(), c.width(), 1, palette.outline);
     p.restore();
 }
 

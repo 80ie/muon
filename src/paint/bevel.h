@@ -69,11 +69,12 @@ void minimizedMark(QPainter& p, const QRect& r, const Palette& palette);
 // Photon's etched divider along `r`'s first two rows, or its first two columns if vertical: the
 // face less a button's step, then plus it.
 void divider(QPainter& p, const QRect& r, const Palette& palette, Qt::Orientation orientation);
-// `ruleHeight` rows tall.
-void rule(QPainter& p, const QRect& r, const Palette& palette);
+// `ruleHeight` rows, or that many columns if vertical: dark toward the upper left.
+void rule(QPainter& p, const QRect& r, const Palette& palette, Qt::Orientation orientation);
 // Photon's empty room: an outline above and below, a dark row and column inside, the sunk base
 // elsewhere. The column is on the inner side of a shelf at `side`, where Photon's is always on the
-// left. A rect too short for that keeps its top rows.
+// left. At the top or bottom it is all transposed. A rect too short for that keeps its top rows,
+// or its left columns.
 void separator(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge side);
 // One 2x2 mark of a scale.
 void tick(QPainter& p, QPoint at);

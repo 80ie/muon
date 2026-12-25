@@ -86,6 +86,9 @@ Outside in: etch, outline, bevel.
     and its capitals' top row (4 rows below the box's). The + is not in any screenshot: 6×6
     centred on the − (at (4,5) in the cell), 2 px arms. Font: the workspace's, bold
     (`QFont::setBold`), cut with `paint::elided` 2 px short of the right edge.
+    At the left end of a row it is `paint::titlebarLength` long, which ends
+    2 px after the name, and as tall as the shelf: box and cell fill it, the
+    glyph and name are centred.
 - **Separator.** Fills its slot, with no raised box. Its top and bottom
   rows are the `4b` outline; inside them a row under the top and a column
   on the left are `c0`−50 (`8e`), and the rest is `c0`. No light edge and

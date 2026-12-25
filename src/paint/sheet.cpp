@@ -59,6 +59,11 @@ void tasks(QPainter& p, const QRect& r, const Palette& palette)
     paint::minimizedMark(p, minimized, palette);
 }
 
+void lyingRule(QPainter& p, const QRect& r, const Palette& palette)
+{
+    paint::rule(p, r, palette, Qt::Horizontal);
+}
+
 void separatorRight(QPainter& p, const QRect& r, const Palette& palette)
 {
     paint::separator(p, r, palette, Qt::RightEdge);
@@ -105,7 +110,7 @@ QImage paint::sheet(const Palette& palette)
         { u"field"_s, { sampleWidth, 21 }, textField },
         { u"thumb"_s, { 11, 18 }, thumb },
         { u"task"_s, { sampleWidth, 22 }, tasks },
-        { u"rule"_s, { sampleWidth, ruleHeight }, rule },
+        { u"rule"_s, { sampleWidth, ruleHeight }, lyingRule },
         { u"sep. right"_s, { sampleWidth, 12 }, separatorRight },
         { u"sep. left"_s, { sampleWidth, 12 }, separatorLeft },
         { u"tick"_s, { sampleWidth, 2 }, scale },

@@ -224,7 +224,7 @@ void Lineup::paintEvent(QPaintEvent*)
         if (above && m_spacing > 0)
             paint::rule(p,
                 QRect(slot.rect.left(), ruleTop(*above), slot.rect.width(), paint::ruleHeight),
-                m_palette);
+                m_palette, Qt::Horizontal);
         above = &slot;
     }
 }

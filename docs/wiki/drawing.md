@@ -67,7 +67,9 @@ The rules every item keeps. Painters live in `src/paint/`; `muon
   only when `spacing` is above 0: `spacing` px of face above and below (0 to
   20, default 0). None above the first item or below the last. Tasks take no
   spacing: rows and strip run to the rule. Nor do they take spare room; they
-  keep their natural height and shrink only when short of it.
+  keep their natural height and shrink only when short of it. In a row the
+  rule stands, the same three tones from left to right, so that it is lit
+  from the upper left too.
 - **Separator**: the whole slot, no box, as tall as the room the shelf has
   left, none when there is none (it shrinks first). Row 0 and the last row
   are the outline; row 1 and the column on the inner side, down to the last
@@ -75,7 +77,9 @@ The rules every item keeps. Painters live in `src/paint/`; `muon
   inner column is the left one on a right-hand shelf and the right one on a
   left-hand shelf; Photon's is always the left one (photon-look.md). No light
   edge. Too short for that, it keeps its top rows: under 3 rows there is no
-  bottom outline.
+  bottom outline. In a row all of it is transposed: on a bottom shelf as on a
+  right-hand one (dark row on the inner side, at the top), on a top shelf as
+  on a left-hand one.
   With no separator the spare room is plain face at the shelf's end.
 - **Clock**: a stack of lines, ink on face, each a strftime format in a font of its own
   (`ClockLine`), by default the workspace's. Codes go through `strftime_l` in the C locale

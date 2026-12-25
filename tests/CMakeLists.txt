@@ -3,7 +3,7 @@ foreach(name appicons asktosave colorgrid colorpatch font fontgroup palette widg
     target_link_libraries(${name}_test PRIVATE muoncore Qt6::Test)
     add_test(NAME ${name} COMMAND ${name}_test)
 endforeach()
-set_tests_properties(asktosave font fontgroup settingswindow palettepage placement sheet clock clockfield worldview panel registry media PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=")
+set_tests_properties(asktosave bevel font fontgroup settingswindow palettepage placement sheet clock clockfield worldview panel registry media PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=")
 # OpenSSL, which Qt loads for QNetworkAccessManager, leaves allocations LeakSanitizer reports.
 set_tests_properties(coverart PROPERTIES ENVIRONMENT LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp)
 

@@ -1,10 +1,14 @@
 #include "paint/bevel.h"
+#include "paint/font.h"
+#include "paint/titlebar.h"
 #include "palette/palette.h"
 
 #include <QPainter>
 #include <QTest>
 
 #include <functional>
+
+using namespace Qt::StringLiterals;
 
 namespace {
 
@@ -28,6 +32,9 @@ QString separatorRows(int height, Qt::Edge side)
         rows.append(QString(letters.value(image.pixel(0, y))) + letters.value(image.pixel(1, y)));
     return rows.join(u' ');
 }
+
+// The image with x and y exchanged.
+QImage transposed(const QImage& image) { return image.transformed(QTransform(0, 1, 1, 0, 0, 0)).convertToFormat(image.format()); }
 
 // `paint` on a 9x9 image of `ground`.
 QImage painted(const std::function<void(QPainter&, const QRect&, const Palette&)>& paint,
@@ -53,6 +60,8 @@ class BevelTest : public QObject {
     Q_OBJECT
 
 private slots:
+    void initTestCase() { paint::addFonts(); }
+
     void separatorKeepsToItsTopRows_data()
     {
         QTest::addColumn<int>("height");
@@ -64,6 +73,72 @@ private slots:
         QTest::newRow("both outlines") << 3 << Qt::RightEdge << ".. oo dd oo ..";
         QTest::newRow("room") << 5 << Qt::RightEdge << ".. oo dd ds ds oo ..";
         QTest::newRow("room, left shelf") << 5 << Qt::LeftEdge << ".. oo dd sd sd oo ..";
+    }
+
+    void aRowsSeparatorIsAColumnsTransposed_data()
+    {
+        QTest::addColumn<Qt::Edge>("row");
+        QTest::addColumn<Qt::Edge>("column");
+        QTest::newRow("bottom is right") << Qt::BottomEdge << Qt::RightEdge;
+        QTest::newRow("top is left") << Qt::TopEdge << Qt::LeftEdge;
+    }
+
+    void aRowsSeparatorIsAColumnsTransposed()
+    {
+        QFETCH(Qt::Edge, row);
+        QFETCH(Qt::Edge, column);
+        const Palette palette;
+        const auto separator = [&palette](Qt::Edge side, QSize size, const QRect& r) {
+            QImage image(size, QImage::Format_RGB32);
+            image.fill(Qt::red);
+            QPainter p(&image);
+            paint::separator(p, r, palette, side);
+            p.end();
+            return image;
+        };
+        QCOMPARE(separator(row, { 12, 9 }, { 2, 1, 7, 6 }),
+            transposed(separator(column, { 9, 12 }, { 1, 2, 6, 7 })));
+    }
+
+    void ruleIsDarkTowardTheUpperLeft_data()
+    {
+        QTest::addColumn<Qt::Orientation>("orientation");
+        QTest::addColumn<QPoint>("step");
+        QTest::newRow("lying") << Qt::Horizontal << QPoint(0, 1);
+        QTest::newRow("standing") << Qt::Vertical << QPoint(1, 0);
+    }
+
+    void ruleIsDarkTowardTheUpperLeft()
+    {
+        QFETCH(Qt::Orientation, orientation);
+        QFETCH(QPoint, step);
+        const Palette palette;
+        QImage image(paint::ruleHeight, paint::ruleHeight, QImage::Format_RGB32);
+        QPainter p(&image);
+        paint::rule(p, image.rect(), palette, orientation);
+        p.end();
+        QCOMPARE(image.pixel(QPoint()), palette.tone(-4).rgb());
+        QCOMPARE(image.pixel(step), palette.tone(-3).rgb());
+        QCOMPARE(image.pixel(step * 2), palette.tone(2).rgb());
+    }
+
+    void aTallTitlebarCentresWhatAShortOneHolds()
+    {
+        const Palette palette;
+        const auto painted = [&palette](int height) {
+            QImage image(60, height, QImage::Format_RGB32);
+            image.fill(palette.face);
+            QPainter p(&image);
+            paint::titlebar(p, image.rect(), palette, u"ab"_s, paint::textFont(), true);
+            p.end();
+            return image;
+        };
+        const QImage low = painted(paint::titlebarHeight);
+        const QImage tall = painted(paint::titlebarHeight + 20);
+        const QRect middle(1, 1, 58, paint::titlebarHeight - 2);
+        QCOMPARE(tall.copy(middle.translated(0, 10)), low.copy(middle));
+        QCOMPARE(tall.pixel(1, 1), low.pixel(1, 1));
+        QCOMPARE(tall.pixel(1, tall.height() - 2), low.pixel(1, low.height() - 2));
     }
 
     void textFieldGoesOutsideIn()
@@ -250,5 +325,5 @@ private slots:
     }
 };
 
-QTEST_GUILESS_MAIN(BevelTest)
+QTEST_MAIN(BevelTest)
 #include "bevel_test.moc"
