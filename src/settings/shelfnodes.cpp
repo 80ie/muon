@@ -15,6 +15,8 @@
 #include <QStackedWidget>
 #include <QTreeWidget>
 
+#include <algorithm>
+#include <iterator>
 #include <utility>
 
 using namespace Qt::StringLiterals;
@@ -22,6 +24,8 @@ using namespace Qt::StringLiterals;
 namespace {
 
 constexpr int keyRole = Qt::UserRole;
+// In the config's order.
+constexpr Qt::Edge edges[] { Qt::TopEdge, Qt::LeftEdge, Qt::RightEdge, Qt::BottomEdge };
 constexpr QLatin1StringView shelfIcon = ":/icons/settings/tree/tree_shelf.png"_L1;
 constexpr QLatin1StringView newItemIcon = ":/icons/settings/tree/new_item.png"_L1;
 constexpr QLatin1StringView warningIcon = ":/icons/settings/tree/warning.png"_L1;
@@ -182,8 +186,10 @@ QTreeWidgetItem* ShelfNodes::nodeOf(Qt::Edge edge, const QString& key) const
     return nullptr;
 }
 
-bool ShelfNodes::canAddBeside(const QTreeWidgetItem* node) const
+bool ShelfNodes::canAdd(const QTreeWidgetItem* node) const
 {
+    if (node == &m_workspace)
+        return m_shelves.panels().size() < std::size(edges);
     const Shelf* shelf = shelfOf(node);
     return shelf && (node == shelf->node || node->data(0, keyRole).isValid());
 }
@@ -229,10 +235,26 @@ void ShelfNodes::showCutOff()
     }
 }
 
-void ShelfNodes::addBeside(bool after)
+void ShelfNodes::addEmptyShelf(bool last)
+{
+    std::vector<Qt::Edge> free;
+    std::ranges::copy_if(
+        edges, std::back_inserter(free), [this](Qt::Edge edge) { return !m_shelves.panel(edge); });
+    if (free.empty())
+        return;
+    const Qt::Edge edge = last ? free.back() : free.front();
+    m_shelves.add(edge);
+    m_tree->setCurrentItem(nodeOf(edge));
+}
+
+void ShelfNodes::add(bool after)
 {
     QTreeWidgetItem* beside = m_tree->currentItem();
     dropNewItem();
+    if (beside == &m_workspace) {
+        addEmptyShelf(after);
+        return;
+    }
     const Shelf* shelf = shelfOf(beside);
     if (!shelf)
         return;

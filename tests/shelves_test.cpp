@@ -134,6 +134,49 @@ private slots:
             (QStringList { u"clock"_s, u"b"_s }));
     }
 
+    void addPutsAnEmptyShelfOnAFreeEdge()
+    {
+        Fixture f;
+        f.shelves.show();
+        ShelfWidget* b = f.left().widget(u"b"_s);
+        QSignalSpy shelves(&f.shelves, &Shelves::shelvesChanged);
+        QSignalSpy changed(&f.shelves, &Shelves::changed);
+        QVERIFY(!f.shelves.add(Qt::LeftEdge));
+        QVERIFY(f.shelves.add(Qt::TopEdge));
+        QCOMPARE(shelves.count(), 1);
+        QCOMPARE(changed.count(), 1);
+        Panel* top = f.shelves.panel(Qt::TopEdge);
+        QVERIFY(top && top->isVisible() && top->keys().isEmpty());
+        QCOMPARE(f.shelves.panels().front(), top);
+        // The other shelves' widgets are the same ones.
+        QCOMPARE(f.left().widget(u"b"_s), b);
+        QVERIFY(f.written().shelves.at(Qt::TopEdge).items.isEmpty());
+    }
+
+    void removeTakesAShelfAndItsWindowsAndKeepsItsItemsSettings()
+    {
+        Config config = two();
+        config.poppedOut = { u"e"_s, u"b"_s };
+        config.setName(u"f"_s, u"Desk"_s);
+        Fixture f(config);
+        const QPointer<Panel> right = &f.right();
+        const QPointer<ShelfWidget> popped = right->widget(u"e"_s);
+        QVERIFY(popped);
+        QSignalSpy shelves(&f.shelves, &Shelves::shelvesChanged);
+        QVERIFY(!f.shelves.remove(Qt::TopEdge));
+        QVERIFY(f.shelves.remove(Qt::RightEdge));
+        QCOMPARE(shelves.count(), 1);
+        QVERIFY(!right && !popped);
+        const Config written = f.written();
+        QVERIFY(!written.shelves.contains(Qt::RightEdge));
+        QCOMPARE(written.poppedOut, QStringList { u"b"_s });
+        QCOMPARE(written.name(u"f"_s), u"Desk"_s);
+        QVERIFY(f.shelves.config() == written);
+        // The only shelf stays.
+        QVERIFY(!f.shelves.remove(Qt::LeftEdge));
+        QCOMPARE(f.shelves.panels().size(), 1u);
+    }
+
     void fittingLeavesOutASingleTypeOnAnyShelf()
     {
         Config config = two();

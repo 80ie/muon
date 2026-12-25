@@ -2,10 +2,12 @@
 #include "panel/shelves.h"
 #include "settings/itemheader.h"
 #include "settings/layoutpage.h"
+#include "settings/pagefooter.h"
 #include "settings/paletteeditor.h"
 
 #include <QLineEdit>
 #include <QPointer>
+#include <QPushButton>
 #include <QVBoxLayout>
 
 using namespace Qt::StringLiterals;
@@ -26,11 +28,16 @@ ShelfPage::ShelfPage(Shelves& shelves, Panel& panel, PaletteEditor& palette, QWi
         defaultName(), QPixmap(shelfLarge),
         u"A shelf is a resizable container which is attached to the edge of a workspace."_s, this);
 
+    auto* footer = new PageFooter(palette.edited(), this);
+    QPushButton* remove = footer->add(u"Remove"_s);
+    remove->setEnabled(shelves.panels().size() > 1);
+
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
     layout->addWidget(header);
     layout->addWidget(new LayoutPage(shelves, panel, palette, this), 1);
+    layout->addWidget(footer);
 
     // The page outlives a deleted panel until deleteLater takes it.
     const QPointer<Panel> guard = &panel;
@@ -39,6 +46,10 @@ ShelfPage::ShelfPage(Shelves& shelves, Panel& panel, PaletteEditor& palette, QWi
             shelf->name = name;
             shelves.save();
         }
+    });
+    connect(remove, &QPushButton::clicked, this, [&shelves, guard] {
+        if (guard)
+            shelves.remove(guard->side());
     });
     // A panel that stays through a load keeps this page, and may have another name.
     connect(&shelves, &Shelves::loaded, this, [&shelves, guard, field = header->name()] {

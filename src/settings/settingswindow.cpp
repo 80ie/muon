@@ -104,8 +104,8 @@ SettingsWindow::SettingsWindow(
     makeFrame();
 
     connect(m_tree, &QTreeWidget::currentItemChanged, this, &SettingsWindow::showPage);
-    connect(m_before, &QPushButton::clicked, this, [this] { m_nodes->addBeside(false); });
-    connect(m_after, &QPushButton::clicked, this, [this] { m_nodes->addBeside(true); });
+    connect(m_before, &QPushButton::clicked, this, [this] { m_nodes->add(false); });
+    connect(m_after, &QPushButton::clicked, this, [this] { m_nodes->add(true); });
     connect(m_cancel, &QPushButton::clicked, this, [this] {
         undoChanges();
         close();
@@ -275,9 +275,9 @@ void SettingsWindow::showPage()
     if (!current)
         return;
     m_stack->setCurrentWidget(pageOf(current));
-    const bool beside = m_nodes->canAddBeside(current);
-    m_before->setEnabled(beside);
-    m_after->setEnabled(beside);
+    const bool add = m_nodes->canAdd(current);
+    m_before->setEnabled(add);
+    m_after->setEnabled(add);
 }
 
 bool SettingsWindow::changed() const

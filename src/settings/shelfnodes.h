@@ -14,7 +14,8 @@ class QTreeWidgetItem;
 class Services;
 class Shelves;
 
-// The Shelf nodes under the Workspace, one for each panel with its layout page. Under each, a node
+// The Shelf nodes under the Workspace, one for each panel with its page, which Add puts there
+// too. Under each, a node
 // with its page for every item on the shelf, and the New Item that Add puts among them, which a
 // click on a type turns into an item. A drop on the tree moves an item on its panel.
 class ShelfNodes : public QObject {
@@ -30,10 +31,12 @@ public:
     void rebuild();
     // The node of the shelf at `edge`, or of its item `key`.
     QTreeWidgetItem* nodeOf(Qt::Edge edge, const QString& key = { }) const;
-    // Whether Add can put a New Item beside `node`: a Shelf or one of its items.
-    bool canAddBeside(const QTreeWidgetItem* node) const;
-    // Puts a New Item before or after the selected node, or at its shelf's start or end.
-    void addBeside(bool after);
+    // Whether Add has something to add at `node`: an empty shelf at the Workspace while an edge
+    // is free, or a New Item beside a Shelf or one of its items.
+    bool canAdd(const QTreeWidgetItem* node) const;
+    // At the Workspace, a shelf on the first free edge, or `after` on the last. Else a New Item
+    // before or after the selected node, or at its shelf's start or end.
+    void add(bool after);
 
 signals:
     // The nodes are made again and a node is selected, whose page is to show.
@@ -58,6 +61,8 @@ private:
     // The shelf nodes again, one for each panel.
     void remake();
     void addShelf(Panel& panel);
+    // An empty shelf on a free edge, the last one or the first, which is then selected.
+    void addEmptyShelf(bool last);
     void fill(const Shelf& shelf);
     // The key of the first item after `node` under its shelf, empty if there is none.
     QString keyAfter(QTreeWidgetItem* node) const;

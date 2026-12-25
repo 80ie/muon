@@ -45,6 +45,11 @@ public:
     ShelfConfig* configOf(const Panel* panel);
     // Moves the shelf on `from` to `to`. False where there is none or `to` is taken.
     bool move(Qt::Edge from, Qt::Edge to);
+    // Adds an empty shelf on `edge` and saves. False where there is one.
+    bool add(Qt::Edge edge);
+    // Removes the shelf on `edge`, its windows with it, and saves; its items keep their settings.
+    // False where there is none or it is the only one.
+    bool remove(Qt::Edge edge);
 
     // The types New Item lists on the shelf at `edge`: those that fit it and are offered, leaving
     // out single ones that are on any shelf.
@@ -67,6 +72,10 @@ signals:
 
 private:
     std::unique_ptr<Panel> makePanel();
+    // Deletes the panels of shelves the config does not have and makes those it lacks.
+    void matchPanels();
+    // Gives `panel` what the config has of the shelf on `edge`.
+    void setUp(Panel& panel, Qt::Edge edge);
     // A new item, whose settings go into the config as it changes them.
     ShelfWidget* makeItem(const QString& id, QWidget* parent);
     // What each panel holds, into the config.

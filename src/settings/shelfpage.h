@@ -8,7 +8,7 @@ class Panel;
 class Shelves;
 struct ShelfConfig;
 
-// The page of a shelf: Photon's header with its name, and its layout under it.
+// The page of a shelf: Photon's header with its name, its layout, and Remove at the bottom.
 class ShelfPage : public QWidget {
 public:
     ShelfPage(Shelves& shelves, Panel& panel, PaletteEditor& palette, QWidget* parent);

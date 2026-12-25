@@ -28,6 +28,33 @@ void Shelves::save()
 void Shelves::load(const Config& config)
 {
     m_config = config;
+    for (const auto& [edge, panel] : m_panels)
+        if (m_config.shelves.contains(edge))
+            setUp(*panel, edge);
+    matchPanels();
+    emit loaded();
+}
+
+bool Shelves::add(Qt::Edge edge)
+{
+    if (!m_config.shelves.try_emplace(edge).second)
+        return false;
+    matchPanels();
+    save();
+    return true;
+}
+
+bool Shelves::remove(Qt::Edge edge)
+{
+    if (m_config.shelves.size() < 2 || !m_config.shelves.erase(edge))
+        return false;
+    matchPanels();
+    keepArrangement();
+    return true;
+}
+
+void Shelves::matchPanels()
+{
     // Kept until the listeners of shelvesChanged have let go of them.
     std::vector<std::unique_ptr<Panel>> gone;
     for (auto it = m_panels.begin(); it != m_panels.end();) {
@@ -41,21 +68,26 @@ void Shelves::load(const Config& config)
     bool made = false;
     for (const auto& [edge, shelf] : m_config.shelves) {
         std::unique_ptr<Panel>& panel = m_panels[edge];
-        const bool missing = !panel;
-        if (missing)
-            panel = makePanel();
-        panel->setSide(edge);
-        panel->setWidth(shelf.thickness(edge));
-        panel->setSpacing(shelf.spacing);
-        panel->setWorkspaceFont(m_config.font);
-        panel->arrange(shelf.items, m_config.poppedOut);
-        if (missing && m_shown)
+        if (panel)
+            continue;
+        panel = makePanel();
+        setUp(*panel, edge);
+        if (m_shown)
             panel->show();
-        made = made || missing;
+        made = true;
     }
     if (made || !gone.empty())
         emit shelvesChanged();
-    emit loaded();
+}
+
+void Shelves::setUp(Panel& panel, Qt::Edge edge)
+{
+    const ShelfConfig& shelf = m_config.shelves.at(edge);
+    panel.setSide(edge);
+    panel.setWidth(shelf.thickness(edge));
+    panel.setSpacing(shelf.spacing);
+    panel.setWorkspaceFont(m_config.font);
+    panel.arrange(shelf.items, m_config.poppedOut);
 }
 
 std::unique_ptr<Panel> Shelves::makePanel()
@@ -129,9 +161,9 @@ Panel* Shelves::panel(Qt::Edge edge) const
 
 ShelfConfig* Shelves::configOf(const Panel* panel)
 {
-    for (const auto& [edge, own] : m_panels)
-        if (own.get() == panel)
-            return &m_config.shelves.at(edge);
+    for (auto& [edge, shelf] : m_config.shelves)
+        if (panel && this->panel(edge) == panel)
+            return &shelf;
     return nullptr;
 }
 

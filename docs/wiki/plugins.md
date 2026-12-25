@@ -313,8 +313,12 @@ Built (14.3), in `ShelfNodes` (`src/settings/shelfnodes.cpp`) and `NewItemPage`.
   order, every placed group's items (`Config::setGroups`, which clears the list of
   a group no longer placed) and `poppedOut` to `config.toml`. So the tree, a drop and Remove save
   in one place. `arrange()` announces only `widgetsChanged`.
-- A panel that `load()` deletes lives until `shelvesChanged` has returned, so that the tree can
-  let go of it. Its pages live longer, until `deleteLater` takes them: `LayoutPage` holds its
+- `Shelves::add(edge)` puts an empty `ShelfConfig` on a free edge; `remove(edge)` takes a shelf's
+  table and panel, its popped-out windows with it, and writes the other panels' arrangement, which
+  drops its keys from `poppedOut` and clears its groups' lists, as removing an item does. The last
+  shelf stays. Neither arranges the panels that stay, so their widgets are not made again.
+- A panel that `load()` or `remove()` deletes lives until `shelvesChanged` has returned, so that
+  the tree can let go of it. Its pages live longer, until `deleteLater` takes them: `LayoutPage` holds its
   panel in a `QPointer` and does nothing once `Shelves` no longer has it, since a late
   `spacing` or palette signal would else put the deleted shelf back in the config.
 - Dragging: `QAbstractItemView::InternalMove` with item flags, no subclass of the tree. `QTreeWidgetItem`s
@@ -335,7 +339,9 @@ Built (14.3), in `ShelfNodes` (`src/settings/shelfnodes.cpp`) and `NewItemPage`.
   `QWidget*` made every drag warn `QVariant::save: unable to save type 'QWidget*'`, since a drag
   writes all of a node's data out (seen in that run, gone with the subclass).
 - Add, `Before` and `After`, puts a `New Item` node beside the selected item, or first or last
-  with a Shelf selected, and is off for every other node. The node is in the tree and not on
+  with a Shelf selected. At the Workspace they add a shelf instead, `Before` on the first free
+  edge in the config's order (top, left, right, bottom) and `After` on the last, and select its
+  node; they are off there once all four are taken, and at every other node. The node is in the tree and not on
   the shelf; one at a time; it goes when another node is selected, queued: in the test program,
   deleting a node that sits above the one clicked, inside `currentItemChanged`, left the tree
   with no current item. A page the window deletes (a rebuild, the New Item going) is

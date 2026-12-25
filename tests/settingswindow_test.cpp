@@ -437,6 +437,7 @@ private slots:
             QVERIFY(page->findChild<QLineEdit*>()->isReadOnly());
             QVERIFY(!Window::button(page, u"Remove"_s));
         }
+        w.tree->setCurrentItem(w.node(u"Shelf"_s));
         Window::button(&w.window, u"After"_s)->click();
         QWidget* page = w.page(u"New Item"_s);
         QVERIFY(page->findChild<ItemHeader*>());
@@ -512,7 +513,57 @@ private slots:
         w.tree->setCurrentItem(w.node(u"Palette"_s));
         QVERIFY(!before->isEnabled() && !after->isEnabled());
         w.tree->setCurrentItem(w.node(u"Workspace"_s));
-        QVERIFY(!before->isEnabled() && !after->isEnabled());
+        QVERIFY(before->isEnabled() && after->isEnabled());
+    }
+
+    void addAtTheWorkspacePutsAnEmptyShelfOnAFreeEdge()
+    {
+        Window w;
+        const auto add = [&w](const QString& button) {
+            w.tree->setCurrentItem(w.node(u"Workspace"_s));
+            Window::button(&w.window, button)->click();
+        };
+        add(u"Before"_s);
+        QVERIFY(w.shelves.panel(Qt::TopEdge));
+        QCOMPARE(w.tree->currentItem(), w.shelfNodes().at(0));
+        QCOMPARE(w.items(0), QStringList());
+        add(u"After"_s);
+        QVERIFY(w.shelves.panel(Qt::BottomEdge));
+        QCOMPARE(w.tree->currentItem(), w.shelfNodes().at(2));
+        add(u"After"_s);
+        QVERIFY(w.shelves.panel(Qt::LeftEdge));
+        w.tree->setCurrentItem(w.node(u"Workspace"_s));
+        QVERIFY(!Window::button(&w.window, u"Before"_s)->isEnabled());
+        QVERIFY(!Window::button(&w.window, u"After"_s)->isEnabled());
+    }
+
+    void anItemCanBeAddedToANewShelf()
+    {
+        Window w;
+        w.tree->setCurrentItem(w.node(u"Workspace"_s));
+        Window::button(&w.window, u"Before"_s)->click();
+        Window::button(&w.window, u"After"_s)->click();
+        w.choose(u"Clock"_s);
+        QCOMPARE(w.config().shelves.at(Qt::TopEdge).items, QStringList { u"clock"_s });
+    }
+
+    void removeOnAShelfsPageTakesTheShelfAndCancelBringsItBack()
+    {
+        Config config = twoShelves();
+        config.poppedOut = { u"d"_s };
+        config.shelves.at(Qt::LeftEdge).name = u"Dock"_s;
+        Window w(config);
+        Window::button(w.page(u"Dock"_s), u"Remove"_s)->click();
+        QVERIFY(!w.shelves.panel(Qt::LeftEdge));
+        QCOMPARE(w.shelfNodes().size(), 1);
+        QVERIFY(!w.node(u"Dock"_s));
+        QCOMPARE(w.tree->currentItem(), w.shelfNodes().at(0));
+        QVERIFY(w.config().poppedOut.isEmpty());
+        QVERIFY(!Window::button(w.page(u"Shelf"_s), u"Remove"_s)->isEnabled());
+        w.press(u"Cancel"_s);
+        QVERIFY(w.config() == config);
+        QCOMPARE(w.shelves.panel(Qt::LeftEdge)->poppedOut(), QStringList { u"d"_s });
+        QVERIFY(w.node(u"Dock"_s));
     }
 
     void paletteIsTheWorkspaces()
