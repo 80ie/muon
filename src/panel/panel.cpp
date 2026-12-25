@@ -45,8 +45,6 @@ Panel::Panel(const Palette& palette, const Catalog& catalog, Config& config, Lin
     connect(&m_lineup, &Lineup::paddingChanged, this, &Panel::paddingChanged);
     connect(&m_lineup, &Lineup::collapsedChanged, this, &Panel::collapsedChanged);
     connect(&m_lineup, &Lineup::menuRequested, this, &Panel::showMenu);
-    connect(QGuiApplication::primaryScreen(), &QScreen::geometryChanged, this,
-        [this] { place(width()); });
 }
 
 void Panel::makeMissing() { m_lineup.makeMissing(); }
@@ -61,12 +59,28 @@ void Panel::arrange(const QStringList& order, const QStringList& poppedOut)
 void Panel::setSide(Qt::Edge side)
 {
     m_side = side;
+    m_grip.setCursor(isHorizontal(side) ? Qt::SplitVCursor : Qt::SplitHCursor);
     m_lineup.setSide(side);
-    place(width());
+    // The new edge has limits of its own.
+    setThickness(m_thickness);
     update();
 }
 
-void Panel::setThickness(int thickness) { place(thickness); }
+void Panel::setThickness(int thickness)
+{
+    const auto [least, most] = thicknessLimits(m_side);
+    thickness = std::clamp(thickness, least, most);
+    const bool changed = std::exchange(m_thickness, thickness) != thickness;
+    place();
+    if (changed)
+        emit thicknessChanged();
+}
+
+void Panel::setRoom(const QRect& room)
+{
+    m_room = room;
+    place();
+}
 
 void Panel::setSpacing(int spacing) { m_lineup.setSpacing(spacing); }
 
@@ -120,7 +134,7 @@ void Panel::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
     p.fillRect(rect(), m_palette.tone(0));
-    paint::frame(p, frameRect(), m_palette);
+    paint::frame(p, frameRect(), m_palette, isHorizontal(m_side) ? Qt::Horizontal : Qt::Vertical);
 }
 
 void Panel::resizeEvent(QResizeEvent*) { placeChildren(); }
@@ -129,25 +143,27 @@ void Panel::resizeEvent(QResizeEvent*) { placeChildren(); }
 void Panel::mousePressEvent(QMouseEvent* event)
 {
     if (event->button() == Qt::LeftButton && frameRect().contains(event->position().toPoint()))
-        m_drag = Drag { qRound(event->globalPosition().x()), width() };
+        m_drag = Drag { event->globalPosition().toPoint(), m_thickness };
 }
 
 void Panel::mouseMoveEvent(QMouseEvent* event)
 {
     if (!m_drag)
         return;
-    const int moved = qRound(event->globalPosition().x()) - m_drag->fromX;
-    place(m_drag->thickness + (m_side == Qt::RightEdge ? -moved : moved));
+    const QPoint moved = event->globalPosition().toPoint() - m_drag->from;
+    const int along = isHorizontal(m_side) ? moved.y() : moved.x();
+    const bool nearEdge = m_side == Qt::LeftEdge || m_side == Qt::TopEdge;
+    setThickness(m_drag->thickness + (nearEdge ? along : -along));
 }
 
 void Panel::mouseReleaseEvent(QMouseEvent* event)
 {
     if (event->button() != Qt::LeftButton || !m_drag)
         return;
-    const bool resized = width() != m_drag->thickness;
+    const bool resized = m_thickness != m_drag->thickness;
     m_drag.reset();
     if (resized)
-        emit thicknessDragged(width());
+        emit thicknessDragged(m_thickness);
 }
 
 // A right click on the frame, or on the lineup's face that no slot takes.
@@ -178,24 +194,48 @@ void Panel::showMenu(const QString& id, QPoint at, QPoint global)
 
 QRect Panel::slotArea() const
 {
-    return rect().adjusted(m_side == Qt::RightEdge ? paint::frameWidth : 0, 0,
-        m_side == Qt::LeftEdge ? -paint::frameWidth : 0, 0);
+    constexpr int ridge = paint::frameWidth;
+    return rect().adjusted(m_side == Qt::RightEdge ? ridge : 0,
+        m_side == Qt::BottomEdge ? ridge : 0, m_side == Qt::LeftEdge ? -ridge : 0,
+        m_side == Qt::TopEdge ? -ridge : 0);
 }
 
+// What the slots leave, on the panel's inner side.
 QRect Panel::frameRect() const
 {
-    const int x = m_side == Qt::RightEdge ? 0 : width() - paint::frameWidth;
-    return QRect(x, 0, paint::frameWidth, height());
+    const QRect area = slotArea();
+    switch (m_side) {
+    case Qt::LeftEdge:
+        return rect().adjusted(area.width(), 0, 0, 0);
+    case Qt::RightEdge:
+        return rect().adjusted(0, 0, -area.width(), 0);
+    case Qt::TopEdge:
+        return rect().adjusted(0, area.height(), 0, 0);
+    case Qt::BottomEdge:
+        return rect().adjusted(0, 0, 0, -area.height());
+    }
+    Q_UNREACHABLE_RETURN({ });
 }
 
-void Panel::place(int thickness)
+void Panel::place()
 {
     const QScreen* screen = QGuiApplication::primaryScreen();
-    const QRect bounds = screen->geometry();
-    const auto [least, most] = thicknessLimits(m_side);
-    const int width = std::clamp(thickness, least, most);
-    const int x = m_side == Qt::LeftEdge ? bounds.left() : bounds.right() + 1 - width;
-    const QRect docked(x, bounds.top(), width, bounds.height());
+    const QRect room = m_room.isNull() ? screen->geometry() : m_room;
+    QRect docked = room;
+    switch (m_side) {
+    case Qt::LeftEdge:
+        docked.setWidth(m_thickness);
+        break;
+    case Qt::RightEdge:
+        docked.setLeft(room.right() + 1 - m_thickness);
+        break;
+    case Qt::TopEdge:
+        docked.setHeight(m_thickness);
+        break;
+    case Qt::BottomEdge:
+        docked.setTop(room.bottom() + 1 - m_thickness);
+        break;
+    }
     setGeometry(docked);
     // A hidden panel gets its resize event only once shown.
     placeChildren();

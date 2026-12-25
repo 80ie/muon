@@ -239,16 +239,19 @@ void rim(QPainter& p, const QRect& r, const Palette& palette)
     bevel(p, r, shade(palette.face, -palette.button), shade(palette.face, palette.button));
 }
 
-void frame(QPainter& p, const QRect& r, const Palette& palette)
+void frame(QPainter& p, const QRect& r, const Palette& palette, Qt::Orientation shelf)
 {
     const QColor lit = shade(palette.face, palette.edge);
     const QColor shaded = shade(palette.face, -palette.edge);
-    int x = r.left();
+    int i = 0;
     for (const QColor& color :
         { palette.outline, lit, palette.face, palette.face, shaded, palette.outline }) {
         p.setPen(color);
-        p.drawLine(x, r.top(), x, r.bottom());
-        ++x;
+        if (shelf == Qt::Vertical)
+            p.drawLine(r.left() + i, r.top(), r.left() + i, r.bottom());
+        else
+            p.drawLine(r.left(), r.top() + i, r.right(), r.top() + i);
+        ++i;
     }
 }
 

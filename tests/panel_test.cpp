@@ -11,6 +11,7 @@
 #include "widgets/shelfwidget.h"
 
 #include <QContextMenuEvent>
+#include <QMouseEvent>
 #include <QPointer>
 #include <QSignalSpy>
 #include <QTest>
@@ -82,6 +83,47 @@ private slots:
         if (panel != golden)
             panel.save("actual-panel.png");
         QVERIFY2(panel == golden, "differs from golden/panel.png, see actual-panel.png");
+    }
+
+    void matchesBottomGolden()
+    {
+        const std::optional<Palette> palette = loadPalette(QFINDTESTDATA("golden/palette.ini"));
+        QVERIFY(palette);
+        const QImage golden
+            = QImage(QFINDTESTDATA("golden/bottom.png")).convertToFormat(QImage::Format_RGB32);
+        const Catalog catalog({ buildPluginDirectory() });
+        Config config;
+        config.shelves = { { Qt::BottomEdge,
+            { .height = 58, .items = { u"clock"_s, u"tasks"_s, u"separator"_s, u"sound"_s } } } };
+        const QImage panel
+            = renderPanel(*palette, config, catalog).convertToFormat(QImage::Format_RGB32);
+        if (panel != golden)
+            panel.save("actual-bottom.png");
+        QVERIFY2(panel == golden, "differs from golden/bottom.png, see actual-bottom.png");
+    }
+
+    void theBottomShelfsRidgeDragsUp()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        Config config;
+        Panel panel(palette, none, config, tall);
+        panel.setSide(Qt::BottomEdge);
+        panel.setThickness(32);
+        panel.show();
+        QSignalSpy dragged(&panel, &Panel::thicknessDragged);
+        const auto mouse = [&panel](QEvent::Type type, QPoint global) {
+            QMouseEvent event(type, QPointF(10, 2), QPointF(global), Qt::LeftButton, Qt::LeftButton,
+                Qt::NoModifier);
+            QCoreApplication::sendEvent(&panel, &event);
+        };
+        mouse(QEvent::MouseButtonPress, { 10, 500 });
+        mouse(QEvent::MouseMove, { 40, 470 });
+        QCOMPARE(panel.height(), 62);
+        mouse(QEvent::MouseMove, { 40, 100 });
+        QCOMPARE(panel.height(), 136);
+        mouse(QEvent::MouseButtonRelease, { 40, 100 });
+        QCOMPARE(dragged.value(0).value(0).toInt(), 136);
     }
 
     void paletteSettlesOnce()

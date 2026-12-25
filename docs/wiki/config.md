@@ -71,7 +71,8 @@ style = "Roman"
   `bad shelf.<name>`.
 - `Shelves` (`src/panel/shelves.h`) owns the `Config` and a `Panel` for each entry of
   `Config::shelves`, in that map's order: top, left, right, bottom (Qt's values of `Qt::Edge`).
-  Only the left and right edges lay out yet. Every change is written through `Shelves::save()`,
+  `Shelves::giveRooms` gives each panel the room it lies in (`shelfRoom`): the screen for a side
+  shelf, the screen less the side shelves' widths for a top or bottom one. Every change is written through `Shelves::save()`,
   which emits `changed`. `load()` takes a config without writing it: a panel whose edge stays is
   kept, others are deleted and made, and every panel is arranged again. `add` and `remove` change
   the shelves and save. Choosing a side on a

@@ -7,6 +7,10 @@
 
 struct xcb_connection_t;
 
+// Where the shelf on `edge` of `screen` lies: all of it for a side shelf, and between the side
+// shelves, `left` and `right` thick, for one on the top or bottom.
+QRect shelfRoom(Qt::Edge edge, const QRect& screen, int left, int right);
+
 // _NET_WM_STRUT_PARTIAL for a panel at `panel` docked to `side` of the root window `root`, both in
 // the screen's pixels: the reservation along the left, right, top and bottom, then where each
 // starts and ends.

@@ -1,4 +1,5 @@
 #include "panel/dock.h"
+#include "paint/side.h"
 
 #include <QGuiApplication>
 
@@ -8,17 +9,35 @@
 #include <cstring>
 #include <iterator>
 
+QRect shelfRoom(Qt::Edge edge, const QRect& screen, int left, int right)
+{
+    return isHorizontal(edge) ? screen.adjusted(left, 0, -right, 0) : screen;
+}
+
 std::array<quint32, 12> strutPartial(Qt::Edge side, const QRect& panel, const QRect& root)
 {
     std::array<quint32, 12> strut { };
-    if (side == Qt::LeftEdge) {
+    switch (side) {
+    case Qt::LeftEdge:
         strut[0] = panel.right() + 1 - root.left();
         strut[4] = panel.top();
         strut[5] = panel.bottom();
-    } else {
+        break;
+    case Qt::RightEdge:
         strut[1] = root.right() + 1 - panel.left();
         strut[6] = panel.top();
         strut[7] = panel.bottom();
+        break;
+    case Qt::TopEdge:
+        strut[2] = panel.bottom() + 1 - root.top();
+        strut[8] = panel.left();
+        strut[9] = panel.right();
+        break;
+    case Qt::BottomEdge:
+        strut[3] = root.bottom() + 1 - panel.top();
+        strut[10] = panel.left();
+        strut[11] = panel.right();
+        break;
     }
     return strut;
 }

@@ -62,7 +62,8 @@ The rules every item keeps. Painters live in `src/paint/`; `muon
 ## Specifics
 
 - **Ridge**: `frameWidth` (6) columns on the shelf's inner edge: outline,
-  face+`edge`, face, face, face-`edge`, outline, left to right on either side.
+  face+`edge`, face, face, face-`edge`, outline, left to right on either side,
+  and in 6 rows top to bottom on a top or bottom shelf alike.
 - **Rule**: three rows, tones -4, -3, +2, flush with the face, between items
   only when `spacing` is above 0: `spacing` px of face above and below (0 to
   20, default 0). None above the first item or below the last. Tasks take no

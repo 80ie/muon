@@ -59,8 +59,9 @@ void pane(QPainter& p, const QRect& r, const Palette& palette);
 void strip(QPainter& p, const QRect& r, const Palette& palette);
 // Photon's well: the sunk base, dark on its top and left by a button's step.
 void well(QPainter& p, const QRect& r, const Palette& palette);
-// The inner edge of a panel, Photon's ridge: `frameWidth` columns, light toward the left.
-void frame(QPainter& p, const QRect& r, const Palette& palette);
+// The inner edge of a panel, Photon's ridge: `frameWidth` columns, light toward the left, or for
+// a horizontal shelf that many rows, light toward the top.
+void frame(QPainter& p, const QRect& r, const Palette& palette, Qt::Orientation shelf);
 // Photon's task button: an outer ring sunk and an inner one raised, on a flat face. Focused, the
 // inner ring is an ink outline and a dark top and left, on the active color.
 void taskButton(QPainter& p, const QRect& r, const Palette& palette, bool focused);

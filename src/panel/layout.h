@@ -1,5 +1,7 @@
 #pragma once
 
+#include "paint/side.h"
+
 #include <QRect>
 
 #include <span>
@@ -11,7 +13,10 @@ struct ThicknessLimits {
 };
 
 // How thin and how thick the shelf on `edge` can be.
-constexpr ThicknessLimits thicknessLimits(Qt::Edge) { return { 110, 420 }; }
+constexpr ThicknessLimits thicknessLimits(Qt::Edge edge)
+{
+    return isHorizontal(edge) ? ThicknessLimits { 32, 136 } : ThicknessLimits { 110, 420 };
+}
 
 // What the widget in a slot asks for along the shelf, at the shelf's thickness.
 struct SlotLengths {

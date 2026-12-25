@@ -145,6 +145,7 @@ QImage renderPanel(const Palette& palette, const Config& config, const Catalog& 
     panel.setSpacing(shelf.spacing);
     panel.setWorkspaceFont(config.font);
     panel.arrange(shelf.items, { });
-    panel.resize(panel.width(), height);
+    const int thickness = panel.thickness();
+    panel.resize(isHorizontal(edge) ? QSize(screen.width(), thickness) : QSize(thickness, height));
     return panel.grab().toImage();
 }

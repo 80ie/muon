@@ -14,9 +14,9 @@ class Catalog;
 class ShelfWidget;
 struct Palette;
 
-// The top-level window down one side of the primary screen, holding a column of widgets. A
-// widget can leave the column for a window of its own and come back to its place. The calls that
-// name an item reach it in a group too.
+// The top-level window along one edge of the primary screen, holding a column of widgets, or a
+// row on the top or bottom. A widget can leave it for a window of its own and come back to its
+// place. The calls that name an item reach it in a group too.
 class Panel : public QWidget {
     Q_OBJECT
 
@@ -31,6 +31,8 @@ public:
     void setSide(Qt::Edge side);
     // Clamped to the edge's thicknessLimits.
     void setThickness(int thickness);
+    // The part of the screen the shelf lies along its edge of: all of it until this is called.
+    void setRoom(const QRect& room);
     // Pixels of face above and below each widget that wants spacing, around a rule between
     // widgets. None, and no rule, at 0.
     void setSpacing(int spacing);
@@ -44,6 +46,7 @@ public:
     void paletteChanged();
 
     Qt::Edge side() const { return m_side; }
+    int thickness() const { return m_thickness; }
     // Makes the widgets that could not run before.
     void makeMissing();
     const Catalog& catalog() const { return m_catalog; }
@@ -79,6 +82,8 @@ public:
 signals:
     // Changes made on the panel itself, not through the setters.
     void thicknessDragged(int thickness);
+    // The thickness is another, by a drag as it goes or by setThickness().
+    void thicknessChanged();
     // A widget was put or removed, popped out or came back, or a window holding one settled
     // somewhere new.
     void arranged();
@@ -105,13 +110,13 @@ protected:
 
 private:
     struct Drag {
-        int fromX = 0;
+        QPoint from;
         int thickness = 0;
     };
 
     QRect frameRect() const;
     QRect slotArea() const;
-    void place(int thickness);
+    void place();
     void placeChildren();
     // Pops up the menu for a right click at `at` in the widget `id`, or the shelf's if `id` is
     // empty, at `global` on the screen.
@@ -120,6 +125,9 @@ private:
     const Palette& m_palette;
     const Catalog& m_catalog;
     Qt::Edge m_side = Qt::RightEdge;
+    int m_thickness = 160;
+    // Null for the whole screen.
+    QRect m_room;
     // Carries the resize cursor over the frame, where a cursor on the panel would leak into
     // the widgets.
     QWidget m_grip { this };

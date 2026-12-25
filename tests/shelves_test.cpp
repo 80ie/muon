@@ -9,7 +9,9 @@
 #include "widgets/itemstore.h"
 #include "widgets/shelfwidget.h"
 
+#include <QGuiApplication>
 #include <QPointer>
+#include <QScreen>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -119,6 +121,23 @@ private slots:
         f.shelves.load(two());
         QCOMPARE(shelves.count(), 2);
         QCOMPARE(changed.count(), 0);
+    }
+
+    void aBottomShelfFollowsTheSideShelvesThickness()
+    {
+        Config config = two();
+        config.shelves[Qt::BottomEdge] = { .height = 58 };
+        Fixture f(config);
+        const QRect screen = QGuiApplication::primaryScreen()->geometry();
+        const Panel* bottom = f.shelves.panel(Qt::BottomEdge);
+        QCOMPARE(f.left().geometry().height(), screen.height());
+        QCOMPARE(bottom->geometry(), QRect(160, screen.bottom() - 57, screen.width() - 320, 58));
+        f.left().setThickness(200);
+        QCOMPARE(bottom->geometry().left(), 200);
+        QCOMPARE(bottom->geometry().right(), screen.right() - 160);
+        QVERIFY(f.shelves.move(Qt::LeftEdge, Qt::TopEdge));
+        QCOMPARE(bottom->geometry().left(), 0);
+        QCOMPARE(f.shelves.panel(Qt::TopEdge)->geometry(), QRect(0, 0, screen.width() - 160, 32));
     }
 
     void moveTakesAShelfToAFreeEdge()
