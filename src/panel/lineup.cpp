@@ -16,8 +16,6 @@
 #include <algorithm>
 #include <utility>
 
-using namespace Qt::StringLiterals;
-
 namespace {
 
 // The rows and columns of a docked slot that its box takes.
@@ -56,11 +54,15 @@ void Lineup::setSide(Qt::Edge side)
 {
     const bool turns = isHorizontal(side) != isHorizontal(m_side);
     m_side = side;
+    if (turns)
+        dropUnfit();
     for (const Slot& slot : m_slots)
         if (slot.widget)
             slot.widget->setSide(slot.window ? windowSide() : side);
-    if (turns)
+    if (turns) {
+        makeMissing();
         relayout();
+    }
 }
 
 void Lineup::setSpacing(int spacing)
@@ -125,23 +127,6 @@ void Lineup::paletteSettled()
     for (const Slot& slot : m_slots)
         if (slot.widget)
             slot.widget->paletteSettled();
-}
-
-void Lineup::makeMissing()
-{
-    bool made = false;
-    for (Slot& slot : m_slots) {
-        if (!slot.widget) {
-            slot = make(slot.id);
-            made = made || slot.widget;
-        } else if (Lineup* inner = Group::lineupOf(slot.widget)) {
-            inner->makeMissing();
-        }
-    }
-    if (!made)
-        return;
-    reflow();
-    emit widgetsChanged();
 }
 
 int Lineup::naturalLength(int thickness) const { return line(thickness).natural; }
@@ -375,25 +360,6 @@ void Lineup::reflow()
 {
     relayout();
     emit lengthChanged();
-}
-
-// A slot for `id`, holding a new widget unless the widget cannot run here.
-Lineup::Slot Lineup::make(const QString& id)
-{
-    Slot slot;
-    slot.id = id;
-    if (m_config.typeOf(id) != u"separator"_s)
-        slot.padding = m_config.padding(id);
-    slot.titlebar = m_config.titlebar(id);
-    slot.collapsed = slot.titlebar && m_config.collapsed(id);
-    slot.widget = m_config.typeOf(id) == groupType ? makeGroup(id) : m_create(id, this);
-    if (slot.widget) {
-        connect(slot.widget, &ShelfWidget::lengthChanged, this, &Lineup::reflow);
-        slot.widget->setSide(m_side);
-        slot.widget->setWorkspaceFont(m_workspaceFont);
-        slot.widget->show();
-    }
-    return slot;
 }
 
 Lineup::Slot* Lineup::find(const QString& id)

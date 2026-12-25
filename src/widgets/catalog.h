@@ -20,13 +20,16 @@ struct ItemType {
     // plug-in's own resources does not resolve before it is loaded.
     QString icon;
     QString treeIcon;
-    // The shelves it fits: "side".
+    // The shelves it fits: "side", "horizontal".
     QStringList fits;
     // At most one on a shelf.
     bool single = false;
     // Loads the plug-in when asked for its instance. None for Group, which the shelf makes.
     std::unique_ptr<QPluginLoader> loader;
 };
+
+// The kind of the shelf at `side`, as a type's `fits` names it.
+QString shelfKind(Qt::Edge side);
 
 // Where plug-ins are looked for: beside the program's `lib`, then the user's.
 QStringList pluginDirectories();
@@ -52,6 +55,9 @@ public:
     // The types that can run here: Group always. World View needs fvwm and the tray stalonetray,
     // when there is X to run them on.
     QStringList offered(const Services& services) const;
+    // Whether an item of the type `id` can be on a shelf of the kind `shelf`. True where there is
+    // no such type, which nothing makes anyway.
+    bool fits(QStringView id, QStringView shelf) const;
     // The ids of the types that fit `shelf` and are in `offered`, in the catalog's order, leaving
     // out single ones whose id is in `placed`.
     QStringList fitting(

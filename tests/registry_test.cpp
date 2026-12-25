@@ -84,7 +84,8 @@ private slots:
             const QJsonArray fits = type.value("fits"_L1).toArray();
             QVERIFY2(!fits.isEmpty(), qPrintable(id));
             for (const QJsonValue& shelf : fits)
-                QVERIFY2(shelf.toString() == u"side", qPrintable(id));
+                QVERIFY2(shelf.toString() == u"side" || shelf.toString() == u"horizontal",
+                    qPrintable(id));
             QVERIFY2(type.value("single"_L1).isBool(), qPrintable(id));
         }
     }
@@ -133,7 +134,8 @@ private slots:
             (QStringList { u"clock"_s, u"worldview"_s, u"separator"_s, u"tray"_s }));
         QCOMPARE(catalog.fitting(u"side", { u"clock"_s, u"tasks"_s }, { }),
             (QStringList { u"clock"_s, u"tasks"_s }));
-        QVERIFY(catalog.fitting(u"horizontal", offered, { }).isEmpty());
+        QCOMPARE(catalog.fitting(u"horizontal", offered + QStringList { u"group"_s }, { }),
+            (QStringList { u"group"_s, u"separator"_s }));
     }
 
     void aSingleTypeIsLeftOutOnceItIsPlaced()

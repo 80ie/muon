@@ -4,6 +4,6 @@
   "description": "A separator takes up unused space.",
   "icon": ":/icons/settings/big/sep.png",
   "treeIcon": ":/icons/settings/tree/sep.png",
-  "fits": ["side"],
+  "fits": ["side", "horizontal"],
   "single": false
 }

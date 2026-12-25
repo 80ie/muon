@@ -134,7 +134,7 @@ paints its own divider above its strip. Sound and World View are a `Body`.
 if it can, and `create(const ItemContext&)`, which makes the item from the
 palette, its `ItemStore`, the services and its parent. The JSON holds `id`
 (the type's id, which an item names in `type`, or by its key where it has none; the
-item's key is separate), `name`, `description`, `icon`, `treeIcon`, `fits` (`["side"]`) and
+item's key is separate), `name`, `description`, `icon`, `treeIcon`, `fits` (`side`, `horizontal`) and
 `single`. `Catalog` keeps `name`, `description`, `icon`, `treeIcon`, `fits` and `single` in each
 `ItemType`, read from the metadata without loading the plug-in, and `fitting(shelf, offered,
 placed)` gives the ids that fit `shelf`, are in `offered` and are not a `single` one whose id is
@@ -215,7 +215,7 @@ order and then by id. Group, the program's own type (`groupType`, `config.h`), i
 catalog from the start, first, as Photon's New Item list puts its containers first: an
 `ItemType` with no loader, named "Group", described with the owner's sentence from items.md (`A
 group holds items in a column or a row.`), with `icons/settings/big/group.png` and
-`tree/group.png`, fitting `side`, not single. `offered` lists it without loading anything, so a
+`tree/group.png`, fitting `side` and `horizontal`, not single. `offered` lists it without loading anything, so a
 plug-in of id `group` loses to it, and `create` gives null for it with one warning, `group: made
 by the shelf, not a plug-in` (so `muon --only group` ends with 1); `Lineup::make` makes a group
 itself, since a group needs the lineup's palette, catalog, config, `create` and window places
@@ -330,7 +330,7 @@ Built (14.3), in `SettingsWindow` (`src/settings/settingswindow.cpp`) and `NewIt
   deleting a node that sits above the one clicked, inside `currentItemChanged`, left the tree
   with no current item. A page the window deletes (`makeWidgetPages`, the New Item going) is
   deleted later too; see To check.
-- The New Item page (`NewItemPage`) is a list of `Catalog::fitting("side", Panel::offered(),
+- The New Item page (`NewItemPage`) is a list of `Catalog::fitting(shelfKind(side), Panel::offered(),
   the types of the placed items)`, each with the plain plug and the type's name; the placed items
   are `Panel::keys()`, those in groups too, so a tray in a group keeps a second one off the list.
   A click picks the key with `Config::newKey(type, Panel::keys())`: the type, else `type2`,
@@ -434,6 +434,15 @@ a virtual changed the vtable plug-ins are built against, so the IID went from `m
   and the frame's; Pop out, the same menu from the window with Dock, then Dock; Remove from a
   window; `Settings…` from a window opened on that item's node.
 
+## Fits
+
+`fits` names the kinds of shelf a type can be on, `side` and `horizontal` (`shelfKind`). Group
+and the separator name both. An item whose type does not fit its shelf has no widget, as one
+that cannot run here: it keeps its place in the order, and `Lineup::setSide` removes or makes
+the widgets, in groups too, when the shelf turns. A window of one closes, its place remembered,
+and does not reopen when the shelf turns back. A type the catalog does not know counts as
+fitting.
+
 ## Rows
 
 A lineup given `Qt::TopEdge` or `Qt::BottomEdge` is a row (`lineup_test`; the panel cannot be
@@ -496,7 +505,8 @@ spare length when a docked item in it that shows does; `setSide`, `paletteChange
   the group wherever the group is. The titlebar is the slot's, so a window has none.
 - A lineup sees a group in a slot through `Group::lineupOf(widget)`, a `qobject_cast`. The
   lineup's walks into its groups (`keys`, `poppedOut`, `groups`, `holder`, `makeGroup`,
-  `liftAll`) are defined in `group.cpp`, which keeps `lineup.cpp` near 400 lines.
+  `liftAll`) are defined in `group.cpp`, the making and removing of widgets in
+  `lineupwidgets.cpp` and the windows in `lineupwindows.cpp`.
 
 ## Browse…
 

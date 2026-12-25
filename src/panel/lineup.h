@@ -24,7 +24,8 @@ class Lineup : public QWidget {
     Q_OBJECT
 
 public:
-    // Makes the item the config calls `id`, or gives null for one that cannot run here.
+    // Makes the item the config calls `id`, or gives null for one that cannot run here. An item
+    // whose type does not fit the side is not asked for, and has no widget either.
     using Create = std::function<ShelfWidget*(const QString& id, QWidget* parent)>;
 
     // Keeps `windowPositions` up to date: where each item's window was last, by id.
@@ -33,6 +34,8 @@ public:
     ~Lineup() override;
 
     void arrange(const QStringList& order, const QStringList& poppedOut);
+    // A turn between column and row removes the widgets that no longer fit and makes those that
+    // do again.
     void setSide(Qt::Edge side);
     void setSpacing(int spacing);
     void setPadding(const QString& id, int padding);
@@ -146,6 +149,8 @@ private:
     Line line(int thickness) const;
     void relayout();
     void place(Slot& slot, const QRect& r);
+    // Removes the widgets whose types do not fit the side, and their windows.
+    void dropUnfit();
     // Lays the slots out again after a change to them, which a group's slot outside follows.
     void reflow();
     Slot make(const QString& id);

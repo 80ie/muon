@@ -57,7 +57,7 @@ QStringList Panel::fitting() const
     QStringList placed;
     for (const QString& key : keys())
         placed.append(m_config.typeOf(key));
-    return m_catalog.fitting(u"side", m_offered, placed);
+    return m_catalog.fitting(shelfKind(m_side), m_offered, placed);
 }
 
 void Panel::setOffered(QStringList offered)

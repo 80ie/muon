@@ -4,9 +4,11 @@
 #include "panel/config.h"
 #include "panel/group.h"
 #include "panel/lineup.h"
+#include "plugindir.h"
 #include "widgets/catalog.h"
 #include "widgets/shelfwidget.h"
 
+#include <QPointer>
 #include <QSignalSpy>
 #include <QTest>
 
@@ -57,8 +59,10 @@ ShelfWidget* make(const QString& id, QWidget* parent)
 
 // A shelf along the bottom, 30 thick, holding `order`.
 struct Row {
-    explicit Row(const QStringList& order, int width = 400, Config given = { })
+    explicit Row(const QStringList& order, int width = 400, Config given = { },
+        const QStringList& plugins = { })
         : config(std::move(given))
+        , catalog(plugins)
     {
         lineup.setSide(Qt::BottomEdge);
         lineup.resize(width, 30);
@@ -75,7 +79,7 @@ struct Row {
 
     Config config;
     const Palette palette;
-    const Catalog catalog { QStringList { } };
+    const Catalog catalog;
     std::map<QString, QPoint> windowPositions;
     Lineup lineup { palette, catalog, config, make, windowPositions, nullptr };
 };
@@ -245,6 +249,46 @@ private slots:
         QCOMPARE(b->mapTo(window, QPoint()).y() - a->mapTo(window, QPoint()).y(), 42);
         row.lineup.dock(u"group"_s);
         QCOMPARE(row.at(u"b"_s).y(), row.at(u"a"_s).y());
+    }
+
+    // The clock's type fits side shelves alone.
+    void anItemThatDoesNotFitHasNoWidgetUntilItDoes_data()
+    {
+        QTest::addColumn<QStringList>("order");
+        QTest::newRow("on the shelf") << QStringList { u"clock"_s, u"a"_s };
+        QTest::newRow("in a group") << QStringList { u"group"_s };
+    }
+
+    void anItemThatDoesNotFitHasNoWidgetUntilItDoes()
+    {
+        QFETCH(QStringList, order);
+        Config config;
+        config.setGroupItems(u"group"_s, { u"clock"_s, u"a"_s });
+        Row row(order, 400, config, { buildPluginDirectory() });
+        const QStringList keys = row.lineup.keys();
+        const auto clock = [&row] { return row.lineup.holder(u"clock"_s).widget(u"clock"_s); };
+        QVERIFY(!clock());
+        QSignalSpy changed(&row.lineup, &Lineup::widgetsChanged);
+        row.lineup.setSide(Qt::RightEdge);
+        QVERIFY(clock());
+        QCOMPARE(changed.count(), 1);
+        row.lineup.setSide(Qt::LeftEdge);
+        QCOMPARE(changed.count(), 1);
+        row.lineup.setSide(Qt::TopEdge);
+        QVERIFY(!clock());
+        QCOMPARE(changed.count(), 2);
+        QCOMPARE(row.lineup.keys(), keys);
+    }
+
+    void aWindowOfAnItemThatNoLongerFitsCloses()
+    {
+        Row row({ }, 400, { }, { buildPluginDirectory() });
+        row.lineup.setSide(Qt::RightEdge);
+        row.lineup.arrange({ u"clock"_s }, { u"clock"_s });
+        const QPointer<QWidget> window = row.lineup.widget(u"clock"_s)->window();
+        row.lineup.setSide(Qt::BottomEdge);
+        QVERIFY(!window);
+        QVERIFY(row.lineup.poppedOut().isEmpty());
     }
 
     void aRowsWindowOpensOnTheDesktopsSide_data()

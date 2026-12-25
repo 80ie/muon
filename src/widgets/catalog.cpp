@@ -1,5 +1,6 @@
 #include "widgets/catalog.h"
 #include "panel/config.h"
+#include "panel/layout.h"
 #include "sdk/itemplugin.h"
 
 #include <QCoreApplication>
@@ -71,6 +72,8 @@ const ItemPlugin* pluginOf(const ItemType& type)
 
 } // namespace
 
+QString shelfKind(Qt::Edge side) { return isHorizontal(side) ? u"horizontal"_s : u"side"_s; }
+
 QStringList pluginDirectories()
 {
     return { QCoreApplication::applicationDirPath() + u"/../lib/muon/plugins"_s,
@@ -99,7 +102,7 @@ Catalog::Catalog(const QStringList& directories)
 {
     m_types.push_back({ groupType.toString(), u"Group"_s,
         u"A group holds items in a column or a row."_s, u":/icons/settings/big/group.png"_s,
-        u":/icons/settings/tree/group.png"_s, { u"side"_s }, false, nullptr });
+        u":/icons/settings/tree/group.png"_s, { u"side"_s, u"horizontal"_s }, false, nullptr });
     QStringList seen;
     for (const QString& directory : directories) {
         const QDir dir(directory);
@@ -142,6 +145,12 @@ QStringList Catalog::offered(const Services& services) const
             offered.append(type.id);
     }
     return offered;
+}
+
+bool Catalog::fits(QStringView id, QStringView shelf) const
+{
+    const auto type = std::ranges::find(m_types, id, &ItemType::id);
+    return type == m_types.end() || type->fits.contains(shelf);
 }
 
 QStringList Catalog::fitting(
