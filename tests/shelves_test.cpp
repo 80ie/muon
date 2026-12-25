@@ -1,0 +1,158 @@
+#include "paint/font.h"
+#include "palette/palette.h"
+#include "panel/configtoml.h"
+#include "panel/shelves.h"
+#include "plugindir.h"
+#include "sdk/itemplugin.h"
+#include "sdk/services.h"
+#include "widgets/catalog.h"
+#include "widgets/itemstore.h"
+#include "widgets/shelfwidget.h"
+
+#include <QPointer>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QTest>
+
+using namespace Qt::StringLiterals;
+
+namespace {
+
+class Fake : public ShelfWidget {
+public:
+    Fake(ItemStore& store, QWidget* parent)
+        : ShelfWidget(parent)
+        , store(store)
+    {
+    }
+
+    QString id() const override { return u"fake"_s; }
+    int heightForWidth(int) const override { return 10; }
+
+    ItemStore& store;
+};
+
+// Clock and b on the left; a group of d and e, and f, on the right.
+Config two()
+{
+    Config config;
+    config.shelves = { { Qt::LeftEdge, { .items = { u"clock"_s, u"b"_s } } },
+        { Qt::RightEdge, { .items = { u"group"_s, u"f"_s } } } };
+    config.setGroupItems(u"group"_s, { u"d"_s, u"e"_s });
+    return config;
+}
+
+struct Fixture {
+    explicit Fixture(const Config& config = two())
+        : catalog({ buildPluginDirectory() })
+        , services(nullptr)
+        , shelves(palette, catalog, config, dir.filePath(u"config.toml"_s),
+              { u"clock"_s, u"tray"_s }, services, [](const QString&, const ItemContext& context) {
+                  return new Fake(*context.store, context.parent);
+              })
+    {
+    }
+
+    Panel& left() const { return *shelves.panel(Qt::LeftEdge); }
+    Panel& right() const { return *shelves.panel(Qt::RightEdge); }
+    Config written() const { return loadConfig(dir.filePath(u"config.toml"_s)).value_or(Config()); }
+
+    QTemporaryDir dir;
+    Palette palette;
+    Catalog catalog;
+    Services services;
+    Shelves shelves;
+};
+
+} // namespace
+
+class ShelvesTest : public QObject {
+    Q_OBJECT
+
+private slots:
+    void initTestCase() { paint::addFonts(); }
+
+    void eachShelfHasAPanelWithItsItems()
+    {
+        const Fixture f;
+        QCOMPARE(f.shelves.panels(), (std::vector<Panel*> { &f.left(), &f.right() }));
+        QCOMPARE(f.left().side(), Qt::LeftEdge);
+        QCOMPARE(f.left().keys(), (QStringList { u"clock"_s, u"b"_s }));
+        QCOMPARE(f.right().keys(), (QStringList { u"group"_s, u"d"_s, u"e"_s, u"f"_s }));
+    }
+
+    void aChangeOnOneShelfKeepsTheOthers()
+    {
+        Config config = two();
+        config.poppedOut = { u"f"_s };
+        Fixture f(config);
+        f.left().popOut(u"b"_s);
+        QCOMPARE(f.shelves.config().poppedOut, (QStringList { u"b"_s, u"f"_s }));
+        f.left().remove(u"clock"_s);
+        const Config written = f.written();
+        QCOMPARE(written.shelves.at(Qt::LeftEdge).items, QStringList { u"b"_s });
+        QCOMPARE(written.shelves.at(Qt::RightEdge).items, (QStringList { u"group"_s, u"f"_s }));
+        QCOMPARE(written.groupItems(u"group"_s), (QStringList { u"d"_s, u"e"_s }));
+        QCOMPARE(written.poppedOut, (QStringList { u"b"_s, u"f"_s }));
+    }
+
+    void loadRemovesAndAddsPanelsAndKeepsThoseThatStay()
+    {
+        Fixture f;
+        f.shelves.show();
+        Panel* right = &f.right();
+        const QPointer<Panel> left = &f.left();
+        QSignalSpy shelves(&f.shelves, &Shelves::shelvesChanged);
+        QSignalSpy changed(&f.shelves, &Shelves::changed);
+        Config one;
+        one.shelves.at(Qt::RightEdge).items = { u"b"_s };
+        f.shelves.load(one);
+        QCOMPARE(shelves.count(), 1);
+        QVERIFY(!left);
+        QCOMPARE(f.shelves.panels(), std::vector<Panel*> { right });
+        QCOMPARE(right->keys(), QStringList { u"b"_s });
+        f.shelves.load(two());
+        QCOMPARE(shelves.count(), 2);
+        QCOMPARE(&f.right(), right);
+        QVERIFY(f.left().isVisible());
+        f.shelves.load(two());
+        QCOMPARE(shelves.count(), 2);
+        QCOMPARE(changed.count(), 0);
+    }
+
+    void moveTakesAShelfToAFreeEdge()
+    {
+        Fixture f;
+        Panel* left = &f.left();
+        QVERIFY(!f.shelves.move(Qt::LeftEdge, Qt::RightEdge));
+        QVERIFY(!f.shelves.move(Qt::TopEdge, Qt::BottomEdge));
+        QVERIFY(f.shelves.move(Qt::LeftEdge, Qt::BottomEdge));
+        QCOMPARE(f.shelves.panel(Qt::BottomEdge), left);
+        QVERIFY(!f.shelves.panel(Qt::LeftEdge));
+        QCOMPARE(left->side(), Qt::BottomEdge);
+        QCOMPARE(f.shelves.config().shelves.at(Qt::BottomEdge).items,
+            (QStringList { u"clock"_s, u"b"_s }));
+    }
+
+    void fittingLeavesOutASingleTypeOnAnyShelf()
+    {
+        Config config = two();
+        Fixture f(config);
+        QCOMPARE(f.shelves.fitting(Qt::LeftEdge), (QStringList { u"clock"_s, u"tray"_s }));
+        config.shelves.at(Qt::RightEdge).items = { u"tray"_s };
+        f.shelves.load(config);
+        QCOMPARE(f.shelves.fitting(Qt::LeftEdge), QStringList { u"clock"_s });
+    }
+
+    void anItemsSettingReachesTheConfig()
+    {
+        Fixture f;
+        QSignalSpy changed(&f.shelves, &Shelves::changed);
+        static_cast<Fake*>(f.left().widget(u"b"_s))->store.set({ { u"key"_s, u"value"_s } });
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(f.written().settings(u"b"_s).value(u"key"_s), QVariant(u"value"_s));
+    }
+};
+
+QTEST_MAIN(ShelvesTest)
+#include "shelves_test.moc"

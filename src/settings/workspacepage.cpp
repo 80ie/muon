@@ -1,31 +1,28 @@
 #include "settings/workspacepage.h"
-#include "panel/config.h"
-#include "panel/configtoml.h"
-#include "panel/panel.h"
+#include "panel/shelves.h"
 #include "sdk/fontgroup.h"
 
 using namespace Qt::StringLiterals;
 
-QWidget* workspacePage(Panel& panel, Config& config, const QString& configPath,
-    const Palette& palette, QWidget* parent)
+QWidget* workspacePage(Shelves& shelves, const Palette& palette, QWidget* parent)
 {
     auto* page = new Sections(palette, parent);
     auto* group = new FontGroup(palette, page);
     // Photon's own sample.
     group->setPreview(u"Lazy brown cow jumped over the quick fox"_s);
     page->add(group, 1);
-    const auto show = [&config, group] {
-        const paint::FontChoice& font = config.font;
+    const auto show = [&shelves, group] {
+        const paint::FontChoice& font = shelves.config().font;
         group->setParts({ font.family, font.style, font.quality, font.points });
     };
     show();
-    QObject::connect(group, &FontGroup::chosen, group,
-        [&panel, &config, configPath](const paint::FontParts& parts) {
-            config.font = paint::filled(parts, config.font);
-            panel.setWorkspaceFont(config.font);
-            saveConfig(config, configPath);
-        });
-    // A config read again from disk arranges the panel anew, with the workspace's font.
-    QObject::connect(&panel, &Panel::widgetsChanged, group, show);
+    QObject::connect(group, &FontGroup::chosen, group, [&shelves](const paint::FontParts& parts) {
+        Config& config = shelves.config();
+        config.font = paint::filled(parts, config.font);
+        shelves.setWorkspaceFont(config.font);
+        shelves.save();
+    });
+    // A config read again from disk has its own font.
+    QObject::connect(&shelves, &Shelves::loaded, group, show);
     return page;
 }

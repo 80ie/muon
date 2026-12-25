@@ -24,16 +24,13 @@ class Panel : public QWidget {
     Q_OBJECT
 
 public:
-    // `offered` names the widgets that can run here, which New Item offers. `catalog` gives the
-    // names of their types, and `config` the names the user gave the items.
-    Panel(const Palette& palette, const Catalog& catalog, const Config& config, QStringList offered,
-        Lineup::Create create);
+    // `catalog` gives the names of the widgets' types, and `config` the names the user gave the
+    // items. The panel keeps `config.windowPositions` up to date.
+    Panel(const Palette& palette, const Catalog& catalog, Config& config, Lineup::Create create);
 
     // Replaces the widgets with those `order` names, `poppedOut` of them in windows of their own.
     // A widget that cannot run here keeps its place in the order.
     void arrange(const QStringList& order, const QStringList& poppedOut);
-    // Where each widget's window was last, by id. A widget that pops out goes back there.
-    void setWindowPositions(const std::map<QString, QPoint>& positions);
     void setSide(Qt::Edge side);
     // Clamped between narrowestPanel and widestPanel.
     void setWidth(int width);
@@ -50,12 +47,8 @@ public:
     void paletteChanged();
 
     Qt::Edge side() const { return m_side; }
-    const QStringList& offered() const { return m_offered; }
-    // Makes the widgets that could not run, which a newly offered type may now let run.
-    void setOffered(QStringList offered);
-    // The types New Item lists: those that fit the shelf and are offered, leaving out single ones
-    // that are placed.
-    QStringList fitting() const;
+    // Makes the widgets that could not run before.
+    void makeMissing();
     const Catalog& catalog() const { return m_catalog; }
     // What the user calls the widget `id`: its name in the config, or else its type's.
     QString name(QStringView id) const;
@@ -69,7 +62,6 @@ public:
     std::map<QString, QStringList> groups() const { return m_lineup.groups(); }
     // The docked widgets, in order, that the layout runs past the end of the panel.
     const QStringList& cutOff() const { return m_lineup.cutOff(); }
-    const std::map<QString, QPoint>& windowPositions() const { return m_windowPositions; }
     // The widget `id` docked or in a window, or null if it is not placed or cannot run here.
     ShelfWidget* widget(const QString& id) const;
 
@@ -130,10 +122,7 @@ private:
 
     const Palette& m_palette;
     const Catalog& m_catalog;
-    const Config& m_config;
-    QStringList m_offered;
     Qt::Edge m_side = Qt::RightEdge;
-    std::map<QString, QPoint> m_windowPositions;
     // Carries the resize cursor over the frame, where a cursor on the panel would leak into
     // the widgets.
     QWidget m_grip { this };

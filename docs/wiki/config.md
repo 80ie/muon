@@ -68,9 +68,13 @@ style = "Roman"
   (32), `spacing` (0 to `tallestSpacing`) and `items`, the keys of its items in order. A table
   without `items` is an empty shelf. A table under `shelf` with another name warns
   `bad shelf.<name>`.
-- The program shows one panel, the first shelf in `Config::shelves`' order: top, left, right,
-  bottom (Qt's values of `Qt::Edge`). Choosing a side on the shelf's page moves its table to
-  that edge, unless a shelf is there already.
+- `Shelves` (`src/panel/shelves.h`) owns the `Config` and a `Panel` for each entry of
+  `Config::shelves`, in that map's order: top, left, right, bottom (Qt's values of `Qt::Edge`).
+  Only the left and right edges lay out yet. Every change is written through `Shelves::save()`,
+  which emits `changed`. `load()` takes a config without writing it: a panel whose edge stays is
+  kept, others are deleted and made, and every panel is arranged again. Choosing a side on a
+  shelf's page is `Shelves::move`, which takes the table and the panel to that edge, unless a
+  shelf is there already. `muon --only` and `--render` take the first shelf alone.
 - The older form, `edge` (`left`, or `right` by default), `width`, `spacing`, `scale` and `items`
   directly in `[shelf]`, still reads where there is no edge table, and is never written.
 - `[workspace]` is written in full: `scale` (1 to `largestScale`, default 1) and the
@@ -107,9 +111,10 @@ style = "Roman"
   keeps a value only where it differs), `groupItems(key)` and `setGroupItems(key, keys)`, and
   `setGroups(groups)`, which gives each group in the map its items and every other group none;
   an `ItemConfig` with nothing in it is dropped. `withGroupItems(keys)` is the keys with each
-  group's items after it, and `placed()` that for every shelf. `main`'s `arranged` handler calls
-  `setGroups(Panel::groups())`, so a group taken off the shelf has its list cleared, and the
+  group's items after it, and `placed()` that for every shelf. On a panel's `arranged`, `Shelves` writes
+  every shelf's items, `poppedOut` and `setGroups` of all panels' `groups()`, so a group taken off the shelf has its list cleared, and the
   groups inside it theirs.
+  `windowPositions` is kept up to date by the lineups themselves.
   A save writes every item from `Config::items`, `poppedOut` and
   `windowPositions`, so an item that is missing, cannot run here or is unknown
   keeps its settings.

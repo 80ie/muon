@@ -10,11 +10,11 @@ groups, titlebars and collapsing are done; `git log -- docs/ledger/order.md` has
     standard increments. Photon's rows, sizes and pixels are in
     `photon-look.md`. In steps, each green:
     1. Done: `config.toml` holds a shelf per edge, `[shelf.left]`.
-    2. A `Panel` for each shelf, and one owner of them all that keeps the config:
-       top and bottom fit between the sides. The tree has a node for each.
+    2. Done: a `Panel` for each shelf, and `Shelves`, which owns them and the
+       config. The tree has a node for each.
     3. Done: an item gives a length on either axis, and `Lineup` lays out a row.
-    4. The top and bottom edges: struts, ridge, separator, rules, titlebars,
-       groups in a row, the Placement picture. An item that does not fit there
+    4. The top and bottom edges, between the sides: struts, ridge, separator,
+       rules, titlebars, groups in a row, the Placement picture. An item that does not fit there
        (Media, World View, Tray) keeps its place, greyed.
     5. Tasks in a row: Photon's buttons in as many rows as fit, pinned tiles
        first.

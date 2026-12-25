@@ -1,0 +1,170 @@
+#include "panel/shelves.h"
+#include "panel/configtoml.h"
+#include "sdk/itemplugin.h"
+#include "widgets/catalog.h"
+#include "widgets/itemstore.h"
+#include "widgets/shelfwidget.h"
+
+#include <utility>
+
+Shelves::Shelves(const Palette& palette, const Catalog& catalog, const Config& config,
+    QString configPath, QStringList offered, Services& services, Create create)
+    : m_palette(palette)
+    , m_catalog(catalog)
+    , m_configPath(std::move(configPath))
+    , m_offered(std::move(offered))
+    , m_services(services)
+    , m_create(std::move(create))
+{
+    load(config);
+}
+
+void Shelves::save()
+{
+    saveConfig(m_config, m_configPath);
+    emit changed();
+}
+
+void Shelves::load(const Config& config)
+{
+    m_config = config;
+    // Kept until the listeners of shelvesChanged have let go of them.
+    std::vector<std::unique_ptr<Panel>> gone;
+    for (auto it = m_panels.begin(); it != m_panels.end();) {
+        if (m_config.shelves.contains(it->first)) {
+            ++it;
+        } else {
+            gone.push_back(std::move(it->second));
+            it = m_panels.erase(it);
+        }
+    }
+    bool made = false;
+    for (const auto& [edge, shelf] : m_config.shelves) {
+        std::unique_ptr<Panel>& panel = m_panels[edge];
+        const bool missing = !panel;
+        if (missing)
+            panel = makePanel();
+        panel->setSide(edge);
+        panel->setWidth(shelf.thickness(edge));
+        panel->setSpacing(shelf.spacing);
+        panel->setWorkspaceFont(m_config.font);
+        panel->arrange(shelf.items, m_config.poppedOut);
+        if (missing && m_shown)
+            panel->show();
+        made = made || missing;
+    }
+    if (made || !gone.empty())
+        emit shelvesChanged();
+    emit loaded();
+}
+
+std::unique_ptr<Panel> Shelves::makePanel()
+{
+    auto panel = std::make_unique<Panel>(m_palette, m_catalog, m_config,
+        [this](const QString& id, QWidget* parent) { return makeItem(id, parent); });
+    Panel* p = panel.get();
+    connect(p, &Panel::widthDragged, this, [this, p](int width) {
+        m_config.shelves[p->side()].setThickness(p->side(), width);
+        save();
+    });
+    connect(p, &Panel::arranged, this, &Shelves::keepArrangement);
+    connect(p, &Panel::collapsedChanged, this, [this](const QString& id, bool shut) {
+        m_config.setCollapsed(id, shut);
+        save();
+    });
+    connect(p, &Panel::settingsRequested, this,
+        [this, p](const QString& id) { emit settingsRequested(p->side(), id); });
+    connect(p, &Panel::quitRequested, this, &Shelves::quitRequested);
+    return panel;
+}
+
+// The store goes with the item.
+ShelfWidget* Shelves::makeItem(const QString& id, QWidget* parent)
+{
+    auto store = std::make_unique<ItemStore>(id, m_config.settings(id));
+    connect(store.get(), &ItemStore::changed, this, [this, id, &kept = *store] {
+        m_config.setSettings(id, kept.values());
+        save();
+    });
+    ShelfWidget* widget
+        = m_create(m_config.typeOf(id), { m_palette, store.get(), m_services, parent });
+    if (widget)
+        store.release()->setParent(widget);
+    return widget;
+}
+
+void Shelves::keepArrangement()
+{
+    std::map<QString, QStringList> groups;
+    m_config.poppedOut.clear();
+    for (const auto& [edge, panel] : m_panels) {
+        m_config.shelves[edge].items = panel->order();
+        groups.merge(panel->groups());
+        m_config.poppedOut += panel->poppedOut();
+    }
+    m_config.setGroups(groups);
+    save();
+}
+
+void Shelves::show()
+{
+    m_shown = true;
+    for (const auto& [edge, panel] : m_panels)
+        panel->show();
+}
+
+std::vector<Panel*> Shelves::panels() const
+{
+    std::vector<Panel*> all;
+    for (const auto& [edge, panel] : m_panels)
+        all.push_back(panel.get());
+    return all;
+}
+
+Panel* Shelves::panel(Qt::Edge edge) const
+{
+    const auto found = m_panels.find(edge);
+    return found == m_panels.end() ? nullptr : found->second.get();
+}
+
+bool Shelves::move(Qt::Edge from, Qt::Edge to)
+{
+    if (!m_panels.contains(from) || m_panels.contains(to))
+        return false;
+    auto shelf = m_config.shelves.extract(from);
+    shelf.key() = to;
+    m_config.shelves.insert(std::move(shelf));
+    auto panel = m_panels.extract(from);
+    panel.key() = to;
+    m_panels.insert(std::move(panel));
+    m_panels.at(to)->setSide(to);
+    emit shelvesChanged();
+    return true;
+}
+
+QStringList Shelves::fitting(Qt::Edge edge) const
+{
+    QStringList placed;
+    for (const QString& key : m_config.placed())
+        placed.append(m_config.typeOf(key));
+    return m_catalog.fitting(shelfKind(edge), m_offered, placed);
+}
+
+void Shelves::setOffered(QStringList offered)
+{
+    m_offered = std::move(offered);
+    for (const auto& [edge, panel] : m_panels)
+        panel->makeMissing();
+}
+
+void Shelves::setWorkspaceFont(const paint::FontChoice& font)
+{
+    for (const auto& [edge, panel] : m_panels)
+        panel->setWorkspaceFont(font);
+}
+
+void Shelves::paletteChanged()
+{
+    for (const auto& [edge, panel] : m_panels)
+        panel->paletteChanged();
+}

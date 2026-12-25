@@ -8,14 +8,14 @@ class QLabel;
 class QPushButton;
 class QTreeWidget;
 class QTreeWidgetItem;
-struct Config;
+class Shelves;
 struct Palette;
 
 class ExportsPage : public QWidget {
     Q_OBJECT
 
 public:
-    ExportsPage(PaletteEditor& editor, Config& config, QString configPath, QWidget* parent);
+    ExportsPage(PaletteEditor& editor, Shelves& shelves, QWidget* parent);
 
 protected:
     void showEvent(QShowEvent* event) override;
@@ -27,8 +27,7 @@ private:
     void exportTo(const Palette& palette);
 
     PaletteEditor& m_editor;
-    Config& m_config;
-    QString m_configPath;
+    Shelves& m_shelves;
     QTreeWidget* m_targets;
     QCheckBox* m_onSave;
     QLabel* m_state;

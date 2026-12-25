@@ -47,6 +47,7 @@ add_library(muoncore SHARED
     src/panel/order.cpp
     src/panel/panel.cpp
     src/panel/popout.cpp
+    src/panel/shelves.cpp
     src/panel/windowclass.cpp
     src/sdk/fontgroup.cpp
     src/sdk/section.cpp
@@ -71,7 +72,7 @@ add_library(muoncore SHARED
     src/settings/presetspage.cpp
     src/settings/rampstrip.cpp
     src/settings/settingswindow.cpp
-    src/settings/shelfitems.cpp
+    src/settings/shelfnodes.cpp
     src/settings/shelftree.cpp
     src/settings/workspacepage.cpp
     src/palette/export.cpp

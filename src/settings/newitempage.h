@@ -4,6 +4,7 @@
 
 class Panel;
 class QTreeWidget;
+class Shelves;
 struct Palette;
 
 // The page of a New Item: `New Type:` with Browse… under it, and a list of the types that fit the
@@ -12,7 +13,8 @@ class NewItemPage : public Body {
     Q_OBJECT
 
 public:
-    NewItemPage(const Panel& panel, const Palette& palette, QWidget* parent);
+    NewItemPage(
+        const Shelves& shelves, const Panel& panel, const Palette& palette, QWidget* parent);
 
 signals:
     // The user clicked the type `type`.

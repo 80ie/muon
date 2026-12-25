@@ -4,13 +4,15 @@
 #include "panel/config.h"
 #include "panel/configtoml.h"
 #include "panel/lineup.h"
-#include "panel/panel.h"
+#include "panel/shelves.h"
 #include "plugindir.h"
+#include "sdk/itemplugin.h"
 #include "sdk/section.h"
 #include "sdk/services.h"
 #include "settings/itemheader.h"
 #include "settings/newitempage.h"
 #include "settings/paletteeditor.h"
+#include "settings/placement.h"
 #include "settings/settingswindow.h"
 #include "widgets/catalog.h"
 #include "widgets/shelfwidget.h"
@@ -86,44 +88,65 @@ public:
     }
 };
 
-// Items called "gone" cannot run, "bare" has no page of its own, "striped" has sections and
+// Items of the type "gone" cannot run, "bare" has no page of its own, "striped" has sections and
 // "nested" has them in a plain widget.
-ShelfWidget* create(const QString& id, QWidget* parent)
+ShelfWidget* create(const QString& type, const ItemContext& context)
 {
-    if (id == u"bare"_s)
+    QWidget* parent = context.parent;
+    if (type == u"bare"_s)
         return new Bare(parent);
-    if (id == u"nested"_s)
+    if (type == u"nested"_s)
         return new Nested(parent);
-    if (id == u"striped"_s)
+    if (type == u"striped"_s)
         return new Striped(parent);
-    return id == u"gone"_s ? nullptr : new Plain(parent);
+    return type == u"gone"_s ? nullptr : new Plain(parent);
+}
+
+// A shelf on the right holding a, b and gone.
+Config oneShelf()
+{
+    Config config;
+    config.shelves.at(Qt::RightEdge).items = { u"a"_s, u"b"_s, u"gone"_s };
+    return config;
+}
+
+// And one on the left holding c and d.
+Config twoShelves()
+{
+    Config config = oneShelf();
+    config.shelves[Qt::LeftEdge].items = { u"c"_s, u"d"_s };
+    return config;
 }
 
 struct Window {
-    Window()
+    explicit Window(const Config& start = oneShelf())
         : catalog({ buildPluginDirectory() })
         , services(nullptr)
-        , panel(live, catalog, config, { u"clock"_s, u"worldview"_s, u"separator"_s, u"tray"_s },
-              create)
+        , shelves(live, catalog, start, dir.filePath(u"config.toml"_s),
+              { u"clock"_s, u"worldview"_s, u"separator"_s, u"tray"_s }, services, create)
         , editor(live, QDir(dir.path()))
-        , window(panel, config, editor, catalog, services)
+        , window(shelves, editor, catalog, services)
         , tree(window.findChild<QTreeWidget*>())
     {
-        config.shelves[Qt::RightEdge].items = { u"a"_s, u"b"_s, u"gone"_s };
-        panel.arrange(config.shelves[Qt::RightEdge].items, { });
-        // What main does with the panel's changes and with a config put back.
-        QObject::connect(&panel, &Panel::arranged, &panel, [this] {
-            config.shelves[Qt::RightEdge].items = panel.order();
-            config.setGroups(panel.groups());
-            config.poppedOut = panel.poppedOut();
-        });
-        QObject::connect(&panel, &Panel::collapsedChanged, &panel,
-            [this](const QString& id, bool shut) { config.setCollapsed(id, shut); });
-        QObject::connect(&window, &SettingsWindow::configRestored, &panel, [this] {
-            panel.setWorkspaceFont(config.font);
-            panel.arrange(config.shelves[Qt::RightEdge].items, config.poppedOut);
-        });
         window.show();
+    }
+
+    // The panel on the right.
+    Panel& panel() const { return *shelves.panel(Qt::RightEdge); }
+    Config& config() { return shelves.config(); }
+
+    // Puts `items` on the right shelf, as a config read from disk does.
+    void arrange(const QStringList& items, const QStringList& poppedOut = { })
+    {
+        config().shelves.at(Qt::RightEdge).items = items;
+        config().poppedOut = poppedOut;
+        shelves.load(config());
+    }
+
+    // The Shelf nodes, in order.
+    QList<QTreeWidgetItem*> shelfNodes() const
+    {
+        return tree->findItems(u"Shelf"_s, Qt::MatchExactly | Qt::MatchRecursive);
     }
 
     QTreeWidgetItem* node(const QString& name) const
@@ -138,10 +161,10 @@ struct Window {
         return window.findChild<QStackedWidget*>()->currentWidget();
     }
 
-    QStringList items() const
+    QStringList items(int index = 0) const
     {
         QStringList names;
-        QTreeWidgetItem* shelf = node(u"Shelf"_s);
+        QTreeWidgetItem* shelf = shelfNodes().at(index);
         for (int i = 0; i < shelf->childCount(); ++i)
             names.append(shelf->child(i)->text(0));
         return names;
@@ -208,10 +231,9 @@ struct Window {
 
     QTemporaryDir dir;
     Palette live;
-    Config config;
     Catalog catalog;
     Services services;
-    Panel panel;
+    Shelves shelves;
     PaletteEditor editor;
     SettingsWindow window;
     QTreeWidget* tree;
@@ -247,25 +269,81 @@ private slots:
     void selectShowsTheItemsPage()
     {
         Window w;
-        w.window.select(u"b"_s);
+        w.window.select(Qt::RightEdge, u"b"_s);
         QCOMPARE(w.tree->currentItem(), w.node(u"b"_s));
-        w.window.select(u"nowhere"_s);
+        w.window.select(Qt::RightEdge, u"nowhere"_s);
         QCOMPARE(w.tree->currentItem(), w.node(u"b"_s));
     }
 
-    void selectingNoItemLeavesTheNewItemAlone()
+    void aShelfsMenuSelectsItsNode()
+    {
+        Window w(twoShelves());
+        for (const int i : { 1, 0 }) {
+            w.window.select(i == 0 ? Qt::LeftEdge : Qt::RightEdge);
+            QCOMPARE(w.tree->currentItem(), w.shelfNodes().at(i));
+        }
+    }
+
+    void everyShelfHasANodeWithItsItems()
+    {
+        Window w(twoShelves());
+        QCOMPARE(w.shelfNodes().size(), 2);
+        QCOMPARE(w.items(0), (QStringList { u"c"_s, u"d"_s }));
+        QCOMPARE(w.items(1), (QStringList { u"a"_s, u"b"_s, u"gone"_s }));
+        QCOMPARE(w.node(u"Palette"_s)->parent()->indexOfChild(w.node(u"Palette"_s)), 0);
+        w.window.select(Qt::LeftEdge, u"d"_s);
+        QCOMPARE(w.tree->currentItem(), w.node(u"d"_s));
+        w.shelves.panel(Qt::LeftEdge)->remove(u"d"_s);
+        QCOMPARE(w.tree->currentItem(), w.shelfNodes().at(0));
+        QCOMPARE(w.config().shelves.at(Qt::LeftEdge).items, QStringList { u"c"_s });
+    }
+
+    void aDropOnAnotherShelfChangesNothing()
+    {
+        Window w(twoShelves());
+        const Config before = w.config();
+        QTreeWidgetItem* left = w.shelfNodes().at(0);
+        QTreeWidgetItem* right = w.shelfNodes().at(1);
+        right->insertChild(1, left->takeChild(0));
+        QTRY_COMPARE(w.items(0), (QStringList { u"c"_s, u"d"_s }));
+        QCOMPARE(w.items(1), (QStringList { u"a"_s, u"b"_s, u"gone"_s }));
+        QVERIFY(w.config() == before);
+    }
+
+    void thePlacementPictureMovesTheShelfToAFreeEdgeAndCancelPutsItBack()
     {
         Window w;
-        Window::button(&w.window, u"Before"_s)->click();
-        w.window.select(QString());
-        QCOMPARE(w.tree->currentItem(), w.node(u"New Item"_s));
+        Panel* panel = &w.panel();
+        emit w.page(u"Shelf"_s)->findChild<Placement*>()->chosen(Qt::LeftEdge);
+        QCOMPARE(w.shelves.panel(Qt::LeftEdge), panel);
+        QCOMPARE(panel->side(), Qt::LeftEdge);
+        QCOMPARE(w.tree->currentItem(), w.node(u"Shelf"_s));
+        QVERIFY(w.window.isWindowModified());
+        w.press(u"Cancel"_s);
+        QVERIFY(w.config() == oneShelf());
+        QCOMPARE(w.shelfNodes().size(), 1);
+        QCOMPARE(w.items(), (QStringList { u"a"_s, u"b"_s, u"gone"_s }));
+    }
+
+    void aDeletedShelfsPageLeavesTheConfigAlone()
+    {
+        Window w(twoShelves());
+        w.window.select(Qt::LeftEdge);
+        auto* spacing
+            = w.window.findChild<QStackedWidget*>()->currentWidget()->findChild<QSpinBox*>();
+        w.shelves.load(oneShelf());
+        QCOMPARE(w.shelfNodes().size(), 1);
+        // Before deleteLater takes the old page.
+        spacing->setValue(5);
+        w.editor.edit(red());
+        QVERIFY(w.config() == oneShelf());
     }
 
     void rebuildKeepsTheSelectedItem()
     {
         Window w;
         w.tree->setCurrentItem(w.node(u"b"_s));
-        w.panel.arrange({ u"b"_s, u"a"_s }, { });
+        w.arrange({ u"b"_s, u"a"_s }, { });
         QCOMPARE(w.tree->currentItem(), w.node(u"b"_s));
     }
 
@@ -273,7 +351,7 @@ private slots:
     {
         Window w;
         w.tree->setCurrentItem(w.node(u"Presets"_s));
-        w.panel.arrange({ u"a"_s }, { });
+        w.arrange({ u"a"_s }, { });
         QCOMPARE(w.tree->currentItem(), w.node(u"Presets"_s));
     }
 
@@ -281,14 +359,14 @@ private slots:
     {
         Window w;
         w.tree->setCurrentItem(w.node(u"b"_s));
-        w.panel.arrange({ u"a"_s }, { });
+        w.arrange({ u"a"_s }, { });
         QCOMPARE(w.tree->currentItem(), w.node(u"Shelf"_s));
     }
 
     void everyItemPageHasTheStrip()
     {
         Window w;
-        w.panel.arrange({ u"a"_s, u"bare"_s, u"gone"_s }, { });
+        w.arrange({ u"a"_s, u"bare"_s, u"gone"_s }, { });
         for (const QString& name : { u"a"_s, u"bare"_s, u"gone"_s }) {
             QWidget* page = w.page(name);
             QVERIFY(page->findChild<ItemHeader*>());
@@ -303,7 +381,7 @@ private slots:
     void paddingIsOnEveryItemsPageButSeparators()
     {
         Window w;
-        w.panel.arrange({ u"a"_s, u"separator"_s }, { });
+        w.arrange({ u"a"_s, u"separator"_s }, { });
         QSpinBox* padding = w.page(u"a"_s)->findChild<QSpinBox*>();
         QVERIFY(padding);
         QCOMPARE(padding->minimum(), 0);
@@ -315,7 +393,7 @@ private slots:
     void separatorKeepsTheBlackDivider()
     {
         Window w;
-        w.panel.arrange({ u"a"_s, u"separator"_s }, { });
+        w.arrange({ u"a"_s, u"separator"_s }, { });
         const int item = w.page(u"a"_s)->findChild<ItemHeader*>()->height();
         const int separator = w.page(u"Separator"_s)->findChild<ItemHeader*>()->height();
         QVERIFY(separator > item);
@@ -324,7 +402,7 @@ private slots:
     void sectionsInAPlainWidgetHaveNoBlackDividerEither()
     {
         Window w;
-        w.panel.arrange({ u"striped"_s, u"nested"_s }, { });
+        w.arrange({ u"striped"_s, u"nested"_s }, { });
         QCOMPARE(w.page(u"nested"_s)->findChild<ItemHeader*>()->height(),
             w.page(u"striped"_s)->findChild<ItemHeader*>()->height());
     }
@@ -348,27 +426,27 @@ private slots:
     void renamingFollowsInTheTreeTheWindowAndTheConfig()
     {
         Window w;
-        w.panel.popOut(u"a"_s);
+        w.panel().popOut(u"a"_s);
         QLineEdit* name = w.page(u"a"_s)->findChild<QLineEdit*>();
         name->selectAll();
         QTest::keyClicks(name, u"Desk"_s);
         QVERIFY(w.node(u"Desk"_s));
         QCOMPARE(w.node(u"Desk"_s), w.tree->currentItem());
-        QCOMPARE(w.panel.widget(u"a"_s)->window()->windowTitle(), u"Desk"_s);
-        QCOMPARE(w.config.name(u"a"_s), u"Desk"_s);
+        QCOMPARE(w.panel().widget(u"a"_s)->window()->windowTitle(), u"Desk"_s);
+        QCOMPARE(w.config().name(u"a"_s), u"Desk"_s);
         QCOMPARE(loadConfig(w.dir.filePath(u"config.toml"_s))->name(u"a"_s), u"Desk"_s);
     }
 
     void aClearedNameIsTheTypesOwn()
     {
         Window w;
-        w.config.setName(u"a"_s, u"Desk"_s);
-        w.panel.arrange({ u"a"_s }, { });
+        w.config().setName(u"a"_s, u"Desk"_s);
+        w.arrange({ u"a"_s }, { });
         QLineEdit* name = w.page(u"Desk"_s)->findChild<QLineEdit*>();
         name->selectAll();
         QTest::keyClick(name, Qt::Key_Delete);
-        QCOMPARE(w.config.name(u"a"_s), QString());
-        QVERIFY(w.config.items.empty());
+        QCOMPARE(w.config().name(u"a"_s), QString());
+        QVERIFY(w.config().items.empty());
         QCOMPARE(w.node(u"a"_s), w.tree->currentItem());
     }
 
@@ -399,7 +477,7 @@ private slots:
         Window::button(&w.window, u"Before"_s)->click();
         QCOMPARE(w.items(), (QStringList { u"a"_s, u"New Item"_s, u"b"_s, u"gone"_s }));
         QCOMPARE(w.tree->currentItem(), w.node(u"New Item"_s));
-        QCOMPARE(w.panel.order(), (QStringList { u"a"_s, u"b"_s, u"gone"_s }));
+        QCOMPARE(w.panel().order(), (QStringList { u"a"_s, u"b"_s, u"gone"_s }));
         w.tree->setCurrentItem(w.node(u"b"_s));
         Window::button(&w.window, u"After"_s)->click();
         QCOMPARE(w.items(), (QStringList { u"a"_s, u"b"_s, u"New Item"_s, u"gone"_s }));
@@ -430,10 +508,10 @@ private slots:
     void newItemListsTheTypesThatFit()
     {
         Window w;
-        w.panel.arrange({ u"a"_s, u"tray"_s }, { });
+        w.arrange({ u"a"_s, u"tray"_s }, { });
         Window::button(&w.window, u"After"_s)->click();
         QCOMPARE(w.typeNames(), (QStringList { u"Clock"_s, u"World View"_s, u"Separator"_s }));
-        w.panel.remove(u"tray"_s);
+        w.panel().remove(u"tray"_s);
         Window::button(&w.window, u"After"_s)->click();
         QCOMPARE(w.typeNames(),
             (QStringList { u"Clock"_s, u"World View"_s, u"Separator"_s, u"Tray"_s }));
@@ -442,16 +520,16 @@ private slots:
     void choosingATypePutsAnItemOfItWhereNewItemWas()
     {
         Window w;
-        QSignalSpy arranged(&w.panel, &Panel::arranged);
+        QSignalSpy arranged(&w.panel(), &Panel::arranged);
         w.tree->setCurrentItem(w.node(u"b"_s));
         Window::button(&w.window, u"Before"_s)->click();
         w.choose(u"Clock"_s);
-        QCOMPARE(w.panel.order(), (QStringList { u"a"_s, u"clock"_s, u"b"_s, u"gone"_s }));
-        QVERIFY(w.panel.widget(u"clock"_s));
+        QCOMPARE(w.panel().order(), (QStringList { u"a"_s, u"clock"_s, u"b"_s, u"gone"_s }));
+        QVERIFY(w.panel().widget(u"clock"_s));
         QVERIFY(!w.node(u"New Item"_s));
         QCOMPARE(w.items(), (QStringList { u"a"_s, u"Clock"_s, u"b"_s, u"gone"_s }));
         QCOMPARE(w.tree->currentItem(), w.node(u"Clock"_s));
-        QVERIFY(w.config.items.empty());
+        QVERIFY(w.config().items.empty());
         QVERIFY(arranged.count() > 0);
     }
 
@@ -461,9 +539,9 @@ private slots:
         w.tree->setCurrentItem(w.node(u"b"_s));
         Window::button(&w.window, u"Before"_s)->click();
         emit w.window.findChild<NewItemPage*>()->browsed(buildPluginDirectory() + u"/tasks.so"_s);
-        QCOMPARE(w.panel.order(), (QStringList { u"a"_s, u"tasks"_s, u"b"_s, u"gone"_s }));
+        QCOMPARE(w.panel().order(), (QStringList { u"a"_s, u"tasks"_s, u"b"_s, u"gone"_s }));
         QCOMPARE(w.items(), (QStringList { u"a"_s, u"Tasks"_s, u"b"_s, u"gone"_s }));
-        QVERIFY(w.panel.offered().contains(u"tasks"_s));
+        QVERIFY(w.shelves.fitting(Qt::RightEdge).contains(u"tasks"_s));
     }
 
     void browsingForAFileThatIsRefusedChangesNothing()
@@ -475,17 +553,17 @@ private slots:
         emit w.window.findChild<NewItemPage*>()->browsed(
             QCoreApplication::applicationDirPath() + u"/../lib/muon/refused/oldiid.so"_s);
         QCOMPARE(w.items(), (QStringList { u"a"_s, u"New Item"_s, u"b"_s, u"gone"_s }));
-        QCOMPARE(w.panel.order(), (QStringList { u"a"_s, u"b"_s, u"gone"_s }));
+        QCOMPARE(w.panel().order(), (QStringList { u"a"_s, u"b"_s, u"gone"_s }));
     }
 
     void browsingForASingleTypeThatIsPlacedChangesNothing()
     {
         Window w;
-        w.panel.arrange({ u"a"_s, u"tray"_s }, { });
+        w.arrange({ u"a"_s, u"tray"_s }, { });
         Window::button(&w.window, u"After"_s)->click();
         QTest::ignoreMessage(QtWarningMsg, "tray: cannot be added here");
         emit w.window.findChild<NewItemPage*>()->browsed(buildPluginDirectory() + u"/tray.so"_s);
-        QCOMPARE(w.panel.order(), (QStringList { u"a"_s, u"tray"_s }));
+        QCOMPARE(w.panel().order(), (QStringList { u"a"_s, u"tray"_s }));
         QVERIFY(w.node(u"New Item"_s));
     }
 
@@ -496,38 +574,38 @@ private slots:
             Window::button(&w.window, u"After"_s)->click();
             w.choose(u"Clock"_s);
         }
-        QCOMPARE(
-            w.panel.order(), (QStringList { u"a"_s, u"b"_s, u"gone"_s, u"clock"_s, u"clock2"_s }));
-        QCOMPARE(w.config.typeOf(u"clock2"_s), u"clock"_s);
-        QCOMPARE(w.panel.name(u"clock2"_s), u"Clock"_s);
+        QCOMPARE(w.panel().order(),
+            (QStringList { u"a"_s, u"b"_s, u"gone"_s, u"clock"_s, u"clock2"_s }));
+        QCOMPARE(w.config().typeOf(u"clock2"_s), u"clock"_s);
+        QCOMPARE(w.panel().name(u"clock2"_s), u"Clock"_s);
         QCOMPARE(w.tree->currentItem()->parent(), w.node(u"Shelf"_s));
     }
 
     void aRemovedItemComesBackWithItsSettings()
     {
         Window w;
-        w.config.setType(u"clock2"_s, u"clock"_s);
-        w.config.setSettings(u"clock2"_s, { { u"showSeconds"_s, true } });
-        w.panel.arrange({ u"clock"_s }, { });
+        w.config().setType(u"clock2"_s, u"clock"_s);
+        w.config().setSettings(u"clock2"_s, { { u"showSeconds"_s, true } });
+        w.arrange({ u"clock"_s }, { });
         Window::button(&w.window, u"After"_s)->click();
         w.choose(u"Clock"_s);
-        QCOMPARE(w.panel.order(), (QStringList { u"clock"_s, u"clock2"_s }));
-        QCOMPARE(w.config.settings(u"clock2"_s).value(u"showSeconds"_s), QVariant(true));
+        QCOMPARE(w.panel().order(), (QStringList { u"clock"_s, u"clock2"_s }));
+        QCOMPARE(w.config().settings(u"clock2"_s).value(u"showSeconds"_s), QVariant(true));
     }
 
     void removeTakesTheItemOffAndKeepsItsSettings()
     {
         Window w;
-        w.config.setName(u"a"_s, u"Desk"_s);
-        w.config.setSettings(u"a"_s, { { u"kept"_s, u"as is"_s } });
-        w.panel.arrange({ u"a"_s, u"b"_s, u"gone"_s }, { });
-        QSignalSpy arranged(&w.panel, &Panel::arranged);
+        w.config().setName(u"a"_s, u"Desk"_s);
+        w.config().setSettings(u"a"_s, { { u"kept"_s, u"as is"_s } });
+        w.arrange({ u"a"_s, u"b"_s, u"gone"_s }, { });
+        QSignalSpy arranged(&w.panel(), &Panel::arranged);
         Window::button(w.page(u"Desk"_s), u"Remove"_s)->click();
-        QCOMPARE(w.panel.order(), (QStringList { u"b"_s, u"gone"_s }));
+        QCOMPARE(w.panel().order(), (QStringList { u"b"_s, u"gone"_s }));
         QCOMPARE(w.items(), (QStringList { u"b"_s, u"gone"_s }));
         QCOMPARE(w.tree->currentItem(), w.node(u"Shelf"_s));
-        QCOMPARE(w.config.name(u"a"_s), u"Desk"_s);
-        QCOMPARE(w.config.settings(u"a"_s).value(u"kept"_s), QVariant(u"as is"_s));
+        QCOMPARE(w.config().name(u"a"_s), u"Desk"_s);
+        QCOMPARE(w.config().settings(u"a"_s).value(u"kept"_s), QVariant(u"as is"_s));
         QCOMPARE(arranged.count(), 1);
     }
 
@@ -535,7 +613,7 @@ private slots:
     {
         Window w;
         Window::button(w.page(u"gone"_s), u"Remove"_s)->click();
-        QCOMPARE(w.panel.order(), (QStringList { u"a"_s, u"b"_s }));
+        QCOMPARE(w.panel().order(), (QStringList { u"a"_s, u"b"_s }));
     }
 
     void unavailableItemsAreGrey()
@@ -558,9 +636,10 @@ private slots:
         QVERIFY(plain != warning);
         QCOMPARE(w.tree->columnCount(), 1);
         // Qt holds a hidden window's resize events until it is shown.
-        w.panel.show();
-        w.panel.resize(200, 20);
-        w.panel.arrange({ u"a"_s, u"b"_s, u"c"_s, u"gone"_s }, { });
+        w.panel().show();
+        w.panel().resize(200, 20);
+        // Not through load(), which gives the panel its place again.
+        w.panel().arrange({ u"a"_s, u"b"_s, u"c"_s, u"gone"_s }, { });
         QCOMPARE(icon(u"a"_s), plain);
         QCOMPARE(w.node(u"a"_s)->toolTip(0), QString());
         for (const QString& key : { u"b"_s, u"c"_s }) {
@@ -568,8 +647,8 @@ private slots:
             QCOMPARE(icon(key), warning);
         }
         QCOMPARE(w.node(u"gone"_s)->toolTip(0), QString());
-        w.panel.resize(200, 480);
-        w.panel.setSpacing(0);
+        w.panel().resize(200, 480);
+        w.panel().setSpacing(0);
         for (const QString& key : { u"b"_s, u"c"_s }) {
             QCOMPARE(w.node(key)->toolTip(0), QString());
             QCOMPARE(icon(key), plain);
@@ -601,7 +680,7 @@ private slots:
         Window w;
         w.rename(u"a"_s, u"Desk"_s);
         w.press(u"Done"_s);
-        QCOMPARE(w.config.name(u"a"_s), u"Desk"_s);
+        QCOMPARE(w.config().name(u"a"_s), u"Desk"_s);
         QVERIFY(!QFile::exists(w.dir.filePath(u"palette.ini"_s)));
         QVERIFY(!w.window.isVisible());
     }
@@ -634,25 +713,25 @@ private slots:
     {
         Window w;
         QSpinBox* padding = w.page(u"a"_s)->findChild<QSpinBox*>();
-        const int top = w.panel.widget(u"a"_s)->y();
+        const int top = w.panel().widget(u"a"_s)->y();
         padding->setValue(4);
-        QCOMPARE(w.config.padding(u"a"_s), 4);
-        QCOMPARE(w.panel.widget(u"a"_s)->y(), top + 4);
+        QCOMPARE(w.config().padding(u"a"_s), 4);
+        QCOMPARE(w.panel().widget(u"a"_s)->y(), top + 4);
         QCOMPARE(loadConfig(w.dir.filePath(u"config.toml"_s))->padding(u"a"_s), 4);
         QVERIFY(w.window.isWindowModified());
         w.press(u"Apply"_s);
         padding->setValue(7);
-        QCOMPARE(w.panel.widget(u"a"_s)->y(), top + 7);
+        QCOMPARE(w.panel().widget(u"a"_s)->y(), top + 7);
         w.press(u"Cancel"_s);
-        QCOMPARE(w.config.padding(u"a"_s), 4);
-        QCOMPARE(w.panel.widget(u"a"_s)->y(), top + 4);
+        QCOMPARE(w.config().padding(u"a"_s), 4);
+        QCOMPARE(w.panel().widget(u"a"_s)->y(), top + 4);
         QCOMPARE(loadConfig(w.dir.filePath(u"config.toml"_s))->padding(u"a"_s), 4);
     }
 
     void displayOptionsAreOnEveryItemsPageButSeparators()
     {
         Window w;
-        w.panel.arrange({ u"a"_s, u"separator"_s }, { });
+        w.arrange({ u"a"_s, u"separator"_s }, { });
         const auto boxes = w.page(u"a"_s)->findChildren<QCheckBox*>();
         QCOMPARE(boxes.size(), 2);
         QCOMPARE(boxes[0]->text(), u"Titlebar"_s);
@@ -669,22 +748,22 @@ private slots:
         QVERIFY(!collapsed->isEnabled());
         titlebar->setChecked(true);
         QVERIFY(collapsed->isEnabled());
-        QVERIFY(w.config.titlebar(u"a"_s));
+        QVERIFY(w.config().titlebar(u"a"_s));
         collapsed->setChecked(true);
-        QVERIFY(w.config.collapsed(u"a"_s));
-        QVERIFY(w.panel.widget(u"a"_s)->isHidden());
+        QVERIFY(w.config().collapsed(u"a"_s));
+        QVERIFY(w.panel().widget(u"a"_s)->isHidden());
         QVERIFY(loadConfig(w.dir.filePath(u"config.toml"_s))->collapsed(u"a"_s));
-        auto* lineup = w.panel.findChild<Lineup*>();
+        auto* lineup = w.panel().findChild<Lineup*>();
         QTest::mouseClick(lineup, Qt::LeftButton, { }, QPoint(10, 5));
         QVERIFY(!collapsed->isChecked());
-        QVERIFY(!w.config.collapsed(u"a"_s));
+        QVERIFY(!w.config().collapsed(u"a"_s));
         QTest::mouseClick(lineup, Qt::LeftButton, { }, QPoint(10, 5));
         QVERIFY(collapsed->isChecked());
         titlebar->setChecked(false);
         QVERIFY(!collapsed->isEnabled());
         QVERIFY(!collapsed->isChecked());
-        QVERIFY(!w.config.collapsed(u"a"_s));
-        QVERIFY(!w.panel.widget(u"a"_s)->isHidden());
+        QVERIFY(!w.config().collapsed(u"a"_s));
+        QVERIFY(!w.panel().widget(u"a"_s)->isHidden());
     }
 
     void cancelPutsBackOnlyWhatChangedSinceTheLastApply()
@@ -694,23 +773,23 @@ private slots:
         w.press(u"Apply"_s);
         w.rename(u"Desk"_s, u"Den"_s);
         w.press(u"Cancel"_s);
-        QCOMPARE(w.config.name(u"a"_s), u"Desk"_s);
+        QCOMPARE(w.config().name(u"a"_s), u"Desk"_s);
         QVERIFY(!w.window.isVisible());
     }
 
     void cancelPutsTheConfigAndThePaletteBack()
     {
         Window w;
-        const Config before = w.config;
+        const Config before = w.config();
         w.rename(u"a"_s, u"Desk"_s);
         Window::button(w.page(u"b"_s), u"Remove"_s)->click();
         w.page(u"Shelf"_s)->findChild<QSpinBox*>()->setValue(200);
         w.editor.edit(red());
-        QVERIFY(w.config != before);
-        QSignalSpy restored(&w.window, &SettingsWindow::configRestored);
+        QVERIFY(w.config() != before);
+        QSignalSpy restored(&w.shelves, &Shelves::loaded);
         w.press(u"Cancel"_s);
         QCOMPARE(restored.count(), 1);
-        QVERIFY(w.config == before);
+        QVERIFY(w.config() == before);
         QVERIFY(*loadConfig(w.dir.filePath(u"config.toml"_s)) == before);
         QVERIFY(!w.editor.unsaved());
         QVERIFY(w.live == Palette());
@@ -723,24 +802,24 @@ private slots:
         Window w;
         QSpinBox* size = w.page(u"Workspace"_s)->findChild<QSpinBox*>();
         size->setValue(12);
-        QCOMPARE(w.config.font.points, 12);
-        QCOMPARE(w.panel.widget(u"a"_s)->workspaceFont().points, 12);
+        QCOMPARE(w.config().font.points, 12);
+        QCOMPARE(w.panel().widget(u"a"_s)->workspaceFont().points, 12);
         QCOMPARE(loadConfig(w.dir.filePath(u"config.toml"_s))->font.points, 12);
         w.press(u"Cancel"_s);
-        QCOMPARE(w.config.font, paint::textChoice());
-        QCOMPARE(w.panel.widget(u"a"_s)->workspaceFont(), paint::textChoice());
+        QCOMPARE(w.config().font, paint::textChoice());
+        QCOMPARE(w.panel().widget(u"a"_s)->workspaceFont(), paint::textChoice());
         QCOMPARE(size->value(), paint::textChoice().points);
     }
 
     void cancelBringsBackWhatAPlaceAddedAndTheTypeOfAnItem()
     {
         Window w;
-        const Config before = w.config;
+        const Config before = w.config();
         Window::button(&w.window, u"After"_s)->click();
         w.choose(u"Clock"_s);
-        QVERIFY(w.config != before);
+        QVERIFY(w.config() != before);
         w.press(u"Cancel"_s);
-        QVERIFY(w.config == before);
+        QVERIFY(w.config() == before);
         QCOMPARE(w.items(), (QStringList { u"a"_s, u"b"_s, u"gone"_s }));
     }
 
@@ -752,7 +831,7 @@ private slots:
         w.window.show();
         w.rename(u"Desk"_s, u"Den"_s);
         w.press(u"Cancel"_s);
-        QCOMPARE(w.config.name(u"a"_s), u"Desk"_s);
+        QCOMPARE(w.config().name(u"a"_s), u"Desk"_s);
     }
 
     void theTitleMarksChanges()
@@ -785,11 +864,11 @@ private slots:
         QVERIFY(w.window.isVisible());
         w.answer(QMessageBox::Cancel);
         QVERIFY(w.window.isVisible());
-        QCOMPARE(w.config.name(u"a"_s), u"Desk"_s);
+        QCOMPARE(w.config().name(u"a"_s), u"Desk"_s);
         w.window.close();
         w.answer(QMessageBox::Save);
         QVERIFY(!w.window.isVisible());
-        QCOMPARE(w.config.name(u"a"_s), u"Desk"_s);
+        QCOMPARE(w.config().name(u"a"_s), u"Desk"_s);
 
         w.window.show();
         w.rename(u"Desk"_s, u"Den"_s);
@@ -797,7 +876,7 @@ private slots:
         w.window.close();
         w.answer(QMessageBox::Discard);
         QVERIFY(!w.window.isVisible());
-        QCOMPARE(w.config.name(u"a"_s), u"Desk"_s);
+        QCOMPARE(w.config().name(u"a"_s), u"Desk"_s);
         QVERIFY(!w.editor.unsaved());
     }
 
@@ -823,12 +902,12 @@ private slots:
         w.window.leave([&] { ++called; });
         w.answer(QMessageBox::Discard);
         QCOMPARE(called, 1);
-        QCOMPARE(w.config.name(u"a"_s), QString());
+        QCOMPARE(w.config().name(u"a"_s), QString());
         w.rename(u"a"_s, u"Desk"_s);
         w.window.leave([&] { ++called; });
         w.answer(QMessageBox::Save);
         QCOMPARE(called, 2);
-        QCOMPARE(w.config.name(u"a"_s), u"Desk"_s);
+        QCOMPARE(w.config().name(u"a"_s), u"Desk"_s);
     }
 
     void leavingAClosedWindowCallsAtOnce()
@@ -844,20 +923,20 @@ private slots:
     void aDropMovesTheItemOnThePanel()
     {
         Window w;
-        QSignalSpy arranged(&w.panel, &Panel::arranged);
-        w.panel.arrange({ u"a"_s, u"b"_s, u"gone"_s }, { });
+        QSignalSpy arranged(&w.panel(), &Panel::arranged);
+        w.arrange({ u"a"_s, u"b"_s, u"gone"_s }, { });
         QCOMPARE(arranged.count(), 0);
         QTreeWidgetItem* shelf = w.node(u"Shelf"_s);
         // What the tree does with a node dropped between others.
         QTreeWidgetItem* dragged = shelf->takeChild(0);
         shelf->insertChild(1, dragged);
-        QCOMPARE(w.panel.order(), (QStringList { u"b"_s, u"a"_s, u"gone"_s }));
+        QCOMPARE(w.panel().order(), (QStringList { u"b"_s, u"a"_s, u"gone"_s }));
         QCOMPARE(w.tree->currentItem(), dragged);
         QCOMPARE(arranged.count(), 1);
         shelf->insertChild(2, shelf->takeChild(1));
-        QCOMPARE(w.panel.order(), (QStringList { u"b"_s, u"gone"_s, u"a"_s }));
+        QCOMPARE(w.panel().order(), (QStringList { u"b"_s, u"gone"_s, u"a"_s }));
         shelf->addChild(shelf->takeChild(0));
-        QCOMPARE(w.panel.order(), (QStringList { u"gone"_s, u"a"_s, u"b"_s }));
+        QCOMPARE(w.panel().order(), (QStringList { u"gone"_s, u"a"_s, u"b"_s }));
     }
 
     void aDropNextToNewItemSkipsIt()
@@ -868,7 +947,7 @@ private slots:
         QTreeWidgetItem* shelf = w.node(u"Shelf"_s);
         shelf->insertChild(1, shelf->takeChild(shelf->childCount() - 1));
         QCOMPARE(w.items(), (QStringList { u"a"_s, u"gone"_s, u"New Item"_s, u"b"_s }));
-        QCOMPARE(w.panel.order(), (QStringList { u"a"_s, u"gone"_s, u"b"_s }));
+        QCOMPARE(w.panel().order(), (QStringList { u"a"_s, u"gone"_s, u"b"_s }));
     }
 };
 

@@ -6,7 +6,7 @@ class ItemHeader;
 class Panel;
 class QLineEdit;
 class Section;
-struct Config;
+class Shelves;
 struct Palette;
 
 // The page of an item: Photon's header, the plug-in's page where it has one, and Remove at the
@@ -16,17 +16,16 @@ class ItemPage : public QWidget {
 
 public:
     // `own` is the plug-in's page, or null; the page takes it as a child.
-    ItemPage(Panel& panel, Config& config, QString configPath, QString key, QWidget* own,
-        const Palette& palette, QWidget* parent);
+    ItemPage(Shelves& shelves, Panel& panel, QString key, QWidget* own, const Palette& palette,
+        QWidget* parent);
 
 private:
     void rename(const QString& text);
     // Padding, Titlebar and Collapsed.
     Section* layoutSection(const Palette& palette);
 
+    Shelves& m_shelves;
     Panel& m_panel;
-    Config& m_config;
-    QString m_configPath;
     QString m_key;
     QLineEdit* m_name;
 };

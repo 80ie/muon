@@ -2,20 +2,17 @@
 #include "paint/bevel.h"
 #include "paint/font.h"
 #include "palette/palette.h"
-#include "panel/config.h"
-#include "panel/configtoml.h"
-#include "panel/panel.h"
+#include "panel/shelves.h"
 #include "panel/windowclass.h"
 #include "settings/asktosave.h"
 #include "settings/exportspage.h"
 #include "settings/historypage.h"
 #include "settings/imagepage.h"
 #include "settings/itemheader.h"
-#include "settings/layoutpage.h"
 #include "settings/paletteeditor.h"
 #include "settings/palettepage.h"
 #include "settings/presetspage.h"
-#include "settings/shelfitems.h"
+#include "settings/shelfnodes.h"
 #include "settings/shelftree.h"
 #include "settings/workspacepage.h"
 
@@ -49,7 +46,6 @@ constexpr int labelTop = 2;
 // The tree's icons, Photon's own.
 constexpr QLatin1StringView allShelvesIcon = ":/icons/settings/tree/tree_all-shelves.png"_L1;
 constexpr QLatin1StringView workspaceIcon = ":/icons/settings/tree/tree_workspace.png"_L1;
-constexpr QLatin1StringView shelfIcon = ":/icons/settings/tree/tree_shelf.png"_L1;
 constexpr QLatin1StringView paletteIcon = ":/icons/settings/tree/palette.png"_L1;
 constexpr QLatin1StringView generateIcon = ":/icons/settings/tree/generate.png"_L1;
 constexpr QLatin1StringView presetsIcon = ":/icons/settings/tree/palette_presets.png"_L1;
@@ -58,7 +54,6 @@ constexpr QLatin1StringView exportsIcon = ":/icons/settings/tree/palette_exports
 // The pages' large icons.
 constexpr QLatin1StringView allShelvesLarge = ":/icons/settings/big/all_shelves.png"_L1;
 constexpr QLatin1StringView workspaceLarge = ":/icons/settings/big/workspace.png"_L1;
-constexpr QLatin1StringView shelfLarge = ":/icons/settings/big/shelf.png"_L1;
 constexpr QLatin1StringView paletteLarge = ":/icons/settings/big/palette.png"_L1;
 constexpr QLatin1StringView generateLarge = ":/icons/settings/big/palette_generate.png"_L1;
 constexpr QLatin1StringView presetsLarge = ":/icons/settings/big/palette_presets.png"_L1;
@@ -84,12 +79,10 @@ void paintPane(QPainter& p, const QRect& r, const QString& title, const Palette&
 
 } // namespace
 
-SettingsWindow::SettingsWindow(Panel& panel, Config& config, PaletteEditor& palette,
-    Catalog& catalog, const Services& services)
-    : m_panel(panel)
-    , m_config(config)
-    , m_opened(config)
-    , m_configPath(palette.dir().filePath(u"config.toml"_s))
+SettingsWindow::SettingsWindow(
+    Shelves& shelves, PaletteEditor& palette, Catalog& catalog, const Services& services)
+    : m_shelves(shelves)
+    , m_opened(shelves.config())
     , m_palette(palette)
     , m_left(new QWidget(this))
     , m_right(new QWidget(this))
@@ -111,8 +104,8 @@ SettingsWindow::SettingsWindow(Panel& panel, Config& config, PaletteEditor& pale
     makeFrame();
 
     connect(m_tree, &QTreeWidget::currentItemChanged, this, &SettingsWindow::showPage);
-    connect(m_before, &QPushButton::clicked, this, [this] { m_items->addBeside(false); });
-    connect(m_after, &QPushButton::clicked, this, [this] { m_items->addBeside(true); });
+    connect(m_before, &QPushButton::clicked, this, [this] { m_nodes->addBeside(false); });
+    connect(m_after, &QPushButton::clicked, this, [this] { m_nodes->addBeside(true); });
     connect(m_cancel, &QPushButton::clicked, this, [this] {
         undoChanges();
         close();
@@ -123,11 +116,7 @@ SettingsWindow::SettingsWindow(Panel& panel, Config& config, PaletteEditor& pale
             close();
     });
     connect(&m_palette, &PaletteEditor::changed, this, &SettingsWindow::refreshState);
-    connect(&m_panel, &Panel::arranged, this, &SettingsWindow::refreshState);
-    connect(&m_panel, &Panel::renamed, this, &SettingsWindow::refreshState);
-    connect(&m_panel, &Panel::paddingChanged, this, &SettingsWindow::refreshState);
-    connect(&m_panel, &Panel::collapsedChanged, this, &SettingsWindow::refreshState);
-    connect(&m_panel, &Panel::widthDragged, this, &SettingsWindow::refreshState);
+    connect(&m_shelves, &Shelves::changed, this, &SettingsWindow::refreshState);
     refreshState();
 }
 
@@ -143,15 +132,8 @@ void SettingsWindow::makeTree(Catalog& catalog, const Services& services)
         allShelvesIcon);
     QTreeWidgetItem* workspace = addNode(*m_tree, *m_stack, all, u"Workspace"_s,
         nodePage(palette, u"Workspace"_s, workspaceLarge, QString(),
-            workspacePage(m_panel, m_config, m_configPath, palette, m_stack), m_stack),
+            workspacePage(m_shelves, palette, m_stack), m_stack),
         workspaceIcon);
-    auto* layoutPage = new LayoutPage(m_panel, m_config, m_configPath, m_palette, m_stack);
-    QTreeWidgetItem* shelf = addNode(*m_tree, *m_stack, workspace, u"Shelf"_s,
-        nodePage(palette, u"Shelf"_s, shelfLarge,
-            u"A shelf is a resizable container which is attached to the edge of a workspace."_s,
-            layoutPage, m_stack),
-        shelfIcon);
-    shelf->setFlags(shelf->flags() | Qt::ItemIsDropEnabled);
     QTreeWidgetItem* palettes = addNode(*m_tree, *m_stack, workspace, u"Palette"_s,
         nodePage(palette, u"Palette"_s, paletteLarge,
             u"<i>Grey, dear friend, is all theory,<br>and green the golden tree of life.</i>"
@@ -173,13 +155,13 @@ void SettingsWindow::makeTree(Catalog& catalog, const Services& services)
         historyIcon);
     addNode(*m_tree, *m_stack, palettes, u"Exports"_s,
         nodePage(palette, u"Exports"_s, exportsLarge, u"Apply loaded theme to programs."_s,
-            new ExportsPage(m_palette, m_config, m_configPath, m_stack), m_stack),
+            new ExportsPage(m_palette, m_shelves, m_stack), m_stack),
         exportsIcon);
     m_tree->expandAll();
-    m_items = new ShelfItems(
-        m_panel, m_config, m_configPath, palette, catalog, services, *shelf, *m_stack, this);
-    connect(m_items, &ShelfItems::rebuilt, this, &SettingsWindow::showPage);
-    m_items->rebuild();
+    // The Shelf nodes go last under the Workspace.
+    m_nodes = new ShelfNodes(m_shelves, m_palette, catalog, services, *workspace, *m_stack, this);
+    connect(m_nodes, &ShelfNodes::rebuilt, this, &SettingsWindow::showPage);
+    showPage();
 }
 
 // The margins and spacings are Photon's, measured in photon-look.md.
@@ -256,10 +238,10 @@ void SettingsWindow::paintEvent(QPaintEvent*)
 void SettingsWindow::showEvent(QShowEvent* event)
 {
     setWindowClass(winId(), QGuiApplication::applicationName() + u"-settings"_s);
-    m_items->rebuild();
+    m_nodes->rebuild();
     // Not a return from being minimized, which opens nothing.
     if (!event->spontaneous()) {
-        m_opened = m_config;
+        m_opened = m_shelves.config();
         refreshState();
     }
 }
@@ -272,9 +254,9 @@ void SettingsWindow::closeEvent(QCloseEvent* event)
     leave([this] { close(); });
 }
 
-void SettingsWindow::select(const QString& key)
+void SettingsWindow::select(Qt::Edge shelf, const QString& key)
 {
-    if (QTreeWidgetItem* node = key.isEmpty() ? nullptr : m_items->nodeOf(key))
+    if (QTreeWidgetItem* node = m_nodes->nodeOf(shelf, key))
         m_tree->setCurrentItem(node);
 }
 
@@ -293,12 +275,15 @@ void SettingsWindow::showPage()
     if (!current)
         return;
     m_stack->setCurrentWidget(pageOf(current));
-    const bool beside = m_items->canAddBeside(current);
+    const bool beside = m_nodes->canAddBeside(current);
     m_before->setEnabled(beside);
     m_after->setEnabled(beside);
 }
 
-bool SettingsWindow::changed() const { return m_config != m_opened || m_palette.unsaved(); }
+bool SettingsWindow::changed() const
+{
+    return m_shelves.config() != m_opened || m_palette.unsaved();
+}
 
 void SettingsWindow::refreshState()
 {
@@ -312,7 +297,7 @@ bool SettingsWindow::keepChanges()
         m_state->setText(u"Save failed"_s);
         return false;
     }
-    m_opened = m_config;
+    m_opened = m_shelves.config();
     refreshState();
     return true;
 }
@@ -320,8 +305,7 @@ bool SettingsWindow::keepChanges()
 void SettingsWindow::undoChanges()
 {
     m_palette.revert();
-    m_config = m_opened;
-    saveConfig(m_config, m_configPath);
-    emit configRestored();
+    m_shelves.load(m_opened);
+    m_shelves.save();
     refreshState();
 }

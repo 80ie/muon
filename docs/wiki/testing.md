@@ -46,4 +46,6 @@ Build and test commands are in AGENTS.md.
 - A hidden `Panel` gets no resize event from `resize()`: Qt holds it until the panel is shown,
   and the panel places its `Lineup` beside the ridge in `resizeEvent` and `place`. So a test that
   sizes the panel with `resize()` shows it first. Seen in `panel_test` and `settingswindow_test`:
-  the cut-off tests failed with the panel hidden and passed shown, offscreen.
+  the cut-off tests failed with the panel hidden and passed shown, offscreen. `Shelves::load`
+  gives a panel its place and full length again, so a test that has resized one arranges it with
+  `Panel::arrange`.

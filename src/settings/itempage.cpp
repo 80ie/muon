@@ -1,7 +1,5 @@
 #include "settings/itempage.h"
-#include "panel/config.h"
-#include "panel/configtoml.h"
-#include "panel/panel.h"
+#include "panel/shelves.h"
 #include "sdk/section.h"
 #include "settings/itemheader.h"
 #include "settings/pagefooter.h"
@@ -18,15 +16,14 @@
 
 using namespace Qt::StringLiterals;
 
-ItemPage::ItemPage(Panel& panel, Config& config, QString configPath, QString key, QWidget* own,
+ItemPage::ItemPage(Shelves& shelves, Panel& panel, QString key, QWidget* own,
     const Palette& palette, QWidget* parent)
     : QWidget(parent)
+    , m_shelves(shelves)
     , m_panel(panel)
-    , m_config(config)
-    , m_configPath(std::move(configPath))
     , m_key(std::move(key))
 {
-    const QString type = config.typeOf(m_key);
+    const QString type = shelves.config().typeOf(m_key);
     const Catalog& catalog = panel.catalog();
     auto* header = new ItemHeader(palette, panel.name(m_key), catalog.name(type),
         catalog.icon(type), catalog.description(type), this);
@@ -68,17 +65,17 @@ Section* ItemPage::layoutSection(const Palette& palette)
     padding->setAlignment(Qt::AlignRight);
     padding->setFixedWidth(spinWidth);
     padding->setKeyboardTracking(false);
-    padding->setValue(m_config.padding(m_key));
+    padding->setValue(m_shelves.config().padding(m_key));
     rows->add(u"Padding:"_s, padding);
     connect(padding, &QSpinBox::valueChanged, this, [this](int value) {
-        m_config.setPadding(m_key, value);
+        m_shelves.config().setPadding(m_key, value);
         m_panel.setPadding(m_key, value);
-        saveConfig(m_config, m_configPath);
+        m_shelves.save();
     });
     auto* titlebar = new QCheckBox(u"Titlebar"_s, section);
-    titlebar->setChecked(m_config.titlebar(m_key));
+    titlebar->setChecked(m_shelves.config().titlebar(m_key));
     auto* collapsed = new QCheckBox(u"Collapsed"_s, section);
-    collapsed->setChecked(m_config.collapsed(m_key));
+    collapsed->setChecked(m_shelves.config().collapsed(m_key));
     collapsed->setEnabled(titlebar->isChecked());
     rows->add(titlebar);
     rows->add(collapsed);
@@ -86,14 +83,14 @@ Section* ItemPage::layoutSection(const Palette& palette)
         collapsed->setEnabled(on);
         if (!on)
             collapsed->setChecked(false);
-        m_config.setTitlebar(m_key, on);
+        m_shelves.config().setTitlebar(m_key, on);
         m_panel.setTitlebar(m_key, on);
-        saveConfig(m_config, m_configPath);
+        m_shelves.save();
     });
     connect(collapsed, &QCheckBox::toggled, this, [this](bool shut) {
-        m_config.setCollapsed(m_key, shut);
+        m_shelves.config().setCollapsed(m_key, shut);
         m_panel.setCollapsed(m_key, shut);
-        saveConfig(m_config, m_configPath);
+        m_shelves.save();
     });
     // A click on the shelf's titlebar.
     connect(&m_panel, &Panel::collapsedChanged, collapsed,
@@ -110,8 +107,9 @@ Section* ItemPage::layoutSection(const Palette& palette)
 void ItemPage::rename(const QString& text)
 {
     const QString name = text.trimmed();
-    const bool typesOwn = name == m_panel.catalog().name(m_config.typeOf(m_key));
-    m_config.setName(m_key, typesOwn ? QString() : name);
-    saveConfig(m_config, m_configPath);
+    Config& config = m_shelves.config();
+    const bool typesOwn = name == m_panel.catalog().name(config.typeOf(m_key));
+    config.setName(m_key, typesOwn ? QString() : name);
+    m_shelves.save();
     m_panel.retitle(m_key);
 }

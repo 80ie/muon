@@ -51,7 +51,7 @@ What `ShelfWidget` asks of a widget today carries over:
   `sideChanged`. A widget in a window of its own is on a left or right side whatever its shelf's.
 - `workspaceFont()`, the workspace's font (config.md), which the panel hands every widget,
   docked or in a window, with `setWorkspaceFont()` when it makes it and whenever it changes
-  (`Lineup::make`, `Lineup::setWorkspaceFont`; `main`'s `apply` and `--only`, `renderPanel`).
+  (`Lineup::make`, `Lineup::setWorkspaceFont`; `Shelves`, `--only`, `renderPanel`).
   A change emits `workspaceFontChanged(font)`, a signal rather than a virtual so that an
   item's Font group on an open settings page follows it too, connected for as long as both
   live; the item connects its own re-layout to it. The member changed `ShelfWidget`'s
@@ -77,9 +77,9 @@ text. `value()`, `integer(key, least, most)` and `flag(key)` read (the last two 
 for a missing key and warn `<item key>/<key>: bad value` for a wrong one, and take the
 number or flag in its own form or as text), `set()` and `remove()` write (`set()` removes a key
 whose value is invalid, so that one write can both set and drop), and `changed()`
-follows a write that changed something, a change of form included. The program makes one in
-`createItem` (main.cpp) from `Config::settings(key)`, connects `changed` to
-`Config::setSettings` and `saveConfig`, hands it to the item's constructor and gives it to
+follows a write that changed something, a change of form included. `Shelves::makeItem`
+makes one from `Config::settings(key)`, connects `changed` to
+`Config::setSettings` and `save()`, hands it to the item's constructor and gives it to
 the item as a child. An item takes the settings it uses in its constructor, drops the keys
 it no longer uses, and writes a whole group through `set()` when its page changes one, so a
 change is one signal and one save. `--render` and `--only` make a store the same way and
@@ -221,13 +221,13 @@ itself, since a group needs the lineup's palette, catalog, config, `create` and 
 (Groups, below). `Catalog` owns the loaders and answers `types()`, `offered(services)`,
 `name(id)` and `create(type, context)`. The program makes one in `main()` from
 `pluginDirectories()`, `<program's dir>/../lib/muon/plugins` and `~/.local/lib/muon/plugins`
-in that order, and hands it by const reference to `Panel`, `renderPanel` and the functions
+in that order, and hands it by const reference to `Shelves`, `renderPanel` and the functions
 of `main.cpp`, and by reference to the settings window, the one that adds to it; the names are
-read once, with no static. Only `Panel` and its `Lineup` keep it; the panel gives it out as
+read once, with no static. `Shelves`, `Panel` and its `Lineup` keep it; the panel gives it out as
 `Panel::catalog()` for a type's name and description. An item's own name is `Lineup::name(key)`,
 which `Panel::name(key)` gives: the `name` the config holds
 for the item, else its type's name from the catalog (the type being `Config::typeOf(key)`, so a
-second clock is "Clock" and not "clock2"). Both take the `Config` by const reference and read
+second clock is "Clock" and not "clock2"). Both refer to the `Config` of `Shelves` and read
 it each time, so they hold no copy of a name; the settings window asks
 `Panel::name()`, and a pop-out has its title from it, which
 `Panel::retitle(key)` sets again after a rename and announces with `renamed(key)`, as the
@@ -276,8 +276,8 @@ wins. `panel_test` renders through the modules of that directory and compares th
 
 ## The item page
 
-Built (14.2, 16.3a): `src/settings/itempage.cpp`, the page of every item node under the shelf,
-which the settings window makes in `makeWidgetPages()` for each placed item, with or without a
+Built (14.2, 16.3a): `src/settings/itempage.cpp`, the page of every item node under a shelf,
+which `ShelfNodes::fill` makes for each placed item, with or without a
 widget that can run. Top to bottom: `ItemHeader` (`src/settings/itemheader.cpp`: `Name:` with its
 field, `Type: <type's name>`, the type's large icon from `Catalog::icon` and its description, with
 a black divider under it when the page below has no `Section` strips); then
@@ -285,12 +285,12 @@ a black divider under it when the page below has no `Section` strips); then
 so deleting the node's page deletes it too), in margins of Photon's unless it is a `Section` or
 `Sections`; then a rule and `Remove`. The header can show the name read-only, through
 `ItemHeader::name()`, for the nodes whose names are fixed. Typing in the name goes at once to
-`Config::setName`, `config.toml` and `Panel::retitle`; an emptied field, or the type's own name
+`Config::setName`, `Shelves::save` and `Panel::retitle`; an emptied field, or the type's own name
 typed in, keeps no name, and the field takes the displayed name when editing ends. The `Window`
 box is gone: Pop out and Dock are in the item's menu (`Panel::showMenu`), which shows one of them
 by whether the item is in a window. Built (14.3): `Remove` sits at the bottom of every item's
 page, also of one that cannot run, and calls `Panel::remove`, so the item's settings stay in the
-config; the tree falls back to the Shelf node. Tested in `tests/settingswindow_test.cpp`.
+config; the tree falls back to its Shelf node. Tested in `tests/settingswindow_test.cpp`.
 
 The rule and its buttons are `PageFooter` (`src/settings/pagefooter.cpp`), a widget that paints
 its own rule and takes buttons from the right, in the order added. The Palette's Presets, History
@@ -299,16 +299,22 @@ rows above the rule, the footer under it. Generate has no footer; it is two sect
 
 ## The tree edits the shelf
 
-Built (14.3), in `SettingsWindow` (`src/settings/settingswindow.cpp`) and `NewItemPage`.
+Built (14.3), in `ShelfNodes` (`src/settings/shelfnodes.cpp`) and `NewItemPage`.
 
-- `Panel::put` and `Panel::remove` emit `arranged`, which `main.cpp` answers by writing the
+- Each panel has a `Shelf` node with its layout page, last under the Workspace in the shelves'
+  order, and its items' nodes under it. `ShelfNodes` makes the Shelf nodes again on
+  `Shelves::shelvesChanged` (a panel made, deleted or moved) and the item nodes on a panel's
+  `widgetsChanged`; the selection is kept by panel and key.
+- `Panel::put` and `Panel::remove` emit `arranged`, which `Shelves` answers by writing the
   order, every placed group's items (`Config::setGroups`, which clears the list of
-  a group no longer placed), `poppedOut` and window positions to `config.toml`. So the tree, a drop and Remove save
-  in one place, and the settings window itself writes nothing for them (its
-  tests watch the signal). `arrange()` still announces only `widgetsChanged`, which the window
-  answers by making its nodes again.
+  a group no longer placed) and `poppedOut` to `config.toml`. So the tree, a drop and Remove save
+  in one place. `arrange()` announces only `widgetsChanged`.
+- A panel that `load()` deletes lives until `shelvesChanged` has returned, so that the tree can
+  let go of it. Its pages live longer, until `deleteLater` takes them: `LayoutPage` holds its
+  panel in a `QPointer` and does nothing once `Shelves` no longer has it, since a late
+  `spacing` or palette signal would else put the deleted shelf back in the config.
 - Dragging: `QAbstractItemView::InternalMove` with item flags, no subclass of the tree. `QTreeWidgetItem`s
-  take both drag and drop by default, so `addNode` clears both; the Shelf node gets drop back and
+  take both drag and drop by default, so `addNode` clears both; each Shelf node gets drop back and
   each item node drag, and the invisible root's flags are cleared, since it takes a drop between
   top-level nodes. Checked on an `Xvfb` with `xdotool` drags in a test program built with ASan
   and UBSan: a drop on an item node (not drop-enabled) lands beside it, a drop on the Shelf node
@@ -316,26 +322,28 @@ Built (14.3), in `SettingsWindow` (`src/settings/settingswindow.cpp`) and `NewIt
   `takeChild` and `insertChild` on the same `QTreeWidgetItem`s, which gives `rowsRemoved` and
   `rowsInserted` on the model and no `rowsMoved`, and the current item goes to a neighbour at
   the removal and stays there after the insert. The window answers `rowsInserted` for a node
-  that has a key (only items have one, and `makeWidgetPages` gives a node its key after
+  that has a key (only items have one, and `ShelfNodes::fill` gives a node its key after
   inserting it, so a rebuild is not a drop) with `Panel::put(key, key of the next item node)`
-  and selects the node again. The same run in `muon --settings` on an `Xvfb`: the dragged item
+  and selects the node again. A drop on another shelf is not supported: the key is not in that
+  panel's order, and the nodes are made again, queued, since the tree is still dropping. The same run in `muon --settings` on an `Xvfb`: the dragged item
   moved on the panel and in `config.toml`, and stayed selected.
 - A node holds its page as a member of a `QTreeWidgetItem` subclass: as item data, the
   `QWidget*` made every drag warn `QVariant::save: unable to save type 'QWidget*'`, since a drag
   writes all of a node's data out (seen in that run, gone with the subclass).
 - Add, `Before` and `After`, puts a `New Item` node beside the selected item, or first or last
-  with the Shelf selected, and is off for every other node. The node is in the tree and not on
+  with a Shelf selected, and is off for every other node. The node is in the tree and not on
   the shelf; one at a time; it goes when another node is selected, queued: in the test program,
   deleting a node that sits above the one clicked, inside `currentItemChanged`, left the tree
-  with no current item. A page the window deletes (`makeWidgetPages`, the New Item going) is
+  with no current item. A page the window deletes (a rebuild, the New Item going) is
   deleted later too; see To check.
-- The New Item page (`NewItemPage`) is a list of `Catalog::fitting(shelfKind(side), Panel::offered(),
-  the types of the placed items)`, each with the plain plug and the type's name; the placed items
-  are `Panel::keys()`, those in groups too, so a tray in a group keeps a second one off the list.
-  A click picks the key with `Config::newKey(type, Panel::keys())`: the type, else `type2`,
+- The New Item page (`NewItemPage`) is a list of `Shelves::fitting(edge)`, that is
+  `Catalog::fitting(shelfKind(edge), offered, the types of the placed items)`, each with the plain
+  plug and the type's name; the placed items are `Config::placed()`, those on every shelf and in
+  groups, so a tray on one shelf or in a group keeps a second one off the list.
+  A click picks the key with `Config::newKey(type, Config::placed())`: the type, else `type2`,
   `type3`, ..., the first not on the shelf at any depth and not another type's in the config (an item taken off the shelf has its key back,
   with its settings; a key the config holds for another type is skipped), writes the type with
-  `Config::setType` before `Panel::put`, since `createItem` reads `Config::typeOf`, and selects
+  `Config::setType` before `Panel::put`, since `Shelves::makeItem` reads `Config::typeOf`, and selects
   the new node.
 - Unavailable items (`Panel::widget(key)` null) have their node's text in the tree's own
   `QPalette::Disabled` text color, and stay selectable (seen with an item `bogus` that no
@@ -347,9 +355,9 @@ Built (14.3), in `SettingsWindow` (`src/settings/settingswindow.cpp`) and `NewIt
   `Cut off`.
   Seen with 70 clocks in the config on a 1000 px screen: the nodes past the panel's bottom were marked, the
   others not.
-- The shelf's page (`LayoutPage`) holds Placement and Spacing; the width is set only by dragging
-  the shelf. It follows `widgetsChanged`, which a config read again from disk comes through, and
-  the palette's `changed`, which recolors the Placement picture.
+- A shelf's page (`LayoutPage`) holds Placement and Spacing; the width is set only by dragging
+  the shelf. It follows `Shelves::loaded`, which a config read again from disk comes through, as
+  the Workspace page does, and the palette's `changed`, which recolors the Placement picture.
 
 ## Cancel and Done
 
@@ -361,19 +369,16 @@ Built (14.4), in `SettingsWindow` and `askToSave`.
   opened" is `PaletteEditor::saved()`, since every way of closing settles the palette.
 - Changes are the config differing from the copy, or the palette unsaved. Config edits are still
   written to `config.toml` at once, so the panel and a crash see them; the window only compares.
-  `[*]` in the title follows changes where the window hears of one: the palette's `changed`, and
-  the panel's `arranged`, `renamed` and `widthDragged`. A spacing from
-  the shelf's page, Export on save and an item's own settings write the config without a signal,
-  so the mark catches up at the next one of those; closing, Done, Cancel and quitting compare
-  afresh and are exact.
+  `[*]` in the title follows the palette's `changed` and `Shelves::changed`, which every write
+  of the config emits.
 - Done saves the palette only if it is unsaved (`PaletteEditor::save`, which writes a copy into
   history and runs the exports when `exportOnSave` says so; a Done with no palette change
   writes neither), takes the config as the new copy and closes. A save that fails leaves the
   window open with `Save failed` in the footer, which the next change clears. The new copy
   matters: closing compares against it, so without it a Done would ask on the close it makes.
-- Cancel reverts the palette, assigns the copy to the config, writes `config.toml` and emits
-  `configRestored`, which `main.cpp` connects to its `apply`, the lambda that a reload from disk
-  also runs (side, width, spacing, window positions, `arrange`). `arrange` makes every widget
+- Cancel reverts the palette, gives the copy to `Shelves::load`, which a reload from disk
+  also goes through (side, width, spacing, font, `arrange`), and writes `config.toml` with
+  `save()`. `arrange` makes every widget
   again from the config, so names, types, plug-in settings and the order come back with it.
 - Closing the window with changes ignores the close and asks with `askToSave(parent, save,
   discard, then)`, one `QMessageBox` of Save, Discard and Cancel: Save is Done's work, Discard
@@ -381,9 +386,9 @@ Built (14.4), in `SettingsWindow` and `askToSave`.
   A window has no Escape: it is a `QWidget`, not a `QDialog`.
 - `SettingsWindow::leave(then)` is the same for quitting: `then` at once where the window is
   closed or has no changes, else after the ask. A closed window has none to ask about, as its
-  copy is stale by then (the panel keeps writing the config).
+  copy is stale by then (the panels keep writing the config).
 - The file watcher in `main.cpp` writes nothing and reads `config.toml` back: after Cancel the
-  file equals `config`, so it does nothing. A hand edit of `config.toml` while the window is open
+  file equals `Shelves::config()`, so it does nothing. A hand edit of `config.toml` while the window is open
   does count as a change, for Cancel puts back what was there when the window opened.
 - The Exports page's per-target switches are `target.ini` files, written at once, and neither
   Done nor Cancel touches them.
@@ -419,10 +424,11 @@ a virtual changed the vtable plug-ins are built against, so the IID went from `m
 - An item's menu: Settings…, Pop out or Dock, Remove, a separator, the item's entries and a
   separator after them if it added any, Quit. The shelf's: Settings…, a separator, Quit. Tasks
   adds its entries only over a task, Media the sources, Sound the outputs.
-- `Settings…` emits `settingsRequested(id)`, `id` empty for the shelf's. `main.cpp` shows the
-  window and then `SettingsWindow::select(id)`, which selects the item's node and leaves the
-  selection alone for an empty or unknown key. The shelf's `Settings…` opens the window as it
-  stands. `Remove` is `Panel::remove`, the item page's too, so `arranged` writes the config and
+- `Settings…` emits `settingsRequested(id)`, `id` empty for the shelf's, which `Shelves`
+  passes on with the shelf's edge. `main.cpp` shows the window and then
+  `SettingsWindow::select(edge, id)`, which selects the item's node, or the Shelf node for an
+  empty `id`, and leaves the selection alone for a key with no node (an item in a group).
+  `muon --settings` opens the window as it stands. `Remove` is `Panel::remove`, the item page's too, so `arranged` writes the config and
   the item's settings stay in it.
 - Dock left and right are gone from the menu; the side is the shelf's page's, and
   `Panel::sideSwitched` went with the menu.
@@ -482,7 +488,7 @@ spare length when a docked item in it that shows does; `setSide`, `paletteChange
   the slots (an item's `lengthChanged`, put, remove, padding, titlebar, collapse, pop-out, dock,
   a widget made); the group passes it on as its own `lengthChanged`, which the lineup it sits in,
   or its window, follows. `relayout()` alone emits nothing, so one layout never starts another.
-- Qt holds a hidden widget's resize event until the widget is shown, and `runPanel` arranges the
+- Qt holds a hidden widget's resize event until the widget is shown, and `Shelves` arranges a
   panel before showing it, so a group's `resizeEvent` comes too late for an item in it that pops
   out at start: the inner lineup still had Qt's default size for a child (100 by 30), and the
   item came out 100 px wide in its window instead of its place's 192. So `Lineup::place` sets
@@ -510,7 +516,7 @@ spare length when a docked item in it that shows does; `setSide`, `paletteChange
 ## Browse…
 
 Built (16.8b), `Catalog::add(file, linkDirectory)`, `linkPlugin(file, directory)` and
-`ShelfItems::browse`. The constructor reads each directory's files through the same `add`,
+`ShelfNodes::browse`. The constructor reads each directory's files through the same `add`,
 so a file is checked one way whether the directory or Browse… gives it: the refusals above, one
 warning, and the first of an id wins (a file whose id is in the catalog gives that type and
 changes nothing). Browse… on the New Item page opens a file dialog for `*.so`; the window calls
@@ -523,13 +529,13 @@ plug-in is the one loaded. `linkPlugin` is true where a link to the file is ther
 the file is itself in the directory, and false, with one warning and nothing added, where
 anything else of that name is there, a dangling link included. A link is never replaced.
 
-After `add` the window asks the catalog again which types can run (`Panel::setOffered`) and
-places the type only if `Panel::fitting()` lists it, as a click on a listed type does. A single
+After `add` the window asks the catalog again which types can run (`Shelves::setOffered`) and
+places the type only if `Shelves::fitting()` lists it, as a click on a listed type does. A single
 type that is placed already, or one that cannot run here, gives `<id>: cannot be added here`;
 the type is in the catalog and, if new, linked. `setOffered` makes the items that could not run
 (the module was missing), so those of the new type run at once; where it made one, the nodes are
 made again and the New Item goes with them, which is why `browse` takes the key it goes before
-first. Tested in `tests/panel_test.cpp` (`aWidgetIsMadeOnceItsTypeIsOffered`).
+first. Tested in `tests/panel_test.cpp` (`aWidgetThatCouldNotRunIsMadeOnceItCan`).
 
 Tested in `tests/registry_test.cpp` (`add` and `linkPlugin` in temporary directories) and
 `tests/settingswindow_test.cpp` (a known type, a refused file, a placed single type; no test
@@ -543,7 +549,7 @@ and a Sound item placed after the selected one, written to `config.toml` as type
 
 - That a right click inside FvwmPager opens no menu of the panel's, as with the tray. Reasoned,
   not run.
-- Why the settings window deletes pages later: a click on a type or on Remove makes the panel
+- Why the settings window deletes pages later: a click on a type or on Remove makes the window
   rebuild the pages from inside the page's own signal, and `QAbstractItemView::mouseReleaseEvent`
   reads its own members after emitting `clicked`. Reasoned from Qt's source, not run with an
   immediate delete.

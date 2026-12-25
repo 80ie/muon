@@ -89,8 +89,8 @@ private slots:
         const Palette palette;
         Counting* counting = nullptr;
         const Catalog none(QStringList { });
-        const Config config;
-        Panel panel(palette, none, config, { }, [&counting](const QString&, QWidget* parent) {
+        Config config;
+        Panel panel(palette, none, config, [&counting](const QString&, QWidget* parent) {
             counting = new Counting(parent);
             return counting;
         });
@@ -109,8 +109,8 @@ private slots:
     {
         const Palette palette;
         const Catalog none(QStringList { });
-        const Config config;
-        Panel panel(palette, none, config, { },
+        Config config;
+        Panel panel(palette, none, config,
             [](const QString&, QWidget* parent) { return new Tall(parent); });
         panel.setSide(Qt::LeftEdge);
         panel.arrange({ u"a"_s }, { });
@@ -124,8 +124,8 @@ private slots:
     {
         const Palette palette;
         const Catalog none(QStringList { });
-        const Config config;
-        Panel panel(palette, none, config, { },
+        Config config;
+        Panel panel(palette, none, config,
             [](const QString&, QWidget* parent) { return new Tall(parent); });
         const paint::FontChoice fixed = paint::fixedChoice();
         panel.setWorkspaceFont(fixed);
@@ -142,8 +142,8 @@ private slots:
     {
         const Palette palette;
         const Catalog none(QStringList { });
-        const Config config;
-        Panel panel(palette, none, config, { },
+        Config config;
+        Panel panel(palette, none, config,
             [](const QString&, QWidget* parent) { return new Tall(parent); });
         panel.arrange({ u"a"_s, u"b"_s }, { });
         QSignalSpy arranged(&panel, &Panel::arranged);
@@ -161,8 +161,8 @@ private slots:
     {
         const Palette palette;
         const Catalog none(QStringList { });
-        const Config config;
-        Panel panel(palette, none, config, { },
+        Config config;
+        Panel panel(palette, none, config,
             [](const QString&, QWidget* parent) { return new Tall(parent); });
         QSignalSpy changed(&panel, &Panel::cutOffChanged);
         // Qt holds a hidden window's resize events until it is shown.
@@ -185,8 +185,8 @@ private slots:
     {
         const Palette palette;
         const Catalog none(QStringList { });
-        const Config config;
-        Panel panel(palette, none, config, { },
+        Config config;
+        Panel panel(palette, none, config,
             [](const QString&, QWidget* parent) { return new Tall(parent); });
         panel.show();
         panel.resize(200, 200);
@@ -207,8 +207,8 @@ private slots:
     {
         const Palette palette;
         const Catalog none(QStringList { });
-        const Config config;
-        Panel panel(palette, none, config, { },
+        Config config;
+        Panel panel(palette, none, config,
             [](const QString&, QWidget* parent) { return new Tall(parent); });
         panel.show();
         panel.resize(200, 200);
@@ -233,8 +233,8 @@ private slots:
     {
         const Palette palette;
         const Catalog none(QStringList { });
-        const Config config;
-        Panel panel(palette, none, config, { },
+        Config config;
+        Panel panel(palette, none, config,
             [](const QString&, QWidget* parent) { return new Tall(parent); });
         panel.show();
         panel.resize(200, 80);
@@ -251,8 +251,8 @@ private slots:
     {
         const Palette palette;
         const Catalog none(QStringList { });
-        const Config config;
-        Panel panel(palette, none, config, { },
+        Config config;
+        Panel panel(palette, none, config,
             [](const QString&, QWidget* parent) { return new Tall(parent); });
         panel.show();
         panel.resize(200, 200);
@@ -275,8 +275,8 @@ private slots:
     {
         const Palette palette;
         const Catalog none(QStringList { });
-        const Config config;
-        Panel panel(palette, none, config, { },
+        Config config;
+        Panel panel(palette, none, config,
             [](const QString&, QWidget* parent) { return new Tall(parent); });
         panel.show();
         panel.resize(200, 100);
@@ -289,8 +289,8 @@ private slots:
     {
         const Palette palette;
         const Catalog none(QStringList { });
-        const Config config;
-        Panel panel(palette, none, config, { }, [](const QString& id, QWidget* parent) {
+        Config config;
+        Panel panel(palette, none, config, [](const QString& id, QWidget* parent) {
             return id == u"gone"_s ? nullptr : new Tall(parent);
         });
         panel.show();
@@ -299,20 +299,20 @@ private slots:
         QCOMPARE(panel.cutOff(), (QStringList { u"c"_s }));
     }
 
-    void aWidgetIsMadeOnceItsTypeIsOffered()
+    void aWidgetThatCouldNotRunIsMadeOnceItCan()
     {
         const Palette palette;
         const Catalog none(QStringList { });
-        const Config config;
+        Config config;
         bool canRun = false;
-        Panel panel(palette, none, config, { }, [&canRun](const QString& id, QWidget* parent) {
+        Panel panel(palette, none, config, [&canRun](const QString& id, QWidget* parent) {
             return id == u"new"_s && !canRun ? nullptr : new Tall(parent);
         });
         panel.arrange({ u"a"_s, u"new"_s }, { });
         QVERIFY(!panel.widget(u"new"_s));
         QSignalSpy changed(&panel, &Panel::widgetsChanged);
         canRun = true;
-        panel.setOffered({ u"new"_s });
+        panel.makeMissing();
         QVERIFY(panel.widget(u"new"_s));
         QCOMPARE(changed.count(), 1);
     }
@@ -321,8 +321,8 @@ private slots:
     {
         const Palette palette;
         const Catalog none(QStringList { });
-        const Config config = grouped();
-        Panel panel(palette, none, config, { }, tall);
+        Config config = grouped();
+        Panel panel(palette, none, config, tall);
         panel.show();
         panel.resize(200, 400);
         panel.setSpacing(2);
@@ -346,7 +346,7 @@ private slots:
         const Catalog none(QStringList { });
         Config config = grouped();
         config.setTitlebar(u"group"_s, false);
-        Panel panel(palette, none, config, { }, tall);
+        Panel panel(palette, none, config, tall);
         panel.show();
         panel.resize(200, 400);
         panel.arrange({ u"group"_s }, { });
@@ -357,8 +357,8 @@ private slots:
     {
         const Palette palette;
         const Catalog none(QStringList { });
-        const Config config = grouped();
-        Panel panel(palette, none, config, { }, tall);
+        Config config = grouped();
+        Panel panel(palette, none, config, tall);
         panel.show();
         panel.resize(200, 400);
         panel.arrange({ u"group"_s, u"c"_s }, { });
@@ -377,7 +377,7 @@ private slots:
         Config config = grouped();
         config.setGroupItems(u"group"_s, { u"a"_s, u"inner"_s, u"b"_s });
         config.setType(u"inner"_s, groupType.toString());
-        Panel panel(palette, none, config, { }, tall);
+        Panel panel(palette, none, config, tall);
         panel.show();
         panel.resize(200, 400);
         panel.arrange({ u"group"_s, u"c"_s }, { });
@@ -413,7 +413,7 @@ private slots:
         config.setGroupItems(u"group"_s, { u"a"_s, u"group2"_s });
         config.setType(u"group2"_s, groupType.toString());
         config.setGroupItems(u"group2"_s, { u"b"_s });
-        Panel panel(palette, none, config, { }, tall);
+        Panel panel(palette, none, config, tall);
         panel.setWidth(200);
         panel.arrange({ u"group"_s, u"c"_s }, { u"c"_s, u"b"_s, u"group"_s });
         QCOMPARE(panel.poppedOut(), (QStringList { u"group"_s, u"b"_s, u"c"_s }));
@@ -425,8 +425,8 @@ private slots:
     {
         const Palette palette;
         const Catalog none(QStringList { });
-        const Config config = grouped();
-        Panel panel(palette, none, config, { }, tall);
+        Config config = grouped();
+        Panel panel(palette, none, config, tall);
         panel.setWidth(200);
         panel.arrange({ u"group"_s }, { u"b"_s });
         QCOMPARE(panel.poppedOut(), QStringList { u"b"_s });
@@ -438,8 +438,8 @@ private slots:
     {
         const Palette palette;
         const Catalog none(QStringList { });
-        const Config config = grouped();
-        Panel panel(palette, none, config, { }, tall);
+        Config config = grouped();
+        Panel panel(palette, none, config, tall);
         panel.show();
         panel.resize(200, 400);
         panel.arrange({ u"group"_s, u"c"_s }, { });
@@ -468,7 +468,7 @@ private slots:
         const Palette palette;
         const Catalog none(QStringList { });
         Config config = grouped();
-        Panel panel(palette, none, config, { }, tall);
+        Panel panel(palette, none, config, tall);
         panel.show();
         panel.resize(200, 400);
         panel.arrange({ u"group"_s, u"c"_s }, { u"a"_s });
@@ -488,8 +488,8 @@ private slots:
     {
         const Palette palette;
         const Catalog none(QStringList { });
-        const Config config = grouped();
-        Panel panel(palette, none, config, { }, tall);
+        Config config = grouped();
+        Panel panel(palette, none, config, tall);
         panel.show();
         panel.resize(200, 400);
         panel.setSpacing(4);
@@ -514,8 +514,8 @@ private slots:
     {
         const Palette palette;
         const Catalog none(QStringList { });
-        const Config config = grouped();
-        Panel panel(palette, none, config, { }, [](const QString& id, QWidget* parent) {
+        Config config = grouped();
+        Panel panel(palette, none, config, [](const QString& id, QWidget* parent) {
             return id == u"b"_s ? new Spare(parent) : new Tall(parent);
         });
         panel.show();
@@ -530,8 +530,8 @@ private slots:
     {
         const Palette palette;
         const Catalog none(QStringList { });
-        const Config config = grouped();
-        Panel panel(palette, none, config, { },
+        Config config = grouped();
+        Panel panel(palette, none, config,
             [](const QString&, QWidget* parent) { return new Tall(parent); });
         panel.setSide(Qt::LeftEdge);
         panel.setWorkspaceFont(paint::fixedChoice());

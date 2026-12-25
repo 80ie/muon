@@ -1,7 +1,7 @@
 #include "settings/newitempage.h"
 #include "paint/bevel.h"
 #include "palette/palette.h"
-#include "panel/panel.h"
+#include "panel/shelves.h"
 #include "settings/shelftree.h"
 #include "widgets/catalog.h"
 
@@ -27,14 +27,15 @@ constexpr int browseGap = 3;
 
 } // namespace
 
-NewItemPage::NewItemPage(const Panel& panel, const Palette& palette, QWidget* parent)
+NewItemPage::NewItemPage(
+    const Shelves& shelves, const Panel& panel, const Palette& palette, QWidget* parent)
     : Body(parent)
     , m_palette(palette)
     , m_types(new ShelfTree(palette, this))
 {
     m_types->setFrameShape(QFrame::NoFrame);
     m_types->setRootIsDecorated(false);
-    for (const QString& type : panel.fitting()) {
+    for (const QString& type : shelves.fitting(panel.side())) {
         auto* item = new QTreeWidgetItem(m_types, { panel.catalog().name(type) });
         item->setIcon(0, QIcon(panel.catalog().treeIcon(type)));
         item->setData(0, Qt::UserRole, type);

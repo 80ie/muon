@@ -1,14 +1,10 @@
 #include "settings/layoutpage.h"
-#include "panel/config.h"
-#include "panel/configtoml.h"
-#include "panel/panel.h"
+#include "panel/shelves.h"
 #include "settings/paletteeditor.h"
 #include "settings/placement.h"
 
 #include <QSignalBlocker>
 #include <QSpinBox>
-
-#include <utility>
 
 using namespace Qt::StringLiterals;
 
@@ -22,12 +18,10 @@ constexpr int pictureRight = 29;
 
 } // namespace
 
-LayoutPage::LayoutPage(
-    Panel& panel, Config& config, QString configPath, PaletteEditor& palette, QWidget* parent)
+LayoutPage::LayoutPage(Shelves& shelves, Panel& panel, PaletteEditor& palette, QWidget* parent)
     : Sections(palette.edited(), parent)
-    , m_panel(panel)
-    , m_config(config)
-    , m_configPath(std::move(configPath))
+    , m_shelves(shelves)
+    , m_panel(&panel)
     , m_palette(palette)
     , m_placement(new Placement(this))
     , m_spacing(new QSpinBox(this))
@@ -48,36 +42,40 @@ LayoutPage::LayoutPage(
 
     connect(m_placement, &Placement::chosen, this, &LayoutPage::setSide);
     connect(m_spacing, &QSpinBox::valueChanged, this, [this](int spacing) {
-        m_config.shelves[m_panel.side()].spacing = spacing;
-        m_panel.setSpacing(spacing);
-        save();
+        if (ShelfConfig* shelf = this->shelf()) {
+            shelf->spacing = spacing;
+            m_panel->setSpacing(spacing);
+            m_shelves.save();
+        }
     });
-    // A config read again from disk arranges the panel anew, with its side and spacing.
-    connect(&m_panel, &Panel::widgetsChanged, this, &LayoutPage::refresh);
+    // A config read again from disk has its own spacing.
+    connect(&m_shelves, &Shelves::loaded, this, &LayoutPage::refresh);
     connect(&m_palette, &PaletteEditor::changed, this, &LayoutPage::refresh);
     refresh();
+}
+
+ShelfConfig* LayoutPage::shelf() const
+{
+    if (!m_panel || m_shelves.panel(m_panel->side()) != m_panel)
+        return nullptr;
+    return &m_shelves.config().shelves.at(m_panel->side());
 }
 
 void LayoutPage::refresh()
 {
     const QSignalBlocker blocker(m_spacing);
     m_placement->setColors(m_palette.edited());
-    m_placement->setEdge(m_panel.side());
-    m_spacing->setValue(m_config.shelves[m_panel.side()].spacing);
+    if (const ShelfConfig* shelf = this->shelf()) {
+        m_placement->setEdge(m_panel->side());
+        m_spacing->setValue(shelf->spacing);
+    }
 }
 
+// An edge that has a shelf is taken, this one's too.
 void LayoutPage::setSide(Qt::Edge side)
 {
-    // An edge that has a shelf of its own is taken.
-    if (m_config.shelves.contains(side)) {
+    if (shelf() && m_shelves.move(m_panel->side(), side))
+        m_shelves.save();
+    else
         refresh();
-        return;
-    }
-    auto shelf = m_config.shelves.extract(m_panel.side());
-    shelf.key() = side;
-    m_config.shelves.insert(std::move(shelf));
-    m_panel.setSide(side);
-    save();
 }
-
-void LayoutPage::save() { saveConfig(m_config, m_configPath); }

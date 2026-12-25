@@ -7,8 +7,8 @@
 #include "panel/config.h"
 #include "panel/configini.h"
 #include "panel/configtoml.h"
-#include "panel/panel.h"
 #include "panel/render.h"
+#include "panel/shelves.h"
 #include "sdk/itemplugin.h"
 #include "sdk/services.h"
 #include "settings/paletteeditor.h"
@@ -86,23 +86,6 @@ int runWidget(QStringView id, const Palette& palette, const Config& config, cons
     return QApplication::exec();
 }
 
-// A new item, whose settings go into config.toml as it changes them. The store goes with the item.
-ShelfWidget* createItem(const QString& id, const Palette& palette, Config& config,
-    const QString& path, const Catalog& catalog, Services& services, QWidget* parent)
-{
-    auto store = std::make_unique<ItemStore>(id, config.settings(id));
-    QObject::connect(
-        store.get(), &ItemStore::changed, store.get(), [&config, path, id, &kept = *store] {
-            config.setSettings(id, kept.values());
-            saveConfig(config, path);
-        });
-    ShelfWidget* widget
-        = catalog.create(config.typeOf(id), { palette, store.get(), services, parent });
-    if (widget)
-        store.release()->setParent(widget);
-    return widget;
-}
-
 // A running panel takes a connection to its socket as a request to open its settings window.
 bool askRunningPanel(const QString& socket)
 {
@@ -120,67 +103,41 @@ void listen(QLocalServer& server, const QString& socket)
         qWarning("%s: %s", qUtf8Printable(socket), qUtf8Printable(server.errorString()));
 }
 
-int runPanel(const QDir& dir, Config config, bool imported, Catalog& catalog, Services& services,
-    const QString& socket, bool openSettings)
+int runPanel(const QDir& dir, const Config& config, bool imported, Catalog& catalog,
+    Services& services, const QString& socket, bool openSettings)
 {
     const QString configPath = dir.filePath(u"config.toml"_s);
     const QString palettePath = dir.filePath(u"palette.ini"_s);
     Palette palette = readPalette(palettePath).value_or(Palette());
     const auto look = [&palette] { QApplication::setPalette(widgetPalette(palette)); };
     look();
+
+    Shelves shelves(palette, catalog, config, configPath, catalog.offered(services), services,
+        [&catalog](const QString& type, const ItemContext& context) {
+            return catalog.create(type, context);
+        });
     if (imported)
-        saveConfig(config, configPath);
-
-    const auto create = [&](const QString& id, QWidget* parent) {
-        return createItem(id, palette, config, configPath, catalog, services, parent);
-    };
-    Panel panel(palette, catalog, config, catalog.offered(services), create);
-    const auto apply = [&] {
-        const auto& [edge, shelf] = *config.shelves.begin();
-        panel.setSide(edge);
-        panel.setWidth(shelf.thickness(edge));
-        panel.setSpacing(shelf.spacing);
-        panel.setWorkspaceFont(config.font);
-        panel.setWindowPositions(config.windowPositions);
-        panel.arrange(shelf.items, config.poppedOut);
-    };
-    apply();
-    QObject::connect(&panel, &Panel::widthDragged, &panel, [&](int width) {
-        config.shelves[panel.side()].setThickness(panel.side(), width);
-        saveConfig(config, configPath);
-    });
-    QObject::connect(&panel, &Panel::arranged, &panel, [&] {
-        config.shelves[panel.side()].items = panel.order();
-        config.setGroups(panel.groups());
-        config.poppedOut = panel.poppedOut();
-        config.windowPositions = panel.windowPositions();
-        saveConfig(config, configPath);
-    });
-
-    QObject::connect(&panel, &Panel::collapsedChanged, &panel, [&](const QString& id, bool shut) {
-        config.setCollapsed(id, shut);
-        saveConfig(config, configPath);
-    });
+        shelves.save();
 
     PaletteEditor editor(palette, dir);
-    QObject::connect(&editor, &PaletteEditor::liveChanged, &panel, &Panel::paletteChanged);
-    QObject::connect(&editor, &PaletteEditor::liveChanged, &panel, look);
+    QObject::connect(&editor, &PaletteEditor::liveChanged, &shelves, &Shelves::paletteChanged);
+    QObject::connect(&editor, &PaletteEditor::liveChanged, &shelves, look);
     std::unique_ptr<SettingsWindow> settings;
-    // `item` is the item whose page to show, if any.
-    const auto showSettings = [&](const QString& item = QString()) {
-        if (!settings) {
-            settings = std::make_unique<SettingsWindow>(panel, config, editor, catalog, services);
-            QObject::connect(settings.get(), &SettingsWindow::configRestored, &panel, apply);
-        }
+    const auto showSettings = [&] {
+        if (!settings)
+            settings = std::make_unique<SettingsWindow>(shelves, editor, catalog, services);
         settings->show();
-        settings->select(item);
         settings->raise();
         settings->activateWindow();
     };
-    QObject::connect(&panel, &Panel::settingsRequested, &panel, showSettings);
+    QObject::connect(
+        &shelves, &Shelves::settingsRequested, &shelves, [&](Qt::Edge shelf, const QString& item) {
+            showSettings();
+            settings->select(shelf, item);
+        });
     // exit() leaves the event loop at once; quit() would first try to close every window, and a
     // popped-out widget refuses.
-    QObject::connect(&panel, &Panel::quitRequested, &panel, [&] {
+    QObject::connect(&shelves, &Shelves::quitRequested, &shelves, [&] {
         const auto quit = [] { QCoreApplication::exit(0); };
         if (settings)
             settings->leave(quit);
@@ -189,7 +146,7 @@ int runPanel(const QDir& dir, Config config, bool imported, Catalog& catalog, Se
     });
     QLocalServer server;
     listen(server, socket);
-    QObject::connect(&server, &QLocalServer::newConnection, &panel, [&] {
+    QObject::connect(&server, &QLocalServer::newConnection, &shelves, [&] {
         while (QLocalSocket* client = server.nextPendingConnection())
             client->deleteLater();
         showSettings();
@@ -213,17 +170,15 @@ int runPanel(const QDir& dir, Config config, bool imported, Catalog& catalog, Se
         &watcher, &QFileSystemWatcher::directoryChanged, &settle, qOverload<>(&QTimer::start));
     QObject::connect(
         &watcher, &QFileSystemWatcher::fileChanged, &settle, qOverload<>(&QTimer::start));
-    QObject::connect(&settle, &QTimer::timeout, &panel, [&] {
+    QObject::connect(&settle, &QTimer::timeout, &shelves, [&] {
         rewatch();
         if (const std::optional<Palette> next = readPalette(palettePath))
             editor.load(*next);
-        if (const std::optional<Config> next = readConfig(dir); next && *next != config) {
-            config = *next;
-            apply();
-        }
+        if (const std::optional<Config> next = readConfig(dir); next && *next != shelves.config())
+            shelves.load(*next);
     });
 
-    panel.show();
+    shelves.show();
     if (openSettings)
         showSettings();
     return QApplication::exec();

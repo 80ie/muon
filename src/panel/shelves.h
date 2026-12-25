@@ -1,0 +1,82 @@
+#pragma once
+
+#include "panel/config.h"
+#include "panel/panel.h"
+
+#include <QObject>
+
+#include <functional>
+#include <map>
+#include <memory>
+#include <vector>
+
+class Catalog;
+class Services;
+class ShelfWidget;
+struct ItemContext;
+struct Palette;
+
+// The workspace's shelves: a panel for each shelf in the config, which this owns, keeps as the user
+// changes the shelves, and writes to config.toml.
+class Shelves : public QObject {
+    Q_OBJECT
+
+public:
+    // Makes a widget of the type `type`, or gives null for one that cannot run here.
+    using Create = std::function<ShelfWidget*(const QString& type, const ItemContext& context)>;
+
+    // `offered` names the types that can run here.
+    Shelves(const Palette& palette, const Catalog& catalog, const Config& config,
+        QString configPath, QStringList offered, Services& services, Create create);
+
+    // To change and then save().
+    Config& config() { return m_config; }
+    void save();
+    // Takes `config` and makes the panels follow it, without writing it. A panel whose edge stays
+    // is kept.
+    void load(const Config& config);
+    void show();
+
+    // In the order of the config's shelves.
+    std::vector<Panel*> panels() const;
+    // The panel on `edge`, or null.
+    Panel* panel(Qt::Edge edge) const;
+    // Moves the shelf on `from` to `to`. False where there is none or `to` is taken.
+    bool move(Qt::Edge from, Qt::Edge to);
+
+    // The types New Item lists on the shelf at `edge`: those that fit it and are offered, leaving
+    // out single ones that are on any shelf.
+    QStringList fitting(Qt::Edge edge) const;
+    // Makes the widgets that could not run, which a newly offered type may now let run.
+    void setOffered(QStringList offered);
+    void setWorkspaceFont(const paint::FontChoice& font);
+    void paletteChanged();
+
+signals:
+    // The config was written.
+    void changed();
+    // load() has put another config on the panels.
+    void loaded();
+    // A panel was made, deleted or moved. A deleted one lives until this returns.
+    void shelvesChanged();
+    // `id` is the widget whose menu asked on the shelf at `shelf`, empty for the shelf's.
+    void settingsRequested(Qt::Edge shelf, const QString& id);
+    void quitRequested();
+
+private:
+    std::unique_ptr<Panel> makePanel();
+    // A new item, whose settings go into the config as it changes them.
+    ShelfWidget* makeItem(const QString& id, QWidget* parent);
+    // What each panel holds, into the config.
+    void keepArrangement();
+
+    const Palette& m_palette;
+    const Catalog& m_catalog;
+    Config m_config;
+    QString m_configPath;
+    QStringList m_offered;
+    Services& m_services;
+    Create m_create;
+    bool m_shown = false;
+    std::map<Qt::Edge, std::unique_ptr<Panel>> m_panels;
+};

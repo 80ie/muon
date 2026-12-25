@@ -1,7 +1,6 @@
 #include "settings/exportspage.h"
 #include "palette/export.h"
-#include "panel/config.h"
-#include "panel/configtoml.h"
+#include "panel/shelves.h"
 #include "settings/pagefooter.h"
 #include "settings/paletteeditor.h"
 
@@ -14,8 +13,6 @@
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QTreeWidget>
-
-#include <utility>
 
 using namespace Qt::StringLiterals;
 
@@ -31,11 +28,10 @@ QString targetName(const QString& id)
 
 } // namespace
 
-ExportsPage::ExportsPage(PaletteEditor& editor, Config& config, QString configPath, QWidget* parent)
+ExportsPage::ExportsPage(PaletteEditor& editor, Shelves& shelves, QWidget* parent)
     : QWidget(parent)
     , m_editor(editor)
-    , m_config(config)
-    , m_configPath(std::move(configPath))
+    , m_shelves(shelves)
     , m_targets(new QTreeWidget(this))
     , m_onSave(new QCheckBox(u"Export on Save"_s, this))
     , m_state(new QLabel(this))
@@ -51,12 +47,12 @@ ExportsPage::ExportsPage(PaletteEditor& editor, Config& config, QString configPa
 
     connect(m_targets, &QTreeWidget::itemChanged, this, &ExportsPage::saveEnabled);
     connect(m_onSave, &QCheckBox::toggled, this, [this](bool on) {
-        m_config.exportOnSave = on;
-        saveConfig(m_config, m_configPath);
+        m_shelves.config().exportOnSave = on;
+        m_shelves.save();
     });
     connect(m_export, &QPushButton::clicked, this, [this] { exportTo(m_editor.edited()); });
     connect(&m_editor, &PaletteEditor::wrote, this, [this] {
-        if (m_config.exportOnSave)
+        if (m_shelves.config().exportOnSave)
             exportTo(m_editor.saved());
     });
     installTargets(m_editor.dir());
@@ -68,7 +64,7 @@ void ExportsPage::showEvent(QShowEvent*) { refresh(); }
 void ExportsPage::refresh()
 {
     const QSignalBlocker blockers[] { QSignalBlocker(m_targets), QSignalBlocker(m_onSave) };
-    m_onSave->setChecked(m_config.exportOnSave);
+    m_onSave->setChecked(m_shelves.config().exportOnSave);
     m_targets->clear();
     for (const QString& name : targetNames(m_editor.dir()))
         if (const std::optional<ExportTarget> target = loadTarget(m_editor.dir(), name)) {

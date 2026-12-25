@@ -113,7 +113,9 @@ QImage renderPanel(const Palette& palette, const Config& config, const Catalog& 
     const QDateTime time(QDate(2026, 11, 13), QTime(9, 41));
 
     Services offline(nullptr);
-    Panel panel(palette, catalog, config, { }, [&](const QString& id, QWidget* parent) {
+    // The panel writes where windows were, though this one has none.
+    Config own = config;
+    Panel panel(palette, catalog, own, [&](const QString& id, QWidget* parent) {
         auto* store = new ItemStore(id, config.settings(id), parent);
         const QString type = config.typeOf(id);
         ShelfWidget* widget = catalog.create(type, { palette, store, offline, parent });

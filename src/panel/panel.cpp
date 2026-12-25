@@ -25,14 +25,11 @@ constexpr int settleMs = 300;
 
 } // namespace
 
-Panel::Panel(const Palette& palette, const Catalog& catalog, const Config& config,
-    QStringList offered, Lineup::Create create)
+Panel::Panel(const Palette& palette, const Catalog& catalog, Config& config, Lineup::Create create)
     : QWidget(nullptr, Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus)
     , m_palette(palette)
     , m_catalog(catalog)
-    , m_config(config)
-    , m_offered(std::move(offered))
-    , m_lineup(palette, catalog, config, std::move(create), m_windowPositions, this)
+    , m_lineup(palette, catalog, config, std::move(create), config.windowPositions, this)
     , m_dock(winId())
 {
     setWindowTitle(u"muon"_s);
@@ -52,30 +49,13 @@ Panel::Panel(const Palette& palette, const Catalog& catalog, const Config& confi
         [this] { place(width()); });
 }
 
-QStringList Panel::fitting() const
-{
-    QStringList placed;
-    for (const QString& key : keys())
-        placed.append(m_config.typeOf(key));
-    return m_catalog.fitting(shelfKind(m_side), m_offered, placed);
-}
-
-void Panel::setOffered(QStringList offered)
-{
-    m_offered = std::move(offered);
-    m_lineup.makeMissing();
-}
+void Panel::makeMissing() { m_lineup.makeMissing(); }
 
 QString Panel::name(QStringView id) const { return m_lineup.name(id); }
 
 void Panel::arrange(const QStringList& order, const QStringList& poppedOut)
 {
     m_lineup.arrange(order, poppedOut);
-}
-
-void Panel::setWindowPositions(const std::map<QString, QPoint>& positions)
-{
-    m_windowPositions = positions;
 }
 
 void Panel::setSide(Qt::Edge side)

@@ -8,35 +8,31 @@
 #include <functional>
 
 class Catalog;
-class Panel;
 class PaletteEditor;
 class QLabel;
 class QPushButton;
 class QStackedWidget;
 class QTreeWidget;
 class Services;
-class ShelfItems;
+class ShelfNodes;
+class Shelves;
 
 // The settings window: the tree of shelves and palette beside the selected node's page, with
-// Cancel, Apply and Done in a well below. The pages edit what the panel draws from; the tree edits
-// the shelf's order, and Add puts a New Item that a click on a type turns into an item.
+// Cancel, Apply and Done in a well below. The pages edit what the panels draw from; the tree edits
+// each shelf's order, and Add puts a New Item that a click on a type turns into an item.
 class SettingsWindow : public QWidget {
     Q_OBJECT
 
 public:
-    // `catalog` is the panel's, which Browse… adds types to; `services` decides which can run.
-    SettingsWindow(Panel& panel, Config& config, PaletteEditor& palette, Catalog& catalog,
-        const Services& services);
+    // `catalog` is the panels', which Browse… adds types to; `services` decides which can run.
+    SettingsWindow(
+        Shelves& shelves, PaletteEditor& palette, Catalog& catalog, const Services& services);
 
-    // Shows the page of the item `key`, if it has one.
-    void select(const QString& key);
+    // Shows the page of the shelf at `shelf`, or of its item `key` if it has one.
+    void select(Qt::Edge shelf, const QString& key = { });
     // Calls `then` once nothing is unsettled: at once where the window is closed or has no
     // changes, else after asking whether to keep them.
     void leave(std::function<void()> then);
-
-signals:
-    // Cancel put the config back as it was when the window opened, for the panel to take again.
-    void configRestored();
 
 protected:
     void showEvent(QShowEvent* event) override;
@@ -57,18 +53,16 @@ private:
     // Cancel's work: the config and the palette as they were when the window opened.
     void undoChanges();
 
-    Panel& m_panel;
-    Config& m_config;
+    Shelves& m_shelves;
     // The config as it was when the window opened.
     Config m_opened;
-    QString m_configPath;
     PaletteEditor& m_palette;
     QWidget* m_left;
     QWidget* m_right;
     QWidget* m_well;
     QTreeWidget* m_tree;
     QStackedWidget* m_stack;
-    ShelfItems* m_items = nullptr;
+    ShelfNodes* m_nodes = nullptr;
     QPushButton* m_before;
     QPushButton* m_after;
     QLabel* m_state;

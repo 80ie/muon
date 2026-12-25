@@ -1,30 +1,33 @@
 #pragma once
 
+#include "panel/panel.h"
 #include "sdk/section.h"
 
-class Panel;
+#include <QPointer>
+
 class PaletteEditor;
 class Placement;
 class QSpinBox;
-struct Config;
+class Shelves;
+struct ShelfConfig;
 
-// The shelf's page: Photon's picture of its side, and the spacing between its widgets. A change
+// A shelf's page: Photon's picture of its side, and the spacing between its widgets. A change
 // goes to the panel at once and into config.toml.
 class LayoutPage : public Sections {
     Q_OBJECT
 
 public:
-    LayoutPage(Panel& panel, Config& config, QString configPath, PaletteEditor& palette,
-        QWidget* parent);
+    LayoutPage(Shelves& shelves, Panel& panel, PaletteEditor& palette, QWidget* parent);
 
 private:
     void refresh();
     void setSide(Qt::Edge side);
-    void save();
+    // The shelf's entry in the config, or null once its panel is gone.
+    ShelfConfig* shelf() const;
 
-    Panel& m_panel;
-    Config& m_config;
-    QString m_configPath;
+    Shelves& m_shelves;
+    // The page outlives a deleted panel until deleteLater takes it.
+    QPointer<Panel> m_panel;
     PaletteEditor& m_palette;
     Placement* m_placement;
     QSpinBox* m_spacing;
