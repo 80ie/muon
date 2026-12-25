@@ -34,10 +34,10 @@ private slots:
         QTest::addColumn<QByteArray>("text");
         QTest::addColumn<Config>("expected");
         Config left;
-        left.side = Qt::LeftEdge;
+        left.shelves = { { Qt::LeftEdge, left.shelves.at(Qt::RightEdge) } };
         QTest::newRow("side") << QByteArray("[panel]\nside=left\n") << left;
         Config roomy;
-        roomy.spacing = 10;
+        roomy.shelves[Qt::RightEdge].spacing = 10;
         QTest::newRow("spacing") << QByteArray("[panel]\nspacing=10\n") << roomy;
     }
 
@@ -157,7 +157,7 @@ private slots:
         QFETCH(QStringList, widgets);
         const std::optional<Config> loaded = importText(text);
         QVERIFY(loaded);
-        QCOMPARE(loaded->widgets, widgets);
+        QCOMPARE(loaded->shelves.at(Qt::RightEdge).items, widgets);
     }
 
     void soundStaysDockedBesidePoppedMedia()
@@ -165,7 +165,8 @@ private slots:
         const std::optional<Config> loaded
             = importText("[panel]\nwidgets=media, tray\npopped=media\n");
         QVERIFY(loaded);
-        QCOMPARE(loaded->widgets, (QStringList { "media", "sound", "tray" }));
+        QCOMPARE(
+            loaded->shelves.at(Qt::RightEdge).items, (QStringList { "media", "sound", "tray" }));
         QCOMPARE(loaded->poppedOut, QStringList { "media" });
     }
 

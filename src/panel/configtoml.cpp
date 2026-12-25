@@ -3,13 +3,13 @@
 #include "widgets/itemstore.h"
 
 #include <QFile>
-#include <QSaveFile>
 
 #include <toml++/toml.hpp>
 
+#include <algorithm>
+#include <iterator>
 #include <limits>
 #include <map>
-#include <sstream>
 
 using namespace Qt::StringLiterals;
 
@@ -176,22 +176,55 @@ private:
     QString m_path;
 };
 
-void readShelf(const Reader& read, const toml::table& shelf, Config& config)
+constexpr Qt::Edge edges[] { Qt::LeftEdge, Qt::RightEdge, Qt::TopEdge, Qt::BottomEdge };
+
+// The dotted name of the table of the shelf on `edge`.
+QString shelfName(Qt::Edge edge) { return u"shelf."_s + qstring(edgeName(edge)); }
+
+// The keys of one shelf's table, named `name`; `items` are left as they are where it has none.
+void readShelf(
+    const Reader& read, const toml::table& table, const QString& name, ShelfConfig& shelf)
 {
-    if (const std::optional<QString> edge = read.text(shelf, "edge", u"shelf.edge"_s)) {
-        if (*edge == "left"_L1)
-            config.side = Qt::LeftEdge;
-        else if (*edge == "right"_L1)
-            config.side = Qt::RightEdge;
-        else
+    shelf.width = read.integer(table, "width", name + u".width"_s).value_or(shelf.width);
+    shelf.height = read.integer(table, "height", name + u".height"_s).value_or(shelf.height);
+    shelf.spacing = read.integer(table, "spacing", name + u".spacing"_s, 0, tallestSpacing)
+                        .value_or(shelf.spacing);
+    shelf.items = read.keys(table, "items", name + u".items"_s).value_or(shelf.items);
+}
+
+// The one shelf that `[shelf]` itself holds in the older form of the file, and its scale.
+void readSoleShelf(const Reader& read, const toml::table& table, Config& config)
+{
+    Qt::Edge edge = Qt::RightEdge;
+    if (const std::optional<QString> named = read.text(table, "edge", u"shelf.edge"_s)) {
+        if (*named == "left"_L1)
+            edge = Qt::LeftEdge;
+        else if (*named != "right"_L1)
             read.bad(u"shelf.edge"_s);
     }
-    config.width = read.integer(shelf, "width", u"shelf.width"_s).value_or(config.width);
-    config.spacing = read.integer(shelf, "spacing", u"shelf.spacing"_s, 0, tallestSpacing)
-                         .value_or(config.spacing);
+    ShelfConfig shelf = Config().shelves.at(Qt::RightEdge);
+    readShelf(read, table, u"shelf"_s, shelf);
+    config.shelves = { { edge, shelf } };
     config.scale
-        = read.integer(shelf, "scale", u"shelf.scale"_s, 1, largestScale).value_or(config.scale);
-    config.widgets = read.keys(shelf, "items", u"shelf.items"_s).value_or(config.widgets);
+        = read.integer(table, "scale", u"shelf.scale"_s, 1, largestScale).value_or(config.scale);
+}
+
+// A shelf for each edge table under `[shelf]`, or `[shelf]` itself in the older form of the file.
+void readShelves(const Reader& read, const toml::table& table, Config& config)
+{
+    std::map<Qt::Edge, ShelfConfig> shelves;
+    for (const auto& [key, value] : table) {
+        const auto edge = std::ranges::find(edges, key.str(), edgeName);
+        const QString name = u"shelf."_s + qstring(key.str());
+        if (edge != std::end(edges) && value.is_table())
+            readShelf(read, *value.as_table(), name, shelves[*edge]);
+        else if (edge != std::end(edges) || value.is_table())
+            read.bad(name);
+    }
+    if (shelves.empty())
+        readSoleShelf(read, table, config);
+    else
+        config.shelves = std::move(shelves);
 }
 
 // Reads the item `key` into `config`, and into `windowed` if it has a window of its own.
@@ -247,101 +280,43 @@ QStringList placeOnce(const Reader& read, const QStringList& list, const QString
     return kept;
 }
 
-// The font in the keys an item's font is kept in, each missing part the default's.
+// Leaves each key its first place over all shelves, and gives the keys placed, in order.
+QStringList placeShelves(const Reader& read, Config& config)
+{
+    QStringList placed;
+    for (auto& [edge, shelf] : config.shelves)
+        shelf.items = placeOnce(read, shelf.items, shelfName(edge) + u".items"_s, config, placed);
+    return placed;
+}
+
+// The scale, and the font in the keys an item's font is kept in, a missing part the default's.
 void readWorkspace(const Reader& read, const toml::table& workspace, Config& config)
 {
     const paint::FontParts font
         = readFont(ItemStore(u"workspace"_s, read.settings(workspace, u"workspace"_s)), QString());
     const paint::FontChoice& base = config.font;
+    config.scale = read.integer(workspace, "scale", u"workspace.scale"_s, 1, largestScale)
+                       .value_or(config.scale);
     config.font = { font.family.value_or(base.family), font.style.value_or(base.style),
         font.quality.value_or(base.quality), font.points.value_or(base.points) };
 }
 
-toml::array stringArray(const QStringList& strings)
-{
-    toml::array array;
-    for (const QString& text : strings)
-        array.push_back(text.toStdString());
-    return array;
-}
-
-void putSetting(toml::table& table, const QString& key, const QVariant& value)
-{
-    const std::string name = key.toStdString();
-    switch (value.metaType().id()) {
-    case QMetaType::QStringList:
-    case QMetaType::QVariantList:
-        table.insert_or_assign(name, stringArray(value.toStringList()));
-        break;
-    case QMetaType::Bool:
-        table.insert_or_assign(name, value.toBool());
-        break;
-    case QMetaType::Int:
-    case QMetaType::UInt:
-    case QMetaType::Long:
-    case QMetaType::ULong:
-    case QMetaType::LongLong:
-    case QMetaType::ULongLong:
-    case QMetaType::Short:
-    case QMetaType::UShort:
-    case QMetaType::SChar:
-    case QMetaType::UChar:
-        table.insert_or_assign(name, static_cast<int64_t>(value.toLongLong()));
-        break;
-    case QMetaType::Double:
-    case QMetaType::Float:
-        table.insert_or_assign(name, value.toDouble());
-        break;
-    default:
-        table.insert_or_assign(name, value.toString().toStdString());
-    }
-}
-
-toml::table workspaceTable(const paint::FontChoice& font)
-{
-    toml::table table;
-    const QVariantMap values
-        = fontValues(QString(), { font.family, font.style, font.quality, font.points });
-    for (const auto& [key, value] : values.asKeyValueRange())
-        putSetting(table, key, value);
-    return table;
-}
-
-// The tables of the items that have anything to say.
-toml::table itemTables(const Config& config)
-{
-    std::map<QString, toml::table> tables;
-    for (const QString& key : config.poppedOut)
-        tables[key].insert_or_assign("window", true);
-    for (const auto& [key, at] : config.windowPositions)
-        tables[key].insert_or_assign("position", toml::array { at.x(), at.y() });
-    for (const auto& [key, item] : config.items) {
-        if (!item.type.isEmpty() && item.type != key)
-            tables[key].insert_or_assign("type", item.type.toStdString());
-        if (!item.name.isEmpty())
-            tables[key].insert_or_assign("name", item.name.toStdString());
-        if (item.padding)
-            tables[key].insert_or_assign("padding", item.padding);
-        if (item.titlebar)
-            tables[key].insert_or_assign("titlebar", *item.titlebar);
-        if (item.collapsed)
-            tables[key].insert_or_assign("collapsed", true);
-        if (!item.items.isEmpty())
-            tables[key].insert_or_assign("items", stringArray(item.items));
-        if (item.settings.isEmpty())
-            continue;
-        toml::table settings;
-        for (const auto& [name, value] : item.settings.asKeyValueRange())
-            putSetting(settings, name, value);
-        tables[key].insert_or_assign("settings", std::move(settings));
-    }
-    toml::table items;
-    for (auto& [key, table] : tables)
-        items.insert_or_assign(key.toStdString(), std::move(table));
-    return items;
-}
-
 } // namespace
+
+std::string_view edgeName(Qt::Edge edge)
+{
+    switch (edge) {
+    case Qt::LeftEdge:
+        return "left";
+    case Qt::RightEdge:
+        return "right";
+    case Qt::TopEdge:
+        return "top";
+    case Qt::BottomEdge:
+        return "bottom";
+    }
+    Q_UNREACHABLE_RETURN({ });
+}
 
 std::optional<Config> loadConfig(const QString& path)
 {
@@ -363,7 +338,7 @@ std::optional<Config> loadConfig(const QString& path)
     const Reader read(path);
     Config config;
     if (const toml::table* shelf = read.table(parsed.table(), "shelf", u"shelf"_s))
-        readShelf(read, *shelf, config);
+        readShelves(read, *shelf, config);
     QStringList windowed;
     if (const toml::table* items = read.table(parsed.table(), "items", u"items"_s))
         for (const auto& [key, item] : *items) {
@@ -372,9 +347,8 @@ std::optional<Config> loadConfig(const QString& path)
             else
                 read.bad(u"items."_s + qstring(key.str()));
         }
-    QStringList placed;
-    config.widgets = placeOnce(read, config.widgets, u"shelf.items"_s, config, placed);
-    // A group off the shelf holds nothing, as after it is removed.
+    const QStringList placed = placeShelves(read, config);
+    // A group off every shelf holds nothing, as after it is removed.
     std::map<QString, QStringList> groups;
     for (const QString& key : placed)
         if (const QStringList keys = config.groupItems(key); !keys.isEmpty())
@@ -388,31 +362,4 @@ std::optional<Config> loadConfig(const QString& path)
     if (const toml::table* workspace = read.table(parsed.table(), "workspace", u"workspace"_s))
         readWorkspace(read, *workspace, config);
     return config;
-}
-
-bool saveConfig(const Config& config, const QString& path)
-{
-    toml::table shelf;
-    shelf.insert_or_assign("edge", config.side == Qt::LeftEdge ? "left" : "right");
-    shelf.insert_or_assign("width", config.width);
-    shelf.insert_or_assign("spacing", config.spacing);
-    shelf.insert_or_assign("scale", config.scale);
-    shelf.insert_or_assign("items", stringArray(config.widgets));
-    toml::table root;
-    root.insert_or_assign("exports", toml::table { { "onsave", config.exportOnSave } });
-    if (toml::table items = itemTables(config); !items.empty())
-        root.insert_or_assign("items", std::move(items));
-    root.insert_or_assign("shelf", std::move(shelf));
-    root.insert_or_assign("workspace", workspaceTable(config.font));
-
-    toml::toml_formatter formatter(root, toml::format_flags::allow_unicode_strings);
-    std::ostringstream text;
-    text << formatter << '\n';
-    const std::string bytes = text.str();
-    QSaveFile file(path);
-    if (file.open(QIODevice::WriteOnly)
-        && file.write(bytes.data(), bytes.size()) == qint64(bytes.size()) && file.commit())
-        return true;
-    qWarning("%s: cannot write", qUtf8Printable(path));
-    return false;
 }

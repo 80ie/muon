@@ -109,18 +109,19 @@ struct Window {
         , window(panel, config, editor, catalog, services)
         , tree(window.findChild<QTreeWidget*>())
     {
-        config.widgets = { u"a"_s, u"b"_s, u"gone"_s };
-        panel.arrange(config.widgets, { });
+        config.shelves[Qt::RightEdge].items = { u"a"_s, u"b"_s, u"gone"_s };
+        panel.arrange(config.shelves[Qt::RightEdge].items, { });
         // What main does with the panel's changes and with a config put back.
         QObject::connect(&panel, &Panel::arranged, &panel, [this] {
-            config.widgets = panel.order();
+            config.shelves[Qt::RightEdge].items = panel.order();
+            config.setGroups(panel.groups());
             config.poppedOut = panel.poppedOut();
         });
         QObject::connect(&panel, &Panel::collapsedChanged, &panel,
             [this](const QString& id, bool shut) { config.setCollapsed(id, shut); });
         QObject::connect(&window, &SettingsWindow::configRestored, &panel, [this] {
             panel.setWorkspaceFont(config.font);
-            panel.arrange(config.widgets, config.poppedOut);
+            panel.arrange(config.shelves[Qt::RightEdge].items, config.poppedOut);
         });
         window.show();
     }

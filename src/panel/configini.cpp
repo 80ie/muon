@@ -43,31 +43,34 @@ std::optional<Config> importConfigIni(const QString& path)
 
     QSettings ini(path, QSettings::IniFormat);
     Config config;
+    ShelfConfig shelf = config.shelves.at(Qt::RightEdge);
     const QString side = ini.value("panel/side").toString();
+    Qt::Edge edge = Qt::RightEdge;
     if (side == "left"_L1)
-        config.side = Qt::LeftEdge;
+        edge = Qt::LeftEdge;
     else if (!side.isEmpty() && side != "right"_L1)
         return bad("panel/side");
     bool ok = false;
-    config.width = ini.value("panel/width", config.width).toInt(&ok);
+    shelf.width = ini.value("panel/width", shelf.width).toInt(&ok);
     if (!ok)
         return bad("panel/width");
-    config.spacing = ini.value("panel/spacing", config.spacing).toInt(&ok);
-    if (!ok || config.spacing < 0 || config.spacing > tallestSpacing)
+    shelf.spacing = ini.value("panel/spacing", shelf.spacing).toInt(&ok);
+    if (!ok || shelf.spacing < 0 || shelf.spacing > tallestSpacing)
         return bad("panel/spacing");
     config.scale = ini.value("panel/scale", config.scale).toInt(&ok);
     if (!ok || config.scale < 1 || config.scale > largestScale)
         return bad("panel/scale");
-    config.widgets = ini.value("panel/widgets", config.widgets).toStringList();
-    config.widgets.removeAll(QString());
+    shelf.items = ini.value("panel/widgets", shelf.items).toStringList();
+    shelf.items.removeAll(QString());
     // A file with `format=1` was written since sound became a widget of its own; before, volume
     // and outputs were inside media.
     const int fileFormat = ini.value("panel/format", 0).toInt(&ok);
     if (!ok)
         return bad("panel/format");
-    if (const qsizetype media = config.widgets.indexOf(u"media"_s);
-        fileFormat < 1 && media >= 0 && !config.widgets.contains(u"sound"_s))
-        config.widgets.insert(media + 1, u"sound"_s);
+    if (const qsizetype media = shelf.items.indexOf(u"media"_s);
+        fileFormat < 1 && media >= 0 && !shelf.items.contains(u"sound"_s))
+        shelf.items.insert(media + 1, u"sound"_s);
+    config.shelves = { { edge, shelf } };
     config.poppedOut = ini.value("panel/popped").toStringList();
     config.poppedOut.removeAll(QString());
     ini.beginGroup("popout");

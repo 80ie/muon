@@ -4,7 +4,7 @@
 picked up through `QFileSystemWatcher` when changed on disk:
 
 ```
-config.toml    shelf, items, per-item settings
+config.toml    shelves, items, per-item settings
 config.ini     the old config, imported once and left as it is
 palette.ini    the live palette
 palettes/      presets, same format
@@ -42,10 +42,15 @@ title = "%title%"
 [items.sound.settings]
 "alsa_output.pci-0000_00_1f.3.analog-stereo/icon" = "audio-headset"
 
-[shelf]
-edge = "left"
+[shelf.bottom]
+height = 58
+items = []
+spacing = 0
+width = 160
+
+[shelf.left]
+height = 32
 items = [ "clock", "worldview", "tasks", "separator", "group", "tray" ]
-scale = 1
 spacing = 0
 width = 179
 
@@ -53,14 +58,23 @@ width = 179
 font = "PrimaSans BT"
 points = 8
 quality = "plain"
+scale = 1
 style = "Roman"
 ```
 
-- `[shelf]` is written in full: `edge` (`left`, or `right` by default),
-  `width`, `spacing` (0 to `tallestSpacing`), `scale` (1 to `largestScale`)
-  and `items`, the keys of the items in order.
-- `[workspace]` is written in full: the workspace's font (`Config::font`, default PrimaSans
-  BT, Roman, plain, 8) in the four keys and forms of an item's font with no prefix, read through
+- A shelf per screen edge: `[shelf.left]`, `[shelf.right]`, `[shelf.top]` and `[shelf.bottom]`
+  (`Config::shelves`, a `ShelfConfig` each; the default is one on the right). Each is written in
+  full: `width`, its thickness on the left or right edge (160), `height`, on the top or bottom
+  (32), `spacing` (0 to `tallestSpacing`) and `items`, the keys of its items in order. A table
+  without `items` is an empty shelf. A table under `shelf` with another name warns
+  `bad shelf.<name>`.
+- The program shows one panel, the first shelf in `Config::shelves`' order: top, left, right,
+  bottom (Qt's values of `Qt::Edge`). Choosing a side on the shelf's page moves its table to
+  that edge, unless a shelf is there already.
+- The older form, `edge` (`left`, or `right` by default), `width`, `spacing`, `scale` and `items`
+  directly in `[shelf]`, still reads where there is no edge table, and is never written.
+- `[workspace]` is written in full: `scale` (1 to `largestScale`, default 1) and the
+  workspace's font (`Config::font`, default PrimaSans BT, Roman, plain, 8) in the four keys and forms of an item's font with no prefix, read through
   the same `readFont` (so a bad one warns `workspace/<key>: bad value`). A missing or bad key
   keeps its default. An item's font takes from it each part it leaves unset. An item that wrote all four of its
   font's keys before they were optional keeps them as its own until each is set back to Default.
@@ -79,8 +93,8 @@ style = "Roman"
   to the default is read as none, so a round trip drops it. `collapsed` (default false) shows
   the header alone, written only when set (a `collapsed` without a titlebar is ignored, and a
   popped-out window has neither); `settings` is the plug-in's; `items` is a group's (type
-  `group`, `groupType` in `config.h`): the keys of its items in order, as `shelf.items` is the
-  shelf's, groups among them, read only for a group and written only when not empty. An item
+  `group`, `groupType` in `config.h`): the keys of its items in order, as a shelf's `items` are,
+  groups among them, read only for a group and written only when not empty. An item
   with none of these has no table, and no table is written empty.
 - A key of the settings stays flat: `<sink>/icon` is one quoted key, not a
   nested table.
@@ -92,7 +106,8 @@ style = "Roman"
   item's type decides: `titlebar(key)` gives on for a group, off otherwise, and `setTitlebar`
   keeps a value only where it differs), `groupItems(key)` and `setGroupItems(key, keys)`, and
   `setGroups(groups)`, which gives each group in the map its items and every other group none;
-  an `ItemConfig` with nothing in it is dropped. `main`'s `arranged` handler calls
+  an `ItemConfig` with nothing in it is dropped. `withGroupItems(keys)` is the keys with each
+  group's items after it, and `placed()` that for every shelf. `main`'s `arranged` handler calls
   `setGroups(Panel::groups())`, so a group taken off the shelf has its list cleared, and the
   groups inside it theirs.
   A save writes every item from `Config::items`, `poppedOut` and
@@ -107,18 +122,18 @@ style = "Roman"
   one `qWarning` with the path, toml++'s description and the line, and no
   config (the panel runs on the defaults, as for any bad file). Any other bad
   value, at any depth, takes its default with one `qWarning` naming it,
-  `<path>: bad shelf.width`, and the rest loads: this includes a table of the
+  `<path>: bad shelf.left.width`, and the rest loads: this includes a table of the
   wrong kind and an item table that is not a table. Empty strings in
-  `shelf.items` and a group's `items` are dropped. A `type` equal to its key is
+  a shelf's `items` and a group's `items` are dropped. A `type` equal to its key is
   read as none, so a save and a load give the same config.
-- The shelf is a tree, `Config::widgets` its top level. Reading walks it in the shelf's order,
-  each group's items right after the group, and drops a key from any place after its first, with
-  one `qWarning` each, `<path>: media placed twice, dropped from items.group.items` (or
-  `shelf.items`). A group listed in itself, directly or through other groups, is one such. A
-  group left with nothing to say is dropped too. Groups off the shelf are not walked, and their
+- Each shelf is a tree, `ShelfConfig::items` its top level, and a key is placed at most once
+  over all of them. Reading walks the shelves in order, each group's items right after the group,
+  and drops a key from any place after its first, with one `qWarning` each,
+  `<path>: media placed twice, dropped from items.group.items` (or `shelf.bottom.items`). A group listed in itself, directly or through other groups, is one such. A
+  group left with nothing to say is dropped too. Groups off every shelf are not walked, and their
   lists are dropped without a warning, as a removed group's are (`setGroups`): a group put back
   on the shelf starts empty, and cannot bring back an item that is on the shelf already.
-  `poppedOut` is the items with `window = true` that are on the shelf, at any depth, in that
+  `poppedOut` is the items with `window = true` that are on a shelf, at any depth, in that
   order. In `tests/configtoml_test.cpp`.
 - Items are written through `QSaveFile`, warning `<path>: cannot write` once
   on failure.
@@ -132,7 +147,7 @@ style = "Roman"
 - The keys an item no longer reads it removes from its store as it is made,
   and the program saves, so they are gone at the next start. Each is named
   with its item below.
-- Widgets named in `shelf.items` that cannot run here keep their place, so a
+- Widgets named in a shelf's `items` that cannot run here keep their place, so a
   shelf started without fvwm does not drop World View.
 - `[popout]` is now `position`: the frame's position, written once a move has
   settled for half a second and on close. Qt takes a position as the frame's
@@ -228,7 +243,7 @@ library exports only the throwing `toml::v3::ex::parse` and `parse_file`; the
 non-throwing `noex` ones are not in it. So `muoncore` takes the headers alone
 and not the imported target: `TOML_HEADER_ONLY=1` and `TOML_EXCEPTIONS=0`,
 with the include directories from the target's property, in `CMakeLists.txt`.
-Only `src/panel/configtoml.cpp` includes toml++. With exceptions off `toml::parse`
+Only `src/panel/configtoml.cpp` (reading) and `configtomlwrite.cpp` include toml++. With exceptions off `toml::parse`
 gives a `parse_result`, and `loadConfig` checks it.
 
 Verified, 2026-11-25:

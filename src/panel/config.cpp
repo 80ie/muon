@@ -118,3 +118,21 @@ void Config::setGroups(const std::map<QString, QStringList>& groups)
     for (const auto& [key, keys] : groups)
         setGroupItems(key, keys);
 }
+
+QStringList Config::withGroupItems(const QStringList& keys) const
+{
+    QStringList all;
+    for (const QString& key : keys) {
+        all.append(key);
+        all.append(withGroupItems(groupItems(key)));
+    }
+    return all;
+}
+
+QStringList Config::placed() const
+{
+    QStringList all;
+    for (const auto& [edge, shelf] : shelves)
+        all.append(withGroupItems(shelf.items));
+    return all;
+}

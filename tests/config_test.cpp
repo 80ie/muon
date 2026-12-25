@@ -89,6 +89,27 @@ private slots:
         QCOMPARE(config.groupItems("group2"), (QStringList { "tasks", "tray" }));
         QCOMPARE(config.groupItems("group3"), QStringList { "sound" });
     }
+
+    void aShelfKeepsAThicknessForEachWayItLies()
+    {
+        ShelfConfig shelf;
+        shelf.setThickness(Qt::LeftEdge, 200);
+        shelf.setThickness(Qt::BottomEdge, 58);
+        QCOMPARE(shelf.thickness(Qt::RightEdge), 200);
+        QCOMPARE(shelf.thickness(Qt::TopEdge), 58);
+    }
+
+    void placedRunsOverShelvesAndGroups()
+    {
+        Config config;
+        config.shelves = { { Qt::LeftEdge, { .items = { "group", "clock" } } },
+            { Qt::BottomEdge, { .items = { "tray" } } } };
+        config.setGroupItems("group", { "media", "group2" });
+        config.setType("group2", "group");
+        config.setGroupItems("group2", { "sound" });
+        QCOMPARE(config.placed(),
+            (QStringList { "group", "media", "group2", "sound", "clock", "tray" }));
+    }
 };
 
 QTEST_GUILESS_MAIN(ConfigTest)

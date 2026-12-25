@@ -31,15 +31,22 @@ QRegularExpression badKey(const QString& key)
     return QRegularExpression("config\\.toml: bad " + QRegularExpression::escape(key) + "$");
 }
 
-// `widgets` on the shelf, and each group's items by its key.
-Config onShelf(const QStringList& widgets, const std::map<QString, QStringList>& groups)
+// `keys` on the default shelf, and each group's items by its key.
+Config onShelf(const QStringList& keys, const std::map<QString, QStringList>& groups)
 {
     Config config;
-    config.widgets = widgets;
+    config.shelves[Qt::RightEdge].items = keys;
     for (const auto& [key, items] : groups) {
         config.setType(key, "group");
         config.items[key].items = items;
     }
+    return config;
+}
+
+Config shelves(const std::map<Qt::Edge, ShelfConfig>& each)
+{
+    Config config;
+    config.shelves = each;
     return config;
 }
 
@@ -54,11 +61,9 @@ private slots:
         QTest::addColumn<Config>("config");
         QTest::newRow("defaults") << Config();
         Config changed;
-        changed.side = Qt::LeftEdge;
-        changed.width = 233;
-        changed.spacing = 20;
+        changed.shelves = { { Qt::LeftEdge,
+            { 233, 58, 20, { "tasks", "clock", "music", "clock2", "a.b c" } } } };
         changed.scale = 2;
-        changed.widgets = QStringList { "tasks", "clock", "music", "clock2", "a.b c" };
         changed.poppedOut = QStringList { "music", "media", "sound" };
         changed.windowPositions = { { "media", QPoint(1220, 300) }, { "clock", QPoint(-4, 0) },
             { "gone", QPoint(8, 9) } };
@@ -95,8 +100,13 @@ private slots:
         changed.font = { "Fixed", "Bold", paint::FontQuality::Smooth, 12 };
         QTest::newRow("changed") << changed;
         Config empty;
-        empty.widgets.clear();
+        empty.shelves[Qt::RightEdge].items.clear();
         QTest::newRow("no items") << empty;
+        QTest::newRow("two shelves") << shelves({ { Qt::LeftEdge, { .items = { "clock" } } },
+            { Qt::BottomEdge, { 160, 58, 2, { "tasks", "tray" } } } });
+        QTest::newRow("every edge, one empty")
+            << shelves({ { Qt::TopEdge, { .items = { "clock" } } }, { Qt::LeftEdge, { } },
+                   { Qt::RightEdge, { .items = { "tray" } } }, { Qt::BottomEdge, { } } });
     }
 
     void roundTrip()
@@ -183,7 +193,7 @@ private slots:
     void aGroupsTitlebarIsWrittenOnlyWhenOff()
     {
         Config config;
-        config.widgets = { "group" };
+        config.shelves[Qt::RightEdge].items = { "group" };
         config.setGroupItems("group", { "clock" });
         const QTemporaryDir dir;
         const QString path = dir.filePath("config.toml");
@@ -236,14 +246,22 @@ private slots:
         QTest::addColumn<Config>("expected");
         QTest::newRow("empty") << QByteArray() << Config();
         Config left;
-        left.side = Qt::LeftEdge;
+        left.shelves = { { Qt::LeftEdge, left.shelves.at(Qt::RightEdge) } };
         QTest::newRow("edge") << QByteArray("[shelf]\nedge = \"left\"\n") << left;
         Config roomy;
-        roomy.spacing = 10;
+        roomy.shelves[Qt::RightEdge].spacing = 10;
         QTest::newRow("spacing") << QByteArray("[shelf]\nspacing = 10\n") << roomy;
         Config bigger;
         bigger.font.points = 10;
         QTest::newRow("workspace") << QByteArray("[workspace]\npoints = 10\n") << bigger;
+        QTest::newRow("edge table")
+            << QByteArray("[shelf.bottom]\n") << shelves({ { Qt::BottomEdge, { } } });
+        QTest::newRow("edge tables alone")
+            << QByteArray("[shelf]\nedge = \"left\"\nscale = 3\n[shelf.top]\nheight = 58\n")
+            << shelves({ { Qt::TopEdge, { .height = 58 } } });
+        Config scaled;
+        scaled.scale = 2;
+        QTest::newRow("scale") << QByteArray("[workspace]\nscale = 2\n") << scaled;
         Config unknown;
         unknown.exportOnSave = true;
         QTest::newRow("unknown keys") << QByteArray("[exports]\nonsave = true\nmore = 1\n"
@@ -267,7 +285,7 @@ private slots:
         QTest::addColumn<QString>("key");
         QTest::addColumn<Config>("expected");
         Config wide;
-        wide.width = 200;
+        wide.shelves[Qt::RightEdge].width = 200;
         const auto shelf
             = [&](const char* line) { return QByteArray("[shelf]\n") + line + "\nwidth = 200\n"; };
         QTest::newRow("edge") << shelf("edge = \"top\"") << "shelf.edge" << wide;
@@ -285,6 +303,18 @@ private slots:
         QTest::newRow("items") << shelf("items = \"clock\"") << "shelf.items" << wide;
         QTest::newRow("item kinds") << shelf("items = [\"clock\", 1]") << "shelf.items" << wide;
         QTest::newRow("shelf") << QByteArray("shelf = 3\n") << "shelf" << Config();
+        QTest::newRow("edge table kind") << shelf("left = 3") << "shelf.left" << wide;
+        QTest::newRow("unknown edge")
+            << QByteArray("[shelf.middle]\n") << "shelf.middle" << Config();
+        const Config bottom = shelves({ { Qt::BottomEdge, { } } });
+        const auto edge = [](const char* line) { return QByteArray("[shelf.bottom]\n") + line; };
+        QTest::newRow("shelf width") << edge("width = 1.5") << "shelf.bottom.width" << bottom;
+        QTest::newRow("shelf height")
+            << edge("height = \"tall\"") << "shelf.bottom.height" << bottom;
+        QTest::newRow("shelf spacing") << edge("spacing = 21") << "shelf.bottom.spacing" << bottom;
+        QTest::newRow("shelf items") << edge("items = 3") << "shelf.bottom.items" << bottom;
+        QTest::newRow("workspace scale")
+            << QByteArray("[workspace]\nscale = 5\n") << "workspace.scale" << Config();
         QTest::newRow("items table") << QByteArray("items = 3\n") << "items" << Config();
         QTest::newRow("item") << QByteArray("[items]\nclock = 3\n") << "items.clock" << Config();
         QTest::newRow("type") << QByteArray("[items.clock]\ntype = 3\n") << "items.clock.type"
@@ -414,7 +444,8 @@ private slots:
                        "[items.off]\nwindow = true\n"
                        "[items.clock]\nwindow = false\n");
         QVERIFY(loaded);
-        QCOMPARE(loaded->widgets, (QStringList { "media", "clock", "tray" }));
+        QCOMPARE(
+            loaded->shelves.at(Qt::RightEdge).items, (QStringList { "media", "clock", "tray" }));
         QCOMPARE(loaded->poppedOut, (QStringList { "media", "tray" }));
     }
 
@@ -447,11 +478,12 @@ private slots:
         QTest::addColumn<Config>("expected");
         QTest::newRow("on the shelf")
             << QByteArray("[shelf]\nitems = [\"clock\", \"media\", \"clock\"]\n")
-            << "clock placed twice, dropped from shelf.items" << onShelf({ "clock", "media" }, { });
+            << "clock placed twice, dropped from shelf.right.items"
+            << onShelf({ "clock", "media" }, { });
         QTest::newRow("in a group first")
             << QByteArray("[shelf]\nitems = [\"group\", \"media\"]\n"
                           "[items.group]\nitems = [\"media\", \"sound\"]\n")
-            << "media placed twice, dropped from shelf.items"
+            << "media placed twice, dropped from shelf.right.items"
             << onShelf({ "group" }, { { "group", { "media", "sound" } } });
         QTest::newRow("in two groups")
             << QByteArray("[shelf]\nitems = [\"group\", \"group2\"]\n"
@@ -473,6 +505,12 @@ private slots:
                           "[items.group2]\ntype = \"group\"\nitems = [\"group\"]\n")
             << "group placed twice, dropped from items.group2.items"
             << onShelf({ "group" }, { { "group", { "group2" } }, { "group2", { } } });
+        QTest::newRow("on two shelves")
+            << QByteArray("[shelf.left]\nitems = [\"clock\"]\n"
+                          "[shelf.bottom]\nitems = [\"tray\", \"clock\"]\n")
+            << "clock placed twice, dropped from shelf.bottom.items"
+            << shelves({ { Qt::LeftEdge, { .items = { "clock" } } },
+                   { Qt::BottomEdge, { .items = { "tray" } } } });
     }
 
     void anItemPlacedTwiceKeepsItsFirstPlace()
@@ -492,7 +530,26 @@ private slots:
     {
         const std::optional<Config> loaded = loadText("[shelf]\nitems = [\"clock\", \"media\"]\n");
         QVERIFY(loaded);
-        QCOMPARE(loaded->widgets, (QStringList { "clock", "media" }));
+        QCOMPARE(loaded->shelves.at(Qt::RightEdge).items, (QStringList { "clock", "media" }));
+    }
+
+    void theOlderFormIsSavedInTheNewOne()
+    {
+        const std::optional<Config> loaded = loadText("[shelf]\nedge = \"left\"\nscale = 2\n"
+                                                      "width = 179\nitems = [\"clock\"]\n");
+        QVERIFY(loaded);
+        Config expected = shelves({ { Qt::LeftEdge, { .width = 179, .items = { "clock" } } } });
+        expected.scale = 2;
+        QVERIFY(*loaded == expected);
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("config.toml");
+        QVERIFY(saveConfig(*loaded, path));
+        const QByteArray text = readText(path);
+        QVERIFY(text.contains("[shelf.left]\nheight = 32\nitems = [ \"clock\" ]\n"
+                              "spacing = 0\nwidth = 179"));
+        QVERIFY(text.contains("[workspace]") && text.contains("scale = 2"));
+        QVERIFY(!text.contains("edge") && !text.contains("[shelf]"));
+        QVERIFY(*loadConfig(path) == expected);
     }
 };
 

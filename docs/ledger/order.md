@@ -9,9 +9,7 @@ groups, titlebars and collapsing are done; `git log -- docs/ledger/order.md` has
     `docs/design/shelves.md` and `plugins/tasks.md` have it, with the resize by
     standard increments. Photon's rows, sizes and pixels are in
     `photon-look.md`. In steps, each green:
-    1. `config.toml` holds a shelf per edge, `[shelf.left]`; the old `[shelf]`
-       still reads. Each keeps a `width` for the sides and a `height` for the
-       top and bottom, as Photon's `size` does. `scale` is the workspace's.
+    1. Done: `config.toml` holds a shelf per edge, `[shelf.left]`.
     2. A `Panel` for each shelf, and one owner of them all that keeps the config:
        top and bottom fit between the sides. The tree has a node for each.
     3. An item gives a length for a thickness on either axis, and `Lineup` lays

@@ -37,6 +37,7 @@ add_library(muoncore SHARED
     src/panel/config.cpp
     src/panel/configini.cpp
     src/panel/configtoml.cpp
+    src/panel/configtomlwrite.cpp
     src/panel/dock.cpp
     src/panel/group.cpp
     src/panel/layout.cpp

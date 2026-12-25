@@ -160,7 +160,7 @@ void ShelfItems::dropNewItem()
 
 void ShelfItems::place(const QString& type, const QString& before)
 {
-    const QString key = m_config.newKey(type, m_panel.keys());
+    const QString key = m_config.newKey(type, m_panel.keys() + m_config.placed());
     m_config.setType(key, type);
     m_panel.put(key, before);
     if (QTreeWidgetItem* node = nodeOf(key))

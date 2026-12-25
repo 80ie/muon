@@ -15,6 +15,26 @@ constexpr int largestScale = 4;
 // The type of an item that holds items, which the program makes and no plug-in brings.
 constexpr QStringView groupType = u"group";
 
+constexpr bool topOrBottom(Qt::Edge edge) { return edge == Qt::TopEdge || edge == Qt::BottomEdge; }
+
+// What the config keeps of the shelf on one edge of the screen.
+struct ShelfConfig {
+    // Its thickness on the left or right edge, and on the top or bottom. Both are kept, so a
+    // shelf moved to another edge and back has its size again.
+    int width = 160;
+    int height = 32;
+    int spacing = 0;
+    // The shelf's items, in order. A group's are in its `ItemConfig::items`.
+    QStringList items = { };
+
+    int thickness(Qt::Edge edge) const { return topOrBottom(edge) ? height : width; }
+    void setThickness(Qt::Edge edge, int thickness)
+    {
+        (topOrBottom(edge) ? height : width) = thickness;
+    }
+    bool operator==(const ShelfConfig&) const = default;
+};
+
 // What the config keeps of one item, besides where its window was.
 struct ItemConfig {
     // The item's type, empty where it is the item's key.
@@ -41,17 +61,15 @@ struct ItemConfig {
 };
 
 struct Config {
-    Qt::Edge side = Qt::RightEdge;
-    int width = 160;
-    int spacing = 0;
+    // An item's key is placed at most once over all of them.
+    std::map<Qt::Edge, ShelfConfig> shelves { { Qt::RightEdge,
+        { .items = { QStringLiteral("clock"), QStringLiteral("worldview"), QStringLiteral("tasks"),
+              QStringLiteral("separator"), QStringLiteral("media"), QStringLiteral("sound"),
+              QStringLiteral("tray") } } } };
     // Screen pixels to each of the shelf's, as Qt's scale factor. Read at start.
     int scale = 1;
-    // The shelf's items, in order. A group's are in its `ItemConfig::items`.
-    QStringList widgets { QStringLiteral("clock"), QStringLiteral("worldview"),
-        QStringLiteral("tasks"), QStringLiteral("separator"), QStringLiteral("media"),
-        QStringLiteral("sound"), QStringLiteral("tray") };
-    // Items out of the panel in windows of their own, in the shelf's order, each group's items
-    // after it. Each keeps its place on the shelf, where it docks again.
+    // Items out of the panel in windows of their own, in the shelves' order, each group's items
+    // after it. Each keeps its place on its shelf, where it docks again.
     QStringList poppedOut;
     // Where each widget's window was last, kept once it docks for the next time it pops out.
     std::map<QString, QPoint> windowPositions;
@@ -88,6 +106,10 @@ struct Config {
     void setGroupItems(const QString& key, const QStringList& keys);
     // Gives each group in `groups` its items, and every other group none.
     void setGroups(const std::map<QString, QStringList>& groups);
+    // `keys` with each group's items, at any depth, after it.
+    QStringList withGroupItems(const QStringList& keys) const;
+    // Every key on any shelf, in the shelves' order, each group's items after it.
+    QStringList placed() const;
 
     bool operator==(const Config&) const = default;
 };

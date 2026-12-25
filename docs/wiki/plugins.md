@@ -300,7 +300,7 @@ rows above the rule, the footer under it. Generate has no footer; it is two sect
 Built (14.3), in `SettingsWindow` (`src/settings/settingswindow.cpp`) and `NewItemPage`.
 
 - `Panel::put` and `Panel::remove` emit `arranged`, which `main.cpp` answers by writing the
-  order, every placed group's items (`Config::setGroups(Panel::groups())`, which clears the list of
+  order, every placed group's items (`Config::setGroups`, which clears the list of
   a group no longer placed), `poppedOut` and window positions to `config.toml`. So the tree, a drop and Remove save
   in one place, and the settings window itself writes nothing for them (its
   tests watch the signal). `arrange()` still announces only `widgetsChanged`, which the window

@@ -22,8 +22,8 @@ constexpr int pictureRight = 29;
 
 } // namespace
 
-LayoutPage::LayoutPage(Panel& panel, Config& config, QString configPath, PaletteEditor& palette,
-    QWidget* parent)
+LayoutPage::LayoutPage(
+    Panel& panel, Config& config, QString configPath, PaletteEditor& palette, QWidget* parent)
     : Sections(palette.edited(), parent)
     , m_panel(panel)
     , m_config(config)
@@ -48,7 +48,7 @@ LayoutPage::LayoutPage(Panel& panel, Config& config, QString configPath, Palette
 
     connect(m_placement, &Placement::chosen, this, &LayoutPage::setSide);
     connect(m_spacing, &QSpinBox::valueChanged, this, [this](int spacing) {
-        m_config.spacing = spacing;
+        m_config.shelves[m_panel.side()].spacing = spacing;
         m_panel.setSpacing(spacing);
         save();
     });
@@ -63,12 +63,19 @@ void LayoutPage::refresh()
     const QSignalBlocker blocker(m_spacing);
     m_placement->setColors(m_palette.edited());
     m_placement->setEdge(m_panel.side());
-    m_spacing->setValue(m_config.spacing);
+    m_spacing->setValue(m_config.shelves[m_panel.side()].spacing);
 }
 
 void LayoutPage::setSide(Qt::Edge side)
 {
-    m_config.side = side;
+    // An edge that has a shelf of its own is taken.
+    if (m_config.shelves.contains(side)) {
+        refresh();
+        return;
+    }
+    auto shelf = m_config.shelves.extract(m_panel.side());
+    shelf.key() = side;
+    m_config.shelves.insert(std::move(shelf));
     m_panel.setSide(side);
     save();
 }

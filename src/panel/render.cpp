@@ -137,11 +137,12 @@ QImage renderPanel(const Palette& palette, const Config& config, const Catalog& 
             set("setSinks", cannedSinks());
         return widget;
     });
-    panel.setSide(config.side);
-    panel.setWidth(config.width);
-    panel.setSpacing(config.spacing);
+    const auto& [edge, shelf] = *config.shelves.begin();
+    panel.setSide(edge);
+    panel.setWidth(shelf.thickness(edge));
+    panel.setSpacing(shelf.spacing);
     panel.setWorkspaceFont(config.font);
-    panel.arrange(config.widgets, { });
+    panel.arrange(shelf.items, { });
     panel.resize(panel.width(), height);
     return panel.grab().toImage();
 }

@@ -78,7 +78,7 @@ int runWidget(QStringView id, const Palette& palette, const Config& config, cons
     if (!widget)
         return 1;
     widget->setWorkspaceFont(config.font);
-    const int width = config.width - paint::frameWidth - 2 * paint::boxEdge;
+    const int width = config.shelves.begin()->second.width - paint::frameWidth - 2 * paint::boxEdge;
     widget->resize(width, widget->heightForWidth(width));
     QObject::connect(widget.get(), &ShelfWidget::heightChanged, widget.get(),
         [&widget] { widget->resize(widget->width(), widget->heightForWidth(widget->width())); });
@@ -136,20 +136,21 @@ int runPanel(const QDir& dir, Config config, bool imported, Catalog& catalog, Se
     };
     Panel panel(palette, catalog, config, catalog.offered(services), create);
     const auto apply = [&] {
-        panel.setSide(config.side);
-        panel.setWidth(config.width);
-        panel.setSpacing(config.spacing);
+        const auto& [edge, shelf] = *config.shelves.begin();
+        panel.setSide(edge);
+        panel.setWidth(shelf.thickness(edge));
+        panel.setSpacing(shelf.spacing);
         panel.setWorkspaceFont(config.font);
         panel.setWindowPositions(config.windowPositions);
-        panel.arrange(config.widgets, config.poppedOut);
+        panel.arrange(shelf.items, config.poppedOut);
     };
     apply();
     QObject::connect(&panel, &Panel::widthDragged, &panel, [&](int width) {
-        config.width = width;
+        config.shelves[panel.side()].setThickness(panel.side(), width);
         saveConfig(config, configPath);
     });
     QObject::connect(&panel, &Panel::arranged, &panel, [&] {
-        config.widgets = panel.order();
+        config.shelves[panel.side()].items = panel.order();
         config.setGroups(panel.groups());
         config.poppedOut = panel.poppedOut();
         config.windowPositions = panel.windowPositions();
