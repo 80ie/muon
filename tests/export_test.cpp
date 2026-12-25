@@ -119,6 +119,20 @@ private slots:
         QCOMPARE(render(text, Palette()).unknown, unknown);
     }
 
+    void shippedTemplatesNameOnlyColorsThatExist()
+    {
+        const QTemporaryDir temporary;
+        const QDir dir(temporary.path());
+        QVERIFY(installTargets(dir));
+        const QStringList names = targetNames(dir);
+        QVERIFY(names.contains(u"gtk3"_s));
+        for (const QString& name : names) {
+            const QByteArray text = readFile(dir.filePath(u"exports/%1/template"_s.arg(name)));
+            QVERIFY(!text.isEmpty());
+            QCOMPARE(render(QString::fromUtf8(text), Palette()).unknown, QString());
+        }
+    }
+
     void targetRoundTrip()
     {
         const QTemporaryDir temporary;

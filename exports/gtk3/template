@@ -1,159 +1,1019 @@
 /* Written by muon from ~/.config/muon/exports/gtk3/template; edit that instead. */
-/* base colors */
+
+/* The names programs look up. */
+@define-color theme_bg_color {face};
+@define-color theme_fg_color {ink};
+@define-color theme_base_color {field};
+@define-color theme_text_color {ink};
+@define-color theme_selected_bg_color {selection};
+@define-color theme_selected_fg_color {selection_ink};
+@define-color insensitive_bg_color {face};
+@define-color insensitive_fg_color {dim};
+@define-color insensitive_base_color {face};
+@define-color theme_unfocused_bg_color {face};
+@define-color theme_unfocused_fg_color {ink};
+@define-color theme_unfocused_base_color {field};
+@define-color theme_unfocused_text_color {ink};
+@define-color theme_unfocused_selected_bg_color {selection};
+@define-color theme_unfocused_selected_fg_color {selection_ink};
+@define-color unfocused_insensitive_color {dim};
+@define-color borders {outline};
+@define-color unfocused_borders {outline};
 @define-color bg_color {face};
 @define-color fg_color {ink};
-@define-color base_color {tone+5};
+@define-color base_color {field};
 @define-color text_color {ink};
 @define-color selected_bg_color {selection};
 @define-color selected_fg_color {selection_ink};
-@define-color light_shadow {tone+4};
-@define-color dark_shadow {tone-4};
-@define-color borders {ink};
-@define-color button_bg_color @bg_color;
-@define-color button_fg_color @fg_color;
-@define-color toolbar_bg_color @button_bg_color;
-@define-color toolbar_fg_color @fg_color;
-@define-color menubar_bg_color @bg_color;
-@define-color menubar_fg_color @fg_color;
-@define-color notebook_bg_color @bg_color;
-@define-color disabled_fg_color {dim};
-@define-color active_title_color {chrome-1};
-@define-color active_title_color1 {chrome-2};
-@define-color active_title_text {title};
-/* begin */
-
-
-/* Import widgets */
-@import url("gtk-general.css");
-@import url("gtk-dialog.css");
-@import url("gtk-combobox.css");
-@import url("gtk-buttons.css");
-@import url("gtk-scrollbars.css");
-@import url("gtk-notebook.css");
-@import url("gtk-scale.css");
-@import url("gtk-frame.css");
-@import url("gtk-view.css");
-@import url("gtk-images.css");
-@import url("gtk-progressbar.css");
-@import url("gtk-menu.css");
-@import url("gtk-entry.css");
-@import url("gtk-arrows.css");
-@import url("gtk-switch.css");
-@import url("gtk-toolbars.css");
-@import url("gtk-separators.css");
-@import url("gtk-hacks.css");
-@import url("whisker-menu2.css");
-@import url("gtk-xfce4.css");
-@import url("gtk-mate.css");
-@import url("gtk-csd.css");
-
-@define-color disabled_bg_color mix(@fg_color, @bg_color, 0.95);
-/*@define-color disabled_fg_color shade(@bg_color, 0.9);*/
-@define-color disabled_base_color @base_color;
-@define-color disabled_text_color @disabled_fg_color;
-/* Backdrop state colors */
-@define-color unfocused_bg_color @bg_color;
-@define-color unfocused_fg_color @fg_color;
-@define-color unfocused_base_color @base_color;
-@define-color unfocused_text_color @text_color;
-@define-color unfocused_selected_bg_color @selected_bg_color;
-@define-color unfocused_selected_fg_color @selected_fg_color;
-@define-color unfocused_disabled_bg_color @disabled_bg_color;
-@define-color unfocused_disabled_fg_color @disabled_fg_color;
-@define-color unfocused_disabled_base_color @disabled_base_color;
-@define-color unfocused_disabled_text_color @disabled_text_color;
-/* Darker color scheme */
-@define-color dark_bg_color @bg_color;
-@define-color dark_fg_color @fg_color;
-/* Theme colors */
-@define-color theme_bg_color @bg_color;
-@define-color theme_fg_color @fg_color;
-@define-color theme_base_color @base_color;
-@define-color theme_text_color @text_color;
-@define-color theme_selected_bg_color @selected_bg_color;
-@define-color theme_selected_fg_color @selected_fg_color;
-@define-color theme_disabled_bg_color @disabled_bg_color;
-@define-color theme_disabled_fg_color @disabled_fg_color;
-@define-color theme_disabled_text_color @disabled_text_color;
-@define-color theme_disabled_base_color @disabled_base_color;
-/* Unfocused color scheme */
-@define-color theme_unfocused_bg_color @unfocused_bg_color;
-@define-color theme_unfocused_fg_color @unfocused_fg_color;
-@define-color theme_unfocused_base_color @unfocused_base_color;
-@define-color theme_unfocused_text_color @unfocused_text_color;
-@define-color theme_unfocused_selected_bg_color @unfocused_selected_bg_color;
-@define-color theme_unfocused_selected_fg_color @unfocused_selected_fg_color;
-@define-color theme_unfocused_disabled_bg_color @unfocused_disabled_bg_color;
-@define-color theme_unfocused_disabled_fg_color @unfocused_disabled_fg_color;
-@define-color theme_unfocused_disabled_text_color @unfocused_disabled_text_color;
-@define-color theme_unfocused_disabled_base_color @unfocused_disabled_base_color;
-/* Shadows */
-@define-color color_shadow @selected_bg_color;
-/*@define-color light_shadow rgb(255, 255, 255);*/
-/* Borders */
-/*@define-color borders #000;*/
-@define-color outline_color @borders;
-@define-color unfocused_borders @borders;
-/* Notification header backgrounds */
-@define-color info_fg_color #FFFFFF;
-@define-color info_bg_color #0055FF;
-@define-color warning_fg_color #FFFFFF;
-@define-color warning_bg_color #FF8300;
-@define-color question_fg_color #FFFFFF;
-@define-color question_bg_color #2C2C2C;
-@define-color error_fg_color #FFFFFF;
-@define-color error_bg_color #FF0000;
-@define-color link_color {selection};
-@define-color visited_link_color {pager_desk};
-@define-color error_color {chrome};
-@define-color success_color {fill};
-@define-color warning_color {ink};
-/* Widget colors */
-@define-color tooltip_bg_color {tone+5};
+@define-color tooltip_bg_color {balloon};
 @define-color tooltip_fg_color {ink};
-@define-color menu_bg_color @bg_color;
-@define-color menu_fg_color @fg_color;
-/* Defined in gtk-base.css
-@define-color menubar_bg_color #FFFFFF;
-@define-color menubar_fg_color @fg_color;
-@define-color toolbar_bg_color @bg_color;
-@define-color toolbar_fg_color @fg_color;
-*/
-@define-color sidebar_bg_color @base_color;
-@define-color sidebar_fg_color @text_color;
-@define-color taskbar_bg_color @bg_color;
-@define-color taskbar_fg_color @fg_color;
-@define-color titlebar_bg_color @bg_color;
-@define-color titlebar_fg_color @fg_color;
-@define-color headerbar_bg_color @button_bg_color;
-@define-color headerbar_fg_color @fg_color;
-@define-color terminal_bg_color @base_color;
-@define-color terminal_fg_color @fg_color;
-/* OSD */
-@define-color osd_fg @dark_bg_color;
-@define-color osd_bg mix(@dark_fg_color, @dark_bg_color, 0.2);
-@define-color osd_base @dark_fg_color;
-/* Budgie colors */
-@define-color raven_fg_color @dark_fg_color;
-@define-color raven_bg_color alpha(@dark_bg_color, 0.9);
-/* Desktop Icons */
-@define-color desktop_item_fg #FFFFFF;
-@define-color desktop_item_selected_fg @selected_fg_color;
-@define-color desktop_item_text_shadow alpha(@dark_shadow, 0.8);
-/* LightDM greeter colors */
-@define-color lightdm_bg_color @dark_bg_color;
-@define-color lightdm_fg_color @dark_fg_color;
-@define-color wm_title @titlebar_fg_color;
-@define-color wm_unfocused_title @unfocused_fg_color;
-@define-color wm_highlight alpha(@light_shadow, 0.8);
-@define-color wm_borders_edge alpha(@light_shadow, 0.8);
-@define-color wm_bg_a alpha(@selected_bg_color, 1.2);
-@define-color wm_bg_b alpha(@selected_bg_color, 1.2);
-@define-color wm_shadow alpha(@dark_shadow, 0.35);
-@define-color wm_border alpha(@dark_shadow, 0.35);
-@define-color wm_button_hover_color_a alpha(@selected_bg_color, 1.3);
-@define-color wm_button_hover_color_b alpha(@selected_bg_color, 1.3);
-@define-color wm_button_active_color_a alpha(@selected_bg_color, 0.85);
-@define-color wm_button_active_color_b alpha(@selected_bg_color, 0.85);
-@define-color wm_button_active_color_c alpha(@selected_bg_color, 0.85);
-@define-color content_view_bg @base_color;
+@define-color content_view_bg {field};
+@define-color text_view_bg {field};
+@define-color link_color {selection};
+@define-color warning_color {ink};
+@define-color error_color {selection};
+@define-color success_color {fill};
+@define-color wm_title {title};
+@define-color wm_unfocused_title {dim};
+
+/* muon's own parts: a bevel, a button's gradient, a sunk edge, an etch. */
+@define-color lit {face+40};
+@define-color shaded {face-40};
+@define-color upper {face+20};
+@define-color lower {face-20};
+@define-color sunk_edge {field-50};
+@define-color etch_dark rgba(0, 0, 0, 0.08);
+@define-color etch_light rgba(255, 255, 255, 0.16);
+
+/* Everything starts flat and square; nothing moves. */
+* {
+  padding: 0;
+  border-width: 0;
+  border-radius: 0;
+  outline: 1px dotted alpha(currentColor, 0.6);
+  outline-offset: -3px;
+  transition: none;
+  -gtk-icon-style: regular;
+  -gtk-secondary-caret-color: {selection};
+  -GtkScrolledWindow-scrollbar-spacing: 0;
+  -GtkToolItemGroup-expander-size: 11;
+  -GtkWidget-text-handle-width: 20;
+  -GtkWidget-text-handle-height: 24;
+  -GtkDialog-button-spacing: 6;
+  -GtkDialog-action-area-border: 6;
+}
+
+.background,
+dialog,
+messagedialog,
+assistant,
+stackswitcher,
+actionbar,
+.sidebar {
+  color: {ink};
+  background-color: {face};
+}
+
+*:disabled {
+  color: {dim};
+  -gtk-icon-effect: dim;
+}
+
+.dim-label,
+.subtitle {
+  color: {dim};
+}
+
+.view,
+iconview,
+textview text,
+treeview.view,
+list {
+  color: {ink};
+  background-color: {field};
+}
+
+.view:disabled,
+textview text:disabled {
+  color: {dim};
+  background-color: {face};
+}
+
+.view:selected,
+iconview:selected,
+treeview.view:selected,
+textview text selection,
+entry selection,
+label selection,
+calendar:selected,
+flowbox > flowboxchild:selected,
+row:selected {
+  color: {selection_ink};
+  background-color: {selection};
+}
+
+row:selected label,
+row:selected image {
+  color: {selection_ink};
+}
+
+.rubberband,
+rubberband,
+.content-view rubberband {
+  border: 1px solid {selection};
+  background-color: alpha({selection}, 0.2);
+}
+
+/* Text */
+*:link,
+button.link,
+button.link label {
+  color: {selection};
+}
+
+*:selected *:link {
+  color: {selection_ink};
+}
+
+.title {
+  font-weight: bold;
+}
+
+/* Buttons */
+button,
+.app-notification,
+spinbutton button,
+combobox button,
+headerbar button.titlebutton {
+  min-width: 16px;
+  min-height: 18px;
+  padding: 3px 7px;
+  color: {ink};
+  border: 1px solid {outline};
+  background-color: {face};
+  background-image: linear-gradient(to bottom, @upper, @lower);
+  box-shadow: inset 1px 1px @lit, inset -1px -1px @shaded;
+}
+
+button.image-button,
+button.titlebutton {
+  padding: 3px 4px;
+}
+
+button.text-button {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+button:hover {
+  background-image: linear-gradient(to bottom, {face+30}, {face-10});
+}
+
+button:active,
+button:checked {
+  background-image: linear-gradient(to bottom, @lower, @upper);
+  box-shadow: inset 1px 1px @shaded, inset -1px -1px @lit;
+}
+
+button:disabled {
+  color: {dim};
+  border-color: {dim};
+  background-image: none;
+}
+
+button.default,
+button.suggested-action,
+button.destructive-action {
+  font-weight: bold;
+}
+
+button.flat:not(:hover):not(:active):not(:checked),
+toolbar button:not(:hover):not(:active):not(:checked),
+.toolbar button:not(:hover):not(:active):not(:checked),
+button.link,
+tab button:not(:hover) {
+  border-color: transparent;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+
+tab button {
+  min-width: 14px;
+  min-height: 14px;
+  padding: 0;
+  margin-left: 4px;
+}
+
+.linked:not(.vertical) > button:not(:last-child),
+.linked:not(.vertical) > entry:not(:last-child),
+.linked:not(.vertical) > combobox:not(:last-child) > box > button {
+  border-right-width: 0;
+}
+
+.linked.vertical > button:not(:last-child),
+.linked.vertical > entry:not(:last-child) {
+  border-bottom-width: 0;
+}
+
+/* Fields */
+entry,
+spinbutton:not(.vertical) {
+  min-height: 20px;
+  padding: 2px 5px;
+  color: {ink};
+  caret-color: {ink};
+  border: 1px solid {outline};
+  background-color: {field};
+  box-shadow: inset 1px 1px @sunk_edge, 0 0 0 1px @etch_dark;
+}
+
+entry:focus,
+spinbutton:not(.vertical):focus {
+  border-color: {ink};
+}
+
+entry:disabled,
+spinbutton:not(.vertical):disabled {
+  color: {dim};
+  background-color: {face};
+}
+
+entry.error {
+  border-color: {selection};
+}
+
+entry image {
+  color: {glyph};
+}
+
+entry image.left {
+  margin-right: 5px;
+}
+
+entry image.right {
+  margin-left: 5px;
+}
+
+entry progress {
+  margin: 0 -4px;
+  border: 0 solid {fill};
+  border-bottom-width: 2px;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+
+entry.flat,
+spinbutton:not(.vertical) entry,
+treeview entry {
+  border-width: 0;
+  background-color: {field};
+  box-shadow: none;
+}
+
+spinbutton:not(.vertical) {
+  padding: 0;
+}
+
+spinbutton:not(.vertical) button {
+  padding: 0 4px;
+  border-width: 0 0 0 1px;
+}
+
+spinbutton.vertical entry {
+  min-width: 32px;
+}
+
+combobox arrow {
+  min-width: 14px;
+  min-height: 14px;
+  -gtk-icon-source: -gtk-icontheme("pan-down-symbolic");
+}
+
+combobox button cellview,
+combobox button > box {
+  margin-right: 4px;
+}
+
+/* Checks and radios */
+check,
+radio {
+  min-width: 13px;
+  min-height: 13px;
+  margin: 1px 3px;
+  color: {ink};
+  border: 1px solid {outline};
+  background-color: {field};
+  box-shadow: inset 1px 1px @sunk_edge;
+  -gtk-icon-shadow: none;
+}
+
+radio {
+  border-radius: 50%;
+}
+
+check:active,
+radio:active {
+  background-color: {face};
+}
+
+check:disabled,
+radio:disabled {
+  color: {dim};
+  border-color: {dim};
+  background-color: {face};
+}
+
+check:checked {
+  -gtk-icon-source: -gtk-icontheme("object-select-symbolic");
+}
+
+radio:checked {
+  background-image: radial-gradient(circle closest-side, {ink} 45%, transparent 55%);
+}
+
+radio:checked:disabled {
+  background-image: radial-gradient(circle closest-side, {dim} 45%, transparent 55%);
+}
+
+check:indeterminate,
+radio:indeterminate {
+  background-image: linear-gradient(to bottom, transparent 40%, {ink} 40%, {ink} 60%, transparent 60%);
+}
+
+treeview.view check:selected,
+treeview.view radio:selected,
+row:selected check,
+row:selected radio {
+  color: {ink};
+  background-color: {field};
+}
+
+checkbutton,
+radiobutton {
+  padding: 2px 0;
+}
+
+/* Switch */
+switch {
+  min-height: 18px;
+  color: transparent;
+  border: 1px solid {outline};
+  background-color: {sunk};
+  box-shadow: inset 1px 1px {sunk-50};
+}
+
+switch:checked {
+  background-color: {fill};
+  box-shadow: inset 1px 1px {fill-50};
+}
+
+switch slider {
+  min-width: 22px;
+  min-height: 16px;
+  background-color: {face};
+  background-image: linear-gradient(to bottom, @upper, @lower);
+  box-shadow: inset 1px 1px @lit, inset -1px -1px @shaded, 0 0 0 1px {outline};
+}
+
+switch image {
+  color: transparent;
+}
+
+switch:disabled {
+  border-color: {dim};
+}
+
+/* Scales, progress and levels */
+scale {
+  min-width: 10px;
+  min-height: 10px;
+  padding: 8px;
+}
+
+scale trough,
+progressbar trough,
+levelbar trough {
+  border: 1px solid {outline};
+  background-color: {sunk};
+  box-shadow: inset 1px 1px {sunk-50};
+}
+
+scale.horizontal trough {
+  min-height: 3px;
+}
+
+scale.vertical trough {
+  min-width: 3px;
+}
+
+scale highlight {
+  background-color: {fill};
+}
+
+scale fill {
+  background-color: {sunk-50};
+}
+
+scale slider {
+  border: 1px solid {outline};
+  background-color: {face};
+  background-image: linear-gradient(to bottom, @upper, @lower);
+  box-shadow: inset 1px 1px @lit, inset -1px -1px @shaded, 1px 1px rgba(0, 0, 0, 0.25);
+}
+
+scale.horizontal slider {
+  min-width: 9px;
+  min-height: 17px;
+  margin: -8px 0;
+}
+
+scale.vertical slider {
+  min-width: 17px;
+  min-height: 9px;
+  margin: 0 -8px;
+}
+
+scale:disabled highlight,
+scale:disabled slider {
+  border-color: {dim};
+  background-color: {face};
+  background-image: none;
+}
+
+scale marks {
+  color: {glyph};
+}
+
+scale.horizontal indicator {
+  min-width: 1px;
+  min-height: 4px;
+  background-color: currentColor;
+}
+
+scale.vertical indicator {
+  min-width: 4px;
+  min-height: 1px;
+  background-color: currentColor;
+}
+
+progressbar.horizontal trough,
+progressbar.horizontal progress {
+  min-height: 10px;
+}
+
+progressbar.vertical trough,
+progressbar.vertical progress {
+  min-width: 10px;
+}
+
+progressbar progress,
+levelbar block.filled {
+  background-color: {fill};
+  box-shadow: inset 1px 1px {fill+40}, inset -1px -1px {fill-40};
+}
+
+levelbar block {
+  min-width: 24px;
+  min-height: 6px;
+}
+
+levelbar.discrete.horizontal block:not(:last-child) {
+  margin-right: 1px;
+}
+
+/* Scrollbars */
+scrollbar {
+  background-color: {sunk};
+}
+
+scrollbar trough {
+  background-color: {sunk};
+  box-shadow: inset 1px 1px {sunk-20};
+}
+
+scrollbar slider {
+  min-width: 13px;
+  min-height: 13px;
+  border: 1px solid {outline};
+  background-color: {face};
+  box-shadow: inset 1px 1px @lit, inset -1px -1px @shaded;
+}
+
+scrollbar.vertical slider {
+  min-height: 28px;
+  background-image: linear-gradient(to right, @upper, @lower);
+}
+
+scrollbar.horizontal slider {
+  min-width: 28px;
+  background-image: linear-gradient(to bottom, @upper, @lower);
+}
+
+scrollbar slider:hover {
+  background-color: {face+20};
+}
+
+scrollbar slider:active {
+  background-image: none;
+}
+
+scrollbar slider:disabled {
+  border-color: transparent;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+
+scrollbar button {
+  min-width: 13px;
+  min-height: 13px;
+  padding: 0;
+}
+
+scrollbar.vertical button.up {
+  -gtk-icon-source: -gtk-icontheme("pan-up-symbolic");
+}
+
+scrollbar.vertical button.down {
+  -gtk-icon-source: -gtk-icontheme("pan-down-symbolic");
+}
+
+scrollbar.horizontal button.up {
+  -gtk-icon-source: -gtk-icontheme("pan-start-symbolic");
+}
+
+scrollbar.horizontal button.down {
+  -gtk-icon-source: -gtk-icontheme("pan-end-symbolic");
+}
+
+scrollbar.overlay-indicator:not(.dragging):not(.hovering) slider {
+  min-width: 5px;
+  min-height: 5px;
+}
+
+scrollbar.overlay-indicator:not(.dragging):not(.hovering),
+scrollbar.overlay-indicator:not(.dragging):not(.hovering) trough {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+scrolledwindow junction {
+  background-color: {face};
+}
+
+scrolledwindow overshoot,
+scrolledwindow undershoot {
+  background-image: none;
+}
+
+/* Frames, panes and separators */
+frame > border,
+scrolledwindow.frame,
+.frame {
+  border: 1px solid {outline};
+}
+
+frame.flat > border,
+frame > border.flat,
+.frame.flat {
+  border-style: none;
+}
+
+actionbar > revealer > box {
+  padding: 4px;
+  border-top: 1px solid @lower;
+}
+
+separator {
+  min-width: 1px;
+  min-height: 1px;
+  background-color: {face-40};
+}
+
+separator.horizontal,
+menu separator {
+  border-bottom: 1px solid @lit;
+}
+
+separator.vertical {
+  border-right: 1px solid @lit;
+}
+
+paned > separator {
+  min-width: 5px;
+  min-height: 5px;
+  border: none;
+  background-color: {face};
+}
+
+paned.horizontal > separator {
+  box-shadow: inset 1px 0 @lit, inset -1px 0 @shaded;
+}
+
+paned.vertical > separator {
+  box-shadow: inset 0 1px @lit, inset 0 -1px @shaded;
+}
+
+/* Lists, trees and icons */
+row {
+  padding: 2px;
+}
+
+row.activatable:hover:not(:selected) {
+  background-color: {active};
+}
+
+treeview.view {
+  border-left-color: @lower;
+  border-top-color: @lower;
+}
+
+treeview.view.separator {
+  min-height: 2px;
+  color: @lower;
+}
+
+treeview.view:drop(active) {
+  border: 1px solid {ink};
+}
+
+treeview.view.progressbar {
+  color: {selection_ink};
+  background-color: {fill};
+}
+
+treeview.view.trough {
+  background-color: {sunk};
+}
+
+treeview.view header button {
+  min-height: 16px;
+  padding: 2px 6px;
+  border-width: 0 1px 1px 0;
+}
+
+expander {
+  min-width: 14px;
+  min-height: 14px;
+  -gtk-icon-source: -gtk-icontheme("pan-end-symbolic");
+}
+
+expander:checked {
+  -gtk-icon-source: -gtk-icontheme("pan-down-symbolic");
+}
+
+treeview.view.expander {
+  color: {glyph};
+  -gtk-icon-source: -gtk-icontheme("pan-end-symbolic");
+}
+
+treeview.view.expander:checked {
+  -gtk-icon-source: -gtk-icontheme("pan-down-symbolic");
+}
+
+treeview.view.expander:selected {
+  color: {selection_ink};
+}
+
+/* Menus and bars */
+menubar,
+.menubar {
+  color: {ink};
+  background-color: {face};
+  box-shadow: inset 0 1px @lit, inset 0 -1px @lower;
+}
+
+menubar > menuitem {
+  min-height: 18px;
+  padding: 3px 7px;
+}
+
+menu,
+.menu,
+.context-menu {
+  padding: 2px;
+  color: {ink};
+  border: 1px solid {outline};
+  background-color: {face};
+  box-shadow: inset 1px 1px @lit, inset -1px -1px @shaded;
+}
+
+menu menuitem {
+  min-width: 40px;
+  min-height: 18px;
+  padding: 3px 6px;
+}
+
+menubar > menuitem:hover,
+menu menuitem:hover {
+  color: {selection_ink};
+  background-color: {selection};
+}
+
+menuitem:disabled,
+menu menuitem:disabled:hover {
+  color: {dim};
+  background-color: transparent;
+}
+
+menu separator {
+  margin: 3px 1px;
+}
+
+menuitem accelerator {
+  color: alpha(currentColor, 0.7);
+}
+
+menuitem arrow {
+  min-width: 14px;
+  min-height: 14px;
+  margin-left: 8px;
+  -gtk-icon-source: -gtk-icontheme("pan-end-symbolic");
+}
+
+menuitem check,
+menuitem radio {
+  margin: 0 6px 0 0;
+}
+
+menu > arrow {
+  min-height: 14px;
+}
+
+menu > arrow.top {
+  -gtk-icon-source: -gtk-icontheme("pan-up-symbolic");
+}
+
+menu > arrow.bottom {
+  -gtk-icon-source: -gtk-icontheme("pan-down-symbolic");
+}
+
+toolbar,
+.toolbar,
+searchbar > revealer > box {
+  padding: 2px;
+  color: {ink};
+  background-color: {face};
+  box-shadow: inset 0 1px @lit, inset 0 -1px @lower;
+}
+
+toolbar separator {
+  margin: 2px 3px;
+}
+
+statusbar {
+  padding: 3px 5px;
+  color: {ink};
+}
+
+toolbar.inline-toolbar {
+  border: 1px solid {outline};
+  border-top-width: 0;
+}
+
+popover {
+  padding: 4px;
+  color: {ink};
+  border: 1px solid {outline};
+  background-color: {face};
+}
+
+popover > toolbar,
+popover > .view,
+popover > list {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+modelbutton {
+  min-height: 20px;
+  padding: 2px 6px;
+}
+
+modelbutton:hover {
+  color: {selection_ink};
+  background-color: {selection};
+}
+
+modelbutton arrow {
+  min-width: 14px;
+  min-height: 14px;
+}
+
+modelbutton arrow.left {
+  -gtk-icon-source: -gtk-icontheme("pan-start-symbolic");
+}
+
+modelbutton arrow.right {
+  -gtk-icon-source: -gtk-icontheme("pan-end-symbolic");
+}
+
+tooltip,
+tooltip.background {
+  padding: 2px 4px;
+  color: {ink};
+  border: 1px solid {outline};
+  background-color: {balloon};
+}
+
+/* Notebooks */
+notebook {
+  background-color: {face};
+}
+
+notebook.frame {
+  border: 1px solid {outline};
+}
+
+notebook > stack:not(:only-child) {
+  background-color: {face};
+}
+
+notebook > header {
+  padding: 2px 2px 0;
+  background-color: {sunk};
+}
+
+notebook > header.top {
+  box-shadow: inset 0 -1px {outline};
+}
+
+notebook > header.bottom {
+  box-shadow: inset 0 1px {outline};
+}
+
+notebook > header.left {
+  box-shadow: inset -1px 0 {outline};
+}
+
+notebook > header.right {
+  box-shadow: inset 1px 0 {outline};
+}
+
+notebook > header tab {
+  min-height: 18px;
+  padding: 2px 9px;
+  color: {ink};
+  border: 1px solid {outline};
+  background-color: @lower;
+  box-shadow: inset 1px 1px @upper;
+}
+
+notebook > header.top tab:not(:first-child),
+notebook > header.bottom tab:not(:first-child) {
+  margin-left: -1px;
+}
+
+notebook > header.left tab:not(:first-child),
+notebook > header.right tab:not(:first-child) {
+  margin-top: -1px;
+}
+
+notebook > header tab:checked {
+  background-color: {face};
+  box-shadow: inset 1px 1px @lit;
+}
+
+notebook > header.top tab:checked {
+  border-bottom-color: {face};
+}
+
+notebook > header.bottom tab:checked {
+  border-top-color: {face};
+}
+
+notebook > header.left tab:checked {
+  border-right-color: {face};
+}
+
+notebook > header.right tab:checked {
+  border-left-color: {face};
+}
+
+notebook > header tabs > arrow {
+  min-width: 14px;
+  min-height: 14px;
+}
+
+notebook > header.top tabs > arrow.up,
+notebook > header.bottom tabs > arrow.up {
+  -gtk-icon-source: -gtk-icontheme("pan-end-symbolic");
+}
+
+notebook > header.top tabs > arrow.down,
+notebook > header.bottom tabs > arrow.down {
+  -gtk-icon-source: -gtk-icontheme("pan-start-symbolic");
+}
+
+notebook > header.left tabs > arrow.up,
+notebook > header.right tabs > arrow.up {
+  -gtk-icon-source: -gtk-icontheme("pan-down-symbolic");
+}
+
+notebook > header.left tabs > arrow.down,
+notebook > header.right tabs > arrow.down {
+  -gtk-icon-source: -gtk-icontheme("pan-up-symbolic");
+}
+
+/* Message bars */
+infobar > revealer > box {
+  padding: 4px 6px;
+  color: {ink};
+  border: 1px solid {outline};
+  background-color: {balloon};
+}
+
+infobar.error > revealer > box {
+  color: {selection_ink};
+  background-color: {selection};
+}
+
+/* Calendar */
+calendar {
+  color: {ink};
+  border: 1px solid {outline};
+  background-color: {field};
+}
+
+calendar.header,
+calendar.button {
+  background-color: {face};
+}
+
+calendar.highlight {
+  color: {glyph};
+}
+
+calendar:indeterminate {
+  color: {dim};
+}
+
+/* Windows that draw their own titlebar */
+decoration {
+  margin: 4px;
+  border: 1px solid {outline};
+  background-color: {face};
+}
+
+.maximized decoration,
+.fullscreen decoration,
+.tiled decoration,
+.popup decoration {
+  margin: 0;
+}
+
+headerbar,
+.titlebar:not(separator) {
+  min-height: 28px;
+  padding: 2px 4px;
+  color: {title};
+  background-color: {chrome};
+  background-image: linear-gradient(to right, {chrome-1}, {chrome-2});
+}
+
+headerbar .subtitle {
+  color: {title};
+}
+
+headerbar:backdrop,
+.titlebar:not(separator):backdrop {
+  color: {dim};
+  background-image: none;
+  background-color: {face};
+}
+
+headerbar:backdrop .subtitle {
+  color: {dim};
+}
+
+/* Programs that draw over the desktop */
+.osd {
+  color: {ink};
+  background-color: {face};
+}
+
+XfdesktopIconView.view {
+  color: {title};
+  background-color: transparent;
+}
+
+spinner {
+  color: {glyph};
+  background-image: none;
+  -gtk-icon-source: -gtk-icontheme("process-working-symbolic");
+}
+
+@keyframes spin {
+  to { -gtk-icon-transform: rotate(1turn); }
+}
+
+spinner:checked {
+  animation: spin 1s linear infinite;
+}
+
+cursor-handle {
+  color: {selection};
+  -gtk-icon-source: -gtk-icontheme("pan-up-symbolic");
+}

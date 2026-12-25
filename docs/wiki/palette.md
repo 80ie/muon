@@ -147,8 +147,15 @@ already holds what would be written.
   them at it once.
 - KDE: `~/.local/share/color-schemes/Muon.colors`. Not
   `plasma-apply-colorscheme` as its command: it refuses a scheme in use.
-- GTK 3: `~/.themes/Muon/gtk-3.0/gtk.css`; GTK 4:
-  `~/.config/gtk-4.0/gtk.css`.
+- GTK 3: `~/.themes/Muon/gtk-3.0/gtk.css`, a whole theme in one file, named
+  `Muon` in the desktop's settings once; GTK 4: `~/.config/gtk-4.0/gtk.css`,
+  colors over libadwaita's own theme.
+  The GTK 3 theme draws Photon's button (outline, bevel 40, gradient 20) and
+  field in CSS, with no images, so all of it follows the palette. It keeps the
+  stock `edge`, `button` and `bevel`: a template has no name for the amounts.
+  Its arrows and check mark are the icon theme's symbolic icons. Checked
+  2026-12-24 on a private `Xvfb`, GTK 3.24.52, with a window of common widgets
+  and Thunar, on the stock palette and a tan one: no CSS errors.
 - The fvwm, KDE and GTK 3 targets draw the active title's text in `{title}`.
 - Roles without a color take the nearest: CPU meter fill is fill, tooltip
   +5, visited link desk; KDE negative, positive, neutral text are
