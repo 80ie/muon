@@ -53,6 +53,10 @@ it, as the Python shelf's group headers did: a cell holding a + or −, then the
 name on a lighter face, an etched line under both. A click on the titlebar
 collapses the item to the titlebar alone, and opens it again.
 
+- Titlebar and Collapsed in the Layout section under Padding, on every item's page but Separator.
+- Titlebar on by default for groups, off for other items.
+- Collapsed unavailable while Titlebar is off; turning Titlebar off opens the item.
+
 ## Groups
 
 > A group holds items in a column or a row.
@@ -60,7 +64,8 @@ collapses the item to the titlebar alone, and opens it again.
 A group holds items in a column or in a row, and can hold groups. Moving a group
 moves everything in it, into a window too.
 
-**Open**: rules between a group's items.
+- Direction follows the shelf: column on side shelves, row on horizontal ones.
+- Between a group's items: the shelf's spacing, a rule above 0.
 
 ## Drawers
 

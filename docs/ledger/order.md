@@ -5,23 +5,8 @@ go once the next is under way. Steps 1 to 19 (Photon as the default theme,
 the plug-in interface, the settings tree, Palette settings, Generation) are
 done; `git log -- docs/ledger/order.md` has them.
 
-Waiting on the owner: History's description, for its header.
-
-20. **Groups, titlebars (Photon's 19 px header), collapsing.** Decided with
-    the owner on 2026-12-10, still for the owner to put in
-    `docs/design/items.md` (the second bullet replaces the Open line):
-
-    ```
-    Groups:
-    - Direction follows the shelf: column on side shelves, row on horizontal ones.
-    - Between a group's items: the shelf's spacing, a rule above 0.
-    Name and titlebar:
-    - Titlebar and Collapsed in the Layout section under Padding, on every item's page but Separator.
-    - Titlebar on by default for groups, off for other items.
-    - Collapsed unavailable while Titlebar is off; turning Titlebar off opens the item.
-    ```
-
-    In steps, each green:
+20. **Groups, titlebars (Photon's 19 px header), collapsing**, as
+    `docs/design/items.md` has them. In steps, each green:
     1. Done: The column of slots (layout, boxes, rules, padding, cut-off, pop-out,
        menus) leaves `Panel` for a widget that a group can hold too. Nothing
        changes on screen.
