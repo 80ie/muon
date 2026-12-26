@@ -248,16 +248,24 @@ void frame(QPainter& p, const QRect& r, const Palette& palette, Qt::Orientation 
     box(p, inside, palette);
 }
 
-void mitre(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge side, Qt::Edge end)
+void mitre(QPainter& p, const QRect& r, const Palette& palette, Qt::Edges corner)
 {
-    const QColor bevel = shade(palette.face, end == Qt::BottomEdge ? -palette.edge : palette.edge);
-    // Outward from the desktop's corner, each row a pixel longer. Photon has the face and not the
-    // bevel in the second, which joins the two shelves.
+    const bool right = corner.testFlag(Qt::RightEdge);
+    const bool bottom = corner.testFlag(Qt::BottomEdge);
+    const QColor lit = shade(palette.face, palette.edge);
+    const QColor shaded = shade(palette.face, -palette.edge);
+    // Outward from the desktop's corner. Photon has the face and not the bevel in the second row,
+    // which joins the two shelves.
     const std::array<QColor, frameWidth> rows { palette.outline, palette.face, palette.face,
-        palette.face, bevel, palette.outline };
-    for (int i = 0; i < frameWidth; ++i)
-        p.fillRect(side == Qt::RightEdge ? r.left() : r.right() - i,
-            end == Qt::BottomEdge ? r.top() + i : r.bottom() - i, i + 1, 1, rows[std::size_t(i)]);
+        palette.face, bottom ? shaded : lit, palette.outline };
+    const std::array<QColor, frameWidth> columns { palette.outline, right ? lit : shaded,
+        palette.face, palette.face, right ? shaded : lit, palette.outline };
+    for (int i = 0; i < frameWidth; ++i) {
+        const int x = right ? r.left() + i : r.right() - i;
+        const int y = bottom ? r.top() + i : r.bottom() - i;
+        p.fillRect(right ? r.left() : x, y, i + 1, 1, rows[std::size_t(i)]);
+        p.fillRect(x, bottom ? r.top() : y + 1, 1, i, columns[std::size_t(i)]);
+    }
 }
 
 void taskButton(QPainter& p, const QRect& r, const Palette& palette, bool focused)

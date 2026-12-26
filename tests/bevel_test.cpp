@@ -106,38 +106,34 @@ private slots:
 
     // Row 0 is the desktop's outline of a bottom shelf's ridge, column 0 that of a side shelf's,
     // or the last row and column. The bottom right is taskbar.png's x 889 to 894, y 737 to 742.
-    void aSideShelfsRidgeTurnsIntoTheOther_data()
+    void twoRidgesTurnIntoEachOther_data()
     {
-        QTest::addColumn<Qt::Edge>("side");
-        QTest::addColumn<Qt::Edge>("end");
+        QTest::addColumn<Qt::Edges>("corner");
         QTest::addColumn<QString>("rows");
         QTest::newRow("bottom right")
-            << Qt::RightEdge << Qt::BottomEdge << u"olffdo ffffdo ffffdo ffffdo dddddo oooooo"_s;
+            << (Qt::RightEdge | Qt::BottomEdge) << u"olffdo ffffdo ffffdo ffffdo dddddo oooooo"_s;
         QTest::newRow("bottom left")
-            << Qt::LeftEdge << Qt::BottomEdge << u"olffdo olffff olffff olffff oddddd oooooo"_s;
+            << (Qt::LeftEdge | Qt::BottomEdge) << u"olffdo olffff olffff olffff oddddd oooooo"_s;
         QTest::newRow("top right")
-            << Qt::RightEdge << Qt::TopEdge << u"oooooo lllllo ffffdo ffffdo ffffdo olffdo"_s;
-        QTest::newRow("top left") << Qt::LeftEdge << Qt::TopEdge
+            << (Qt::RightEdge | Qt::TopEdge) << u"oooooo lllllo ffffdo ffffdo ffffdo olffdo"_s;
+        QTest::newRow("top left") << (Qt::LeftEdge | Qt::TopEdge)
                                   << u"oooooo olllll olffff olffff olffff olffdo"_s;
     }
 
-    void aSideShelfsRidgeTurnsIntoTheOther()
+    void twoRidgesTurnIntoEachOther()
     {
-        QFETCH(Qt::Edge, side);
-        QFETCH(Qt::Edge, end);
+        QFETCH(Qt::Edges, corner);
         const Palette palette;
-        constexpr int length = 10;
-        QImage image(paint::frameWidth, length, QImage::Format_RGB32);
+        QImage image(paint::frameWidth, paint::frameWidth, QImage::Format_RGB32);
+        image.fill(Qt::red);
         QPainter p(&image);
-        paint::frame(p, image.rect(), palette, Qt::Vertical);
-        const QRect square = strip(image.rect(), end, paint::frameWidth);
-        paint::mitre(p, square, palette, side, end);
+        paint::mitre(p, image.rect(), palette, corner);
         p.end();
         const QHash<QRgb, QChar> letters { { palette.outline.rgb(), u'o' },
             { shade(palette.face, palette.edge).rgb(), u'l' },
             { shade(palette.face, -palette.edge).rgb(), u'd' }, { palette.face.rgb(), u'f' } };
         QStringList rows;
-        for (int y = square.top(); y <= square.bottom(); ++y) {
+        for (int y = 0; y < image.height(); ++y) {
             QString row;
             for (int x = 0; x < image.width(); ++x)
                 row.append(letters.value(image.pixel(x, y), u'?'));

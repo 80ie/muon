@@ -143,10 +143,10 @@ void Panel::paintEvent(QPaintEvent*)
         return;
     if (m_shelves.top() > closedThickness)
         paint::mitre(
-            p, strip(ridge, Qt::TopEdge, paint::frameWidth), m_palette, m_side, Qt::TopEdge);
+            p, strip(ridge, Qt::TopEdge, paint::frameWidth), m_palette, m_side | Qt::TopEdge);
     if (m_shelves.bottom() > closedThickness)
         paint::mitre(
-            p, strip(ridge, Qt::BottomEdge, paint::frameWidth), m_palette, m_side, Qt::BottomEdge);
+            p, strip(ridge, Qt::BottomEdge, paint::frameWidth), m_palette, m_side | Qt::BottomEdge);
 }
 
 void Panel::resizeEvent(QResizeEvent*) { placeChildren(); }
