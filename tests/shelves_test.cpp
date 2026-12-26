@@ -123,21 +123,31 @@ private slots:
         QCOMPARE(changed.count(), 0);
     }
 
-    void aBottomShelfFollowsTheSideShelvesThickness()
+    // The windows meet without a pixel shared or bare: the side shelf's covers the end of the
+    // bottom one's ridge, which that one's mask leaves out.
+    void sideShelvesStandOnABottomOne()
     {
         Config config = two();
         config.shelves[Qt::BottomEdge] = { .height = 58 };
         Fixture f(config);
         const QRect screen = QGuiApplication::primaryScreen()->geometry();
         const Panel* bottom = f.shelves.panel(Qt::BottomEdge);
-        QCOMPARE(f.left().geometry().height(), screen.height());
-        QCOMPARE(bottom->geometry(), QRect(160, screen.bottom() - 57, screen.width() - 320, 58));
+        const auto meet = [&f, bottom, screen] {
+            const QRegion left(f.left().geometry());
+            const QRegion shown = bottom->mask().translated(bottom->pos());
+            const QRect edge = strip(screen, Qt::LeftEdge, f.left().thickness());
+            return !left.intersects(shown) && ((left + shown) & edge) == QRegion(edge);
+        };
+        QCOMPARE(bottom->geometry(), QRect(0, screen.bottom() - 57, screen.width(), 58));
+        QCOMPARE(f.left().geometry(), QRect(0, 0, 160, screen.height() - 52));
+        QVERIFY(meet());
         f.left().setThickness(200);
-        QCOMPARE(bottom->geometry().left(), 200);
-        QCOMPARE(bottom->geometry().right(), screen.right() - 160);
-        QVERIFY(f.shelves.move(Qt::LeftEdge, Qt::TopEdge));
-        QCOMPARE(bottom->geometry().left(), 0);
-        QCOMPARE(f.shelves.panel(Qt::TopEdge)->geometry(), QRect(0, 0, screen.width() - 160, 32));
+        QVERIFY(meet());
+        f.shelves.panel(Qt::BottomEdge)->setThickness(84);
+        QCOMPARE(f.left().geometry().height(), screen.height() - 78);
+        QVERIFY(meet());
+        QVERIFY(f.shelves.remove(Qt::BottomEdge));
+        QCOMPARE(f.left().geometry().height(), screen.height());
     }
 
     void moveTakesAShelfToAFreeEdge()

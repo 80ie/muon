@@ -1,17 +1,23 @@
 #include "panel/dock.h"
+#include "paint/bevel.h"
 #include "paint/side.h"
 
 #include <QGuiApplication>
 
 #include <xcb/xcb.h>
 
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <iterator>
 
-QRect shelfRoom(Qt::Edge edge, const QRect& screen, int left, int right)
+QRect shelfRoom(Qt::Edge edge, const QRect& screen, const QMargins& shelves)
 {
-    return isHorizontal(edge) ? screen.adjusted(left, 0, -right, 0) : screen;
+    if (isHorizontal(edge))
+        return screen;
+    const auto underRidge
+        = [](int thickness) { return std::max(0, thickness - paint::frameWidth); };
+    return screen.adjusted(0, underRidge(shelves.top()), 0, -underRidge(shelves.bottom()));
 }
 
 std::array<quint32, 12> strutPartial(Qt::Edge side, const QRect& panel, const QRect& root)

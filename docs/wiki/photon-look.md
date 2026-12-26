@@ -55,20 +55,26 @@ Outside in: etch, outline, bevel.
 - **Ridge.** On the inner side, 6 px, the same on every edge: outline `4b`,
   face+50 (`ff`), face, face, face−50 (`a6`), outline `4b`, left to right
   (top to bottom on a horizontal shelf), on a left shelf and a right one
-  alike. The light never changes side.
+  alike. The light never changes side. The bevel is a box between the outlines, so each end has a
+  cap in it, light at the top or left and dark at the bottom or right (`taskbar.png` row 0 and x 0,
+  `leftsidebar.png` x 1023).
 - **No inset, no rule.** Content runs from the screen edge to the ridge:
   129 px in a 135 px shelf. Items abut. Each draws its own raised 1 px box,
   its base ±50, so between two items the upper one's dark row sits on the
   lower one's light row. The screen edge is the item's own edge.
-- **Closed** leaves the ridge alone, with end caps: light at the left end,
-  dark at the right.
+- **Closed** leaves the ridge alone.
 - **Corners.** The bottom shelf runs the full width and the right-hand one
   ends on it: from row 743 of `taskbar.png` the bottom shelf's face runs to x
   1023, and in `double-taskbar2.png` its clock stands there. The two ridges
   mitre round the desktop, the side's columns 889 to 894 turning into rows 737
-  to 742. muon does the opposite, as `shelves.md` has it: the side shelves run
-  the full height and the top and bottom ones end at their ridges
-  (`shelfRoom`), with no mitre.
+  to 742, and the side's items run to row 742, over the ridge's end. In the
+  square where they turn, the bevel of the bottom ridge's second row is missing
+  (face at x 889 and 890 of row 738), and the last two rows run on.
+  `paint::mitre` draws it; the other three corners are not in the screenshots
+  and are the same turned over, lit from the upper left. Each shelf is a window
+  of its own: the side one covers the end of the bottom one's ridge
+  (`shelfRoom`), which that one's mask cuts out, as the window manager decides
+  which is above. Checked under fvwm3 in the rig, a right shelf on a bottom one.
 - **Drag.** On release the thickness w becomes 26·⌊(w+8)/26⌋+5, on every edge
   alike: 31, 57, 83, 109, 135 (`FUN_080503fc`). Under 7 it closes. Only a
   drag snaps. muon steps by the same 26 px, the tray's slot: 26n+6 on the top

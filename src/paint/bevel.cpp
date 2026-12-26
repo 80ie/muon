@@ -5,6 +5,7 @@
 #include <QPainter>
 #include <QTransform>
 
+#include <array>
 #include <utility>
 
 namespace {
@@ -241,18 +242,22 @@ void rim(QPainter& p, const QRect& r, const Palette& palette)
 
 void frame(QPainter& p, const QRect& r, const Palette& palette, Qt::Orientation shelf)
 {
-    const QColor lit = shade(palette.face, palette.edge);
-    const QColor shaded = shade(palette.face, -palette.edge);
-    int i = 0;
-    for (const QColor& color :
-        { palette.outline, lit, palette.face, palette.face, shaded, palette.outline }) {
-        p.setPen(color);
-        if (shelf == Qt::Vertical)
-            p.drawLine(r.left() + i, r.top(), r.left() + i, r.bottom());
-        else
-            p.drawLine(r.left(), r.top() + i, r.right(), r.top() + i);
-        ++i;
-    }
+    const QRect inside = shelf == Qt::Vertical ? r.adjusted(1, 0, -1, 0) : r.adjusted(0, 1, 0, -1);
+    p.fillRect(r, palette.outline);
+    p.fillRect(inside, palette.face);
+    box(p, inside, palette);
+}
+
+void mitre(QPainter& p, const QRect& r, const Palette& palette, Qt::Edge side, Qt::Edge end)
+{
+    const QColor bevel = shade(palette.face, end == Qt::BottomEdge ? -palette.edge : palette.edge);
+    // Outward from the desktop's corner, each row a pixel longer. Photon has the face and not the
+    // bevel in the second, which joins the two shelves.
+    const std::array<QColor, frameWidth> rows { palette.outline, palette.face, palette.face,
+        palette.face, bevel, palette.outline };
+    for (int i = 0; i < frameWidth; ++i)
+        p.fillRect(side == Qt::RightEdge ? r.left() : r.right() - i,
+            end == Qt::BottomEdge ? r.top() + i : r.bottom() - i, i + 1, 1, rows[std::size_t(i)]);
 }
 
 void taskButton(QPainter& p, const QRect& r, const Palette& palette, bool focused)

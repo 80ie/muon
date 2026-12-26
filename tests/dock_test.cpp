@@ -33,13 +33,15 @@ private slots:
             (Strut { 0, 0, 0, 1138, 0, 0, 0, 0, 0, 0, 0, 1919 }));
     }
 
-    void topAndBottomShelvesLieBetweenTheSides()
+    void sideShelvesStandOnTheRidgesOfTheOthers()
     {
         const QRect screen(1920, 0, 1600, 900);
-        QCOMPARE(shelfRoom(Qt::LeftEdge, screen, 160, 124), screen);
-        QCOMPARE(shelfRoom(Qt::RightEdge, screen, 160, 124), screen);
-        QCOMPARE(shelfRoom(Qt::TopEdge, screen, 160, 124), QRect(2080, 0, 1316, 900));
-        QCOMPARE(shelfRoom(Qt::BottomEdge, screen, 0, 124), QRect(1920, 0, 1476, 900));
+        const QMargins shelves(160, 32, 124, 58);
+        QCOMPARE(shelfRoom(Qt::TopEdge, screen, shelves), screen);
+        QCOMPARE(shelfRoom(Qt::BottomEdge, screen, shelves), screen);
+        QCOMPARE(shelfRoom(Qt::LeftEdge, screen, shelves), QRect(1920, 26, 1600, 822));
+        QCOMPARE(
+            shelfRoom(Qt::RightEdge, screen, QMargins(160, 0, 124, 58)), QRect(1920, 0, 1600, 848));
     }
 
     // A strut is measured from the edge of the root window, so a panel on the right of the left

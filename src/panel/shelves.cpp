@@ -1,6 +1,5 @@
 #include "panel/shelves.h"
 #include "panel/configtoml.h"
-#include "panel/dock.h"
 #include "sdk/itemplugin.h"
 #include "widgets/catalog.h"
 #include "widgets/itemstore.h"
@@ -22,7 +21,8 @@ Shelves::Shelves(const Palette& palette, const Catalog& catalog, const Config& c
     , m_services(services)
     , m_create(std::move(create))
 {
-    connect(QGuiApplication::primaryScreen(), &QScreen::geometryChanged, this, &Shelves::giveRooms);
+    connect(QGuiApplication::primaryScreen(), &QScreen::geometryChanged, this,
+        &Shelves::giveThicknesses);
     load(config);
 }
 
@@ -107,7 +107,7 @@ void Shelves::matchPanels()
             panel->show();
         made = true;
     }
-    giveRooms();
+    giveThicknesses();
     if (made || !gone.empty())
         emit shelvesChanged();
 }
@@ -128,7 +128,7 @@ std::unique_ptr<Panel> Shelves::makePanel()
     auto panel = std::make_unique<Panel>(m_palette, m_catalog, m_config,
         [this](const QString& id, QWidget* parent) { return makeItem(id, parent); });
     Panel* p = panel.get();
-    connect(p, &Panel::thicknessChanged, this, &Shelves::giveRooms);
+    connect(p, &Panel::thicknessChanged, this, &Shelves::giveThicknesses);
     connect(p, &Panel::thicknessDragged, this, [this, p](int thickness) {
         m_config.shelves[p->side()].setThickness(p->side(), thickness);
         save();
@@ -144,17 +144,16 @@ std::unique_ptr<Panel> Shelves::makePanel()
     return panel;
 }
 
-void Shelves::giveRooms()
+void Shelves::giveThicknesses()
 {
-    const QRect screen = QGuiApplication::primaryScreen()->geometry();
     const auto thickness = [this](Qt::Edge edge) {
-        const Panel* side = panel(edge);
-        return side ? side->thickness() : 0;
+        const Panel* shelf = panel(edge);
+        return shelf ? shelf->thickness() : 0;
     };
-    const int left = thickness(Qt::LeftEdge);
-    const int right = thickness(Qt::RightEdge);
+    const QMargins shelves(thickness(Qt::LeftEdge), thickness(Qt::TopEdge),
+        thickness(Qt::RightEdge), thickness(Qt::BottomEdge));
     for (const auto& [edge, panel] : m_panels)
-        panel->setRoom(shelfRoom(edge, screen, left, right));
+        panel->setShelves(shelves);
 }
 
 // The store goes with the item.
@@ -226,7 +225,7 @@ bool Shelves::move(Qt::Edge from, Qt::Edge to)
     m_panels.insert(std::move(panel));
     m_panels.at(to)->setSide(to);
     m_panels.at(to)->setThickness(m_config.shelves.at(to).thickness(to));
-    giveRooms();
+    giveThicknesses();
     emit shelvesChanged();
     return true;
 }

@@ -26,9 +26,11 @@ Options tried or weighed, and why they lost. Newest first within a topic.
   rows, needs a new process per size, and a window to embed. The default is
   drawn by muon from the root properties; the pager stays behind a setting.
 
-- **Photon's corner** (2026-12-25): its bottom shelf runs the full width and
-  the side shelf stands on it, their ridges mitred. The owner kept the side
-  shelves at full height, with the top and bottom ones between them.
+- **Side shelves at full height**, the top and bottom ones between them, with
+  no mitre, was built first and kept for a day. Seen on the desktop it lost to
+  Photon's corner (2026-12-25): the bottom shelf runs the full width and the
+  side shelf stands on it. `shelfRoom` and the mask in `Panel::placeChildren`
+  hold the choice.
 
 - **Separating widgets**: tiles (raised on a -2 ground), grooves and bays
   (sunk 2 px from the edges) were compared side by side; bays won, then lost

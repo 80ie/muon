@@ -14,8 +14,9 @@ left. A window maximized before a change keeps its size until maximized
 again. fvwm3 leaves `_NET_WORKAREA` at the full screen. So `config` needs no
 `EwmhBaseStruts`.
 
-With a left shelf and a bottom one, whose strut spans only the width between
-the sides (160 to 1599), a maximized window kept off both (2026-12-24).
+With a side shelf and a bottom one a maximized window keeps off both, whether
+the bottom one's strut spans the width between the sides (2026-12-24) or all of
+it (2026-12-25).
 
 ## Popped-out windows
 

@@ -79,8 +79,8 @@ private:
     void matchPanels();
     // Gives `panel` what the config has of the shelf on `edge`.
     void setUp(Panel& panel, Qt::Edge edge);
-    // Each panel's part of the screen, which the side shelves' thickness decides.
-    void giveRooms();
+    // Tells each panel how thick all of them are.
+    void giveThicknesses();
     // A new item, whose settings go into the config as it changes them.
     ShelfWidget* makeItem(const QString& id, QWidget* parent);
     // What each panel holds, into the config.

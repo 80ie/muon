@@ -4,6 +4,7 @@
 #include "panel/dock.h"
 #include "panel/lineup.h"
 
+#include <QMargins>
 #include <QTimer>
 #include <QWidget>
 
@@ -31,8 +32,9 @@ public:
     void setSide(Qt::Edge side);
     // Clamped to the edge's thicknessLimits.
     void setThickness(int thickness);
-    // The part of the screen the shelf lies along its edge of: all of it until this is called.
-    void setRoom(const QRect& room);
+    // How thick the shelf on each edge of the screen is, 0 where there is none, which decides how
+    // they meet. This panel's own is not read. None until this is called.
+    void setShelves(const QMargins& shelves);
     // Whether a drag of the ridge goes by standardThickness().
     void setStandardIncrements(bool on) { m_standardIncrements = on; }
     // Pixels of face above and below each widget that wants spacing, around a rule between
@@ -128,7 +130,7 @@ private:
     Qt::Edge m_side = Qt::RightEdge;
     int m_thickness = 160;
     bool m_standardIncrements = true;
-    QRect m_room;
+    QMargins m_shelves;
     // Carries the resize cursor over the frame, where a cursor on the panel would leak into
     // the widgets.
     QWidget m_grip { this };

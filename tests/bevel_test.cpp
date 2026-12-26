@@ -1,5 +1,6 @@
 #include "paint/bevel.h"
 #include "paint/font.h"
+#include "paint/side.h"
 #include "paint/titlebar.h"
 #include "palette/palette.h"
 
@@ -34,7 +35,10 @@ QString separatorRows(int height, Qt::Edge side)
 }
 
 // The image with x and y exchanged.
-QImage transposed(const QImage& image) { return image.transformed(QTransform(0, 1, 1, 0, 0, 0)).convertToFormat(image.format()); }
+QImage transposed(const QImage& image)
+{
+    return image.transformed(QTransform(0, 1, 1, 0, 0, 0)).convertToFormat(image.format());
+}
 
 // `paint` on a 9x9 image of `ground`.
 QImage painted(const std::function<void(QPainter&, const QRect&, const Palette&)>& paint,
@@ -98,6 +102,48 @@ private slots:
         };
         QCOMPARE(separator(row, { 12, 9 }, { 2, 1, 7, 6 }),
             transposed(separator(column, { 9, 12 }, { 1, 2, 6, 7 })));
+    }
+
+    // Row 0 is the desktop's outline of a bottom shelf's ridge, column 0 that of a side shelf's,
+    // or the last row and column. The bottom right is taskbar.png's x 889 to 894, y 737 to 742.
+    void aSideShelfsRidgeTurnsIntoTheOther_data()
+    {
+        QTest::addColumn<Qt::Edge>("side");
+        QTest::addColumn<Qt::Edge>("end");
+        QTest::addColumn<QString>("rows");
+        QTest::newRow("bottom right")
+            << Qt::RightEdge << Qt::BottomEdge << u"olffdo ffffdo ffffdo ffffdo dddddo oooooo"_s;
+        QTest::newRow("bottom left")
+            << Qt::LeftEdge << Qt::BottomEdge << u"olffdo olffff olffff olffff oddddd oooooo"_s;
+        QTest::newRow("top right")
+            << Qt::RightEdge << Qt::TopEdge << u"oooooo lllllo ffffdo ffffdo ffffdo olffdo"_s;
+        QTest::newRow("top left") << Qt::LeftEdge << Qt::TopEdge
+                                  << u"oooooo olllll olffff olffff olffff olffdo"_s;
+    }
+
+    void aSideShelfsRidgeTurnsIntoTheOther()
+    {
+        QFETCH(Qt::Edge, side);
+        QFETCH(Qt::Edge, end);
+        const Palette palette;
+        constexpr int length = 10;
+        QImage image(paint::frameWidth, length, QImage::Format_RGB32);
+        QPainter p(&image);
+        paint::frame(p, image.rect(), palette, Qt::Vertical);
+        const QRect square = strip(image.rect(), end, paint::frameWidth);
+        paint::mitre(p, square, palette, side, end);
+        p.end();
+        const QHash<QRgb, QChar> letters { { palette.outline.rgb(), u'o' },
+            { shade(palette.face, palette.edge).rgb(), u'l' },
+            { shade(palette.face, -palette.edge).rgb(), u'd' }, { palette.face.rgb(), u'f' } };
+        QStringList rows;
+        for (int y = square.top(); y <= square.bottom(); ++y) {
+            QString row;
+            for (int x = 0; x < image.width(); ++x)
+                row.append(letters.value(image.pixel(x, y), u'?'));
+            rows.append(row);
+        }
+        QTEST(rows.join(u' '), "rows");
     }
 
     void ruleIsDarkTowardTheUpperLeft_data()
