@@ -1,5 +1,6 @@
 #include "settings/shelftree.h"
 #include "palette/palette.h"
+#include "sdk/section.h"
 
 #include <QIcon>
 #include <QPainter>
@@ -16,12 +17,11 @@ constexpr int indent = 13;
 // A row's band has this many rows of the pane above it and below it.
 constexpr int bandAbove = 1;
 constexpr int bandBelow = 2;
-constexpr int bandHeight = rowPitch - bandAbove - bandBelow;
 constexpr QSize iconSize(18, 17);
 constexpr int iconLeft = 2;
-constexpr int iconTop = 2;
 constexpr int textGap = 2;
-constexpr int textBaseline = 14;
+// The text sits this far above the middle of the band.
+constexpr int textLift = 2;
 // A triangle's width, which is odd.
 constexpr int triangleWidth = 9;
 // The triangle's color lies this far over the text's, a guide line's under the pane's.
@@ -31,10 +31,7 @@ constexpr int guideShade = 20;
 constexpr qreal edgeOpacity = 0.4;
 
 // The part of the row `row` that the bar and the bands cover.
-QRect bandOf(const QRect& row)
-{
-    return QRect(row.left(), row.top() + bandAbove, row.width(), bandHeight);
-}
+QRect bandOf(const QRect& row) { return row.adjusted(0, bandAbove, 0, -bandBelow); }
 
 // A node and the page it shows. A drag writes a node's data out, which a page pointer cannot be.
 struct Node : QTreeWidgetItem {
@@ -53,7 +50,7 @@ public:
     QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override
     {
         QSize size = QStyledItemDelegate::sizeHint(option, index);
-        size.setHeight(rowPitch);
+        size.setHeight(lineHeight(rowPitch, option.font));
         return size;
     }
 
@@ -69,11 +66,14 @@ public:
             p->fillRect(bandOf(option.rect), opt.palette.color(QPalette::Highlight));
         int left = option.rect.left() + iconLeft;
         if (!opt.icon.isNull()) {
-            p->drawPixmap(left, option.rect.top() + iconTop, opt.icon.pixmap(iconSize));
+            const int top = option.rect.top() + (option.rect.height() - iconSize.height()) / 2;
+            p->drawPixmap(left, top, opt.icon.pixmap(iconSize));
             left += iconSize.width() + textGap;
         }
         p->setPen(opt.palette.color(selected ? QPalette::HighlightedText : QPalette::Text));
-        p->drawText(left, option.rect.top() + textBaseline, opt.text);
+        QRect text = bandOf(option.rect).translated(0, -textLift);
+        text.setLeft(left);
+        p->drawText(text, Qt::AlignVCenter | Qt::TextDontClip, opt.text);
     }
 };
 
@@ -94,7 +94,7 @@ void ShelfTree::drawRow(
     QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const
 {
     const bool selected = selectionModel()->isSelected(index);
-    const QRect row(0, option.rect.top(), viewport()->width(), rowPitch);
+    const QRect row(0, option.rect.top(), viewport()->width(), option.rect.height());
     const QRect band = bandOf(row);
     painter->fillRect(band, palette().color(selected ? QPalette::Highlight : QPalette::Midlight));
     if (selected && hasFocus()) {
@@ -122,13 +122,13 @@ void ShelfTree::paintBranches(QPainter& p, const QRect& row, const QModelIndex& 
 
     const QColor color = shade(palette().color(QPalette::Text), triangleShade);
     const int x = level * indent + indent / 2;
-    const int y = row.top() + bandAbove + bandHeight / 2;
+    const int y = bandOf(row).center().y();
     const int half = triangleWidth / 2;
     if (isExpanded(index)) {
         for (int i = 0; i <= half; ++i)
             p.fillRect(x - half + i, y - half / 2 + i, triangleWidth - 2 * i, 1, color);
         const int top = y + half / 2 + 1;
-        p.fillRect(x, top, 1, row.top() + rowPitch - top, line);
+        p.fillRect(x, top, 1, row.bottom() + 1 - top, line);
         return;
     }
     // Pointing right, one column right of where it would be centered, and its slant a shade.

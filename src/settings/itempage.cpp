@@ -59,7 +59,7 @@ Section* ItemPage::layoutSection(const Palette& palette)
     auto* padding = new QSpinBox(section);
     padding->setRange(0, tallestSpacing);
     padding->setAlignment(Qt::AlignRight);
-    padding->setFixedWidth(spinWidth);
+    fixSpinWidth(*padding);
     padding->setKeyboardTracking(false);
     padding->setValue(m_shelves.config().padding(m_key));
     rows->add(u"Padding:"_s, padding);

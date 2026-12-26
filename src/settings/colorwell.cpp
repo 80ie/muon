@@ -6,12 +6,13 @@
 #include <QMouseEvent>
 #include <QPainter>
 
+#include <algorithm>
+
 namespace {
 
 // Photon's sizes, in its pixels: the well with its etch, and its label this far after it.
 constexpr QRect well(0, 0, 44, 22);
 constexpr int labelSpace = 6;
-constexpr int labelBaseline = 16;
 
 } // namespace
 
@@ -31,7 +32,8 @@ void ColorWell::setColor(const QColor& color)
 
 QSize ColorWell::sizeHint() const
 {
-    return { well.width() + labelSpace + fontMetrics().horizontalAdvance(m_label), well.height() };
+    return { well.width() + labelSpace + fontMetrics().horizontalAdvance(m_label),
+        std::max(well.height(), fontMetrics().height()) };
 }
 
 void ColorWell::paintEvent(QPaintEvent*)
@@ -39,7 +41,7 @@ void ColorWell::paintEvent(QPaintEvent*)
     QPainter p(this);
     paint::swatch(p, well, m_palette, m_color);
     p.setPen(m_palette.ink);
-    p.drawText(well.right() + 1 + labelSpace, labelBaseline, m_label);
+    p.drawText(rect().adjusted(well.width() + labelSpace, 0, 0, 0), Qt::AlignVCenter, m_label);
 }
 
 void ColorWell::mousePressEvent(QMouseEvent* event)

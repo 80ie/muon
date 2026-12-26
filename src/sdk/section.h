@@ -7,12 +7,29 @@
 
 struct Palette;
 class QCheckBox;
+class QFont;
+class QPainter;
+class QPushButton;
+class QSpinBox;
 
 // Photon's controls are this tall, with their etch, and this far from their labels.
 constexpr int controlHeight = 27;
 constexpr int labelGap = 5;
 // Photon's spin box, its arrows in a column at the right.
 constexpr int spinWidth = 60;
+
+// `photon`, the height Photon gives something with a line of its settings' text in it, and as much
+// more as a line in `font` is taller.
+int lineHeight(int photon, const QFont& font);
+
+// A button of Photon's size, or larger where its text needs it.
+QPushButton* makeButton(const QString& text, const QSize& photon, QWidget* parent);
+
+// Makes `box` as wide as Photon's, or wider where its numbers need it.
+void fixSpinWidth(QSpinBox& box);
+
+// Photon's title strip over all of `r`, whose first and last columns are its pane's bevel.
+void titleStrip(QPainter& p, const QRect& r, const QString& title, const Palette& palette);
 
 // A part of an item's page: Photon's title strip over the controls, which go in `body()`.
 class Section : public QWidget {

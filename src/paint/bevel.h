@@ -54,7 +54,7 @@ void rim(QPainter& p, const QRect& r, const Palette& palette);
 // Photon's pane: a flat bevel, the face plus a button's step on top and left and less on the
 // bottom and right.
 void pane(QPainter& p, const QRect& r, const Palette& palette);
-// A pane's title: `stripHeight` rows, a gradient from the face less a button's step to the face
+// A pane's title, `stripHeight` rows in Photon's font: a gradient from the face less a button's step to the face
 // plus it over the width inside the bevel, then a dark line and a light one over the whole `r`.
 void strip(QPainter& p, const QRect& r, const Palette& palette);
 // Photon's well: the sunk base, dark on its top and left by a button's step.

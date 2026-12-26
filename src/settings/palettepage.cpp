@@ -28,7 +28,7 @@ QSpinBox* addSpin(Rows& rows, const QString& label, int most)
     auto* box = new QSpinBox(rows.parentWidget());
     box->setRange(0, most);
     box->setAlignment(Qt::AlignRight);
-    box->setFixedWidth(spinWidth);
+    fixSpinWidth(*box);
     rows.add(label, box);
     return box;
 }

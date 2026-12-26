@@ -46,8 +46,7 @@ NewItemPage::NewItemPage(
     box->addWidget(m_types);
     auto* label = new QLabel(u"New Type:"_s, this);
     label->setContentsMargins(0, labelTop, 0, 0);
-    auto* browse = new QPushButton(u"Browse…"_s, this);
-    browse->setFixedSize(browseWidth, controlHeight);
+    QPushButton* browse = makeButton(u"Browse…"_s, QSize(browseWidth, controlHeight), this);
     auto* column = new QWidget(this);
     auto* stack = new QVBoxLayout(column);
     stack->setContentsMargins(0, 0, 0, 0);

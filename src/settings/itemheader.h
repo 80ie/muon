@@ -28,6 +28,8 @@ protected:
     void paintEvent(QPaintEvent* event) override;
 
 private:
+    int undividedHeight() const;
+
     const Palette& m_palette;
     QString m_type;
     QPixmap m_icon;

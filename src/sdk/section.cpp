@@ -1,15 +1,25 @@
 #include "sdk/section.h"
 #include "paint/bevel.h"
+#include "paint/font.h"
 #include "palette/palette.h"
 
 #include <QCheckBox>
 #include <QPainter>
+#include <QPushButton>
+#include <QSpinBox>
+
+#include <algorithm>
 
 namespace {
 
 constexpr int dividerHeight = 2;
-constexpr int titleIndent = 3;
-constexpr int titleBaseline = 12;
+// Photon's settings are in TextFont09, a point over the shelf's.
+constexpr int textPoints = 9;
+// A button's text leaves this much at each side.
+constexpr int buttonMargin = 4;
+constexpr int titleIndent = 4;
+// A title sits this far above the middle of its strip's gradient.
+constexpr int titleLift = 2;
 constexpr int ruleWidth = 2;
 constexpr int rowGap = 3;
 constexpr int bodyIndent = 10;
@@ -17,6 +27,32 @@ constexpr int bodyTop = 2;
 constexpr int checkHeight = 24;
 
 } // namespace
+
+int lineHeight(int photon, const QFont& font)
+{
+    paint::FontChoice text = paint::textChoice();
+    text.points = textPoints;
+    return paint::boxHeight(photon, font, paint::font(text));
+}
+
+QPushButton* makeButton(const QString& text, const QSize& photon, QWidget* parent)
+{
+    auto* button = new QPushButton(text, parent);
+    const int label = button->fontMetrics().horizontalAdvance(text);
+    button->setFixedSize(std::max(photon.width(), label + 2 * buttonMargin),
+        lineHeight(photon.height(), button->font()));
+    return button;
+}
+
+void fixSpinWidth(QSpinBox& box) { box.setFixedWidth(std::max(spinWidth, box.sizeHint().width())); }
+
+void titleStrip(QPainter& p, const QRect& r, const QString& title, const Palette& palette)
+{
+    paint::strip(p, r, palette);
+    p.setPen(palette.ink);
+    const QRect gradient = r.adjusted(titleIndent, 0, 0, -2);
+    p.drawText(gradient.translated(0, -titleLift), Qt::AlignVCenter, title);
+}
 
 Section::Section(const QString& title, const Palette& palette, QWidget* parent)
     : QWidget(parent)
@@ -32,8 +68,8 @@ Section::Section(const QString& title, const Palette& palette, QWidget* parent)
 
 void Section::setInsets(int left, int top, int right)
 {
-    m_body->setContentsMargins(
-        left, dividerHeight + paint::stripHeight + top, right, m_body->contentsMargins().bottom());
+    m_body->setContentsMargins(left, dividerHeight + lineHeight(paint::stripHeight, font()) + top,
+        right, m_body->contentsMargins().bottom());
 }
 
 void Section::paintEvent(QPaintEvent*)
@@ -41,9 +77,8 @@ void Section::paintEvent(QPaintEvent*)
     QPainter p(this);
     paint::divider(p, QRect(0, 0, width(), dividerHeight), m_palette, Qt::Horizontal);
     // A strip's rect holds the pane's bevel columns, which lie outside a section.
-    paint::strip(p, QRect(-1, dividerHeight, width() + 2, paint::stripHeight), m_palette);
-    p.setPen(m_palette.ink);
-    p.drawText(titleIndent, dividerHeight + titleBaseline, m_title);
+    const int height = lineHeight(paint::stripHeight, font());
+    titleStrip(p, QRect(-1, dividerHeight, width() + 2, height), m_title, m_palette);
 }
 
 Sections::Sections(const Palette& palette, QWidget* parent)

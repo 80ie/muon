@@ -1,23 +1,19 @@
 #include "settings/pagefooter.h"
 #include "paint/bevel.h"
 #include "palette/palette.h"
+#include "sdk/section.h"
 
 #include <QHBoxLayout>
 #include <QPainter>
 #include <QPushButton>
 #include <QVBoxLayout>
 
-#include <algorithm>
-
 namespace {
 
 // Photon's sizes, in its pixels.
 constexpr int ruleHeight = 2;
 constexpr int ruleToButtons = 5;
-constexpr int buttonWidth = 60;
-constexpr int buttonHeight = 25;
-// A longer label widens its button, leaving what Remove's does each side.
-constexpr int textMargin = 4;
+constexpr QSize buttonSize(60, 25);
 constexpr int buttonGap = 2;
 constexpr int buttonsRight = 2;
 constexpr int buttonsBottom = 4;
@@ -37,9 +33,7 @@ PageFooter::PageFooter(const Palette& palette, QWidget* parent)
 
 QPushButton* PageFooter::add(const QString& text)
 {
-    auto* button = new QPushButton(text, this);
-    const int label = button->fontMetrics().horizontalAdvance(text);
-    button->setFixedSize(std::max(buttonWidth, label + 2 * textMargin), buttonHeight);
+    QPushButton* button = makeButton(text, buttonSize, this);
     m_row->addWidget(button);
     return button;
 }

@@ -18,22 +18,35 @@ namespace {
 // Photon's sizes, in its pixels, from the top left of the page.
 constexpr int headerHeight = 96;
 constexpr int blackDividerHeight = 3;
+// The name's row over the white divider, and the description's under it.
 constexpr int whiteDividerTop = 36;
-constexpr QRect nameCell(53, 4, 159, 27);
+constexpr int descriptionLines = 3;
+constexpr int cellTop = 4;
+constexpr QSize cellSize(159, 27);
 constexpr int nameLeft = 11;
-constexpr int typeLeft = 220;
-constexpr int labelBaseline = 19;
-// "Type:" and the type's name are labels of their own, the first a row above the second.
-constexpr int typeBaseline = 18;
+constexpr int nameToCell = 3;
+constexpr int cellToType = 8;
+// The labels sit this far above the middle of the field's cell, and "Type:" a row above the type's
+// name.
+constexpr int labelLift = 4;
+constexpr int typeLift = 1;
 // The text in the field sits 2 px above the middle of its fill.
 constexpr int fieldTextLift = 2;
 constexpr QPoint iconAt(8, 45);
 constexpr int descriptionLeft = 62;
 constexpr int descriptionRight = 8;
-constexpr int descriptionBaseline = 61;
+constexpr int descriptionTop = 48;
 
 // What the field's etch, outline and bevel take, and the line edit leaves.
 constexpr QMargins fillInset(3, 3, 2, 2);
+
+constexpr QLatin1StringView nameLabel = "Name:"_L1;
+
+QRect nameCell(const QFont& font)
+{
+    const int left = nameLeft + QFontMetrics(font).horizontalAdvance(nameLabel) + nameToCell;
+    return { left, cellTop, cellSize.width(), lineHeight(cellSize.height(), font) };
+}
 
 } // namespace
 
@@ -48,29 +61,42 @@ ItemHeader::ItemHeader(const Palette& palette, const QString& name, const QStrin
 {
     m_name->setFrame(false);
     m_name->setTextMargins(0, 0, 0, 2 * fieldTextLift);
-    m_name->setGeometry(nameCell.marginsRemoved(fillInset));
-    setFixedHeight(headerHeight);
+    m_name->setGeometry(nameCell(font()).marginsRemoved(fillInset));
+    setDivided(false);
 }
 
 void ItemHeader::setDivided(bool divided)
 {
     m_divided = divided;
-    setFixedHeight(headerHeight + (divided ? blackDividerHeight : 0));
+    setFixedHeight(undividedHeight() + (divided ? blackDividerHeight : 0));
     update();
+}
+
+int ItemHeader::undividedHeight() const
+{
+    return headerHeight + (1 + descriptionLines) * lineHeight(0, font());
 }
 
 void ItemHeader::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
-    paint::textField(p, nameCell, m_palette);
+    const QRect cell = nameCell(font());
+    paint::textField(p, cell, m_palette);
     p.setPen(m_palette.ink);
-    p.drawText(nameLeft, labelBaseline, u"Name:"_s);
+    const auto draw = [&p, &cell](int left, int lift, const QString& text) {
+        p.drawText(
+            QRect(left, cell.top() - lift, p.fontMetrics().horizontalAdvance(text), cell.height()),
+            Qt::AlignVCenter, text);
+    };
+    const int type = cell.right() + 1 + cellToType;
     const QString label = u"Type: "_s;
-    p.drawText(typeLeft, typeBaseline, label);
-    p.drawText(typeLeft + p.fontMetrics().horizontalAdvance(label), labelBaseline, m_type);
+    draw(nameLeft, labelLift, nameLabel);
+    draw(type, labelLift + typeLift, label);
+    draw(type + p.fontMetrics().horizontalAdvance(label), labelLift, m_type);
 
-    p.fillRect(0, whiteDividerTop, width(), 1, shade(m_palette.face, m_palette.button));
-    p.drawPixmap(iconAt, m_icon);
+    const int grown = lineHeight(0, font());
+    p.fillRect(0, whiteDividerTop + grown, width(), 1, shade(m_palette.face, m_palette.button));
+    p.drawPixmap(iconAt + QPoint(0, grown), m_icon);
     QTextDocument description;
     description.setDefaultFont(font());
     description.setDocumentMargin(0);
@@ -80,14 +106,15 @@ void ItemHeader::paintEvent(QPaintEvent*)
     QAbstractTextDocumentLayout::PaintContext context;
     context.palette.setColor(QPalette::Text, m_palette.ink);
     p.save();
-    p.translate(descriptionLeft, descriptionBaseline - p.fontMetrics().ascent());
+    p.translate(descriptionLeft, descriptionTop + grown);
     description.documentLayout()->draw(&p, context);
     p.restore();
 
     if (m_divided) {
-        p.fillRect(0, headerHeight, width(), 1, shade(m_palette.face, -m_palette.button));
-        p.fillRect(0, headerHeight + 1, width(), 1, m_palette.outline);
-        p.fillRect(0, headerHeight + 2, width(), 1, shade(m_palette.face, m_palette.button));
+        const int top = undividedHeight();
+        p.fillRect(0, top, width(), 1, shade(m_palette.face, -m_palette.button));
+        p.fillRect(0, top + 1, width(), 1, m_palette.outline);
+        p.fillRect(0, top + 2, width(), 1, shade(m_palette.face, m_palette.button));
     }
 }
 

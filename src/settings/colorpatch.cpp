@@ -20,7 +20,7 @@ namespace {
 // Photon's sizes, in its pixels.
 constexpr int margin = 3;
 // The slider and the plane side by side, 5 px under the style's row and 5 px apart.
-constexpr int areaTop = margin + controlHeight + 5;
+constexpr int rowToArea = 5;
 constexpr int sliderWidth = 15;
 constexpr int sliderGap = 5;
 // The thumb travels the slider's full height; the slider's rim is in by half the thumb.
@@ -113,7 +113,7 @@ ColorPatch::ColorPatch(const Palette& palette, QWidget* parent)
     , m_style(new QComboBox(this))
 {
     m_style->addItems({ u"RGB"_s, u"HLS"_s });
-    m_style->setFixedHeight(controlHeight);
+    m_style->setFixedHeight(lineHeight(controlHeight, font()));
     auto* row = new QHBoxLayout;
     row->setSpacing(labelGap);
     row->addStretch();
@@ -140,15 +140,18 @@ void ColorPatch::setColor(const QColor& color)
 
 PatchStyle ColorPatch::style() const { return PatchStyle(m_style->currentIndex()); }
 
+int ColorPatch::areaTop() const { return margin + m_style->height() + rowToArea; }
+
 QRect ColorPatch::slider() const
 {
-    return { margin, areaTop + rimInset, sliderWidth, height() - areaTop - margin - 2 * rimInset };
+    return { margin, areaTop() + rimInset, sliderWidth,
+        height() - areaTop() - margin - 2 * rimInset };
 }
 
 QRect ColorPatch::plane() const
 {
     const int left = margin + sliderWidth + sliderGap;
-    return { left, areaTop, width() - left - margin, height() - areaTop - margin };
+    return { left, areaTop(), width() - left - margin, height() - areaTop() - margin };
 }
 
 void ColorPatch::paintEvent(QPaintEvent*)
@@ -174,7 +177,7 @@ void ColorPatch::paintSlider(QPainter& p) const
     const int travel = rim.height() + 2 * rimInset - thumbSize.height();
     // Photon measures the thumb's place from the bottom and rounds it down.
     const int up = int(m_point.slider * float(travel));
-    const QPoint thumb(rim.left(), areaTop + travel - up);
+    const QPoint thumb(rim.left(), areaTop() + travel - up);
     paintThumb(p, QRect(thumb, thumbSize), m_palette, m_color);
 }
 

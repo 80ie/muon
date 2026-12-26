@@ -70,7 +70,7 @@ constexpr int tabSlant = 22;
 // Photon draws an unselected tab this far under the face (c7 on d8).
 constexpr int unselectedTab = -17;
 constexpr int tabTextIndent = 4;
-constexpr int tabBaseline = 15;
+constexpr int tabTextLift = 1;
 
 // A tab's slant, `down` rows lower: a pixel a row, and two at each end.
 void slant(QPainter& p, const QRect& r, const QColor& color, int down)
@@ -196,7 +196,7 @@ void tab(QPainter& p, const QRect& r, const Palette& palette, const QString& tex
     p.fillRect(r.left(), r.top() + 1, 1, r.height() - 1, palette.outline);
     slant(p, r, palette.outline, 0);
     p.setPen(selected ? palette.ink : midway(palette.ink, base));
-    p.drawText(r.left() + tabTextIndent, r.top() + tabBaseline, text);
+    p.drawText(r.adjusted(tabTextIndent, -tabTextLift, 0, -tabTextLift), Qt::AlignVCenter, text);
     p.restore();
 }
 
@@ -338,7 +338,7 @@ void pane(QPainter& p, const QRect& r, const Palette& palette)
 
 void strip(QPainter& p, const QRect& r, const Palette& palette)
 {
-    constexpr int gradientRows = stripHeight - 2;
+    const int gradientRows = r.height() - 2;
     const QColor top = shade(palette.face, -palette.button);
     const QColor bottom = shade(palette.face, palette.button);
     for (int row = 0; row < gradientRows; ++row)

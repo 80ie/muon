@@ -1,5 +1,6 @@
 #include "settings/rampstrip.h"
 #include "palette/oklab.h"
+#include "sdk/section.h"
 
 #include <QContextMenuEvent>
 #include <QMenu>
@@ -82,12 +83,14 @@ void RampStrip::setCurrent(std::optional<int> tone)
 
 QSize RampStrip::sizeHint() const
 {
-    return { toneCount * swatchWidth, swatchHeight + 2 * faceRise + numberHeight };
+    return { toneCount * swatchWidth,
+        swatchHeight + 2 * faceRise + lineHeight(numberHeight, font()) };
 }
 
 void RampStrip::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
+    const int numbers = swatchHeight + 2 * faceRise;
     for (int tone = darkestTone; tone <= lightestTone; ++tone) {
         const QRect r = swatch(tone);
         const QColor color = m_palette.tone(tone);
@@ -100,8 +103,8 @@ void RampStrip::paintEvent(QPaintEvent*)
                     .translated(r.center().x() - markSize / 2, r.bottom() - markSize - markInset));
         }
         p.setPen(palette().color(QPalette::WindowText));
-        p.drawText(QRect(r.left(), height() - numberHeight, r.width(), numberHeight),
-            Qt::AlignCenter, toneName(tone));
+        p.drawText(QRect(r.left(), numbers, r.width(), height() - numbers), Qt::AlignCenter,
+            toneName(tone));
     }
     if (m_current) {
         p.setPen(QPen(palette().color(QPalette::Highlight), 2));

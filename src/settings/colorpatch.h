@@ -53,6 +53,7 @@ private:
     enum class Part { None, Slider, Plane };
 
     PatchStyle style() const;
+    int areaTop() const;
     // Each with its rim.
     QRect slider() const;
     QRect plane() const;

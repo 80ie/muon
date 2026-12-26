@@ -4,6 +4,7 @@
 #include "palette/palette.h"
 #include "panel/shelves.h"
 #include "panel/windowclass.h"
+#include "sdk/section.h"
 #include "settings/asktosave.h"
 #include "settings/exportspage.h"
 #include "settings/historypage.h"
@@ -26,6 +27,7 @@
 #include <QStackedWidget>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <utility>
 
 using namespace Qt::StringLiterals;
@@ -40,8 +42,6 @@ constexpr QSize wideButton(74, 27);
 constexpr QSize narrowButton(55, 25);
 // The text of Photon's settings is TextFont09, a point over the shelf's.
 constexpr int textPoints = 9;
-constexpr int titleIndent = 3;
-constexpr int titleBaseline = 12;
 constexpr int labelTop = 2;
 // The tree's icons, Photon's own.
 constexpr QLatin1StringView allShelvesIcon = ":/icons/settings/tree/tree_all-shelves.png"_L1;
@@ -60,21 +60,12 @@ constexpr QLatin1StringView presetsLarge = ":/icons/settings/big/palette_presets
 constexpr QLatin1StringView historyLarge = ":/icons/settings/big/palette_history.png"_L1;
 constexpr QLatin1StringView exportsLarge = ":/icons/settings/big/palette_exports.png"_L1;
 
-QPushButton* makeButton(const QString& text, const QSize& size, QWidget* parent)
-{
-    auto* button = new QPushButton(text, parent);
-    button->setFixedSize(size);
-    return button;
-}
-
 // The pane `r` with its title.
 void paintPane(QPainter& p, const QRect& r, const QString& title, const Palette& palette)
 {
     paint::pane(p, r, palette);
-    const QRect strip(r.left(), r.top() + 1, r.width(), paint::stripHeight);
-    paint::strip(p, strip, palette);
-    p.setPen(palette.ink);
-    p.drawText(strip.left() + 1 + titleIndent, strip.top() + titleBaseline, title);
+    const int height = lineHeight(paint::stripHeight, p.font());
+    titleStrip(p, QRect(r.left(), r.top() + 1, r.width(), height), title, palette);
 }
 
 } // namespace
@@ -168,8 +159,8 @@ void SettingsWindow::makeTree(Catalog& catalog, const Services& services)
 void SettingsWindow::makeFrame()
 {
     m_tree->setFrameShape(QFrame::NoFrame);
-    m_left->setFixedWidth(desktopWidth);
-    m_well->setFixedHeight(wellHeight);
+    m_well->setFixedHeight(lineHeight(wellHeight, font()));
+    const int strip = lineHeight(paint::stripHeight, font());
 
     // The tree has its outline and an etch round it.
     auto* box = new QVBoxLayout;
@@ -185,13 +176,14 @@ void SettingsWindow::makeFrame()
     add->addWidget(m_before);
     add->addWidget(m_after);
     auto* desktop = new QVBoxLayout(m_left);
-    desktop->setContentsMargins(5, 1 + paint::stripHeight + 5, 6, 7);
+    desktop->setContentsMargins(5, 1 + strip + 5, 6, 7);
     desktop->setSpacing(5);
     desktop->addLayout(box, 1);
     desktop->addLayout(add);
+    m_left->setFixedWidth(std::max(desktopWidth, m_left->minimumSizeHint().width()));
 
     auto* component = new QVBoxLayout(m_right);
-    component->setContentsMargins(1, 1 + paint::stripHeight, 1, 1);
+    component->setContentsMargins(1, 1 + strip, 1, 1);
     component->addWidget(m_stack);
 
     auto* buttons = new QHBoxLayout(m_well);

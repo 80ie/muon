@@ -1,6 +1,7 @@
 #include "widgets/clockfield.h"
 #include "paint/bevel.h"
 #include "palette/palette.h"
+#include "sdk/section.h"
 #include "widgets/clockformat.h"
 
 #include <QAbstractTextDocumentLayout>
@@ -21,6 +22,7 @@ constexpr int fontProperty = QTextFormat::UserProperty + 2;
 
 constexpr int fieldWidth = 180;
 constexpr int fieldHeight = 78;
+constexpr int fieldLines = 3;
 constexpr int margin = 5;
 constexpr int lineGap = 2;
 // A tile's box reaches this far above and below its capitals.
@@ -81,7 +83,7 @@ ClockField::ClockField(const Palette& palette, QWidget* parent)
 {
     document()->documentLayout()->registerHandler(tileType, this);
     document()->setDocumentMargin(margin);
-    setFixedSize(fieldWidth, fieldHeight);
+    setFixedSize(fieldWidth, fieldHeight + fieldLines * lineHeight(0, font()));
     setAcceptRichText(false);
     setTabChangesFocus(true);
     setLineWrapMode(NoWrap);

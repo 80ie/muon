@@ -36,7 +36,7 @@ LayoutPage::LayoutPage(Shelves& shelves, Panel& panel, PaletteEditor& palette, Q
     options->body()->addLayout(rows);
     m_spacing->setRange(0, tallestSpacing);
     m_spacing->setAlignment(Qt::AlignRight);
-    m_spacing->setFixedWidth(spinWidth);
+    fixSpinWidth(*m_spacing);
     m_spacing->setKeyboardTracking(false);
     rows->add(m_increments);
     rows->add(u"Spacing:"_s, m_spacing);

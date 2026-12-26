@@ -151,7 +151,7 @@ FontGroup::FontGroup(const Palette& palette, QWidget* parent)
 {
     m_points->setRange(fewestPoints, mostPoints);
     m_points->setAlignment(Qt::AlignRight);
-    m_points->setFixedWidth(spinWidth);
+    fixSpinWidth(*m_points);
 
     auto* grid = new QGridLayout;
     grid->setContentsMargins(0, 0, 0, 0);
@@ -190,7 +190,7 @@ void FontGroup::setBase(const FontChoice& base)
         m_quality->insertItem(0, defaultText, unsetQuality);
         m_points->setMinimum(fewestPoints - 1);
         m_points->setSpecialValueText(defaultText);
-        m_points->setFixedWidth(std::max(spinWidth, m_points->sizeHint().width()));
+        fixSpinWidth(*m_points);
     }
     m_base = base;
     setParts(kept);
