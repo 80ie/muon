@@ -54,6 +54,7 @@ toml::table workspaceTable(const Config& config)
 {
     toml::table table;
     table.insert_or_assign("scale", config.scale);
+    table.insert_or_assign("corners", config.corners == Qt::Horizontal ? "horizontal" : "vertical");
     const paint::FontChoice& font = config.font;
     const QVariantMap values
         = fontValues(QString(), { font.family, font.style, font.quality, font.points });

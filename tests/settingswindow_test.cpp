@@ -381,6 +381,31 @@ private slots:
         QVERIFY(w.page(u"Shelf"_s)->findChild<QCheckBox*>()->isChecked());
     }
 
+    void oneOfTwoShelvesThatMeetOwnsTheCorners()
+    {
+        Config config = oneShelf();
+        config.shelves[Qt::BottomEdge] = { };
+        Window w(config);
+        const auto corners = [&w](int shelf) {
+            w.tree->setCurrentItem(w.shelfNodes().at(shelf));
+            const auto* page = w.window.findChild<QStackedWidget*>()->currentWidget();
+            return page->findChildren<QCheckBox*>().last();
+        };
+        QCheckBox* right = corners(0);
+        QCheckBox* bottom = corners(1);
+        QVERIFY(right->isEnabled() && !right->isChecked());
+        QVERIFY(bottom->isEnabled() && bottom->isChecked());
+        right->setChecked(true);
+        QVERIFY(w.config().corners == Qt::Vertical);
+        QVERIFY(!bottom->isChecked());
+        bottom->setChecked(true);
+        QVERIFY(w.config().corners == Qt::Horizontal);
+        QVERIFY(!right->isChecked());
+        // Shelves that share no corner have nothing to settle.
+        w.shelves.load(twoShelves());
+        QVERIFY(!corners(0)->isEnabled());
+    }
+
     void aDeletedShelfsPageLeavesTheConfigAlone()
     {
         Window w(twoShelves());

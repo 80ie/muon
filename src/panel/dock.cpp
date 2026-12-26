@@ -11,13 +11,16 @@
 #include <cstring>
 #include <iterator>
 
-QRect shelfRoom(Qt::Edge edge, const QRect& screen, const QMargins& shelves)
+QRect shelfRoom(
+    Qt::Edge edge, const QRect& screen, const QMargins& shelves, Qt::Orientation corners)
 {
-    if (isHorizontal(edge))
+    if (orientation(edge) == corners)
         return screen;
     const auto underRidge = [](int thickness) {
         return thickness > closedThickness ? thickness - paint::frameWidth : thickness;
     };
+    if (isHorizontal(edge))
+        return screen.adjusted(underRidge(shelves.left()), 0, -underRidge(shelves.right()), 0);
     return screen.adjusted(0, underRidge(shelves.top()), 0, -underRidge(shelves.bottom()));
 }
 

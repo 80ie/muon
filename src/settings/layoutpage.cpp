@@ -7,6 +7,8 @@
 #include <QSignalBlocker>
 #include <QSpinBox>
 
+#include <algorithm>
+
 using namespace Qt::StringLiterals;
 
 namespace {
@@ -26,6 +28,7 @@ LayoutPage::LayoutPage(Shelves& shelves, Panel& panel, PaletteEditor& palette, Q
     , m_palette(palette)
     , m_placement(new Placement(this))
     , m_increments(new QCheckBox(u"Resize by Standard Increments"_s, this))
+    , m_corners(new QCheckBox(u"Owns Corners"_s, this))
     , m_spacing(new QSpinBox(this))
 {
     auto* placement = new Section(u"Placement"_s, palette.edited(), this);
@@ -39,6 +42,7 @@ LayoutPage::LayoutPage(Shelves& shelves, Panel& panel, PaletteEditor& palette, Q
     fixSpinWidth(*m_spacing);
     m_spacing->setKeyboardTracking(false);
     rows->add(m_increments);
+    rows->add(m_corners);
     rows->add(u"Spacing:"_s, m_spacing);
     add(placement);
     add(options, 1);
@@ -51,6 +55,13 @@ LayoutPage::LayoutPage(Shelves& shelves, Panel& panel, PaletteEditor& palette, Q
             m_shelves.save();
         }
     });
+    connect(m_corners, &QCheckBox::toggled, this, [this](bool on) {
+        if (shelf()) {
+            const bool horizontal = isHorizontal(m_panel->side()) == on;
+            m_shelves.setCorners(horizontal ? Qt::Horizontal : Qt::Vertical);
+            m_shelves.save();
+        }
+    });
     connect(m_spacing, &QSpinBox::valueChanged, this, [this](int spacing) {
         if (ShelfConfig* shelf = this->shelf()) {
             shelf->spacing = spacing;
@@ -58,8 +69,10 @@ LayoutPage::LayoutPage(Shelves& shelves, Panel& panel, PaletteEditor& palette, Q
             m_shelves.save();
         }
     });
-    // A config read again from disk has options of its own.
+    // A config read again from disk has options of its own, and another shelf's page can take the
+    // corners.
     connect(&m_shelves, &Shelves::loaded, this, &LayoutPage::refresh);
+    connect(&m_shelves, &Shelves::changed, this, &LayoutPage::refresh);
     connect(&m_palette, &PaletteEditor::changed, this, &LayoutPage::refresh);
     refresh();
 }
@@ -69,15 +82,20 @@ ShelfConfig* LayoutPage::shelf() const { return m_shelves.configOf(m_panel); }
 void LayoutPage::refresh()
 {
     const QSignalBlocker increments(m_increments);
+    const QSignalBlocker corners(m_corners);
     const QSignalBlocker spacing(m_spacing);
     m_placement->setColors(m_palette.edited());
     if (const ShelfConfig* shelf = this->shelf()) {
+        const Qt::Edge side = m_panel->side();
         QList<Qt::Edge> taken;
         for (const auto& [edge, other] : m_shelves.config().shelves)
-            if (edge != m_panel->side())
+            if (edge != side)
                 taken.append(edge);
         m_placement->setTaken(taken);
-        m_placement->setEdge(m_panel->side());
+        m_placement->setEdge(side);
+        m_corners->setChecked(m_shelves.config().corners == orientation(side));
+        m_corners->setEnabled(std::ranges::any_of(
+            taken, [side](Qt::Edge edge) { return orientation(edge) != orientation(side); }));
         m_increments->setChecked(shelf->standardIncrements);
         m_spacing->setValue(shelf->spacing);
     }

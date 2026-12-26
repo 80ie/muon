@@ -59,7 +59,8 @@ screenshot pixels. Addresses are in the named file. Researched 2026-11-24.
   31, 57, 83, 109, 135. Dragged to 6 px or less, the shelf closes. Items
   fill the thickness less the 6 px ridge on the inner side (photon-look.md).
 - **Edges.** Shelves claim edges in config order from the free rectangle, so
-  the first one listed takes the corners. The window manager is told one
+  the first one listed takes the corners. muon has no order among its shelves:
+  `corners` gives them to the sides or to the top and bottom. The window manager is told one
   thickness per edge (`WmSetScreenReserve`, `include/photon/wmapi.h`).
 - **Short of room** separators shrink first, largest first, then the rest.
   The clock drops the date, then seconds, then AM/PM.

@@ -8,6 +8,7 @@
 #include <QTimer>
 #include <QWidget>
 
+#include <array>
 #include <map>
 #include <optional>
 
@@ -32,9 +33,9 @@ public:
     void setSide(Qt::Edge side);
     // Clamped to the edge's thicknessLimits, but for closedThickness, which closes the shelf.
     void setThickness(int thickness);
-    // How thick the shelf on each edge of the screen is, 0 where there is none, which decides how
-    // they meet. This panel's own is not read. None until this is called.
-    void setShelves(const QMargins& shelves);
+    // How thick the shelf on each edge of the screen is, 0 where there is none, and which of them
+    // have the corners. This panel's own thickness is not read. No shelves until this is called.
+    void setShelves(const QMargins& shelves, Qt::Orientation corners);
     // Whether a drag of the ridge goes by standardThickness(). Any drag can close the shelf.
     void setStandardIncrements(bool on) { m_standardIncrements = on; }
     // Pixels of face above and below each widget that wants spacing, around a rule between
@@ -118,6 +119,14 @@ private:
         int thickness = 0;
     };
 
+    // A shelf at one end of this one, 0 thick where there is none.
+    struct Neighbor {
+        Qt::Edge edge;
+        int thickness;
+    };
+
+    std::array<Neighbor, 2> neighbors() const;
+    bool hasCorners() const { return orientation(m_side) == m_corners; }
     QRect frameRect() const;
     void place();
     void placeChildren();
@@ -131,6 +140,7 @@ private:
     int m_thickness = 160;
     bool m_standardIncrements = true;
     QMargins m_shelves;
+    Qt::Orientation m_corners = Qt::Horizontal;
     // Carries the resize cursor over the frame, where a cursor on the panel would leak into
     // the widgets.
     QWidget m_grip { this };

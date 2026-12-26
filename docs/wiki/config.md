@@ -55,6 +55,7 @@ spacing = 0
 width = 179
 
 [workspace]
+corners = "horizontal"
 font = "PrimaSans BT"
 points = 8
 quality = "plain"
@@ -71,8 +72,8 @@ style = "Roman"
   shelf. A table under `shelf` with another name warns `bad shelf.<name>`.
 - `Shelves` (`src/panel/shelves.h`) owns the `Config` and a `Panel` for each entry of
   `Config::shelves`, in that map's order: top, left, right, bottom (Qt's values of `Qt::Edge`).
-  `Shelves::giveThicknesses` tells each panel how thick all of them are, from which it finds the
-  room it lies in (`shelfRoom`) and how it meets the others. Every change is
+  `Shelves::joinShelves` tells each panel how thick all of them are and which have the corners,
+  from which it finds the room it lies in (`shelfRoom`) and how it meets the others. Every change is
   written through `Shelves::save()`, which emits `changed`. `load()` takes a config without
   writing it: a panel whose edge stays is kept, others are deleted and made, and every panel is
   arranged again. `add` and `remove` change the shelves and save. Choosing a side on a shelf's
@@ -80,8 +81,9 @@ style = "Roman"
   there already. `muon --only` and `--render` take the first shelf alone.
 - The older form, `edge` (`left`, or `right` by default), `width`, `spacing`, `scale` and `items`
   directly in `[shelf]`, still reads where there is no edge table, and is never written.
-- `[workspace]` is written in full: `scale` (1 to `largestScale`, default 1) and the
-  workspace's font (`Config::font`, default PrimaSans BT, Roman, plain, 8) in the four keys and forms of an item's font with no prefix, read through
+- `[workspace]` is written in full: `scale` (1 to `largestScale`, default 1), `corners`, whose
+  the corners are where a side shelf meets one on the top or bottom (`horizontal`, the default, or
+  `vertical` for the sides), and the workspace's font (`Config::font`, default PrimaSans BT, Roman, plain, 8) in the four keys and forms of an item's font with no prefix, read through
   the same `readFont` (so a bad one warns `workspace/<key>: bad value`). A missing or bad key
   keeps its default. An item's font takes from it each part it leaves unset. An item that wrote all four of its
   font's keys before they were optional keeps them as its own until each is set back to Default.

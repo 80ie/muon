@@ -64,6 +64,7 @@ private slots:
         changed.shelves = { { Qt::LeftEdge,
             { 233, 58, 20, { "tasks", "clock", "music", "clock2", "a.b c" } } } };
         changed.scale = 2;
+        changed.corners = Qt::Vertical;
         changed.poppedOut = QStringList { "music", "media", "sound" };
         changed.windowPositions = { { "media", QPoint(1220, 300) }, { "clock", QPoint(-4, 0) },
             { "gone", QPoint(8, 9) } };
@@ -263,6 +264,9 @@ private slots:
         Config scaled;
         scaled.scale = 2;
         QTest::newRow("scale") << QByteArray("[workspace]\nscale = 2\n") << scaled;
+        Config sides;
+        sides.corners = Qt::Vertical;
+        QTest::newRow("corners") << QByteArray("[workspace]\ncorners = \"vertical\"\n") << sides;
         Config unknown;
         unknown.exportOnSave = true;
         QTest::newRow("unknown keys") << QByteArray("[exports]\nonsave = true\nmore = 1\n"
@@ -317,6 +321,8 @@ private slots:
         QTest::newRow("shelf increments")
             << edge("standardincrements = 1") << "shelf.bottom.standardincrements" << bottom;
         QTest::newRow("shelf items") << edge("items = 3") << "shelf.bottom.items" << bottom;
+        QTest::newRow("workspace corners")
+            << QByteArray("[workspace]\ncorners = \"left\"\n") << "workspace.corners" << Config();
         QTest::newRow("workspace scale")
             << QByteArray("[workspace]\nscale = 5\n") << "workspace.scale" << Config();
         QTest::newRow("items table") << QByteArray("items = 3\n") << "items" << Config();

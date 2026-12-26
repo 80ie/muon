@@ -80,6 +80,8 @@ struct Config {
     // was.
     std::map<QString, ItemConfig> items;
     bool exportOnSave = false;
+    // Where a side shelf meets one on the top or bottom, which has the corner of the screen.
+    Qt::Orientation corners = Qt::Horizontal;
     // The workspace's: an item's font takes from it each part it leaves unset.
     paint::FontChoice font = paint::textChoice();
 

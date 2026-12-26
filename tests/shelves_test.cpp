@@ -68,6 +68,17 @@ struct Fixture {
     Shelves shelves;
 };
 
+// Whether `over`, which stands on the ridge of `under`, and what shows of that one share no pixel
+// and leave none bare in the corner between them.
+bool meet(const Panel& over, const Panel& under)
+{
+    const QRegion shown = under.mask().translated(under.pos());
+    const QRect corner
+        = strip(strip(QGuiApplication::primaryScreen()->geometry(), over.side(), over.thickness()),
+            under.side(), under.thickness());
+    return !shown.intersects(over.geometry()) && ((shown + over.geometry()) & corner) == corner;
+}
+
 } // namespace
 
 class ShelvesTest : public QObject {
@@ -132,27 +143,45 @@ private slots:
         config.shelves[Qt::BottomEdge] = { .height = 58 };
         Fixture f(config);
         const QRect screen = QGuiApplication::primaryScreen()->geometry();
-        const Panel* bottom = f.shelves.panel(Qt::BottomEdge);
-        const auto meet = [&f, bottom, screen] {
-            const QRegion left(f.left().geometry());
-            const QRegion shown = bottom->mask().translated(bottom->pos());
-            const QRect edge = strip(screen, Qt::LeftEdge, f.left().thickness());
-            return !left.intersects(shown) && ((left + shown) & edge) == QRegion(edge);
-        };
+        Panel* bottom = f.shelves.panel(Qt::BottomEdge);
         QCOMPARE(bottom->geometry(), QRect(0, screen.bottom() - 57, screen.width(), 58));
         QCOMPARE(f.left().geometry(), QRect(0, 0, 160, screen.height() - 52));
-        QVERIFY(meet());
+        QVERIFY(meet(f.left(), *bottom));
         f.left().setThickness(200);
-        QVERIFY(meet());
-        f.shelves.panel(Qt::BottomEdge)->setThickness(84);
-        QCOMPARE(f.left().geometry().height(), screen.height() - 78);
-        QVERIFY(meet());
+        QVERIFY(meet(f.left(), *bottom));
+        bottom->setThickness(84);
+        QCOMPARE(f.left().height(), screen.height() - 78);
+        QVERIFY(meet(f.left(), *bottom));
         // Closed, the bottom one's ridge runs the full width under them.
-        f.shelves.panel(Qt::BottomEdge)->setThickness(closedThickness);
-        QCOMPARE(f.left().geometry().height(), screen.height() - closedThickness);
+        bottom->setThickness(closedThickness);
+        QCOMPARE(f.left().height(), screen.height() - closedThickness);
         QVERIFY(bottom->mask().isEmpty());
         QVERIFY(f.shelves.remove(Qt::BottomEdge));
-        QCOMPARE(f.left().geometry().height(), screen.height());
+        QCOMPARE(f.left().height(), screen.height());
+    }
+
+    void withTheCornersSideShelvesHoldABottomOneBetweenThem()
+    {
+        Config config = two();
+        config.shelves[Qt::BottomEdge] = { .height = 58 };
+        config.corners = Qt::Vertical;
+        Fixture f(config);
+        const QRect screen = QGuiApplication::primaryScreen()->geometry();
+        Panel* bottom = f.shelves.panel(Qt::BottomEdge);
+        QCOMPARE(f.left().geometry(), QRect(0, 0, 160, screen.height()));
+        QCOMPARE(bottom->geometry(), QRect(154, screen.bottom() - 57, screen.width() - 308, 58));
+        QVERIFY(meet(*bottom, f.left()));
+        QVERIFY(meet(*bottom, f.right()));
+        bottom->setThickness(84);
+        QVERIFY(meet(*bottom, f.left()));
+        f.left().setThickness(closedThickness);
+        QCOMPARE(bottom->x(), closedThickness);
+        QVERIFY(f.left().mask().isEmpty());
+        f.shelves.setCorners(Qt::Horizontal);
+        QCOMPARE(bottom->width(), screen.width());
+        QCOMPARE(f.right().height(), screen.height() - 78);
+        QVERIFY(meet(f.right(), *bottom));
+        QVERIFY(bottom->x() == 0 && f.right().mask().isEmpty());
     }
 
     void moveTakesAShelfToAFreeEdge()

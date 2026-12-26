@@ -45,6 +45,8 @@ public:
     ShelfConfig* configOf(const Panel* panel);
     // Moves the shelf on `from` to `to`. False where there is none or `to` is taken.
     bool move(Qt::Edge from, Qt::Edge to);
+    // Gives the corners of the screen to the shelves that lie as `corners`.
+    void setCorners(Qt::Orientation corners);
     // Adds an empty shelf on `edge` and saves. False where there is one.
     bool add(Qt::Edge edge);
     // Removes the shelf on `edge`, its windows with it, and saves; its items keep their settings.
@@ -79,8 +81,8 @@ private:
     void matchPanels();
     // Gives `panel` what the config has of the shelf on `edge`.
     void setUp(Panel& panel, Qt::Edge edge);
-    // Tells each panel how thick all of them are.
-    void giveThicknesses();
+    // Tells each panel what it needs to meet the others.
+    void joinShelves();
     // A new item, whose settings go into the config as it changes them.
     ShelfWidget* makeItem(const QString& id, QWidget* parent);
     // What each panel holds, into the config.

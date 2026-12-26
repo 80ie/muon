@@ -293,7 +293,8 @@ QStringList placeShelves(const Reader& read, Config& config)
     return placed;
 }
 
-// The scale, and the font in the keys an item's font is kept in, a missing part the default's.
+// The scale, the corners, and the font in the keys an item's font is kept in, a missing part the
+// default's.
 void readWorkspace(const Reader& read, const toml::table& workspace, Config& config)
 {
     const paint::FontParts font
@@ -301,6 +302,13 @@ void readWorkspace(const Reader& read, const toml::table& workspace, Config& con
     const paint::FontChoice& base = config.font;
     config.scale = read.integer(workspace, "scale", u"workspace.scale"_s, 1, largestScale)
                        .value_or(config.scale);
+    if (const std::optional<QString> corners
+        = read.text(workspace, "corners", u"workspace.corners"_s)) {
+        if (*corners == "vertical"_L1)
+            config.corners = Qt::Vertical;
+        else if (*corners != "horizontal"_L1)
+            read.bad(u"workspace.corners"_s);
+    }
     config.font = { font.family.value_or(base.family), font.style.value_or(base.style),
         font.quality.value_or(base.quality), font.points.value_or(base.points) };
 }

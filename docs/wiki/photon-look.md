@@ -76,7 +76,9 @@ Outside in: etch, outline, bevel.
   and are the same turned over, lit from the upper left. Each shelf is a window
   of its own: the side one covers the end of the bottom one's ridge
   (`shelfRoom`), which that one's mask cuts out, as the window manager decides
-  which is above. Checked under fvwm3 in the rig, a right shelf on a bottom one.
+  which is above. With `corners` the sides' (config.md) the two change places,
+  and the pixels where the ridges turn stay the same. Checked under fvwm3 in the
+  rig both ways, with a shelf on every edge, and with one of them closed.
 - **Drag.** On release the thickness w becomes 26·⌊(w+8)/26⌋+5, on every edge
   alike: 31, 57, 83, 109, 135 (`FUN_080503fc`). Under 7 it closes. Only a
   drag snaps. muon steps by the same 26 px, the tray's slot: 26n+6 on the top

@@ -21,8 +21,8 @@ Shelves::Shelves(const Palette& palette, const Catalog& catalog, const Config& c
     , m_services(services)
     , m_create(std::move(create))
 {
-    connect(QGuiApplication::primaryScreen(), &QScreen::geometryChanged, this,
-        &Shelves::giveThicknesses);
+    connect(
+        QGuiApplication::primaryScreen(), &QScreen::geometryChanged, this, &Shelves::joinShelves);
     load(config);
 }
 
@@ -107,7 +107,7 @@ void Shelves::matchPanels()
             panel->show();
         made = true;
     }
-    giveThicknesses();
+    joinShelves();
     if (made || !gone.empty())
         emit shelvesChanged();
 }
@@ -128,7 +128,7 @@ std::unique_ptr<Panel> Shelves::makePanel()
     auto panel = std::make_unique<Panel>(m_palette, m_catalog, m_config,
         [this](const QString& id, QWidget* parent) { return makeItem(id, parent); });
     Panel* p = panel.get();
-    connect(p, &Panel::thicknessChanged, this, &Shelves::giveThicknesses);
+    connect(p, &Panel::thicknessChanged, this, &Shelves::joinShelves);
     connect(p, &Panel::thicknessDragged, this, [this, p](int thickness) {
         m_config.shelves[p->side()].setThickness(p->side(), thickness);
         save();
@@ -144,7 +144,7 @@ std::unique_ptr<Panel> Shelves::makePanel()
     return panel;
 }
 
-void Shelves::giveThicknesses()
+void Shelves::joinShelves()
 {
     const auto thickness = [this](Qt::Edge edge) {
         const Panel* shelf = panel(edge);
@@ -153,7 +153,13 @@ void Shelves::giveThicknesses()
     const QMargins shelves(thickness(Qt::LeftEdge), thickness(Qt::TopEdge),
         thickness(Qt::RightEdge), thickness(Qt::BottomEdge));
     for (const auto& [edge, panel] : m_panels)
-        panel->setShelves(shelves);
+        panel->setShelves(shelves, m_config.corners);
+}
+
+void Shelves::setCorners(Qt::Orientation corners)
+{
+    m_config.corners = corners;
+    joinShelves();
 }
 
 // The store goes with the item.
@@ -225,7 +231,7 @@ bool Shelves::move(Qt::Edge from, Qt::Edge to)
     m_panels.insert(std::move(panel));
     m_panels.at(to)->setSide(to);
     m_panels.at(to)->setThickness(m_config.shelves.at(to).thickness(to));
-    giveThicknesses();
+    joinShelves();
     emit shelvesChanged();
     return true;
 }

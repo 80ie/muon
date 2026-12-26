@@ -29,8 +29,11 @@ Options tried or weighed, and why they lost. Newest first within a topic.
 - **Side shelves at full height**, the top and bottom ones between them, with
   no mitre, was built first and kept for a day. Seen on the desktop it lost to
   Photon's corner (2026-12-25): the bottom shelf runs the full width and the
-  side shelf stands on it. `shelfRoom` and the mask in `Panel::placeChildren`
-  hold the choice.
+  side shelf stands on it. That is the default of a setting since (`corners`).
+
+- **Whose the corners are** is one setting for the workspace, shown on each
+  shelf's page as `Owns Corners`. A flag on each shelf was not taken: two that
+  meet could both have it, or neither.
 
 - **Separating widgets**: tiles (raised on a -2 ground), grooves and bays
   (sunk 2 px from the edges) were compared side by side; bays won, then lost

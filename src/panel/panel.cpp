@@ -78,9 +78,10 @@ void Panel::setThickness(int thickness)
         emit thicknessChanged();
 }
 
-void Panel::setShelves(const QMargins& shelves)
+void Panel::setShelves(const QMargins& shelves, Qt::Orientation corners)
 {
     m_shelves = shelves;
+    m_corners = corners;
     place();
     update();
 }
@@ -138,15 +139,12 @@ void Panel::paintEvent(QPaintEvent*)
     QPainter p(this);
     p.fillRect(rect(), m_palette.tone(0));
     const QRect ridge = frameRect();
-    paint::frame(p, ridge, m_palette, isHorizontal(m_side) ? Qt::Horizontal : Qt::Vertical);
-    if (isHorizontal(m_side))
+    paint::frame(p, ridge, m_palette, orientation(m_side));
+    if (hasCorners())
         return;
-    if (m_shelves.top() > closedThickness)
-        paint::mitre(
-            p, strip(ridge, Qt::TopEdge, paint::frameWidth), m_palette, m_side | Qt::TopEdge);
-    if (m_shelves.bottom() > closedThickness)
-        paint::mitre(
-            p, strip(ridge, Qt::BottomEdge, paint::frameWidth), m_palette, m_side | Qt::BottomEdge);
+    for (const auto& [end, thickness] : neighbors())
+        if (thickness > closedThickness)
+            paint::mitre(p, strip(ridge, end, paint::frameWidth), m_palette, m_side | end);
 }
 
 void Panel::resizeEvent(QResizeEvent*) { placeChildren(); }
@@ -206,6 +204,13 @@ void Panel::showMenu(const QString& id, QPoint at, QPoint global)
     menu->popup(global);
 }
 
+std::array<Panel::Neighbor, 2> Panel::neighbors() const
+{
+    if (isHorizontal(m_side))
+        return { { { Qt::LeftEdge, m_shelves.left() }, { Qt::RightEdge, m_shelves.right() } } };
+    return { { { Qt::TopEdge, m_shelves.top() }, { Qt::BottomEdge, m_shelves.bottom() } } };
+}
+
 // The ridge, on the panel's inner side, which the slots leave free.
 QRect Panel::frameRect() const { return strip(rect(), opposite(m_side), paint::frameWidth); }
 
@@ -213,7 +218,7 @@ void Panel::place()
 {
     const QScreen* screen = QGuiApplication::primaryScreen();
     const QRect docked
-        = strip(shelfRoom(m_side, screen->geometry(), m_shelves), m_side, m_thickness);
+        = strip(shelfRoom(m_side, screen->geometry(), m_shelves, m_corners), m_side, m_thickness);
     setGeometry(docked);
     // A hidden panel gets its resize event only once shown.
     placeChildren();
@@ -230,12 +235,12 @@ void Panel::placeChildren()
     const Qt::Edge desktop = opposite(m_side);
     const int whole = std::max(m_thickness, thicknessLimits(m_side).least);
     m_lineup.setGeometry(beside(strip(rect(), desktop, whole), desktop, paint::frameWidth));
-    // The side shelves stand over the ends of this ridge. Which window is above is up to the
-    // window manager, so the ends are cut out.
+    // With the corners, its neighbors stand over the ends of this ridge. Which window is above is
+    // up to the window manager, so the ends are cut out.
     QRegion ends;
-    if (isHorizontal(m_side) && m_thickness != closedThickness)
-        ends = QRegion(strip(ridge, Qt::LeftEdge, m_shelves.left()))
-            + strip(ridge, Qt::RightEdge, m_shelves.right());
+    if (hasCorners() && m_thickness != closedThickness)
+        for (const auto& [end, thickness] : neighbors())
+            ends += strip(ridge, end, thickness);
     if (ends.isEmpty())
         clearMask();
     else

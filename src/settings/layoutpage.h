@@ -12,8 +12,9 @@ class QSpinBox;
 class Shelves;
 struct ShelfConfig;
 
-// A shelf's page: Photon's picture of its side, how it is resized, and the spacing between its
-// widgets. A change goes to the panel at once and into config.toml.
+// A shelf's page: Photon's picture of its side, how it is resized, whether it has the corners it
+// shares with other shelves, and the spacing between its widgets. A change goes to the panel at
+// once and into config.toml.
 class LayoutPage : public Sections {
     Q_OBJECT
 
@@ -32,5 +33,6 @@ private:
     PaletteEditor& m_palette;
     Placement* m_placement;
     QCheckBox* m_increments;
+    QCheckBox* m_corners;
     QSpinBox* m_spacing;
 };

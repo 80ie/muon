@@ -13,7 +13,7 @@ groups, titlebars and collapsing are done; `git log -- docs/ledger/order.md` has
     2. Done: a `Panel` for each shelf, and `Shelves`, which owns them and the
        config. The tree has a node for each.
     3. Done: an item gives a length on either axis, and `Lineup` lays out a row.
-    4. Done: the top and bottom edges, under the sides: struts, ridge,
+    4. Done: the top and bottom edges, under the sides or between them: struts, ridge,
        separator, rules, titlebars, groups in a row, the Placement picture. An
        item that does not fit there (Media, World View, Tray) keeps its place,
        greyed.
