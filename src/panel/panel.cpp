@@ -2,6 +2,7 @@
 #include "paint/bevel.h"
 #include "paint/font.h"
 #include "palette/palette.h"
+#include "panel/layout.h"
 #include "widgets/catalog.h"
 #include "widgets/shelfwidget.h"
 
@@ -69,7 +70,8 @@ void Panel::setSide(Qt::Edge side)
 void Panel::setThickness(int thickness)
 {
     const auto [least, most] = thicknessLimits(m_side);
-    thickness = std::clamp(thickness, least, most);
+    if (thickness != closedThickness)
+        thickness = std::clamp(thickness, least, most);
     const bool changed = std::exchange(m_thickness, thickness) != thickness;
     place();
     if (changed)
@@ -139,10 +141,10 @@ void Panel::paintEvent(QPaintEvent*)
     paint::frame(p, ridge, m_palette, isHorizontal(m_side) ? Qt::Horizontal : Qt::Vertical);
     if (isHorizontal(m_side))
         return;
-    if (m_shelves.top() > 0)
+    if (m_shelves.top() > closedThickness)
         paint::mitre(
             p, strip(ridge, Qt::TopEdge, paint::frameWidth), m_palette, m_side, Qt::TopEdge);
-    if (m_shelves.bottom() > 0)
+    if (m_shelves.bottom() > closedThickness)
         paint::mitre(
             p, strip(ridge, Qt::BottomEdge, paint::frameWidth), m_palette, m_side, Qt::BottomEdge);
 }
@@ -164,7 +166,7 @@ void Panel::mouseMoveEvent(QMouseEvent* event)
     const int along = isHorizontal(m_side) ? moved.y() : moved.x();
     const bool nearEdge = m_side == Qt::LeftEdge || m_side == Qt::TopEdge;
     const int free = m_drag->thickness + (nearEdge ? along : -along);
-    setThickness(m_standardIncrements ? standardThickness(free, m_side) : free);
+    setThickness(draggedThickness(free, m_side, m_standardIncrements));
 }
 
 void Panel::mouseReleaseEvent(QMouseEvent* event)
@@ -222,11 +224,15 @@ void Panel::placeChildren()
 {
     const QRect ridge = frameRect();
     m_grip.setGeometry(ridge);
-    m_lineup.setGeometry(beside(rect(), opposite(m_side), paint::frameWidth));
+    // Closed, the items lie past the screen's edge at the least thickness instead of being hidden,
+    // as programs look for the tray whether it shows or not.
+    const Qt::Edge desktop = opposite(m_side);
+    const int whole = std::max(m_thickness, thicknessLimits(m_side).least);
+    m_lineup.setGeometry(beside(strip(rect(), desktop, whole), desktop, paint::frameWidth));
     // The side shelves stand over the ends of this ridge. Which window is above is up to the
     // window manager, so the ends are cut out.
     QRegion ends;
-    if (isHorizontal(m_side))
+    if (isHorizontal(m_side) && m_thickness != closedThickness)
         ends = QRegion(strip(ridge, Qt::LeftEdge, m_shelves.left()))
             + strip(ridge, Qt::RightEdge, m_shelves.right());
     if (ends.isEmpty())

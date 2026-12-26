@@ -34,6 +34,20 @@ private slots:
         QCOMPARE(at(Qt::BottomEdge, 1000), 136);
     }
 
+    void aDragNearTheEdgeCloses()
+    {
+        QCOMPARE(draggedThickness(0, Qt::LeftEdge, true), closedThickness);
+        QCOMPARE(draggedThickness(-40, Qt::RightEdge, false), closedThickness);
+        QCOMPARE(draggedThickness(51, Qt::LeftEdge, true), closedThickness);
+        QCOMPARE(draggedThickness(52, Qt::LeftEdge, true), 98);
+        QCOMPARE(draggedThickness(52, Qt::LeftEdge, false), 98);
+        QCOMPARE(draggedThickness(137, Qt::LeftEdge, true), 150);
+        QCOMPARE(draggedThickness(137, Qt::LeftEdge, false), 137);
+        QCOMPARE(draggedThickness(18, Qt::BottomEdge, true), closedThickness);
+        QCOMPARE(draggedThickness(19, Qt::BottomEdge, true), 32);
+        QCOMPARE(draggedThickness(1000, Qt::BottomEdge, false), 136);
+    }
+
     void naturalHeightsFromTheTop()
     {
         const auto rects = layout(200, { { 30, 20, false }, { 40, 40, false } });

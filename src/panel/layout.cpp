@@ -1,5 +1,4 @@
 #include "panel/layout.h"
-#include "paint/bevel.h"
 #include "widgets/trayslot.h"
 
 #include <algorithm>
@@ -37,6 +36,15 @@ int standardThickness(int thickness, Qt::Edge edge)
     const int steps = std::clamp(qRound(double(thickness - around) / traySlot),
         (least - around + traySlot - 1) / traySlot, (most - around) / traySlot);
     return steps * traySlot + around;
+}
+
+int draggedThickness(int thickness, Qt::Edge edge, bool standardIncrements)
+{
+    const auto [least, most] = thicknessLimits(edge);
+    if (thickness < (closedThickness + least) / 2)
+        return closedThickness;
+    return standardIncrements ? standardThickness(thickness, edge)
+                              : std::clamp(thickness, least, most);
 }
 
 std::vector<QRect> layoutSlots(

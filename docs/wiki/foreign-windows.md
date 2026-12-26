@@ -85,6 +85,10 @@ stalonetray --config /dev/null --parent-bg --geometry Nx1 --max-geometry Nx0 \
 - `--parent-bg`: once embedded, and when the palette settles, muon sets its
   own parent window's background pixel to tone 0 and clears the tray's window
   with exposures; icons redraw in place, nothing restarts.
+- It runs while its shelf is closed: `Panel::placeChildren` lays the items out
+  past the screen's edge, where the panel's window clips them. Hidden instead,
+  they left the tray of an earlier panel loose on the desktop, and a session
+  begun with the shelf closed had none (2026-12-25, in the rig).
 - It outlives muon: started detached in its own session, it comes out through
   the save set. muon marks the window with `_MUON_TRAY_ARGUMENTS` (the
   command line, newline-joined), and a new muon takes back a marked tray,

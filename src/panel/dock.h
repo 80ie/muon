@@ -10,7 +10,7 @@ struct xcb_connection_t;
 
 // The part of `screen` that the shelf on `edge` lies along its edge of, where `shelves` is how
 // thick the shelf on each edge is. One on the top or bottom has it all, and a side shelf stands
-// between them, over their ridges.
+// between them, over the ridges of those that are open.
 QRect shelfRoom(Qt::Edge edge, const QRect& screen, const QMargins& shelves);
 
 // _NET_WM_STRUT_PARTIAL for a panel at `panel` docked to `side` of the root window `root`, both in

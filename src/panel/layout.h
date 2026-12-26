@@ -1,5 +1,6 @@
 #pragma once
 
+#include "paint/bevel.h"
 #include "paint/side.h"
 
 #include <QRect>
@@ -18,9 +19,16 @@ constexpr ThicknessLimits thicknessLimits(Qt::Edge edge)
     return isHorizontal(edge) ? ThicknessLimits { 32, 136 } : ThicknessLimits { 98, 420 };
 }
 
+// A closed shelf is its ridge alone.
+constexpr int closedThickness = paint::frameWidth;
+
 // `thickness` as Resize by Standard Increments has it: the nearest within the limits at which a
 // side shelf holds a whole number of tray icons across, or a top or bottom one of rows of tasks.
 int standardThickness(int thickness, Qt::Edge edge);
+
+// The thickness of a shelf whose ridge is dragged to `thickness`: closed where that is nearer than
+// the least it can be open.
+int draggedThickness(int thickness, Qt::Edge edge, bool standardIncrements);
 
 // What the widget in a slot asks for along the shelf, at the shelf's thickness.
 struct SlotLengths {

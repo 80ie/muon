@@ -62,7 +62,9 @@ Outside in: etch, outline, bevel.
   129 px in a 135 px shelf. Items abut. Each draws its own raised 1 px box,
   its base ±50, so between two items the upper one's dark row sits on the
   lower one's light row. The screen edge is the item's own edge.
-- **Closed** leaves the ridge alone.
+- **Closed** leaves the ridge alone, 6 px. A side shelf then stands above the
+  whole of a closed bottom one, its ridge ending in its cap with no mitre
+  (`leftsidebar.png` rows 761 and 762).
 - **Corners.** The bottom shelf runs the full width and the right-hand one
   ends on it: from row 743 of `taskbar.png` the bottom shelf's face runs to x
   1023, and in `double-taskbar2.png` its clock stands there. The two ridges
@@ -80,7 +82,9 @@ Outside in: etch, outline, bevel.
   drag snaps. muon steps by the same 26 px, the tray's slot: 26n+6 on the top
   and bottom (32 to 136), and 26n+20 on the sides (98 to 410), so that n tray
   icons fit inside the ridge, the tray's box and its insets
-  (`standardThickness`).
+  (`standardThickness`). Nearer the edge than halfway to its least thickness it
+  closes (`draggedThickness`), with or without the steps, and its ridge drags it
+  open again.
 - **Lengths on a horizontal shelf**, from each plug-in's sizes: the clock its
   text and 6 (box 24 tall), Volume its widgets or 100, whichever is more, the
   taskbar what its columns take. A group's header lies at its left end, its

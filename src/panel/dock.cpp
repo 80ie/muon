@@ -1,12 +1,12 @@
 #include "panel/dock.h"
 #include "paint/bevel.h"
 #include "paint/side.h"
+#include "panel/layout.h"
 
 #include <QGuiApplication>
 
 #include <xcb/xcb.h>
 
-#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <iterator>
@@ -15,8 +15,9 @@ QRect shelfRoom(Qt::Edge edge, const QRect& screen, const QMargins& shelves)
 {
     if (isHorizontal(edge))
         return screen;
-    const auto underRidge
-        = [](int thickness) { return std::max(0, thickness - paint::frameWidth); };
+    const auto underRidge = [](int thickness) {
+        return thickness > closedThickness ? thickness - paint::frameWidth : thickness;
+    };
     return screen.adjusted(0, underRidge(shelves.top()), 0, -underRidge(shelves.bottom()));
 }
 

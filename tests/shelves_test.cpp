@@ -1,6 +1,7 @@
 #include "paint/font.h"
 #include "palette/palette.h"
 #include "panel/configtoml.h"
+#include "panel/layout.h"
 #include "panel/shelves.h"
 #include "plugindir.h"
 #include "sdk/itemplugin.h"
@@ -146,6 +147,10 @@ private slots:
         f.shelves.panel(Qt::BottomEdge)->setThickness(84);
         QCOMPARE(f.left().geometry().height(), screen.height() - 78);
         QVERIFY(meet());
+        // Closed, the bottom one's ridge runs the full width under them.
+        f.shelves.panel(Qt::BottomEdge)->setThickness(closedThickness);
+        QCOMPARE(f.left().geometry().height(), screen.height() - closedThickness);
+        QVERIFY(bottom->mask().isEmpty());
         QVERIFY(f.shelves.remove(Qt::BottomEdge));
         QCOMPARE(f.left().geometry().height(), screen.height());
     }

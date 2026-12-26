@@ -3,6 +3,7 @@
 #include "palette/palette.h"
 #include "panel/config.h"
 #include "panel/group.h"
+#include "panel/layout.h"
 #include "panel/lineup.h"
 #include "panel/panel.h"
 #include "panel/render.h"
@@ -134,6 +135,21 @@ private slots:
         QCOMPARE(panel.height(), 58);
         mouse(QEvent::MouseButtonRelease, { 10, 481 });
         QCOMPARE(dragged.value(1).value(0).toInt(), 58);
+
+        // Down to the edge it closes to its ridge, which pulls it open again.
+        const auto* lineup = panel.findChild<Lineup*>();
+        mouse(QEvent::MouseButtonPress, { 10, 500 });
+        mouse(QEvent::MouseMove, { 10, 555 });
+        QCOMPARE(panel.height(), closedThickness);
+        QCOMPARE(lineup->geometry(), QRect(0, 6, panel.width(), 26));
+        mouse(QEvent::MouseButtonRelease, { 10, 555 });
+        QCOMPARE(dragged.value(2).value(0).toInt(), closedThickness);
+        mouse(QEvent::MouseButtonPress, { 10, 555 });
+        mouse(QEvent::MouseMove, { 10, 530 });
+        QCOMPARE(panel.height(), 32);
+        QCOMPARE(lineup->geometry(), QRect(0, 6, panel.width(), 26));
+        mouse(QEvent::MouseButtonRelease, { 10, 530 });
+        QCOMPARE(dragged.value(3).value(0).toInt(), 32);
     }
 
     void paletteSettlesOnce()

@@ -30,12 +30,12 @@ public:
     // A widget that cannot run here keeps its place in the order.
     void arrange(const QStringList& order, const QStringList& poppedOut);
     void setSide(Qt::Edge side);
-    // Clamped to the edge's thicknessLimits.
+    // Clamped to the edge's thicknessLimits, but for closedThickness, which closes the shelf.
     void setThickness(int thickness);
     // How thick the shelf on each edge of the screen is, 0 where there is none, which decides how
     // they meet. This panel's own is not read. None until this is called.
     void setShelves(const QMargins& shelves);
-    // Whether a drag of the ridge goes by standardThickness().
+    // Whether a drag of the ridge goes by standardThickness(). Any drag can close the shelf.
     void setStandardIncrements(bool on) { m_standardIncrements = on; }
     // Pixels of face above and below each widget that wants spacing, around a rule between
     // widgets. None, and no rule, at 0.
