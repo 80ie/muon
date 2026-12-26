@@ -186,6 +186,7 @@ void Panel::showMenu(const QString& id, QPoint at, QPoint global)
 {
     auto* menu = new QMenu(this);
     menu->setAttribute(Qt::WA_DeleteOnClose);
+    menu->setFont(font());
     menu->addAction(u"Settings…"_s, this, [this, id] { emit settingsRequested(id); });
     if (ShelfWidget* widget = this->widget(id)) {
         if (poppedOut().contains(id))

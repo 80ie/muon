@@ -262,7 +262,10 @@ the screenshots do.
 - **Text is 12 px**, `TextFont09`, a point over the shelf's: `Desktop` is 49 px wide with the same
   bitmap, pixel for pixel, as PrimaSans BT at 12 px, and `Launch Menu` is 82, `Add Plug-In:` 72.
   The title's ink starts 5 px from the pane's left edge; the capitals end in the 12th row of the
-  gradient. muon sets this font on the window; the others keep the application's 11 px.
+  gradient. muon's settings are in the desktop's font instead, as the owner asked (2026-12-25).
+  The sizes here hold a line of Photon's, and `lineHeight` (`src/sdk/section.h`) grows them by what
+  a line of the desktop's is taller; a button or a spin box widens for its text. In the 12 px font
+  that left every page as it was, to the pixel.
 - **Tree box.** The tree inside an etch and a 1 px outline (the text field's), the etch 5 px under
   the strip, 4 px from the left bevel and 5 from the right: 215×316 with the etch. Inside it, the
   tree on `f7`, its scrollbar in the right 15 px.
@@ -423,7 +426,6 @@ the screenshots do.
   rows All Shelves, Workspace, Shelf and Clock differ from the screenshot in no pixel but the rim's
   color, a closed node's triangle in none, a Separator row in one pixel of its text.
 - To check: a node with no icon (Palette's) starts its text at the icon's place; nothing shows it.
-- To check: the font of the ask-to-save box and the menus, which take the application's 11 px.
 - To check: Photon's ghost pattern. Its docs say an image is drawn with
   "the ghost bitmap as a transparency mask"; the pattern is not measured.
 

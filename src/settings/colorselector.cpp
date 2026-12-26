@@ -1,8 +1,8 @@
 #include "settings/colorselector.h"
 #include "paint/bevel.h"
-#include "paint/font.h"
 #include "palette/palette.h"
 #include "panel/windowclass.h"
+#include "sdk/section.h"
 #include "settings/colorgrid.h"
 #include "settings/colorpatch.h"
 #include "settings/dropper.h"
@@ -20,26 +20,28 @@ using namespace Qt::StringLiterals;
 namespace {
 
 // Photon's sizes, in its pixels.
-constexpr QSize selectorSize(413, 311);
+constexpr int selectorWidth = 413;
 // Along the top, three panes: the channels, the color's well and the dropper.
 constexpr int panelHeight = 31;
-constexpr QRect channelsPane(0, 0, 203, panelHeight);
-constexpr QRect wellPane(203, 0, 188, panelHeight);
-constexpr QRect dropperPane(391, 0, 22, panelHeight);
+constexpr int dropperWidth = 22;
 constexpr int wellInset = 4;
 // The channels' fields with their etch; each label ends where its field starts.
 constexpr std::array<QLatin1StringView, 3> channelNames { "Red:"_L1, "Green:"_L1, "Blue:"_L1 };
-constexpr std::array<int, 3> fieldLefts { 25, 100, 165 };
-constexpr QSize fieldSize(32, 25);
+constexpr int channelsLeft = 1;
+constexpr int channelGap = 5;
 constexpr int fieldTop = 3;
+constexpr int fieldHeight = 25;
+// A field is as wide as its largest value and this.
+constexpr int fieldPadding = 11;
 constexpr QMargins fieldFill(3, 3, 2, 2);
-// A value sits this far above the middle of its fill.
+// A value sits this far above the middle of its fill, and a label above that of its field.
 constexpr int valueLift = 2;
-constexpr int labelBaseline = 19;
+constexpr int labelLift = 1;
 // Under the panel, inside one outline, three parts parted by outline rows: the tabs on a well, the
 // tabs' pane, and the buttons on a well.
-constexpr int paneTop = 57;
-constexpr int buttonsTop = 277;
+constexpr int wellHeight = 26;
+constexpr int paneHeight = 220;
+constexpr int buttonsHeight = 34;
 constexpr std::array<QLatin1StringView, 2> tabNames { "Palettes"_L1, "Patches"_L1 };
 constexpr int tabsLeft = 5;
 constexpr int tabHeight = 21;
@@ -52,7 +54,30 @@ constexpr QSize buttonSize(52, 27);
 constexpr int buttonGap = 2;
 constexpr int buttonsDown = 4;
 
-QRect fieldRect(std::size_t index) { return { QPoint(fieldLefts[index], fieldTop), fieldSize }; }
+int panelBottom(const QFont& font) { return lineHeight(panelHeight, font); }
+int paneTop(const QFont& font) { return panelBottom(font) + lineHeight(wellHeight, font); }
+int buttonsTop(const QFont& font) { return paneTop(font) + paneHeight; }
+
+QRect fieldRect(std::size_t index, const QFont& font)
+{
+    const QFontMetrics metrics(font);
+    const int width = metrics.horizontalAdvance(u"255"_s) + fieldPadding;
+    int left = channelsLeft + metrics.horizontalAdvance(channelNames[0]);
+    for (std::size_t i = 1; i <= index; ++i)
+        left += width + channelGap + metrics.horizontalAdvance(channelNames[i]);
+    return { left, fieldTop, width, lineHeight(fieldHeight, font) };
+}
+
+QRect channelsPane(const QFont& font)
+{
+    const int right = fieldRect(channelNames.size() - 1, font).right();
+    return { 0, 0, right + 1 + channelGap + 1, panelBottom(font) };
+}
+
+QRect dropperPane(const QFont& font)
+{
+    return { selectorWidth - dropperWidth, 0, dropperWidth, panelBottom(font) };
+}
 
 QSpinBox* makeField(std::size_t index, QWidget* parent)
 {
@@ -61,18 +86,18 @@ QSpinBox* makeField(std::size_t index, QWidget* parent)
     field->setFrame(false);
     field->setButtonSymbols(QAbstractSpinBox::NoButtons);
     field->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    field->setFont(paint::textFont());
-    field->setGeometry(
-        fieldRect(index).marginsRemoved(fieldFill).adjusted(0, 0, 0, -2 * valueLift));
+    field->setGeometry(fieldRect(index, parent->font())
+            .marginsRemoved(fieldFill)
+            .adjusted(0, 0, 0, -2 * valueLift));
     return field;
 }
 
-QPushButton* makeButton(const QString& text, int right, QWidget* parent)
+// A button that ends before `right`.
+QPushButton* addButton(const QString& text, int right, QWidget* parent)
 {
-    auto* button = new QPushButton(text, parent);
+    QPushButton* button = makeButton(text, buttonSize, parent);
     button->setAutoDefault(false);
-    button->setGeometry(
-        QRect(QPoint(right - buttonSize.width() + 1, buttonsTop + buttonsDown), buttonSize));
+    button->move(right - button->width(), buttonsTop(parent->font()) + buttonsDown);
     return button;
 }
 
@@ -87,10 +112,9 @@ ColorSelector::ColorSelector(
     , m_patch(new ColorPatch(palette, this))
     , m_pages(new QStackedWidget(this))
 {
-    // A window takes its parent's font, the settings', only when asked.
-    setAttribute(Qt::WA_WindowPropagation);
     setWindowTitle(u"Select %1 Color…"_s.arg(name));
-    setFixedSize(selectorSize);
+    const int buttons = buttonsTop(font());
+    setFixedSize(selectorWidth, buttons + lineHeight(buttonsHeight, font()));
     for (std::size_t i = 0; i < m_channels.size(); ++i) {
         m_channels[i] = makeField(i, this);
         connect(m_channels[i], &QSpinBox::valueChanged, this, [this] {
@@ -99,13 +123,12 @@ ColorSelector::ColorSelector(
         });
     }
     auto* dropper = new Dropper(palette, this);
-    dropper->setGeometry(dropperPane);
+    dropper->setGeometry(dropperPane(font()));
     m_pages->addWidget(m_grid);
     m_pages->addWidget(m_patch);
-    m_pages->setGeometry(QRect(QPoint(2, paneTop + 2), QPoint(width() - 3, buttonsTop - 2)));
-    const int right = width() - 2 - buttonGap;
-    QPushButton* ok = makeButton(u"Ok"_s, right, this);
-    QPushButton* cancel = makeButton(u"Cancel"_s, right - buttonSize.width() - buttonGap, this);
+    m_pages->setGeometry(QRect(QPoint(2, paneTop(font()) + 2), QPoint(width() - 3, buttons - 2)));
+    QPushButton* ok = addButton(u"Ok"_s, width() - 1 - buttonGap, this);
+    QPushButton* cancel = addButton(u"Cancel"_s, ok->x() - buttonGap, this);
 
     connect(dropper, &Dropper::picked, this, &ColorSelector::setColor);
     connect(m_grid, &ColorGrid::picked, this, &ColorSelector::setColor);
@@ -147,34 +170,40 @@ QRect ColorSelector::tab(int index) const
     for (int i = 0; i < index; ++i)
         left += fontMetrics().horizontalAdvance(tabNames[std::size_t(i)]) + tabPadding - tabOverlap;
     const int width = fontMetrics().horizontalAdvance(tabNames[std::size_t(index)]) + tabPadding;
-    return { left, paneTop - tabHeight, width, tabHeight };
+    const int height = lineHeight(tabHeight, font());
+    return { left, paneTop(font()) - height, width, height };
 }
 
 void ColorSelector::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
-    paint::pane(p, channelsPane, m_palette);
-    paint::pane(p, wellPane, m_palette);
+    const QRect channels = channelsPane(font());
+    const QRect well(
+        channels.topRight() + QPoint(1, 0), dropperPane(font()).bottomLeft() - QPoint(1, 0));
+    paint::pane(p, channels, m_palette);
+    paint::pane(p, well, m_palette);
     paint::swatch(
-        p, wellPane.adjusted(wellInset, wellInset, -wellInset, -wellInset), m_palette, m_color);
-    p.setFont(paint::textFont());
-    for (std::size_t i = 0; i < fieldLefts.size(); ++i) {
-        paint::textField(p, fieldRect(i), m_palette);
+        p, well.adjusted(wellInset, wellInset, -wellInset, -wellInset), m_palette, m_color);
+    for (std::size_t i = 0; i < channelNames.size(); ++i) {
+        const QRect field = fieldRect(i, font());
+        paint::textField(p, field, m_palette);
         p.setPen(m_palette.ink);
-        p.drawText(fieldLefts[i] - p.fontMetrics().horizontalAdvance(channelNames[i]),
-            labelBaseline, channelNames[i]);
+        const QRect label(0, field.top() - labelLift, field.left(), field.height());
+        p.drawText(label, Qt::AlignRight | Qt::AlignVCenter, channelNames[i]);
     }
 
-    p.setFont(font());
+    const int panel = panelBottom(font());
+    const int pane = paneTop(font());
+    const int buttons = buttonsTop(font());
     const int right = width() - 1;
     const int bottom = height() - 1;
     p.setPen(m_palette.outline);
-    p.drawRect(QRect(QPoint(0, panelHeight), QPoint(right - 1, bottom - 1)));
-    p.drawLine(0, paneTop, right, paneTop);
-    p.drawLine(0, buttonsTop, right, buttonsTop);
-    paint::well(p, QRect(QPoint(1, panelHeight + 1), QPoint(right - 1, paneTop - 1)), m_palette);
-    paint::well(p, QRect(QPoint(1, buttonsTop + 1), QPoint(right - 1, bottom - 1)), m_palette);
-    paint::pane(p, QRect(QPoint(1, paneTop + 1), QPoint(right - 1, buttonsTop - 1)), m_palette);
+    p.drawRect(QRect(QPoint(0, panel), QPoint(right - 1, bottom - 1)));
+    p.drawLine(0, pane, right, pane);
+    p.drawLine(0, buttons, right, buttons);
+    paint::well(p, QRect(QPoint(1, panel + 1), QPoint(right - 1, pane - 1)), m_palette);
+    paint::well(p, QRect(QPoint(1, buttons + 1), QPoint(right - 1, bottom - 1)), m_palette);
+    paint::pane(p, QRect(QPoint(1, pane + 1), QPoint(right - 1, buttons - 1)), m_palette);
     const int current = m_pages->currentIndex();
     for (int i = 0; i < int(tabNames.size()); ++i)
         if (i != current)

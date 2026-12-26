@@ -1,6 +1,5 @@
 #include "settings/settingswindow.h"
 #include "paint/bevel.h"
-#include "paint/font.h"
 #include "palette/palette.h"
 #include "panel/shelves.h"
 #include "panel/windowclass.h"
@@ -40,8 +39,6 @@ constexpr int wellHeight = 32;
 // A button's cell is its outline and an etch round it.
 constexpr QSize wideButton(74, 27);
 constexpr QSize narrowButton(55, 25);
-// The text of Photon's settings is TextFont09, a point over the shelf's.
-constexpr int textPoints = 9;
 constexpr int labelTop = 2;
 // The tree's icons, Photon's own.
 constexpr QLatin1StringView allShelvesIcon = ":/icons/settings/tree/tree_all-shelves.png"_L1;
@@ -88,9 +85,6 @@ SettingsWindow::SettingsWindow(
     , m_done(makeButton(u"Done"_s, wideButton, m_well))
 {
     setWindowTitle(u"Muon settings[*]"_s);
-    paint::FontChoice text = paint::textChoice();
-    text.points = textPoints;
-    setFont(paint::font(text));
     makeTree(catalog, services);
     makeFrame();
 

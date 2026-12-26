@@ -45,13 +45,16 @@ The rules every item keeps. Painters live in `src/paint/`; `muon
   widget's font takes the desktop's (`font_test`). Qt lists PrimaSans BT as
   Roman, Oblique, Bold and Bold Oblique, PrimaSansMono BT as Roman and Bold;
   the panel render is unchanged.
-- **Windows.** `main` sets Fusion, `paint::textFont()` and `widgetPalette` (the palette follows
-  `PaletteEditor::liveChanged`) for every window, so the desktop's style, font and colors do not
-  show. qt6ct (`QT_QPA_PLATFORMTHEME`) sets its font and a style sheet from a queued call after
-  the `QApplication` exists, and a style sheet pins a widget's font at its creation: a window
-  opened later came out in the desktop's bold serif (seen on an `Xvfb` with the owner's
-  `~/.config/qt6ct`, `muon --settings` against a running panel). So `main` first delivers the
-  queued calls (`sendPostedEvents` for `QEvent::MetaCall`), clears the sheet, then sets its own.
+- **Windows.** `main` sets Fusion and `widgetPalette` (the palette follows
+  `PaletteEditor::liveChanged`) for every window, so the desktop's style and colors do not show.
+  Its font does, in the settings with their dialogs and menus, and in tooltips. `Panel` and
+  `ShelfWidget` set `paint::textFont()` for themselves, and the shelf's menu takes the panel's.
+  qt6ct (`QT_QPA_PLATFORMTHEME`) sets its font and a style sheet from a queued call after
+  the `QApplication` exists, and a style sheet pins a widget's font at its creation (seen on an
+  `Xvfb` with the owner's `~/.config/qt6ct`, `muon --settings` against a running panel). So `main`
+  first delivers the queued calls (`sendPostedEvents` for `QEvent::MetaCall`), then clears the
+  sheet and sets its style. The settings are laid out for the font of that moment, so a new one
+  wants muon started again.
   `QApplication::setDesktopSettingsAware(false)` also keeps qt6ct out but drops its icon theme
   (`QIcon::themeName()` gave `hicolor` for `Haiku`), and the panel's icons come from the theme.
 - **Light.** From the upper left on every shelf, whichever side it is

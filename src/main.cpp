@@ -228,12 +228,11 @@ int main(int argc, char* argv[])
     if (scaled)
         qunsetenv("QT_SCALE_FACTOR");
     paint::addFonts();
-    // qt6ct and its kin set the desktop's font and style sheet from a queued call; let it, so that
-    // ours come after.
+    // qt6ct and its kin set the desktop's font and style sheet from a queued call. The font is the
+    // settings'; the sheet goes.
     QCoreApplication::sendPostedEvents(nullptr, QEvent::MetaCall);
     app.setStyleSheet(QString());
     QApplication::setStyle(u"Fusion"_s);
-    QApplication::setFont(paint::textFont());
 
     const bool parsed = parser.parse(app.arguments());
     if (parsed && parser.isSet(importOption) && parser.optionNames().size() == 1

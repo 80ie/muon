@@ -26,6 +26,7 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QSpinBox>
 #include <QStackedWidget>
@@ -443,6 +444,28 @@ private slots:
         QCOMPARE(padding->maximum(), tallestSpacing);
         QCOMPARE(padding->value(), 0);
         QVERIFY(!w.page(u"Separator"_s)->findChild<QSpinBox*>());
+    }
+
+    void theWindowTakesTheApplicationsFontAndHoldsIt()
+    {
+        const QFont before = QApplication::font();
+        const auto restore = qScopeGuard([&before] { QApplication::setFont(before); });
+        QFont large = before;
+        large.setPixelSize(40);
+        QApplication::setFont(large);
+        const QFontMetrics metrics(large);
+        Window w;
+        QCOMPARE(w.window.font().pixelSize(), 40);
+        for (const QPushButton* button : w.window.findChildren<QPushButton*>()) {
+            // A page not shown yet has not laid its buttons out.
+            if (!button->isVisible())
+                continue;
+            QVERIFY(button->width() > metrics.horizontalAdvance(button->text()));
+            QVERIFY(button->height() > metrics.height());
+        }
+        QVERIFY(w.tree->visualItemRect(w.node(u"Shelf"_s)).height() > metrics.height());
+        const auto* header = w.page(u"a"_s)->findChild<ItemHeader*>();
+        QVERIFY(header->name()->height() >= metrics.height());
     }
 
     void separatorKeepsTheBlackDivider()
