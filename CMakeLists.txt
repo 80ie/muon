@@ -207,5 +207,20 @@ write_basic_package_version_file(muonConfigVersion.cmake COMPATIBILITY SameMinor
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/muonConfig.cmake
     ${CMAKE_CURRENT_BINARY_DIR}/muonConfigVersion.cmake DESTINATION lib/cmake/muon)
 
+set(CPACK_PACKAGE_VENDOR 80ie)
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Desktop shelves for X11")
+set(CPACK_RPM_PACKAGE_DESCRIPTION ${CPACK_PACKAGE_DESCRIPTION_SUMMARY})
+set(CPACK_PACKAGING_INSTALL_PREFIX /usr)
+set(CPACK_STRIP_FILES ON)
+set(CPACK_RPM_FILE_NAME RPM-DEFAULT)
+set(CPACK_RPM_PACKAGE_LICENSE LicenseRef-None)
+# Its plug-in draws the SVG icons of a theme; nothing links it.
+set(CPACK_RPM_PACKAGE_REQUIRES qt6-qtsvg)
+# Directories that belong to other packages.
+set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION /usr/lib/cmake /usr/share/applications)
+# CPack has no variable for these.
+set(CPACK_RPM_SPEC_MORE_DEFINE "Recommends: fvwm3, stalonetray, pulseaudio-utils")
+include(CPack)
+
 enable_testing()
 add_subdirectory(tests)

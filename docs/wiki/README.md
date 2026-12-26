@@ -21,6 +21,7 @@ fact recorded here, change the page in the same commit. Distilled on
 - [config.md](config.md): files and their history
 - [plugins.md](plugins.md): research for the plug-in interface
 - [testing.md](testing.md): renders, goldens, `fvwm-rig`
+- [packaging.md](packaging.md): the RPM and what it runs on
 - [photon.md](photon.md): how QNX Photon's shelf works, read from its files
 - [photon-look.md](photon-look.md): Photon's look pixel by pixel, the default theme's target
 - [icons.md](icons.md): Photon's icons as files, the sorted tree and the rule that sorted it
