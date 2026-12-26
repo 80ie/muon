@@ -15,7 +15,7 @@ struct ThicknessLimits {
 // How thin and how thick the shelf on `edge` can be.
 constexpr ThicknessLimits thicknessLimits(Qt::Edge edge)
 {
-    return isHorizontal(edge) ? ThicknessLimits { 32, 136 } : ThicknessLimits { 110, 420 };
+    return isHorizontal(edge) ? ThicknessLimits { 32, 136 } : ThicknessLimits { 98, 420 };
 }
 
 // `thickness` as Resize by Standard Increments has it: the nearest within the limits at which a

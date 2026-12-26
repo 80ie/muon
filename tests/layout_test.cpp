@@ -25,7 +25,7 @@ private slots:
         QCOMPARE(at(Qt::RightEdge, 160), 150);
         QCOMPARE(at(Qt::LeftEdge, 136), 124);
         QCOMPARE(at(Qt::LeftEdge, 137), 150);
-        QCOMPARE(at(Qt::RightEdge, 0), 124);
+        QCOMPARE(at(Qt::RightEdge, 0), 98);
         QCOMPARE(at(Qt::RightEdge, 1000), 410);
         QCOMPARE(at(Qt::BottomEdge, 0), 32);
         QCOMPARE(at(Qt::TopEdge, 44), 32);
