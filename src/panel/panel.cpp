@@ -32,6 +32,7 @@ Panel::Panel(const Palette& palette, const Catalog& catalog, Config& config, Lin
     , m_catalog(catalog)
     , m_lineup(palette, catalog, config, std::move(create), config.windowPositions, this)
     , m_dock(winId())
+    , m_layer(*this)
 {
     setWindowTitle(u"muon"_s);
     // Never the active window, the only one Qt shows tooltips for otherwise.
@@ -165,7 +166,9 @@ void Panel::mouseMoveEvent(QMouseEvent* event)
     const QPoint moved = event->globalPosition().toPoint() - m_drag->from;
     const int along = isHorizontal(m_side) ? moved.y() : moved.x();
     const bool nearEdge = m_side == Qt::LeftEdge || m_side == Qt::TopEdge;
-    const int free = m_drag->thickness + (nearEdge ? along : -along);
+    // A layer surface tells no global positions but its own, from a corner that the far edges move.
+    const int before = m_layer.active() && !nearEdge ? m_thickness : m_drag->thickness;
+    const int free = before + (nearEdge ? along : -along);
     setThickness(draggedThickness(free, m_side, m_standardIncrements));
 }
 
@@ -218,7 +221,10 @@ QRect Panel::frameRect() const { return strip(rect(), opposite(m_side), paint::f
 
 void Panel::place()
 {
-    const QScreen* screen = QGuiApplication::primaryScreen();
+    QScreen* screen = QGuiApplication::primaryScreen();
+    // Qt's stand-in while every output is off, as with a laptop's lid shut.
+    if (screen->geometry().isEmpty())
+        return;
     const QRect docked
         = strip(shelfRoom(m_side, screen->geometry(), m_shelves, m_corners), m_side, m_thickness);
     setGeometry(docked);
@@ -226,6 +232,7 @@ void Panel::place()
     placeChildren();
     const QTransform device = QTransform::fromScale(devicePixelRatio(), devicePixelRatio());
     m_dock.setStrut(m_side, device.mapRect(docked), device.mapRect(screen->virtualGeometry()));
+    m_layer.place(m_side, docked, screen);
 }
 
 void Panel::placeChildren()

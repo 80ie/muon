@@ -4,12 +4,12 @@ Facts for the plan in `docs/ledger/wayland.md`. "Source" means read in the proje
 2026-12-27, and "run" tried in labwc 0.20.2 on the headless backend of wlroots 0.20.2 that day,
 with input from a virtual pointer and pictures by grim. Nothing was run in KWin.
 
-## muon 0.3.0 on Wayland
+## What works
 
-Run on `weston --backend=headless` with `QT_QPA_PLATFORM=wayland`, `WAYLAND_DEBUG=1`: it starts
-and does not crash, as an ordinary 160x900 `xdg_toplevel` with the app id `muon`. It docks
-nowhere, and `XConnection::open()` gives nothing, so there is no window model; `Services` ties
-Pulse and Mpris to that, so Sound and Media have no service either.
+The shelf docks, resizes and closes by its ridge, and has its menus, windows and settings. There is
+no window model yet, so Tasks and World View are empty, and `Services` ties Pulse and Mpris to one,
+so Sound and Media have no service either. The dropper cannot read the screen. A compositor tells
+no window's place, so a pop-out opens where the compositor likes and the config keeps 0, 0 for it.
 
 ## What compositors offer
 
@@ -57,6 +57,8 @@ the surface.
 
 ## Docking (run)
 
+`LayerDock` does it, beside `DockHints`, which does it on X; each is idle on the other's platform.
+
 - A shelf anchored to the top left with a zone of -1 lies exactly where its margins say, over what
   others reserve. A transparent surface of 1x1 anchored to the edge, with the shelf's thickness
   for its zone, keeps its room. Three shelves meeting at the corners lay right whatever order they
@@ -66,12 +68,18 @@ the surface.
 - So dragging the ridge of a right or bottom shelf measures from a corner that moves with it.
   Taking the thickness of the moment, not the one at the press, follows the pointer; at 1000 events
   a second it ended within 2 px, without running away.
-- Tooltips show only with `Qt::WA_AlwaysShowToolTips`: a layer surface without the keyboard is
-  never the active window.
+- Tooltips show only with `Qt::WA_AlwaysShowToolTips`, as on X: the shelf is never the active window.
 - At a scale of 1.25 Qt draws at 1.25 and nothing is resampled.
+- A layer surface stays with the output it was made on. labwc keeps it there, unseen and without a
+  word, when the output is turned off, and dismisses it when the output is unplugged, on which
+  layer-shell-qt closes the window unless told not to. So the shelf is hidden and shown again, which
+  makes a new surface, whenever the primary screen is another.
+- With every output off, as with a laptop's lid shut, Qt has a placeholder screen of no size. A
+  shelf laid on it asks for a negative size, a protocol error that ends the program.
 
 ## To check
 
 - That the page and focus events of one switch arrive within the model's 5 ms.
+- The RPM with `layer-shell-qt-devel`, which Fedora 42 has at 6.6.3. Its header has every call used.
 - In KWin: all of Docking, and whether an unprivileged program may bind the window list beside
   Plasma's own panel.

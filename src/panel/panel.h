@@ -2,6 +2,7 @@
 
 #include "panel/config.h"
 #include "panel/lineup.h"
+#include "wayland/layerdock.h"
 #include "x11/dockhints.h"
 
 #include <QMargins>
@@ -147,5 +148,6 @@ private:
     Lineup m_lineup;
     std::optional<Drag> m_drag;
     DockHints m_dock;
+    LayerDock m_layer;
     QTimer m_settle;
 };

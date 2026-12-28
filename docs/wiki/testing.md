@@ -36,6 +36,12 @@ Build and test commands are in AGENTS.md.
   - `xterm` dies on a `chown` of its pty there; `xclock`, `xeyes` and
     `xmessage` (which takes focus) serve as clients. `xdotool` clicks the
     shelf.
+- labwc runs without a screen, for anything Wayland: `WLR_BACKENDS=headless WLR_RENDERER=pixman
+  WLR_LIBINPUT_NO_DEVICES=1 WLR_HEADLESS_OUTPUTS=2 labwc -C <config dir>`, in an `XDG_RUNTIME_DIR`
+  of its own, which also gives muon a lock and a socket of its own.
+  - `grim` takes the picture. Input comes from a client of `zwlr_virtual_pointer_manager_v1`, and
+    outputs are scaled and turned off through `zwlr_output_manager_v1`; both are a page of C.
+  - The action `VirtualOutputRemove` unplugs an output, which turning one off does not amount to.
 - Qt Test for pure logic: layout, palette derivation and files, export
   substitution, task ordering and overflow, `_NET_WM_ICON` decoding, icon
   names from `.desktop` files, formats.
