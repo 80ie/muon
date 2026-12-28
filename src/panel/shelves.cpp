@@ -21,8 +21,8 @@ Shelves::Shelves(const Palette& palette, const Catalog& catalog, const Config& c
     , m_services(services)
     , m_create(std::move(create))
 {
-    connect(
-        QGuiApplication::primaryScreen(), &QScreen::geometryChanged, this, &Shelves::joinShelves);
+    connect(qGuiApp, &QGuiApplication::primaryScreenChanged, this, &Shelves::follow);
+    follow(QGuiApplication::primaryScreen());
     load(config);
 }
 
@@ -142,6 +142,12 @@ std::unique_ptr<Panel> Shelves::makePanel()
         [this, p](const QString& id) { emit settingsRequested(p->side(), id); });
     connect(p, &Panel::quitRequested, this, &Shelves::quitRequested);
     return panel;
+}
+
+void Shelves::follow(QScreen* screen)
+{
+    connect(screen, &QScreen::geometryChanged, this, &Shelves::joinShelves, Qt::UniqueConnection);
+    joinShelves();
 }
 
 void Shelves::joinShelves()

@@ -11,6 +11,7 @@
 #include <vector>
 
 class Catalog;
+class QScreen;
 class Services;
 class ShelfWidget;
 struct ItemContext;
@@ -81,6 +82,8 @@ private:
     void matchPanels();
     // Gives `panel` what the config has of the shelf on `edge`.
     void setUp(Panel& panel, Qt::Edge edge);
+    // Lays the panels along the edges of `screen`, now the primary one, and again as it changes.
+    void follow(QScreen* screen);
     // Tells each panel what it needs to meet the others.
     void joinShelves();
     // A new item, whose settings go into the config as it changes them.
