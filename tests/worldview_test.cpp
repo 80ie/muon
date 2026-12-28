@@ -2,6 +2,7 @@
 #include "palette/palette.h"
 #include "widgets/itemstore.h"
 #include "widgets/worldview.h"
+#include "x11/fvwmpager.h"
 
 #include <QDir>
 #include <QFile>

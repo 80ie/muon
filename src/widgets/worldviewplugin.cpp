@@ -1,6 +1,7 @@
 #include "sdk/itemplugin.h"
 #include "sdk/services.h"
 #include "widgets/worldview.h"
+#include "x11/fvwm.h"
 
 #include <QObject>
 

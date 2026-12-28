@@ -1,24 +1,19 @@
 #include "widgets/worldview.h"
 #include "paint/bevel.h"
 #include "palette/palette.h"
-#include "widgets/foreignslot.h"
 #include "widgets/itemstore.h"
 #include "widgets/worldpaint.h"
 #include "x11/client.h"
 #include "x11/connection.h"
+#include "x11/fvwmpager.h"
 #include "x11/windowmodel.h"
 
-#include <QFontInfo>
-#include <QFontMetrics>
 #include <QGuiApplication>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QScreen>
-#include <QStandardPaths>
-#include <QtMath>
 
 #include <algorithm>
-#include <array>
 #include <utility>
 
 #include <xcb/xcb.h>
@@ -27,35 +22,8 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-constexpr QLatin1StringView alias = "MuonWorldView"_L1;
-// Far above the numbers configs give their own colorsets.
-constexpr int deskColorset = 300;
-constexpr int hilightColorset = 301;
-constexpr int windowColorset = 302;
-constexpr int focusColorset = 303;
-// FvwmPager's label bar is the font's height and a pixel either side.
-constexpr int labelPadding = 2;
-constexpr int settleMs = 50;
-// How long a pager that was started has to show its window.
-constexpr int deadlineMs = 5000;
-constexpr int retryMs = 500;
-constexpr int retries = 20;
-// The well stands in from the widget's sides, and the pager in from the well's edges.
-constexpr int wellMargin = 6;
-constexpr int wellInset = 4;
 // FvwmPager's MoveThreshold: a middle press that moves less is a click.
 constexpr int dragThreshold = 3;
-
-// The font at the whole size in the screen's pixels that xftName() asks fvwm for, so that both
-// measure alike: FvwmPager lays out its labels in the screen's pixels.
-QFont inDevicePixels(const QFont& font, qreal ratio)
-{
-    QFont sized = font;
-    sized.setPixelSize(qRound(QFontInfo(font).pixelSize() * ratio));
-    return sized;
-}
-
-int deskCount(const WorldViewSettings& settings) { return settings.currentDesk ? 1 : 2; }
 
 QString framesKey(WorldFrames frames)
 {
@@ -83,74 +51,6 @@ void writeSettings(ItemStore& store, const WorldViewSettings& settings)
 
 } // namespace
 
-// FvwmMFL hands fvwm FVWMMFL_SOCKET only after StartFunction has run, so a panel started there
-// never has it. FvwmCommand finds the socket without it.
-bool fvwmReachable()
-{
-    return qEnvironmentVariableIsSet("FVWM_IS_FVWM3")
-        && !QStandardPaths::findExecutable(u"FvwmCommand"_s).isEmpty();
-}
-
-QSize pagerSize(int width, QSize screen, int labelHeight, const WorldViewSettings& settings)
-{
-    const int page = settings.deskHeight ? qRound(double(width) * *settings.deskHeight / 100.0)
-                                         : qRound(double(width) * screen.height() / screen.width());
-    return QSize(width, deskCount(settings) * (labelHeight + page));
-}
-
-QRect pagerArea(QSize widget)
-{
-    return QRect(QPoint(), widget)
-        .adjusted(wellMargin + wellInset, wellInset, -wellMargin - wellInset, -wellInset);
-}
-
-QString xftName(const QFont& font)
-{
-    // fontconfig's names for the weights 100 to 900.
-    static constexpr std::array weights { "thin"_L1, "extralight"_L1, "light"_L1, "regular"_L1,
-        "medium"_L1, "semibold"_L1, "bold"_L1, "extrabold"_L1, "black"_L1 };
-    const QFontInfo info(font);
-    const std::size_t weight = std::clamp((info.weight() + 50) / 100, 1, 9) - 1;
-    return u"xft:%1:pixelsize=%2:weight=%3%4"_s.arg(info.family(),
-        QString::number(info.pixelSize()), weights[weight],
-        info.italic() ? u":slant=italic"_s : QString());
-}
-
-QStringList pagerColorsets(const Palette& palette)
-{
-    const auto colorset = [](int number, const QColor& fore, const QColor& back) {
-        return u"Colorset %1 fg %2, bg %3, Plain, NoShape"_s.arg(
-            QString::number(number), fore.name(), back.name());
-    };
-    // The pager's mini windows are a border and a fill, so World View's rim and title row go.
-    const WorldWindowColors window = worldWindowColors(palette, false);
-    const WorldWindowColors focus = worldWindowColors(palette, true);
-    return { colorset(deskColorset, palette.lattice, palette.desk),
-        colorset(hilightColorset, palette.ink, palette.currentDesk),
-        colorset(windowColorset, window.border, window.body),
-        colorset(focusColorset, focus.border, focus.body) };
-}
-
-QStringList pagerLaunch(
-    const Palette& palette, const QString& font, QSize size, const WorldViewSettings& settings)
-{
-    QStringList commands { u"KillModule FvwmPager "_s + alias,
-        u"DestroyModuleConfig "_s + alias + u":*"_s };
-    for (const QString& option :
-        { u"Colorset %1"_s.arg(deskColorset), u"HilightColorset %1"_s.arg(hilightColorset),
-            u"WindowColorset %1"_s.arg(windowColorset), u"FocusColorset %1"_s.arg(focusColorset),
-            u"Font "_s + font, u"Rows %1"_s.arg(deskCount(settings)), u"SolidSeparators"_s,
-            u"HideSmallWindows"_s, u"UseSkipList"_s,
-            u"Geometry %1x%2"_s.arg(size.width()).arg(size.height()) })
-        commands.append(u"*"_s + alias + u": "_s + option);
-    if (settings.icons)
-        commands.append(u"*"_s + alias + u": MiniIcons"_s);
-    commands.append(pagerColorsets(palette));
-    // FvwmPager takes * for the first desk to mean whichever desk is current.
-    commands.append(u"Module FvwmPager "_s + alias + (settings.currentDesk ? u" *"_s : u" 0 1"_s));
-    return commands;
-}
-
 WorldViewSettings readWorldViewSettings(const ItemStore& store)
 {
     WorldViewSettings settings;
@@ -177,6 +77,10 @@ WorldView::WorldView(
 {
     connect(QGuiApplication::primaryScreen(), &QScreen::virtualGeometryChanged, this,
         [this](const QRect& geometry) { setScreen(geometry.size()); });
+    connect(&m_fvwm, &FvwmCommands::failed, this, [this](const QByteArray& why) {
+        if (!m_pager || !m_pager->launchFailed(why))
+            qWarning("worldview: %s", why.constData());
+    });
     if (!windows)
         return;
     m_world = windows->world();
@@ -185,32 +89,12 @@ WorldView::WorldView(
         loadIcons(true);
         update();
     });
-    m_settle.setSingleShot(true);
-    m_settle.setInterval(settleMs);
-    connect(&m_settle, &QTimer::timeout, this, &WorldView::launch);
-    m_deadline.setSingleShot(true);
-    m_deadline.setInterval(deadlineMs);
-    connect(&m_deadline, &QTimer::timeout, this, [this] { failed("FvwmPager showed no window"); });
-
-    m_fvwm.setProgram(u"FvwmCommand"_s);
-    m_fvwm.setArguments({ u"-c"_s });
-    m_fvwm.setProcessChannelMode(QProcess::MergedChannels);
-    connect(&m_fvwm, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
-        const QByteArray output = "FvwmCommand failed: " + m_fvwm.readAll().trimmed();
-        if (status != QProcess::NormalExit || code != 0) {
-            if (m_launching)
-                failed(output);
-            else
-                qWarning("worldview: %s", output.constData());
-        }
-        flush();
-    });
     loadIcons(true);
     if (m_settings.pager)
         startPager();
 }
 
-WorldView::~WorldView() { stopPager(); }
+WorldView::~WorldView() = default;
 
 QString WorldView::id() const { return u"worldview"_s; }
 
@@ -218,14 +102,11 @@ int WorldView::heightForWidth(int width) const
 {
     if (!m_settings.pager)
         return worldLayout(width, m_world.grid, m_world.page).height;
-    const qreal ratio = devicePixelRatio();
-    const int label
-        = qCeil((QFontMetrics(inDevicePixels(font(), ratio)).height() + labelPadding) / ratio);
-    const int inside = width - 2 * (wellMargin + wellInset);
-    return pagerSize(inside, m_screen, label, m_settings).height() + 2 * wellInset;
+    const int label = pagerLabelHeight(font(), devicePixelRatio());
+    const int inside = width - 2 * (pagerWellMargin + pagerWellInset);
+    return pagerSize(inside, m_screen, label, m_settings).height() + 2 * pagerWellInset;
 }
 
-// Settings that leave the slot's size as it was still need a new pager.
 void WorldView::setSettings(const WorldViewSettings& settings)
 {
     const bool pagerChanged = settings.pager != m_settings.pager;
@@ -242,10 +123,9 @@ void WorldView::setSettings(const WorldViewSettings& settings)
         if (settings.pager)
             startPager();
         else
-            stopPager();
-    } else if (m_slot) {
-        m_launched = QSize();
-        m_settle.start();
+            m_pager.reset();
+    } else if (m_pager) {
+        m_pager->relaunch();
     }
 }
 
@@ -294,8 +174,8 @@ void WorldView::setScreen(QSize size)
 
 void WorldView::paletteSettled()
 {
-    if (m_slot)
-        send(pagerColorsets(m_palette));
+    if (m_pager)
+        m_pager->recolor();
 }
 
 void WorldView::paintEvent(QPaintEvent*)
@@ -310,15 +190,13 @@ void WorldView::paintEvent(QPaintEvent*)
         return;
     }
     p.fillRect(rect(), m_palette.tone(0));
-    paint::trough(p, rect().adjusted(wellMargin, 0, -wellMargin, 0), m_palette);
+    paint::trough(p, rect().adjusted(pagerWellMargin, 0, -pagerWellMargin, 0), m_palette);
 }
 
 void WorldView::resizeEvent(QResizeEvent*)
 {
-    if (!m_slot)
-        return;
-    m_slot->setGeometry(pagerArea(size()));
-    m_settle.start();
+    if (m_pager)
+        m_pager->setGeometry(pagerArea(size()));
 }
 
 void WorldView::mousePressEvent(QMouseEvent* event)
@@ -330,7 +208,7 @@ void WorldView::mousePressEvent(QMouseEvent* event)
     const QPoint at = event->position().toPoint();
     if (event->button() == Qt::LeftButton) {
         if (const std::optional<QPoint> page = worldPageAt(layout, at)) {
-            send({ u"GotoPage %1 %2"_s.arg(page->x()).arg(page->y()) });
+            m_fvwm.send({ u"GotoPage %1 %2"_s.arg(page->x()).arg(page->y()) });
             event->accept();
         }
     } else if (event->button() == Qt::MiddleButton && showsWindows(layout, m_settings.frames)) {
@@ -366,7 +244,7 @@ void WorldView::mouseReleaseEvent(QMouseEvent* event)
     const Grab grab = *std::exchange(m_grab, std::nullopt);
     const QString window = u"WindowId 0x%1 "_s.arg(grab.window, 0, 16);
     if (!grab.dragging) {
-        send({ window + u"FlipFocus NoWarp"_s });
+        m_fvwm.send({ window + u"FlipFocus NoWarp"_s });
         return;
     }
     update();
@@ -375,7 +253,8 @@ void WorldView::mouseReleaseEvent(QMouseEvent* event)
     if (!layout.grid.contains(at))
         return;
     const QPoint by = worldPoint(layout, at) - worldPoint(layout, grab.pressed);
-    send({ window + QString::asprintf("Move w%+dp w%+dp", by.x(), by.y()), window + u"Raise"_s });
+    m_fvwm.send(
+        { window + QString::asprintf("Move w%+dp w%+dp", by.x(), by.y()), window + u"Raise"_s });
 }
 
 // The press gave muon the pointer, as an implicit grab, and fvwm's interactive move needs it. So
@@ -386,93 +265,14 @@ void WorldView::handOff()
     xcb_ungrab_pointer(connection, XCB_CURRENT_TIME);
     xcb_flush(connection);
     const QString window = u"WindowId 0x%1 "_s.arg(m_grab->window, 0, 16);
-    send({ window + u"Raise"_s, window + u"Move Pointer"_s });
+    m_fvwm.send({ window + u"Raise"_s, window + u"Move Pointer"_s });
     m_grab.reset();
     update();
 }
 
 void WorldView::startPager()
 {
-    m_slot = new ForeignSlot(*m_windows, this);
-    m_slot->setGeometry(pagerArea(size()));
-    m_slot->show();
-    connect(m_slot, &ForeignSlot::embedded, this, [this] {
-        m_deadline.stop();
-        m_launching = false;
-        m_retries = 0;
-        m_settle.start();
-    });
-    // Losing the pager otherwise than to its successor means fvwm restarted or the module died.
-    connect(m_slot, &ForeignSlot::lost, this, [this] {
-        if (!m_launching)
-            relaunchSoon();
-    });
-    m_settle.start();
-}
-
-void WorldView::stopPager()
-{
-    if (!m_slot)
-        return;
-    m_settle.stop();
-    m_deadline.stop();
-    m_launching = false;
-    m_retries = 0;
-    m_launched = QSize();
-    delete std::exchange(m_slot, nullptr);
-    QProcess::startDetached(u"FvwmCommand"_s, { u"KillModule FvwmPager "_s + alias });
-}
-
-// One launch at a time, or the window of the first could be taken and then killed by the second.
-// A size that changes meanwhile is picked up when the window arrives.
-void WorldView::launch()
-{
-    if (!m_slot)
-        return;
-    const QSize size = m_slot->size();
-    if (m_launching || size == m_launched || size.isEmpty())
-        return;
-    m_launched = size;
-    m_launching = true;
-    m_deadline.start();
-    m_slot->find(alias);
-    const qreal ratio = devicePixelRatio();
-    send(pagerLaunch(m_palette, xftName(inDevicePixels(font(), ratio)), size * ratio, m_settings));
-}
-
-// A launch comes to nothing while fvwm restarts, which is also when it kills the pager.
-void WorldView::failed(const QByteArray& why)
-{
-    m_deadline.stop();
-    m_launching = false;
-    if (m_retries == retries) {
-        qWarning("worldview: %s", why.constData());
-        return;
-    }
-    ++m_retries;
-    relaunchSoon();
-}
-
-void WorldView::relaunchSoon()
-{
-    m_launched = QSize();
-    QTimer::singleShot(retryMs, this, &WorldView::launch);
-}
-
-void WorldView::send(const QStringList& commands)
-{
-    m_queued.append(commands);
-    if (m_fvwm.state() == QProcess::NotRunning)
-        flush();
-}
-
-// One FvwmCommand at a time, so that fvwm takes the commands in the order they were sent.
-void WorldView::flush()
-{
-    if (m_queued.isEmpty())
-        return;
-    m_fvwm.start();
-    m_fvwm.write((m_queued.join(u'\n') + u'\n').toUtf8());
-    m_fvwm.closeWriteChannel();
-    m_queued.clear();
+    m_pager = std::make_unique<FvwmPager>(*m_windows, m_palette, m_settings, m_fvwm, this);
+    m_pager->setGeometry(pagerArea(size()));
+    m_pager->show();
 }
