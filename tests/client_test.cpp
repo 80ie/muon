@@ -67,6 +67,15 @@ private slots:
         QVERIFY(!isOnTop(1, shown, { }));
     }
 
+    void aMinimizedWindowIsNotOnTop()
+    {
+        std::vector<Client> shown(2);
+        shown[0].window = 1;
+        shown[1].window = 2;
+        shown[1].minimized = true;
+        QVERIFY(isOnTop(1, shown, std::vector<quint32> { 1, 2 }));
+    }
+
     void decodeIconsKeepsEverySize()
     {
         std::vector<quint32> value;

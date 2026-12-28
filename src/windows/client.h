@@ -38,7 +38,8 @@ struct Client {
 // left out.
 bool isShown(const Client& client, const QRect& screen, quint32 desktop);
 
-// Whether `window` lies above every other of `shown`. `stacking` runs bottom to top.
+// Whether `window` lies above every other of `shown` that is not minimized, which keep their place
+// in `stacking`. That runs bottom to top.
 bool isOnTop(quint32 window, const std::vector<Client>& shown, std::span<const quint32> stacking);
 
 // The images in a _NET_WM_ICON value, up to any that is cut short.

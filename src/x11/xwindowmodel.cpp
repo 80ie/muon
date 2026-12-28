@@ -97,7 +97,7 @@ void XWindowModel::toggle(quint32 window)
     const auto client = std::ranges::find(m_shown, window, &Client::window);
     if (client == m_shown.end())
         return;
-    if (client->focused && !client->minimized && isOnTop(window, m_shown, m_stacking))
+    if (client->focused && isOnTop(window, m_shown, m_stacking))
         minimize(window);
     else
         activate(window);

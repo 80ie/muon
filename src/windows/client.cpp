@@ -15,7 +15,8 @@ bool isShown(const Client& client, const QRect& screen, quint32 desktop)
 bool isOnTop(quint32 window, const std::vector<Client>& shown, std::span<const quint32> stacking)
 {
     const auto isListed = [&shown](quint32 w) {
-        return std::ranges::find(shown, w, &Client::window) != shown.end();
+        const auto client = std::ranges::find(shown, w, &Client::window);
+        return client != shown.end() && !client->minimized;
     };
     const auto topFirst = stacking | std::views::reverse;
     const auto top = std::ranges::find_if(topFirst, isListed);
