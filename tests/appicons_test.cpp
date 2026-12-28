@@ -1,4 +1,4 @@
-#include "x11/appicons.h"
+#include "windows/appicons.h"
 
 #include <QDir>
 #include <QFile>

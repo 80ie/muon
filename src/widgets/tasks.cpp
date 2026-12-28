@@ -7,11 +7,10 @@
 #include "widgets/itemstore.h"
 #include "widgets/taskpaint.h"
 #include "widgets/taskrow.h"
-#include "x11/appicons.h"
-#include "x11/requests.h"
+#include "windows/appicons.h"
+#include "windows/trace.h"
+#include "windows/windowmodel.h"
 #include "x11/thumbnails.h"
-#include "x11/trace.h"
-#include "x11/windowmodel.h"
 
 #include <QCheckBox>
 #include <QHelpEvent>
@@ -206,7 +205,7 @@ void Tasks::mouseReleaseEvent(QMouseEvent* event)
     if (event->button() == Qt::LeftButton)
         m_model->toggle(m_tasks[*task].window);
     else if (event->button() == Qt::MiddleButton)
-        closeClient(m_model->connection(), m_tasks[*task].window);
+        m_model->close(m_tasks[*task].window);
 }
 
 void Tasks::addMenuEntries(QMenu& menu, QPoint at)
@@ -216,18 +215,17 @@ void Tasks::addMenuEntries(QMenu& menu, QPoint at)
         return;
     const Client& client = m_tasks[*task];
     const quint32 window = client.window;
-    const XConnection* x = &m_model->connection();
     menu.addAction(client.pinned ? u"Unpin"_s : u"Pin"_s, this,
-        [x, window, pin = !client.pinned] { setClientPinned(*x, window, pin); });
+        [this, window, pin = !client.pinned] { m_model->setPinned(window, pin); });
     menu.addSeparator();
     if (client.minimized)
-        menu.addAction(u"Restore"_s, this, [x, window] { activateClient(*x, window); });
+        menu.addAction(u"Restore"_s, this, [this, window] { m_model->activate(window); });
     else
-        menu.addAction(u"Minimize"_s, this, [x, window] { minimizeClient(*x, window); });
+        menu.addAction(u"Minimize"_s, this, [this, window] { m_model->minimize(window); });
     menu.addAction(client.maximized ? u"Unmaximize"_s : u"Maximize"_s, this,
-        [x, window, maximize = !client.maximized] { setClientMaximized(*x, window, maximize); });
+        [this, window, maximize = !client.maximized] { m_model->setMaximized(window, maximize); });
     menu.addSeparator();
-    menu.addAction(u"Close"_s, this, [x, window] { closeClient(*x, window); });
+    menu.addAction(u"Close"_s, this, [this, window] { m_model->close(window); });
 }
 
 void Tasks::wheelEvent(QWheelEvent* event)

@@ -11,7 +11,7 @@
 
 #include <xcb/xcb.h>
 
-class WindowModel;
+class XWindowModel;
 class XConnection;
 
 // The width and height a capture is scaled down to fit, in Qt's pixels.
@@ -25,8 +25,8 @@ class Thumbnails : public QObject {
     Q_OBJECT
 
 public:
-    static std::unique_ptr<Thumbnails> open(XConnection& x, WindowModel& model);
-    Thumbnails(XConnection& x, WindowModel& model);
+    static std::unique_ptr<Thumbnails> open(XConnection& x, XWindowModel& model);
+    Thumbnails(XConnection& x, XWindowModel& model);
 
 private:
     struct Capture {
@@ -41,7 +41,7 @@ private:
     quint32 name(quint32 window) const;
 
     XConnection& m_x;
-    WindowModel& m_model;
+    XWindowModel& m_model;
     std::vector<quint32> m_shown;
     // The focused window's storage, held so that it can still be read once the window is
     // minimized, which comes before the focus moves.

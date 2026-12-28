@@ -1,6 +1,7 @@
 #include "sdk/services.h"
 #include "media/mpris.h"
 #include "media/pulse.h"
+#include "x11/xwindowmodel.h"
 
 #include <QDBusConnection>
 
@@ -10,6 +11,8 @@ Services::Services(WindowModel* windows)
 }
 
 Services::~Services() = default;
+
+XWindowModel* Services::xWindows() const { return qobject_cast<XWindowModel*>(m_windows); }
 
 Pulse* Services::pulse()
 {

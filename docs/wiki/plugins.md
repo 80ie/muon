@@ -25,7 +25,7 @@ found in the plug-in directories are built.
 `QPluginLoader` with `Q_PLUGIN_METADATA(IID … FILE "item.json")`. The JSON
 is readable without loading the library (`QPluginLoader::metaData()`), so
 New Item can list types, icons, descriptions and orientations without
-running plug-in code. Version the IID (`muon.Item/5`) and bump it when the
+running plug-in code. Version the IID (`muon.Item/6`) and bump it when the
 interface breaks: Qt then refuses a mismatched plug-in before any call. The
 loader also refuses one built against an incompatible Qt.
 
@@ -129,7 +129,7 @@ paints its own divider above its strip. Sound and World View are a `Body`.
 ## The item interface and services
 
 `src/sdk/itemplugin.h` is the interface, `Q_DECLARE_INTERFACE(ItemPlugin,
-"muon.Item/5")`: `unavailable(const Services&)`, why the type cannot run, empty
+"muon.Item/6")`: `unavailable(const Services&)`, why the type cannot run, empty
 if it can, and `create(const ItemContext&)`, which makes the item from the
 palette, its `ItemStore`, the services and its parent. The JSON holds `id`
 (the type's id, which an item names in `type`, or by its key where it has none; the
@@ -156,15 +156,16 @@ wants its own picture before then names a path in muon's resources, or none. (Th
 Separator and plug-in, and of World View and Shelf, are the same pixels in Photon's files, so a
 test cannot tell them apart by their pixels; `magick compare -metric AE` gives 0 for both.)
 
-`src/sdk/services.h` is what the program runs once: the window list (null without
-X), and `pulse()` and `mpris()`, each made on the first request, shared by every
+`src/sdk/services.h` is what the program runs once: the window list, `windows()`, an abstract
+`WindowModel`; `xWindows()`, the same list where it is X's, for the items that hold X windows,
+the tray and the pager (the split took the IID to `muon.Item/6`); and `pulse()` and `mpris()`, each made on the first request, shared by every
 item that asks, and null without a window list, which is how `--render` and the
 tests keep items from talking to PulseAudio or D-Bus. The program makes one in
 `main.cpp`. Media and Sound take the `Mpris*` and `Pulse*` and start from what it
 already holds, since a second item meets a service that has been running.
 
 World View asks `fvwmReachable()` in its own `unavailable()`, and the tray looks for
-stalonetray in its own: nothing else uses fvwm, so there is no fvwm service.
+stalonetray in its own. X's window model sends fvwm what World View asks of it.
 
 ## The SDK library and the modules
 
@@ -181,9 +182,9 @@ The headers a plug-in can include are a file set of `muoncore` (`CMakeLists.txt`
 installed under `include/muon/` with their relative paths (`#include "sdk/itemplugin.h"`
 works in the tree and out of it). The list is the closure of what the seven built-ins
 include that is not their own: `sdk/`, `widgets/{shelfwidget,itemstore,foreignslot}.h`,
-`palette/palette.h`, `paint/{bevel,font}.h`, `media/{pulse,mpris,player,coverart}.h` and
-`x11/*` the window model needs. A header a built-in starts to include must join the list.
-The interface id is `Q_DECLARE_INTERFACE(ItemPlugin, "muon.Item/5")` in
+`palette/palette.h`, `paint/{bevel,font}.h`, `media/{pulse,mpris,player,coverart}.h`,
+`windows/*`, and `x11/*` that X's window model needs. A header a built-in starts to include must join the list.
+The interface id is `Q_DECLARE_INTERFACE(ItemPlugin, "muon.Item/6")` in
 `sdk/itemplugin.h`; a plug-in repeats the literal in its `Q_PLUGIN_METADATA`, since moc
 reads no constant, and one that does not match is refused when found.
 
@@ -208,7 +209,7 @@ which parses the file's ELF note without `dlopen`). A plug-in is refused with on
 `qWarning` naming the file and the reason, and its type is not listed, when Qt gives no
 metadata or an error (another Qt: Qt keeps the metadata and gives the reason as the
 loader's error, so the check is that the error is the one a new loader has), when its IID
-is not `muon.Item/5`, or when it has no `id`. The first plug-in of an `id` wins, silently.
+is not `muon.Item/6`, or when it has no `id`. The first plug-in of an `id` wins, silently.
 The same directory twice (`~/.local` is both) is read once. Types are sorted by the built-ins'
 order and then by id. Group, the program's own type (`groupType`, `config.h`), is in every
 catalog from the start, first, as Photon's New Item list puts its containers first: an

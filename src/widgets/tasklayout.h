@@ -1,7 +1,7 @@
 #pragma once
 
 #include "paint/font.h"
-#include "x11/client.h"
+#include "windows/client.h"
 
 #include <QRect>
 #include <QSize>

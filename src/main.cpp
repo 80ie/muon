@@ -16,10 +16,10 @@
 #include "widgets/catalog.h"
 #include "widgets/itemstore.h"
 #include "widgets/shelfwidget.h"
+#include "windows/trace.h"
 #include "x11/connection.h"
 #include "x11/thumbnails.h"
-#include "x11/trace.h"
-#include "x11/windowmodel.h"
+#include "x11/xwindowmodel.h"
 
 #include <QApplication>
 #include <QCommandLineParser>
@@ -267,7 +267,7 @@ int main(int argc, char* argv[])
     if (parser.isSet(traceOption))
         QLoggingCategory::setFilterRules(u"muon.trace-x.info=true"_s);
     const std::unique_ptr<XConnection> x = XConnection::open();
-    const std::unique_ptr<WindowModel> windows = x ? std::make_unique<WindowModel>(*x) : nullptr;
+    const std::unique_ptr<XWindowModel> windows = x ? std::make_unique<XWindowModel>(*x) : nullptr;
     const std::unique_ptr<Thumbnails> thumbnails = x ? Thumbnails::open(*x, *windows) : nullptr;
     Services services(windows.get());
     if (parser.isSet(onlyOption))

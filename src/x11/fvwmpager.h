@@ -2,13 +2,13 @@
 
 #include "widgets/foreignslot.h"
 #include "widgets/worldview.h"
+#include "x11/fvwm.h"
 
 #include <QRect>
 #include <QSize>
 #include <QStringList>
 #include <QTimer>
 
-class FvwmCommands;
 class QFont;
 
 // The well stands in from the widget's sides, and the pager in from the well's edges.
@@ -37,27 +37,26 @@ class FvwmPager : public ForeignSlot {
     Q_OBJECT
 
 public:
-    FvwmPager(WindowModel& windows, const Palette& palette, const WorldViewSettings& settings,
-        FvwmCommands& fvwm, QWidget* parent);
+    FvwmPager(XWindowModel& windows, const Palette& palette, const WorldViewSettings& settings,
+        QWidget* parent);
     ~FvwmPager() override;
 
     // For settings that changed.
     void relaunch();
     // For a palette that settled.
     void recolor();
-    // Retries the launch in flight; false if there is none.
-    bool launchFailed(const QByteArray& why);
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
 
 private:
     void launch();
+    void failed(const QByteArray& why);
     void relaunchSoon();
 
     const Palette& m_palette;
     const WorldViewSettings& m_settings;
-    FvwmCommands& m_fvwm;
+    FvwmCommands m_fvwm;
     QTimer m_settle;
     // The size the pager was last started at, and whether its window has yet to arrive.
     QSize m_launched;

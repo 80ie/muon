@@ -1,6 +1,6 @@
 #pragma once
 
-#include "x11/pages.h"
+#include "windows/pages.h"
 
 #include <QPoint>
 #include <QRect>

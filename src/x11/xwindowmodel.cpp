@@ -1,8 +1,7 @@
-#include "x11/windowmodel.h"
+#include "x11/xwindowmodel.h"
+#include "windows/trace.h"
 #include "x11/connection.h"
 #include "x11/reply.h"
-#include "x11/requests.h"
-#include "x11/trace.h"
 
 #include <QStandardPaths>
 
@@ -68,7 +67,7 @@ void selectEvents(xcb_connection_t* c, quint32 window, quint32 events)
 
 } // namespace
 
-WindowModel::WindowModel(XConnection& x)
+XWindowModel::XWindowModel(XConnection& x)
     : m_x(x)
     , m_screen(0, 0, x.screen().width_in_pixels, x.screen().height_in_pixels)
     , m_apps(readDesktopEntries(
@@ -76,7 +75,7 @@ WindowModel::WindowModel(XConnection& x)
 {
     m_update.setSingleShot(true);
     m_update.setInterval(gatherMs);
-    connect(&m_update, &QTimer::timeout, this, &WindowModel::update);
+    connect(&m_update, &QTimer::timeout, this, &XWindowModel::update);
     m_hold.setSingleShot(true);
     m_hold.setInterval(holdMs);
     connect(&m_hold, &QTimer::timeout, this, [this] {
@@ -84,13 +83,15 @@ WindowModel::WindowModel(XConnection& x)
         m_world = std::move(m_held);
         emit worldChanged();
     });
-    connect(&x, &XConnection::received, this, &WindowModel::handle);
+    connect(&x, &XConnection::received, this, &XWindowModel::handle);
+    connect(&m_fvwm, &FvwmCommands::failed, this,
+        [](const QByteArray& why) { qWarning("fvwm: %s", why.constData()); });
     const std::array<xcb_atom_t, 6> root = rootProperties(x.atoms());
     m_staleRoot.insert(root.begin(), root.end());
     update();
 }
 
-void WindowModel::setThumbnail(quint32 window, const QImage& thumbnail)
+void XWindowModel::setThumbnail(quint32 window, const QImage& thumbnail)
 {
     if (Client* client = find(window)) {
         client->thumbnail = thumbnail;
@@ -100,7 +101,7 @@ void WindowModel::setThumbnail(quint32 window, const QImage& thumbnail)
 
 // Focus and stacking come apart under click to focus, where a window can keep the focus while
 // buried, and minimizing on focus alone would put away a window the click meant to raise.
-void WindowModel::toggle(quint32 window) const
+void XWindowModel::toggle(quint32 window)
 {
     const auto client = std::ranges::find(m_shown, window, &Client::window);
     if (client == m_shown.end())
@@ -111,12 +112,12 @@ void WindowModel::toggle(quint32 window) const
     const auto stacked = m_stacking | std::views::reverse;
     const auto top = std::ranges::find_if(stacked, shown);
     if (client->focused && !client->minimized && top != stacked.end() && *top == window)
-        minimizeClient(m_x, window);
+        minimize(window);
     else
-        activateClient(m_x, window);
+        activate(window);
 }
 
-void WindowModel::handle(const xcb_generic_event_t* event)
+void XWindowModel::handle(const xcb_generic_event_t* event)
 {
     const Atoms& atoms = m_x.atoms();
     const quint32 root = m_x.screen().root;
@@ -176,7 +177,7 @@ void WindowModel::handle(const xcb_generic_event_t* event)
     }
 }
 
-void WindowModel::schedule()
+void XWindowModel::schedule()
 {
     if (!m_update.isActive())
         m_update.start();
@@ -184,7 +185,7 @@ void WindowModel::schedule()
 
 // Every request goes out before any reply is waited for, so a pass costs one round trip, and
 // one more if windows were added.
-void WindowModel::update()
+void XWindowModel::update()
 {
     const double started = traceClock();
     // A place in the desktop is the root position plus the viewport, so both come from one read:
@@ -229,7 +230,7 @@ void WindowModel::update()
 
 // fvwm moves the windows of a page switch under a server grab, then writes the viewport after a
 // round trip of its own, and under load an update can fall between.
-void WindowModel::offerWorld(World world)
+void XWindowModel::offerWorld(World world)
 {
     if (awaitsViewport(m_world, world)) {
         qCInfo(traceX, "%.3f world held", traceClock());
@@ -246,7 +247,7 @@ void WindowModel::offerWorld(World world)
     emit worldChanged();
 }
 
-std::vector<WindowModel::RootRequest> WindowModel::requestRoot()
+std::vector<XWindowModel::RootRequest> XWindowModel::requestRoot()
 {
     std::vector<RootRequest> requests;
     for (xcb_atom_t atom : m_staleRoot)
@@ -256,7 +257,7 @@ std::vector<WindowModel::RootRequest> WindowModel::requestRoot()
 }
 
 // Returns the windows the client list gained.
-std::vector<quint32> WindowModel::applyRoot(const std::vector<RootRequest>& requests)
+std::vector<quint32> XWindowModel::applyRoot(const std::vector<RootRequest>& requests)
 {
     const Atoms& atoms = m_x.atoms();
     std::vector<quint32> added;
@@ -293,7 +294,7 @@ std::vector<quint32> WindowModel::applyRoot(const std::vector<RootRequest>& requ
     return added;
 }
 
-std::vector<WindowModel::FieldRequest> WindowModel::requestFields(
+std::vector<XWindowModel::FieldRequest> XWindowModel::requestFields(
     const std::set<std::pair<quint32, Field>>& fields)
 {
     std::vector<FieldRequest> requests;
@@ -307,7 +308,7 @@ std::vector<WindowModel::FieldRequest> WindowModel::requestFields(
     return requests;
 }
 
-void WindowModel::applyFields(const std::vector<FieldRequest>& requests)
+void XWindowModel::applyFields(const std::vector<FieldRequest>& requests)
 {
     const Atoms& atoms = m_x.atoms();
     for (const FieldRequest& request : requests) {
@@ -349,7 +350,8 @@ void WindowModel::applyFields(const std::vector<FieldRequest>& requests)
     }
 }
 
-std::vector<WindowModel::PlaceRequest> WindowModel::requestPlaces(const std::set<quint32>& windows)
+std::vector<XWindowModel::PlaceRequest> XWindowModel::requestPlaces(
+    const std::set<quint32>& windows)
 {
     std::vector<PlaceRequest> requests;
     for (quint32 window : windows)
@@ -358,7 +360,7 @@ std::vector<WindowModel::PlaceRequest> WindowModel::requestPlaces(const std::set
     return requests;
 }
 
-void WindowModel::applyPlaces(const std::vector<PlaceRequest>& requests)
+void XWindowModel::applyPlaces(const std::vector<PlaceRequest>& requests)
 {
     for (const PlaceRequest& request : requests) {
         const auto size = take(m_x.xcb(), xcb_get_geometry_reply, request.size);
@@ -377,7 +379,7 @@ void WindowModel::applyPlaces(const std::vector<PlaceRequest>& requests)
 }
 
 // Events are selected before anything is read, so no change falls between.
-void WindowModel::add(const std::vector<quint32>& windows)
+void XWindowModel::add(const std::vector<quint32>& windows)
 {
     std::set<std::pair<quint32, Field>> fields;
     for (quint32 window : windows) {
@@ -392,7 +394,7 @@ void WindowModel::add(const std::vector<quint32>& windows)
     applyPlaces(placeRequests);
 }
 
-std::array<xcb_atom_t, 2> WindowModel::atomsOf(Field field) const
+std::array<xcb_atom_t, 2> XWindowModel::atomsOf(Field field) const
 {
     const Atoms& atoms = m_x.atoms();
     switch (field) {
@@ -408,7 +410,7 @@ std::array<xcb_atom_t, 2> WindowModel::atomsOf(Field field) const
     return { };
 }
 
-Client* WindowModel::find(quint32 window)
+Client* XWindowModel::find(quint32 window)
 {
     const auto client = std::ranges::find(m_clients, window, &Client::window);
     return client == m_clients.end() ? nullptr : &*client;

@@ -87,16 +87,17 @@ add_library(muoncore SHARED
     src/widgets/foreignslot.cpp
     src/widgets/itemstore.cpp
     src/widgets/shelfwidget.h
-    src/x11/appicons.cpp
+    src/windows/appicons.cpp
+    src/windows/client.cpp
+    src/windows/pages.cpp
+    src/windows/trace.cpp
     src/x11/atoms.cpp
-    src/x11/client.cpp
     src/x11/connection.cpp
-    src/x11/pages.cpp
+    src/x11/fvwm.cpp
     src/x11/reply.cpp
     src/x11/requests.cpp
     src/x11/thumbnails.cpp
-    src/x11/trace.cpp
-    src/x11/windowmodel.cpp)
+    src/x11/xwindowmodel.cpp)
 # toml++'s library is built with exceptions and muon uses none: take its headers alone.
 target_include_directories(muoncore PRIVATE
     $<TARGET_PROPERTY:tomlplusplus::tomlplusplus,INTERFACE_INCLUDE_DIRECTORIES>)
@@ -118,16 +119,17 @@ target_sources(muoncore PUBLIC FILE_SET HEADERS BASE_DIRS src FILES
     src/widgets/foreignslot.h
     src/widgets/itemstore.h
     src/widgets/shelfwidget.h
-    src/x11/appicons.h
+    src/windows/appicons.h
+    src/windows/client.h
+    src/windows/pages.h
+    src/windows/trace.h
+    src/windows/windowmodel.h
     src/x11/atoms.h
-    src/x11/client.h
     src/x11/connection.h
-    src/x11/pages.h
+    src/x11/fvwm.h
     src/x11/reply.h
-    src/x11/requests.h
     src/x11/thumbnails.h
-    src/x11/trace.h
-    src/x11/windowmodel.h)
+    src/x11/xwindowmodel.h)
 qt_add_resources(muoncore exports PREFIX / FILES
     exports/fvwm/target.ini exports/fvwm/template
     exports/gtk3/target.ini exports/gtk3/template
@@ -175,7 +177,7 @@ add_item(clock src/widgets/clock.cpp src/widgets/clockfield.cpp src/widgets/cloc
     src/widgets/clocklayout.cpp src/widgets/clockpage.cpp)
 add_item(worldview src/widgets/worldlayout.cpp src/widgets/worldpaint.cpp
     src/widgets/worldview.cpp src/widgets/worldviewpage.cpp
-    src/x11/fvwm.cpp src/x11/fvwmpager.cpp)
+    src/x11/fvwmpager.cpp)
 add_item(tasks src/widgets/tasklayout.cpp src/widgets/taskpaint.cpp
     src/widgets/taskrow.cpp src/widgets/tasks.cpp)
 add_item(separator src/widgets/separator.cpp)

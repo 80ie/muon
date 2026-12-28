@@ -9,7 +9,7 @@ using namespace Qt::StringLiterals;
 
 class TrayPlugin : public QObject, public ItemPlugin {
     Q_OBJECT
-    Q_PLUGIN_METADATA(IID "muon.Item/5" FILE "tray.json")
+    Q_PLUGIN_METADATA(IID "muon.Item/6" FILE "tray.json")
     Q_INTERFACES(ItemPlugin)
 
 public:
@@ -22,7 +22,7 @@ public:
 
     ShelfWidget* create(const ItemContext& context) const override
     {
-        return new Tray(context.palette, context.services.windows(), context.parent);
+        return new Tray(context.palette, context.services.xWindows(), context.parent);
     }
 };
 

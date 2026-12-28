@@ -2,8 +2,7 @@
 
 #include "widgets/shelfwidget.h"
 #include "widgets/worldlayout.h"
-#include "x11/fvwm.h"
-#include "x11/pages.h"
+#include "windows/pages.h"
 
 #include <QHash>
 #include <QImage>
@@ -65,7 +64,6 @@ protected:
 
 private:
     void startPager();
-    void handOff();
     // The icons of the windows in the world: all of them again, or only those not yet looked up.
     void loadIcons(bool all);
 
@@ -77,7 +75,6 @@ private:
     // By window id, looked up when the world or a window changes, not in every paint.
     QHash<quint32, QImage> m_icons;
     QSize m_screen;
-    FvwmCommands m_fvwm;
     // Only while the pager is on.
     std::unique_ptr<FvwmPager> m_pager;
     // The window the middle button went down on, where, and where the pointer is now. Dragged once

@@ -1,10 +1,9 @@
 #pragma once
 
-#include "x11/appicons.h"
-#include "x11/client.h"
-#include "x11/pages.h"
+#include "windows/appicons.h"
+#include "windows/windowmodel.h"
+#include "x11/fvwm.h"
 
-#include <QObject>
 #include <QTimer>
 
 #include <array>
@@ -16,34 +15,34 @@
 
 class XConnection;
 
-// The client windows the window manager lists. Each is read once when it appears and then
-// changed only by the events that report a change.
-class WindowModel : public QObject {
+// The client windows an X window manager lists. Each is read once when it appears and then
+// changed only by the events that report a change. The pages are fvwm's to change.
+class XWindowModel : public WindowModel {
     Q_OBJECT
 
 public:
-    explicit WindowModel(XConnection& x);
+    explicit XWindowModel(XConnection& x);
 
     XConnection& connection() const { return m_x; }
-    // Every client the window manager lists.
-    const std::vector<Client>& clients() const { return m_clients; }
-    // The clients a task list shows, in _NET_CLIENT_LIST order.
-    const std::vector<Client>& shown() const { return m_shown; }
-    // The pages, the viewport and the windows on the desk in view.
-    const World& world() const { return m_world; }
+    const std::vector<Client>& clients() const override { return m_clients; }
+    const std::vector<Client>& shown() const override { return m_shown; }
+    const World& world() const override { return m_world; }
     void setThumbnail(quint32 window, const QImage& thumbnail);
 
-    // What a click on its task does: minimizes the window if it is focused and on top, and
-    // otherwise brings it forward.
-    void toggle(quint32 window) const;
+    void toggle(quint32 window) override;
+    void activate(quint32 window) override;
+    void minimize(quint32 window) override;
+    void close(quint32 window) override;
+    void setMaximized(quint32 window, bool maximized) override;
+    void setPinned(quint32 window, bool pinned) override;
+    void showPage(QPoint page) override;
+    void focus(quint32 window) override;
+    void moveBy(quint32 window, QPoint by) override;
+    void carry(quint32 window) override;
 
 signals:
-    // Once for a burst of events that changed shown().
-    void changed();
     // Once for each window that joins the client list, shown or not, with its fields read.
     void appeared(const Client& client);
-    // Once for a burst of events that changed world().
-    void worldChanged();
 
 private:
     enum class Field { Title, Icon, State, Desktop };
@@ -77,6 +76,7 @@ private:
     Client* find(quint32 window);
 
     XConnection& m_x;
+    FvwmCommands m_fvwm;
     QRect m_screen;
     quint32 m_desktop = 0;
     QSize m_desktopSize;

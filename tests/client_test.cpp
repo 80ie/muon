@@ -1,4 +1,4 @@
-#include "x11/client.h"
+#include "windows/client.h"
 
 #include <QTest>
 

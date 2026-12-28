@@ -1,8 +1,8 @@
 #include "x11/thumbnails.h"
+#include "windows/trace.h"
 #include "x11/connection.h"
 #include "x11/reply.h"
-#include "x11/trace.h"
-#include "x11/windowmodel.h"
+#include "x11/xwindowmodel.h"
 
 #include <QGuiApplication>
 #include <QImage>
@@ -28,7 +28,7 @@ QImage thumbnailFrom(xcb_get_image_reply_t& reply, int width, int height, int la
     return image.scaled(largest, largest, Qt::KeepAspectRatio, Qt::SmoothTransformation);
 }
 
-std::unique_ptr<Thumbnails> Thumbnails::open(XConnection& x, WindowModel& model)
+std::unique_ptr<Thumbnails> Thumbnails::open(XConnection& x, XWindowModel& model)
 {
     xcb_connection_t* c = x.xcb();
     const xcb_query_extension_reply_t* composite = xcb_get_extension_data(c, &xcb_composite_id);
@@ -43,7 +43,7 @@ std::unique_ptr<Thumbnails> Thumbnails::open(XConnection& x, WindowModel& model)
     return nullptr;
 }
 
-Thumbnails::Thumbnails(XConnection& x, WindowModel& model)
+Thumbnails::Thumbnails(XConnection& x, XWindowModel& model)
     : m_x(x)
     , m_model(model)
 {

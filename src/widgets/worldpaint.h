@@ -1,7 +1,7 @@
 #pragma once
 
 #include "widgets/worldlayout.h"
-#include "x11/pages.h"
+#include "windows/pages.h"
 
 #include <QColor>
 #include <QHash>

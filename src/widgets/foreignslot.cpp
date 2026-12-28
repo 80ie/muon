@@ -1,17 +1,17 @@
 #include "widgets/foreignslot.h"
 #include "x11/connection.h"
 #include "x11/reply.h"
-#include "x11/windowmodel.h"
+#include "x11/xwindowmodel.h"
 
 #include <QWindow>
 
 #include <xcb/xfixes.h>
 
-ForeignSlot::ForeignSlot(WindowModel& windows, QWidget* parent)
+ForeignSlot::ForeignSlot(XWindowModel& windows, QWidget* parent)
     : QWidget(parent)
     , m_windows(windows)
 {
-    connect(&windows, &WindowModel::appeared, this, &ForeignSlot::offer);
+    connect(&windows, &XWindowModel::appeared, this, &ForeignSlot::offer);
     connect(&windows.connection(), &XConnection::received, this, &ForeignSlot::handle);
 }
 

@@ -9,7 +9,7 @@
 #include <span>
 
 class ForeignSlot;
-class WindowModel;
+class XWindowModel;
 struct Palette;
 
 // The stalonetray command line for a tray `columns` icons wide on a screen of `ratio` device pixels
@@ -35,7 +35,7 @@ class Tray : public ShelfWidget {
     Q_OBJECT
 
 public:
-    Tray(const Palette& palette, WindowModel* windows, QWidget* parent);
+    Tray(const Palette& palette, XWindowModel* windows, QWidget* parent);
     ~Tray() override;
 
     QString id() const override;
@@ -59,7 +59,7 @@ private:
     void setIcons(int icons);
 
     const Palette& m_palette;
-    WindowModel* m_windows;
+    XWindowModel* m_windows;
     ForeignSlot* m_slot = nullptr;
     // What the stalonetray held or on its way was given, or empty if there is none.
     QStringList m_arguments;

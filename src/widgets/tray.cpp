@@ -4,7 +4,7 @@
 #include "widgets/trayslot.h"
 #include "x11/connection.h"
 #include "x11/reply.h"
-#include "x11/windowmodel.h"
+#include "x11/xwindowmodel.h"
 
 #include <QFile>
 #include <QFileInfo>
@@ -109,7 +109,7 @@ int countIcons(std::span<const QRect> geometries)
     }));
 }
 
-Tray::Tray(const Palette& palette, WindowModel* windows, QWidget* parent)
+Tray::Tray(const Palette& palette, XWindowModel* windows, QWidget* parent)
     : ShelfWidget(parent)
     , m_palette(palette)
     , m_windows(windows)

@@ -9,8 +9,8 @@
 #include "widgets/catalog.h"
 #include "widgets/itemstore.h"
 #include "widgets/shelfwidget.h"
-#include "x11/client.h"
-#include "x11/pages.h"
+#include "windows/client.h"
+#include "windows/pages.h"
 
 #include <QDateTime>
 #include <QPainter>

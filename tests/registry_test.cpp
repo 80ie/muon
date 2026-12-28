@@ -151,7 +151,7 @@ private slots:
         QTest::failOnWarning();
         QTest::ignoreMessage(QtWarningMsg,
             QRegularExpression(
-                u"oldiid\\.so: refused: built for muon\\.Item/0, not muon\\.Item/5$"_s));
+                u"oldiid\\.so: refused: built for muon\\.Item/0, not muon\\.Item/6$"_s));
         const Catalog catalog({ QCoreApplication::applicationDirPath() + u"/../lib/muon/refused"_s,
             buildPluginDirectory() });
         QVERIFY(!ids(catalog).contains(u"old"_s));
@@ -187,7 +187,7 @@ private slots:
         QTest::failOnWarning();
         QTest::ignoreMessage(QtWarningMsg,
             QRegularExpression(
-                u"oldiid\\.so: refused: built for muon\\.Item/0, not muon\\.Item/5$"_s));
+                u"oldiid\\.so: refused: built for muon\\.Item/0, not muon\\.Item/6$"_s));
         Catalog catalog(QStringList { });
         const QTemporaryDir kept;
         const QString file

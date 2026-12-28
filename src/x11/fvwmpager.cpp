@@ -1,7 +1,6 @@
 #include "x11/fvwmpager.h"
 #include "palette/palette.h"
 #include "widgets/worldpaint.h"
-#include "x11/fvwm.h"
 
 #include <QFontInfo>
 #include <QFontMetrics>
@@ -108,20 +107,24 @@ QStringList pagerLaunch(
     return commands;
 }
 
-FvwmPager::FvwmPager(WindowModel& windows, const Palette& palette,
-    const WorldViewSettings& settings, FvwmCommands& fvwm, QWidget* parent)
+FvwmPager::FvwmPager(XWindowModel& windows, const Palette& palette,
+    const WorldViewSettings& settings, QWidget* parent)
     : ForeignSlot(windows, parent)
     , m_palette(palette)
     , m_settings(settings)
-    , m_fvwm(fvwm)
 {
     m_settle.setSingleShot(true);
     m_settle.setInterval(settleMs);
     connect(&m_settle, &QTimer::timeout, this, &FvwmPager::launch);
     m_deadline.setSingleShot(true);
     m_deadline.setInterval(deadlineMs);
-    connect(&m_deadline, &QTimer::timeout, this,
-        [this] { launchFailed("FvwmPager showed no window"); });
+    connect(&m_deadline, &QTimer::timeout, this, [this] { failed("FvwmPager showed no window"); });
+    connect(&m_fvwm, &FvwmCommands::failed, this, [this](const QByteArray& why) {
+        if (m_launching)
+            failed(why);
+        else
+            qWarning("worldview: %s", why.constData());
+    });
     connect(this, &ForeignSlot::embedded, this, [this] {
         m_deadline.stop();
         m_launching = false;
@@ -174,19 +177,16 @@ void FvwmPager::launch()
 }
 
 // A launch comes to nothing while fvwm restarts, which is also when it kills the pager.
-bool FvwmPager::launchFailed(const QByteArray& why)
+void FvwmPager::failed(const QByteArray& why)
 {
-    if (!m_launching)
-        return false;
     m_deadline.stop();
     m_launching = false;
     if (m_retries == retries) {
         qWarning("worldview: %s", why.constData());
-        return true;
+        return;
     }
     ++m_retries;
     relaunchSoon();
-    return true;
 }
 
 void FvwmPager::relaunchSoon()
