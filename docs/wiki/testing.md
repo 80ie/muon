@@ -42,6 +42,16 @@ Build and test commands are in AGENTS.md.
   - `grim` takes the picture. Input comes from a client of `zwlr_virtual_pointer_manager_v1`, and
     outputs are scaled and turned off through `zwlr_output_manager_v1`; both are a page of C.
   - The action `VirtualOutputRemove` unplugs an output, which turning one off does not amount to.
+- KWin runs without a screen in a container, for anything KDE: `kwin_wayland --virtual --width 1600
+  --height 900 --no-lockscreen --socket <name>` under `dbus-run-session`, from Fedora's `kwin`.
+  - It wants a render device: `--runtime nvidia --gpus device=1` with
+    `NVIDIA_DRIVER_CAPABILITIES=graphics,utility,display`. Take the capability off the binary with
+    `setcap -r`, or docker does not start it. `--output-count 2` gives a second output.
+  - Input comes from KWayland's `FakeInput` and pictures from the D-Bus method
+    `org.kde.KWin.ScreenShot2.CaptureWorkspace`, let through by
+    `KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1`. grim has nothing to ask there.
+  - Send a run's input from one process: each brings a pointer of its own, and a click in its first
+    moment is lost. Give each run its own `XDG_CONFIG_HOME`, since KWin saves its desktop there.
 - Qt Test for pure logic: layout, palette derivation and files, export
   substitution, task ordering and overflow, `_NET_WM_ICON` decoding, icon
   names from `.desktop` files, formats.

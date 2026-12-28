@@ -1,15 +1,16 @@
 # Wayland
 
 Facts for the plan in `docs/ledger/wayland.md`. "Source" means read in the project's code on
-2026-12-27, and "run" tried in labwc 0.20.2 on the headless backend of wlroots 0.20.2 that day,
-with input from a virtual pointer and pictures by grim. Nothing was run in KWin.
+2026-12-27, and "run" tried without a screen in labwc 0.20.2 that day and in KWin 6.8.4 the next,
+with input from a virtual pointer. `testing.md` has both rigs.
 
 ## What works
 
-The shelf docks, resizes and closes by its ridge, and has its menus, windows and settings. Clock,
-Separator, Sound and Media run. There is no window model yet, so Tasks and World View say they cannot
-run, as the tray does without X. The dropper cannot read the screen. A compositor tells no window's
-place, so a pop-out opens where the compositor likes and the config keeps 0, 0 for it.
+The shelf docks, resizes and closes by its ridge, and has its menus, windows and settings. In KWin
+every item but the tray runs, World View and Tasks whole. In labwc there is no window model yet, so
+those two say they cannot run. The tray needs X. The dropper cannot read the screen. A compositor
+tells no window's place to itself, so a pop-out opens where the compositor likes and the config
+keeps 0, 0 for it.
 
 ## What compositors offer
 
@@ -24,11 +25,31 @@ wayland.app's tables, 2026-12-27, with the version it tested.
 | COSMIC 1.11 | yes | no | yes |
 | Mutter 51 (GNOME), Weston 15 | no | no | no |
 
-- KWin has `org_kde_plasma_window_management` instead (source, `wayland_server.cpp`). By its XML
-  it gives each window's geometry, desktops, icon, stacking and on-all-desktops state: all that
-  the X model has. KWin's filter refuses it only to sandboxed clients. The protocol's text says
-  regular clients must not use it.
+- KWin has `org_kde_plasma_window_management` instead, with each window's geometry, desktops, icon
+  and stacking: all that the X model has. The protocol's text says regular clients must not use it,
+  yet KWin gives it to any that is not sandboxed (run: no `X-KDE-Wayland-Interfaces` was needed).
 - No protocol but KWin's says where a window is, or which page it is on.
+
+## KWin's windows (run, 6.8.4)
+
+`KWinWindowModel` reads them through KWayland, KDE's own client library, whose `PlasmaWindow` keeps
+the state and fetches the icons.
+
+- A virtual desktop is a page, row by row. A window's place is given within its desktop, so World
+  View has it moved to that page. A pinned window is on every page, where fvwm has it on the one in
+  view alone.
+- `PlasmaVirtualDesktop::isActive()` is wrong at the start: KWin comes up on the desktop it was left
+  on and calls the first one active until the next change. What is entered on the output is right,
+  and is in the protocol since 6.7; hence KWayland 6.7 and an RPM built on Fedora 43 (42 has 6.6).
+- No request sets a window's place. Dragged within World View it goes to the other page and lies
+  there as it did before; dragged within its page it stays.
+- `requestMove` has the window follow the pointer though the button went down on the shelf, held by
+  its middle. A window of another page has to enter the one in view first.
+- Leaving its last desktop puts a window on every one, which is how it is pinned.
+- A minimized window keeps its place in the stacking.
+- muon's own settings and pop-outs are in the list, and so in Tasks. On X they are left out, since
+  the model cannot select events on Qt's windows. The shelves ask to be skipped by themselves.
+- Activating a window goes to its desktop.
 
 ## labwc 0.20.2 (source)
 
@@ -80,6 +101,4 @@ the surface.
 ## To check
 
 - That the page and focus events of one switch arrive within the model's 5 ms.
-- The RPM with `layer-shell-qt-devel`, which Fedora 42 has at 6.6.3. Its header has every call used.
-- In KWin: all of Docking, and whether an unprivileged program may bind the window list beside
-  Plasma's own panel.
+- In KWin: outputs turned off and unplugged, ridge drags, and a shelf beside Plasma's own panel.

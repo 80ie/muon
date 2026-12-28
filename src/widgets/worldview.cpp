@@ -76,6 +76,8 @@ WorldView::WorldView(
         [this](const QRect& geometry) { setScreen(geometry.size()); });
     if (!windows)
         return;
+    if (!canHavePager())
+        m_settings.pager = false;
     m_world = windows->world();
     connect(windows, &WindowModel::worldChanged, this, [this] { setWorld(m_windows->world()); });
     connect(windows, &WindowModel::changed, this, [this] {
@@ -88,6 +90,12 @@ WorldView::WorldView(
 }
 
 WorldView::~WorldView() = default;
+
+// FvwmPager is an X window. Without a window model nothing says there is no X.
+bool WorldView::canHavePager() const
+{
+    return !m_windows || qobject_cast<XWindowModel*>(m_windows);
+}
 
 QString WorldView::id() const { return u"worldview"_s; }
 
@@ -250,10 +258,8 @@ void WorldView::mouseReleaseEvent(QMouseEvent* event)
 
 void WorldView::startPager()
 {
-    auto* windows = qobject_cast<XWindowModel*>(m_windows);
-    if (!windows)
-        return;
-    m_pager = std::make_unique<FvwmPager>(*windows, m_palette, m_settings, this);
+    m_pager = std::make_unique<FvwmPager>(
+        *qobject_cast<XWindowModel*>(m_windows), m_palette, m_settings, this);
     m_pager->setGeometry(pagerArea(size()));
     m_pager->show();
 }

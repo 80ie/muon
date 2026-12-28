@@ -15,7 +15,9 @@ class WorldViewPlugin : public QObject, public ItemPlugin {
 public:
     QString unavailable(const Services& services) const override
     {
-        if (services.live() && !(services.xWindows() && fvwmReachable()))
+        if (services.live() && !services.windows())
+            return u"the desktop lists no windows"_s;
+        if (services.xWindows() && !fvwmReachable())
             return u"no fvwm to reach through FvwmCommand"_s;
         return { };
     }

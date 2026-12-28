@@ -49,6 +49,7 @@ QWidget* WorldView::settingsPage()
     }
     Rows* rows = page->rows();
     rows->add(pager);
+    rows->setRowVisible(pager, canHavePager());
     rows->add(icons);
     rows->add(u"Desks:"_s, desks);
     rows->add(u"Desk height:"_s, height);

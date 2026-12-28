@@ -166,7 +166,7 @@ the `Mpris*` and `Pulse*` and start from what it already holds, since a second i
 that has been running.
 
 An item that lacks something on a live desktop says so in its own `unavailable()`: Tasks a window
-list, World View X and `fvwmReachable()`, the tray X and stalonetray. X's window model sends fvwm
+list, World View too and, on X, `fvwmReachable()`, the tray X and stalonetray. X's window model sends fvwm
 what World View asks of it.
 
 ## The SDK library and the modules

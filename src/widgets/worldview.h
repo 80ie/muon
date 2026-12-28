@@ -63,6 +63,7 @@ protected:
     void mouseReleaseEvent(QMouseEvent* event) override;
 
 private:
+    bool canHavePager() const;
     void startPager();
     // The icons of the windows in the world: all of them again, or only those not yet looked up.
     void loadIcons(bool all);

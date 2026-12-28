@@ -7,6 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 find_package(Qt6 6.9 REQUIRED COMPONENTS Widgets DBus Network Test)
 find_package(KF6IconThemes 6.0 REQUIRED)
+find_package(KWayland 6.7 REQUIRED)
 find_package(LayerShellQt 6.6 REQUIRED)
 find_package(tomlplusplus 3 REQUIRED)
 find_package(PkgConfig REQUIRED)
@@ -85,6 +86,7 @@ add_library(muoncore SHARED
     src/widgets/catalog.cpp
     src/widgets/itemstore.cpp
     src/widgets/shelfwidget.h
+    src/wayland/kwinwindowmodel.cpp
     src/wayland/layerdock.cpp
     src/windows/appicons.cpp
     src/windows/client.cpp
@@ -162,7 +164,7 @@ qt_add_resources(muoncore fonts PREFIX / FILES
     fonts/tt2009m_.ttf fonts/tt2011m_.ttf)
 target_link_libraries(muoncore PUBLIC Qt6::Widgets Qt6::DBus Qt6::Network
     $<BUILD_INTERFACE:PkgConfig::XCB> $<INSTALL_INTERFACE:PkgConfig::XCB>
-    PRIVATE LayerShellQt::Interface)
+    PRIVATE LayerShellQt::Interface Plasma::KWaylandClient)
 
 # A type of item: its widget in a static library, which its tests link too, and its plug-in, a
 # module made of the library and the plug-in's own source.

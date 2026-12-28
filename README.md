@@ -9,6 +9,7 @@ Qt6 vertical panel for my FVWM desktop.
 - C++20 compiler, CMake 3.25, pkg-config
 - Qt 6.9: Widgets, DBus, Network, Test
 - KDE Frameworks 6: KIconThemes
+- KWayland 6.7
 - layer-shell-qt 6.6
 - toml++ 3
 - libxcb: composite, res, xfixes

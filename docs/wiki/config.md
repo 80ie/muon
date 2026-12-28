@@ -204,7 +204,7 @@ Settings, by the item's type:
   alone. `icons` (a flag, default on) draws window icons, or with the pager
   sends its `MiniIcons`; `frames` (`always`, `never` or `size`, default
   `size`; anything else is `size`) is when muon draws the windows, and
-  the pager ignores it.
+  the pager ignores it. Off X there is no FvwmPager and `pager` counts as off.
 - `clock`: `lines`, a list of strftime formats, one to a line of the clock (default
   `[ "%a-%d %I:%M%p" ]`; `%%` is a percent sign). Line n's font is `line<n>Font`, `line<n>Style`,
   `line<n>Quality` and `line<n>Points`, n from 1 (each part default the workspace's). Without

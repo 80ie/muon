@@ -13,6 +13,7 @@
 #include "sdk/services.h"
 #include "settings/paletteeditor.h"
 #include "settings/settingswindow.h"
+#include "wayland/kwinwindowmodel.h"
 #include "widgets/catalog.h"
 #include "widgets/itemstore.h"
 #include "widgets/shelfwidget.h"
@@ -267,9 +268,10 @@ int main(int argc, char* argv[])
     if (parser.isSet(traceOption))
         QLoggingCategory::setFilterRules(u"muon.trace-x.info=true"_s);
     const std::unique_ptr<XConnection> x = XConnection::open();
-    const std::unique_ptr<XWindowModel> windows = x ? std::make_unique<XWindowModel>(*x) : nullptr;
-    const std::unique_ptr<Thumbnails> thumbnails = x ? Thumbnails::open(*x, *windows) : nullptr;
-    Services services(windows.get());
+    const std::unique_ptr<XWindowModel> xWindows = x ? std::make_unique<XWindowModel>(*x) : nullptr;
+    const std::unique_ptr<Thumbnails> thumbnails = x ? Thumbnails::open(*x, *xWindows) : nullptr;
+    const std::unique_ptr<KWinWindowModel> kwin = KWinWindowModel::open();
+    Services services(x ? static_cast<WindowModel*>(xWindows.get()) : kwin.get());
     if (parser.isSet(onlyOption))
         return runWidget(parser.value(onlyOption),
             readPalette(dir.filePath(u"palette.ini"_s)).value_or(Palette()),
