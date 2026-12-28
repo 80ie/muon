@@ -22,6 +22,8 @@ public:
     LayoutPage(Shelves& shelves, Panel& panel, PaletteEditor& palette, QWidget* parent);
 
 private:
+    // Keeps the shelf's `option` as the user has `box`, and tells the panel through `set`.
+    void keep(QCheckBox* box, bool ShelfConfig::* option, void (Panel::*set)(bool));
     void refresh();
     void setSide(Qt::Edge side);
     // The shelf's entry in the config, or null once its panel is gone.

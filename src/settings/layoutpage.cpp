@@ -50,20 +50,8 @@ LayoutPage::LayoutPage(Shelves& shelves, Panel& panel, PaletteEditor& palette, Q
     add(options, 1);
 
     connect(m_placement, &Placement::chosen, this, &LayoutPage::setSide);
-    connect(m_open, &QCheckBox::toggled, this, [this](bool on) {
-        if (ShelfConfig* shelf = this->shelf()) {
-            shelf->open = on;
-            m_panel->setOpen(on);
-            m_shelves.save();
-        }
-    });
-    connect(m_increments, &QCheckBox::toggled, this, [this](bool on) {
-        if (ShelfConfig* shelf = this->shelf()) {
-            shelf->standardIncrements = on;
-            m_panel->setStandardIncrements(on);
-            m_shelves.save();
-        }
-    });
+    keep(m_open, &ShelfConfig::open, &Panel::setOpen);
+    keep(m_increments, &ShelfConfig::standardIncrements, &Panel::setStandardIncrements);
     connect(m_corners, &QCheckBox::toggled, this, [this](bool on) {
         if (shelf()) {
             const bool horizontal = isHorizontal(m_panel->side()) == on;
@@ -84,6 +72,17 @@ LayoutPage::LayoutPage(Shelves& shelves, Panel& panel, PaletteEditor& palette, Q
     connect(&m_shelves, &Shelves::changed, this, &LayoutPage::refresh);
     connect(&m_palette, &PaletteEditor::changed, this, &LayoutPage::refresh);
     refresh();
+}
+
+void LayoutPage::keep(QCheckBox* box, bool ShelfConfig::* option, void (Panel::*set)(bool))
+{
+    connect(box, &QCheckBox::toggled, this, [this, option, set](bool on) {
+        if (ShelfConfig* shelf = this->shelf()) {
+            shelf->*option = on;
+            (m_panel->*set)(on);
+            m_shelves.save();
+        }
+    });
 }
 
 ShelfConfig* LayoutPage::shelf() const { return m_shelves.configOf(m_panel); }
