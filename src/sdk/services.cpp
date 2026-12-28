@@ -5,8 +5,11 @@
 
 #include <QDBusConnection>
 
+Services::Services() = default;
+
 Services::Services(WindowModel* windows)
-    : m_windows(windows)
+    : m_live(true)
+    , m_windows(windows)
 {
 }
 
@@ -16,14 +19,14 @@ XWindowModel* Services::xWindows() const { return qobject_cast<XWindowModel*>(m_
 
 Pulse* Services::pulse()
 {
-    if (m_windows && !m_pulse)
+    if (m_live && !m_pulse)
         m_pulse = std::make_unique<Pulse>(nullptr);
     return m_pulse.get();
 }
 
 Mpris* Services::mpris()
 {
-    if (m_windows && !m_mpris) {
+    if (m_live && !m_mpris) {
         if (const QDBusConnection bus = QDBusConnection::sessionBus(); bus.isConnected())
             m_mpris = std::make_unique<Mpris>(bus, nullptr);
         else

@@ -157,15 +157,17 @@ Separator and plug-in, and of World View and Shelf, are the same pixels in Photo
 test cannot tell them apart by their pixels; `magick compare -metric AE` gives 0 for both.)
 
 `src/sdk/services.h` is what the program runs once: the window list, `windows()`, an abstract
-`WindowModel`; `xWindows()`, the same list where it is X's, for the items that hold X windows,
-the tray and the pager (the split took the IID to `muon.Item/6`); and `pulse()` and `mpris()`, each made on the first request, shared by every
-item that asks, and null without a window list, which is how `--render` and the
-tests keep items from talking to PulseAudio or D-Bus. The program makes one in
-`main.cpp`. Media and Sound take the `Mpris*` and `Pulse*` and start from what it
-already holds, since a second item meets a service that has been running.
+`WindowModel`, null on a desktop that gives none; `xWindows()`, the same list where it is X's, for
+the items that hold X windows, the tray and the pager (the split took the IID to `muon.Item/6`);
+and `pulse()` and `mpris()`, each made on the first request and shared by every item that asks. The
+program makes one in `main.cpp`. A default `Services` is not `live()` and has none of them, which is
+how `--render` and the tests keep items from talking to PulseAudio or D-Bus. Media and Sound take
+the `Mpris*` and `Pulse*` and start from what it already holds, since a second item meets a service
+that has been running.
 
-World View asks `fvwmReachable()` in its own `unavailable()`, and the tray looks for
-stalonetray in its own. X's window model sends fvwm what World View asks of it.
+An item that lacks something on a live desktop says so in its own `unavailable()`: Tasks a window
+list, World View X and `fvwmReachable()`, the tray X and stalonetray. X's window model sends fvwm
+what World View asks of it.
 
 ## The SDK library and the modules
 

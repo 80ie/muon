@@ -4,13 +4,20 @@
 
 #include <QObject>
 
+using namespace Qt::StringLiterals;
+
 class TasksPlugin : public QObject, public ItemPlugin {
     Q_OBJECT
     Q_PLUGIN_METADATA(IID "muon.Item/6" FILE "tasks.json")
     Q_INTERFACES(ItemPlugin)
 
 public:
-    QString unavailable(const Services&) const override { return { }; }
+    QString unavailable(const Services& services) const override
+    {
+        if (services.live() && !services.windows())
+            return u"the desktop lists no windows"_s;
+        return { };
+    }
 
     ShelfWidget* create(const ItemContext& context) const override
     {

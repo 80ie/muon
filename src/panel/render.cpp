@@ -112,7 +112,7 @@ QImage renderPanel(const Palette& palette, const Config& config, const Catalog& 
 {
     const QDateTime time(QDate(2026, 11, 13), QTime(9, 41));
 
-    Services offline(nullptr);
+    Services offline;
     // The panel writes where windows were, though this one has none.
     Config own = config;
     Panel panel(palette, catalog, own, [&](const QString& id, QWidget* parent) {

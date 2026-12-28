@@ -15,7 +15,9 @@ class TrayPlugin : public QObject, public ItemPlugin {
 public:
     QString unavailable(const Services& services) const override
     {
-        if (services.windows() && QStandardPaths::findExecutable(u"stalonetray"_s).isEmpty())
+        if (services.live() && !services.xWindows())
+            return u"no X to embed stalonetray through"_s;
+        if (services.live() && QStandardPaths::findExecutable(u"stalonetray"_s).isEmpty())
             return u"stalonetray is not installed"_s;
         return { };
     }

@@ -6,10 +6,10 @@ with input from a virtual pointer and pictures by grim. Nothing was run in KWin.
 
 ## What works
 
-The shelf docks, resizes and closes by its ridge, and has its menus, windows and settings. There is
-no window model yet, so Tasks and World View are empty, and `Services` ties Pulse and Mpris to one,
-so Sound and Media have no service either. The dropper cannot read the screen. A compositor tells
-no window's place, so a pop-out opens where the compositor likes and the config keeps 0, 0 for it.
+The shelf docks, resizes and closes by its ridge, and has its menus, windows and settings. Clock,
+Separator, Sound and Media run. There is no window model yet, so Tasks and World View say they cannot
+run, as the tray does without X. The dropper cannot read the screen. A compositor tells no window's
+place, so a pop-out opens where the compositor likes and the config keeps 0, 0 for it.
 
 ## What compositors offer
 

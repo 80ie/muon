@@ -48,7 +48,6 @@ Config two()
 struct Fixture {
     explicit Fixture(const Config& config = two())
         : catalog({ buildPluginDirectory() })
-        , services(nullptr)
         , shelves(palette, catalog, config, dir.filePath(u"config.toml"_s),
               { u"clock"_s, u"tray"_s, u"group"_s }, services,
               [](const QString&, const ItemContext& context) {

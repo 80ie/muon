@@ -122,7 +122,6 @@ Config twoShelves()
 struct Window {
     explicit Window(const Config& start = oneShelf())
         : catalog({ buildPluginDirectory() })
-        , services(nullptr)
         , shelves(live, catalog, start, dir.filePath(u"config.toml"_s),
               { u"clock"_s, u"worldview"_s, u"separator"_s, u"tray"_s, u"c"_s }, services, create)
         , editor(live, QDir(dir.path()))

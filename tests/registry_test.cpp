@@ -52,7 +52,7 @@ private slots:
     void theGroupIsTheProgramsOwn()
     {
         const Catalog catalog(QStringList { });
-        Services offline(nullptr);
+        Services offline;
         QCOMPARE(ids(catalog), QStringList { u"group"_s });
         QCOMPARE(catalog.name(groupType), u"Group"_s);
         QCOMPARE(catalog.description(groupType), u"A group holds items in a column or a row."_s);
@@ -119,11 +119,22 @@ private slots:
     void offersTheTypesInTheDefaultOrder()
     {
         const Catalog catalog({ buildPluginDirectory() });
-        const Services offline(nullptr);
+        const Services offline;
         QCOMPARE(catalog.offered(offline),
             (QStringList { u"group"_s, u"clock"_s, u"worldview"_s, u"tasks"_s, u"separator"_s,
                 u"media"_s, u"sound"_s, u"tray"_s }));
         QCOMPARE(catalog.name(u"worldview"), u"World View"_s);
+    }
+
+    void aDesktopThatListsNoWindowsLeavesOutWhatShowsThem()
+    {
+        const Catalog catalog({ buildPluginDirectory() });
+        const Services services(nullptr);
+        const QStringList offered = catalog.offered(services);
+        QVERIFY(offered.contains(u"clock"));
+        QVERIFY(offered.contains(u"media"));
+        for (const QString& type : { u"tasks"_s, u"worldview"_s, u"tray"_s })
+            QVERIFY(!offered.contains(type));
     }
 
     void fittingGivesTheTypesThatFitAndCanRun()
@@ -265,7 +276,7 @@ private slots:
     void createsTheTypeTheMetadataNames()
     {
         const Catalog catalog({ buildPluginDirectory() });
-        Services offline(nullptr);
+        Services offline;
         const Palette palette;
         for (const QString& id : catalog.offered(offline)) {
             if (id == groupType)
