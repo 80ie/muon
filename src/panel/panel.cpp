@@ -34,6 +34,8 @@ Panel::Panel(const Palette& palette, const Catalog& catalog, Config& config, Lin
     , m_dock(winId())
 {
     setWindowTitle(u"muon"_s);
+    // Never the active window, the only one Qt shows tooltips for otherwise.
+    setAttribute(Qt::WA_AlwaysShowToolTips);
     setFont(paint::textFont());
     m_grip.setCursor(Qt::SplitHCursor);
     placeChildren();

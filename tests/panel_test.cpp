@@ -16,6 +16,7 @@
 #include <QPointer>
 #include <QSignalSpy>
 #include <QTest>
+#include <QToolTip>
 
 #include <optional>
 
@@ -171,6 +172,24 @@ private slots:
         QTRY_COMPARE(counting->settled, 1);
         QTest::qWait(500);
         QCOMPARE(counting->settled, 1);
+    }
+
+    // The shelf takes no focus, and Qt keeps tooltips to the active window.
+    void widgetsHaveTooltips()
+    {
+        const Palette palette;
+        const Catalog catalog({ });
+        Config config;
+        Panel panel(palette, catalog, config, tall);
+        panel.arrange({ u"a"_s }, { });
+        panel.show();
+        QWidget active;
+        active.show();
+        active.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&active));
+        panel.widget(u"a"_s)->setToolTip(u"help"_s);
+        QTest::mouseMove(panel.widget(u"a"_s));
+        QTRY_COMPARE(QToolTip::text(), u"help"_s);
     }
 
     void widgetsLearnTheShelfsSide()
