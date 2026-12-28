@@ -27,6 +27,7 @@ LayoutPage::LayoutPage(Shelves& shelves, Panel& panel, PaletteEditor& palette, Q
     , m_panel(&panel)
     , m_palette(palette)
     , m_placement(new Placement(this))
+    , m_open(new QCheckBox(u"Shelf is Open"_s, this))
     , m_increments(new QCheckBox(u"Resize by Standard Increments"_s, this))
     , m_corners(new QCheckBox(u"Owns Corners"_s, this))
     , m_spacing(new QSpinBox(this))
@@ -41,6 +42,7 @@ LayoutPage::LayoutPage(Shelves& shelves, Panel& panel, PaletteEditor& palette, Q
     m_spacing->setAlignment(Qt::AlignRight);
     fixSpinWidth(*m_spacing);
     m_spacing->setKeyboardTracking(false);
+    rows->add(m_open);
     rows->add(m_increments);
     rows->add(m_corners);
     rows->add(u"Spacing:"_s, m_spacing);
@@ -48,6 +50,13 @@ LayoutPage::LayoutPage(Shelves& shelves, Panel& panel, PaletteEditor& palette, Q
     add(options, 1);
 
     connect(m_placement, &Placement::chosen, this, &LayoutPage::setSide);
+    connect(m_open, &QCheckBox::toggled, this, [this](bool on) {
+        if (ShelfConfig* shelf = this->shelf()) {
+            shelf->open = on;
+            m_panel->setOpen(on);
+            m_shelves.save();
+        }
+    });
     connect(m_increments, &QCheckBox::toggled, this, [this](bool on) {
         if (ShelfConfig* shelf = this->shelf()) {
             shelf->standardIncrements = on;
@@ -81,6 +90,7 @@ ShelfConfig* LayoutPage::shelf() const { return m_shelves.configOf(m_panel); }
 
 void LayoutPage::refresh()
 {
+    const QSignalBlocker open(m_open);
     const QSignalBlocker increments(m_increments);
     const QSignalBlocker corners(m_corners);
     const QSignalBlocker spacing(m_spacing);
@@ -96,6 +106,7 @@ void LayoutPage::refresh()
         m_corners->setChecked(m_shelves.config().corners == orientation(side));
         m_corners->setEnabled(std::ranges::any_of(
             taken, [side](Qt::Edge edge) { return orientation(edge) != orientation(side); }));
+        m_open->setChecked(shelf->open);
         m_increments->setChecked(shelf->standardIncrements);
         m_spacing->setValue(shelf->spacing);
     }

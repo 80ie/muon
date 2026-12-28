@@ -6,8 +6,8 @@
 #include "widgets/catalog.h"
 #include "widgets/shelfwidget.h"
 
+#include <QApplication>
 #include <QContextMenuEvent>
-#include <QGuiApplication>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
@@ -73,11 +73,26 @@ void Panel::setSide(Qt::Edge side)
 void Panel::setThickness(int thickness)
 {
     const auto [least, most] = thicknessLimits(m_side);
-    if (thickness != closedThickness)
-        thickness = std::clamp(thickness, least, most);
-    const bool changed = std::exchange(m_thickness, thickness) != thickness;
+    become(m_open, std::clamp(thickness, least, most));
+}
+
+void Panel::setOpen(bool open) { become(open, m_thickness); }
+
+void Panel::toggle()
+{
+    setOpen(!m_open);
+    emit adjusted();
+}
+
+int Panel::thickness() const { return m_open ? m_thickness : closedThickness; }
+
+void Panel::become(bool open, int thickness)
+{
+    const int before = this->thickness();
+    m_open = open;
+    m_thickness = thickness;
     place();
-    if (changed)
+    if (this->thickness() != before)
         emit thicknessChanged();
 }
 
@@ -156,7 +171,7 @@ void Panel::resizeEvent(QResizeEvent*) { placeChildren(); }
 void Panel::mousePressEvent(QMouseEvent* event)
 {
     if (event->button() == Qt::LeftButton && frameRect().contains(event->position().toPoint()))
-        m_drag = Drag { event->globalPosition().toPoint(), m_thickness };
+        m_drag = Drag { event->globalPosition().toPoint(), thickness(), m_thickness };
 }
 
 void Panel::mouseMoveEvent(QMouseEvent* event)
@@ -164,22 +179,29 @@ void Panel::mouseMoveEvent(QMouseEvent* event)
     if (!m_drag)
         return;
     const QPoint moved = event->globalPosition().toPoint() - m_drag->from;
+    m_drag->moved = m_drag->moved || moved.manhattanLength() >= QApplication::startDragDistance();
+    if (!m_drag->moved)
+        return;
     const int along = isHorizontal(m_side) ? moved.y() : moved.x();
     const bool nearEdge = m_side == Qt::LeftEdge || m_side == Qt::TopEdge;
     // A layer surface tells no global positions but its own, from a corner that the far edges move.
-    const int before = m_layer.active() && !nearEdge ? m_thickness : m_drag->thickness;
+    const int before = m_layer.active() && !nearEdge ? thickness() : m_drag->thickness;
     const int free = before + (nearEdge ? along : -along);
-    setThickness(draggedThickness(free, m_side, m_standardIncrements));
+    const int dragged = draggedThickness(free, m_side, m_standardIncrements);
+    const bool open = dragged != closedThickness;
+    become(open, open ? dragged : m_drag->openThickness);
 }
 
 void Panel::mouseReleaseEvent(QMouseEvent* event)
 {
     if (event->button() != Qt::LeftButton || !m_drag)
         return;
-    const bool resized = m_thickness != m_drag->thickness;
+    const bool moved = m_drag->moved;
     m_drag.reset();
-    if (resized)
-        emit thicknessDragged(m_thickness);
+    if (moved)
+        emit adjusted();
+    else
+        toggle();
 }
 
 // A right click on the frame, or on the lineup's face that no slot takes.
@@ -226,7 +248,7 @@ void Panel::place()
     if (screen->geometry().isEmpty())
         return;
     const QRect docked
-        = strip(shelfRoom(m_side, screen->geometry(), m_shelves, m_corners), m_side, m_thickness);
+        = strip(shelfRoom(m_side, screen->geometry(), m_shelves, m_corners), m_side, thickness());
     setGeometry(docked);
     // A hidden panel gets its resize event only once shown.
     placeChildren();
@@ -239,15 +261,14 @@ void Panel::placeChildren()
 {
     const QRect ridge = frameRect();
     m_grip.setGeometry(ridge);
-    // Closed, the items lie past the screen's edge at the least thickness instead of being hidden,
-    // as programs look for the tray whether it shows or not.
+    // Closed, the items lie past the screen's edge as thick as ever instead of being hidden, as
+    // programs look for the tray whether it shows or not.
     const Qt::Edge desktop = opposite(m_side);
-    const int whole = std::max(m_thickness, thicknessLimits(m_side).least);
-    m_lineup.setGeometry(beside(strip(rect(), desktop, whole), desktop, paint::frameWidth));
+    m_lineup.setGeometry(beside(strip(rect(), desktop, m_thickness), desktop, paint::frameWidth));
     // With the corners, its neighbors stand over the ends of this ridge. Which window is above is
     // up to the window manager, so the ends are cut out.
     QRegion ends;
-    if (hasCorners() && m_thickness != closedThickness)
+    if (hasCorners() && m_open)
         for (const auto& [end, thickness] : neighbors())
             ends += strip(ridge, end, thickness);
     if (ends.isEmpty())

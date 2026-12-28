@@ -29,6 +29,8 @@ struct ShelfConfig {
     QString name = { };
     // A drag of its ridge goes by standardThickness().
     bool standardIncrements = true;
+    // Closed, it is its ridge alone, and keeps the thickness it opens to.
+    bool open = true;
 
     int thickness(Qt::Edge edge) const { return isHorizontal(edge) ? height : width; }
     void setThickness(Qt::Edge edge, int thickness)

@@ -35,6 +35,8 @@
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
+#include <algorithm>
+
 using namespace Qt::StringLiterals;
 
 namespace {
@@ -368,16 +370,42 @@ private slots:
         QVERIFY(!w.shelves.panel(Qt::RightEdge));
     }
 
-    void theShelfsIncrementsCheckBoxGoesToTheConfig()
+    void theShelfsCheckBoxesGoToTheConfig_data()
     {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<bool ShelfConfig::*>("option");
+        QTest::newRow("open") << u"Shelf is Open"_s << &ShelfConfig::open;
+        QTest::newRow("increments")
+            << u"Resize by Standard Increments"_s << &ShelfConfig::standardIncrements;
+    }
+
+    void theShelfsCheckBoxesGoToTheConfig()
+    {
+        QFETCH(QString, text);
+        QFETCH(bool ShelfConfig::*, option);
         Window w;
-        auto* increments = w.page(u"Shelf"_s)->findChild<QCheckBox*>();
-        QVERIFY(increments->isChecked());
-        increments->setChecked(false);
-        QVERIFY(!w.config().shelves.at(Qt::RightEdge).standardIncrements);
+        const auto box = [&w, &text] {
+            const QList<QCheckBox*> boxes = w.page(u"Shelf"_s)->findChildren<QCheckBox*>();
+            return *std::ranges::find(boxes, text, &QCheckBox::text);
+        };
+        const bool before = oneShelf().shelves.at(Qt::RightEdge).*option;
+        QCOMPARE(box()->isChecked(), before);
+        box()->setChecked(!before);
+        QCOMPARE(w.config().shelves.at(Qt::RightEdge).*option, !before);
         w.press(u"Cancel"_s);
         QVERIFY(w.config() == oneShelf());
-        QVERIFY(w.page(u"Shelf"_s)->findChild<QCheckBox*>()->isChecked());
+        QCOMPARE(box()->isChecked(), before);
+    }
+
+    void theShelfsPageFollowsAShelfClosedByHand()
+    {
+        Window w;
+        auto* open = w.page(u"Shelf"_s)->findChild<QCheckBox*>();
+        QVERIFY(open->isChecked());
+        w.shelves.panel(Qt::RightEdge)->toggle();
+        QVERIFY(!open->isChecked());
+        open->setChecked(true);
+        QVERIFY(w.shelves.panel(Qt::RightEdge)->isOpen());
     }
 
     void oneOfTwoShelvesThatMeetOwnsTheCorners()

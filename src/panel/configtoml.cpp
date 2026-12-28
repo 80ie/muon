@@ -192,6 +192,7 @@ void readShelf(
     shelf.standardIncrements
         = read.flag(table, "standardincrements", name + u".standardincrements"_s)
               .value_or(shelf.standardIncrements);
+    shelf.open = read.flag(table, "open", name + u".open"_s).value_or(shelf.open);
     shelf.items = read.keys(table, "items", name + u".items"_s).value_or(shelf.items);
     shelf.name = read.text(table, "name", name + u".name"_s).value_or(shelf.name);
 }

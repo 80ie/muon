@@ -30,7 +30,10 @@ groups, titlebars and collapsing are done; `git log -- docs/ledger/order.md` has
     inside one. Cut-offs inside a group show on its items' nodes.
 22. Drawers and flyouts.
 23. Shelf sets with their monitor and palette.
-24. Closing a shelf, auto-show; their options on the shelf's page. Done: a drag
-    to the edge closes a shelf to its ridge, and one back opens it. A closed
-    shelf's old thickness is not kept, which an option to open it will need.
+24. **Closing a shelf, auto-show**; their options on the shelf's page. In steps:
+    1. Done: a drag to the edge closes a shelf to its ridge, and one back opens
+       it. A click on the ridge does either, as does `Shelf is Open`, and the
+       shelf keeps its thickness.
+    2. `muon --toggle <edge>`, for a keybind.
+    3. Auto-show.
 25. Collapsed mode.

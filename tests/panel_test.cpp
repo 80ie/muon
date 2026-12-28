@@ -114,7 +114,7 @@ private slots:
         panel.setThickness(32);
         panel.setStandardIncrements(false);
         panel.show();
-        QSignalSpy dragged(&panel, &Panel::thicknessDragged);
+        QSignalSpy adjusted(&panel, &Panel::adjusted);
         const auto mouse = [&panel](QEvent::Type type, QPoint global) {
             QMouseEvent event(type, QPointF(10, 2), QPointF(global), Qt::LeftButton, Qt::LeftButton,
                 Qt::NoModifier);
@@ -126,7 +126,8 @@ private slots:
         mouse(QEvent::MouseMove, { 40, 100 });
         QCOMPARE(panel.height(), 136);
         mouse(QEvent::MouseButtonRelease, { 40, 100 });
-        QCOMPARE(dragged.value(0).value(0).toInt(), 136);
+        QCOMPARE(adjusted.count(), 1);
+        QCOMPARE(panel.openThickness(), 136);
 
         panel.setStandardIncrements(true);
         panel.setThickness(40);
@@ -135,22 +136,46 @@ private slots:
         mouse(QEvent::MouseMove, { 10, 481 });
         QCOMPARE(panel.height(), 58);
         mouse(QEvent::MouseButtonRelease, { 10, 481 });
-        QCOMPARE(dragged.value(1).value(0).toInt(), 58);
+        QCOMPARE(panel.openThickness(), 58);
 
-        // Down to the edge it closes to its ridge, which pulls it open again.
+        // Down to the edge it closes to its ridge, which pulls it open again. The thickness is the
+        // one before the drag, not the least that it passed on the way.
         const auto* lineup = panel.findChild<Lineup*>();
         mouse(QEvent::MouseButtonPress, { 10, 500 });
         mouse(QEvent::MouseMove, { 10, 555 });
         QCOMPARE(panel.height(), closedThickness);
-        QCOMPARE(lineup->geometry(), QRect(0, 6, panel.width(), 26));
+        QCOMPARE(lineup->geometry(), QRect(0, 6, panel.width(), 52));
         mouse(QEvent::MouseButtonRelease, { 10, 555 });
-        QCOMPARE(dragged.value(2).value(0).toInt(), closedThickness);
+        QVERIFY(!panel.isOpen());
+        QCOMPARE(panel.openThickness(), 58);
         mouse(QEvent::MouseButtonPress, { 10, 555 });
         mouse(QEvent::MouseMove, { 10, 530 });
         QCOMPARE(panel.height(), 32);
         QCOMPARE(lineup->geometry(), QRect(0, 6, panel.width(), 26));
         mouse(QEvent::MouseButtonRelease, { 10, 530 });
-        QCOMPARE(dragged.value(3).value(0).toInt(), 32);
+        QVERIFY(panel.isOpen());
+        QCOMPARE(panel.openThickness(), 32);
+        QCOMPARE(adjusted.count(), 4);
+    }
+
+    void aClickOnTheRidgeClosesAndOpensTheShelf()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        Config config;
+        Panel panel(palette, none, config, tall);
+        panel.setSide(Qt::LeftEdge);
+        panel.setThickness(200);
+        panel.show();
+        QSignalSpy adjusted(&panel, &Panel::adjusted);
+        QTest::mouseClick(&panel, Qt::LeftButton, { }, QPoint(100, 50));
+        QCOMPARE(adjusted.count(), 0);
+        QTest::mouseClick(&panel, Qt::LeftButton, { }, QPoint(197, 50));
+        QCOMPARE(panel.width(), closedThickness);
+        QCOMPARE(panel.thickness(), closedThickness);
+        QTest::mouseClick(&panel, Qt::LeftButton, { }, QPoint(3, 50));
+        QCOMPARE(panel.width(), 200);
+        QCOMPARE(adjusted.count(), 2);
     }
 
     void paletteSettlesOnce()

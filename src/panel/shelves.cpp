@@ -117,6 +117,7 @@ void Shelves::setUp(Panel& panel, Qt::Edge edge)
     const ShelfConfig& shelf = m_config.shelves.at(edge);
     panel.setSide(edge);
     panel.setThickness(shelf.thickness(edge));
+    panel.setOpen(shelf.open);
     panel.setSpacing(shelf.spacing);
     panel.setStandardIncrements(shelf.standardIncrements);
     panel.setWorkspaceFont(m_config.font);
@@ -129,8 +130,10 @@ std::unique_ptr<Panel> Shelves::makePanel()
         [this](const QString& id, QWidget* parent) { return makeItem(id, parent); });
     Panel* p = panel.get();
     connect(p, &Panel::thicknessChanged, this, &Shelves::joinShelves);
-    connect(p, &Panel::thicknessDragged, this, [this, p](int thickness) {
-        m_config.shelves[p->side()].setThickness(p->side(), thickness);
+    connect(p, &Panel::adjusted, this, [this, p] {
+        ShelfConfig& shelf = m_config.shelves[p->side()];
+        shelf.open = p->isOpen();
+        shelf.setThickness(p->side(), p->openThickness());
         save();
     });
     connect(p, &Panel::arranged, this, &Shelves::keepArrangement);

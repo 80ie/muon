@@ -152,7 +152,7 @@ private slots:
         QCOMPARE(f.left().height(), screen.height() - 78);
         QVERIFY(meet(f.left(), *bottom));
         // Closed, the bottom one's ridge runs the full width under them.
-        bottom->setThickness(closedThickness);
+        bottom->setOpen(false);
         QCOMPARE(f.left().height(), screen.height() - closedThickness);
         QVERIFY(bottom->mask().isEmpty());
         QVERIFY(f.shelves.remove(Qt::BottomEdge));
@@ -173,7 +173,7 @@ private slots:
         QVERIFY(meet(*bottom, f.right()));
         bottom->setThickness(84);
         QVERIFY(meet(*bottom, f.left()));
-        f.left().setThickness(closedThickness);
+        f.left().setOpen(false);
         QCOMPARE(bottom->x(), closedThickness);
         QVERIFY(f.left().mask().isEmpty());
         f.shelves.setCorners(Qt::Horizontal);
@@ -181,6 +181,21 @@ private slots:
         QCOMPARE(f.right().height(), screen.height() - 78);
         QVERIFY(meet(f.right(), *bottom));
         QVERIFY(bottom->x() == 0 && f.right().mask().isEmpty());
+    }
+
+    void aShelfClosedByHandKeepsItsThicknessInTheConfig()
+    {
+        Config config = two();
+        config.shelves[Qt::LeftEdge].width = 200;
+        Fixture f(config);
+        f.left().toggle();
+        QVERIFY(!f.written().shelves.at(Qt::LeftEdge).open);
+        QCOMPARE(f.written().shelves.at(Qt::LeftEdge).width, 200);
+        f.shelves.load(f.written());
+        QCOMPARE(f.left().width(), closedThickness);
+        f.left().toggle();
+        QVERIFY(f.written().shelves.at(Qt::LeftEdge).open);
+        QCOMPARE(f.left().width(), 200);
     }
 
     void moveTakesAShelfToAFreeEdge()

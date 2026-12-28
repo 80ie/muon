@@ -32,8 +32,12 @@ public:
     // A widget that cannot run here keeps its place in the order.
     void arrange(const QStringList& order, const QStringList& poppedOut);
     void setSide(Qt::Edge side);
-    // Clamped to the edge's thicknessLimits, but for closedThickness, which closes the shelf.
+    // How thick it is while open, clamped to the edge's thicknessLimits.
     void setThickness(int thickness);
+    // Closed, the shelf is its ridge alone and keeps its thickness for when it opens.
+    void setOpen(bool open);
+    // Opens or closes it for the user.
+    void toggle();
     // How thick the shelf on each edge of the screen is, 0 where there is none, and which of them
     // have the corners. This panel's own thickness is not read. No shelves until this is called.
     void setShelves(const QMargins& shelves, Qt::Orientation corners);
@@ -52,7 +56,10 @@ public:
     void paletteChanged();
 
     Qt::Edge side() const { return m_side; }
-    int thickness() const { return m_thickness; }
+    bool isOpen() const { return m_open; }
+    int openThickness() const { return m_thickness; }
+    // The room it takes: closedThickness while it is closed.
+    int thickness() const;
     // Makes the widgets that could not run before.
     void makeMissing();
     const Catalog& catalog() const { return m_catalog; }
@@ -86,9 +93,9 @@ public:
     void retitle(const QString& id);
 
 signals:
-    // Changes made on the panel itself, not through the setters.
-    void thicknessDragged(int thickness);
-    // The thickness is another, by a drag as it goes or by setThickness().
+    // The user has opened, closed or resized the shelf, not through the setters.
+    void adjusted();
+    // thickness() is another, by a drag as it goes or by a setter.
     void thicknessChanged();
     // A widget was put or removed, popped out or came back, or a window holding one settled
     // somewhere new.
@@ -115,9 +122,12 @@ protected:
     void contextMenuEvent(QContextMenuEvent* event) override;
 
 private:
+    // A press on the ridge, a click until it has moved. The rest is as the press found it.
     struct Drag {
         QPoint from;
         int thickness = 0;
+        int openThickness = 0;
+        bool moved = false;
     };
 
     // A shelf at one end of this one, 0 thick where there is none.
@@ -129,6 +139,7 @@ private:
     std::array<Neighbor, 2> neighbors() const;
     bool hasCorners() const { return orientation(m_side) == m_corners; }
     QRect frameRect() const;
+    void become(bool open, int thickness);
     void place();
     void placeChildren();
     // Pops up the menu for a right click at `at` in the widget `id`, or the shelf's if `id` is
@@ -139,6 +150,7 @@ private:
     const Catalog& m_catalog;
     Qt::Edge m_side = Qt::RightEdge;
     int m_thickness = 160;
+    bool m_open = true;
     bool m_standardIncrements = true;
     QMargins m_shelves;
     Qt::Orientation m_corners = Qt::Horizontal;
