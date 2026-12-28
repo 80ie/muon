@@ -133,7 +133,7 @@ private slots:
         const QStringList offered = catalog.offered(services);
         QVERIFY(offered.contains(u"clock"));
         QVERIFY(offered.contains(u"media"));
-        for (const QString& type : { u"tasks"_s, u"worldview"_s, u"tray"_s })
+        for (const QString& type : { u"tasks"_s, u"worldview"_s })
             QVERIFY(!offered.contains(type));
     }
 

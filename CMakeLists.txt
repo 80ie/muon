@@ -7,8 +7,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 find_package(Qt6 6.9 REQUIRED COMPONENTS Widgets DBus Network Test)
 find_package(KF6IconThemes 6.0 REQUIRED)
+find_package(KF6WindowSystem 6.19 REQUIRED)
 find_package(KWayland 6.7 REQUIRED)
 find_package(LayerShellQt 6.6 REQUIRED)
+find_package(dbusmenu-lxqt REQUIRED)
 find_package(tomlplusplus 3 REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(XCB REQUIRED IMPORTED_TARGET xcb xcb-composite xcb-res xcb-xfixes)
@@ -190,7 +192,9 @@ add_item(media src/widgets/media.cpp src/widgets/mediaformat.cpp src/widgets/med
     src/widgets/mediapage.cpp src/widgets/mediapaint.cpp src/widgets/trackstyle.cpp)
 add_item(sound src/widgets/sound.cpp src/widgets/soundlayout.cpp)
 target_link_libraries(soundwidget PRIVATE KF6::IconWidgets)
-add_item(tray src/widgets/trayslot.cpp src/x11/tray.cpp)
+add_item(tray src/tray/statusitems.cpp src/wayland/statustray.cpp src/widgets/trayslot.cpp
+    src/x11/tray.cpp)
+target_link_libraries(traywidget PRIVATE KF6::WindowSystem dbusmenu-lxqt)
 set(itemTypes clock worldview tasks separator media sound tray)
 # What a program that finds the built-ins needs built first.
 add_custom_target(builtins DEPENDS ${itemTypes})
@@ -216,7 +220,7 @@ install(FILES ${CMAKE_CURRENT_BINARY_DIR}/muonConfig.cmake
     ${CMAKE_CURRENT_BINARY_DIR}/muonConfigVersion.cmake DESTINATION lib/cmake/muon)
 
 set(CPACK_PACKAGE_VENDOR 80ie)
-set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Desktop shelves for X11")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Desktop shelves for X11 and Wayland")
 set(CPACK_RPM_PACKAGE_DESCRIPTION ${CPACK_PACKAGE_DESCRIPTION_SUMMARY})
 set(CPACK_PACKAGING_INSTALL_PREFIX /usr)
 set(CPACK_STRIP_FILES ON)
@@ -227,7 +231,7 @@ set(CPACK_RPM_PACKAGE_REQUIRES qt6-qtsvg)
 # Directories that belong to other packages.
 set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION /usr/lib/cmake /usr/share/applications)
 # CPack has no variable for these.
-set(CPACK_RPM_SPEC_MORE_DEFINE "Recommends: fvwm3, stalonetray, pulseaudio-utils")
+set(CPACK_RPM_SPEC_MORE_DEFINE "Recommends: (stalonetray if fvwm3), pulseaudio-utils")
 include(CPack)
 
 enable_testing()

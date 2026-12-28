@@ -50,6 +50,8 @@ Build and test commands are in AGENTS.md.
   - Input comes from KWayland's `FakeInput` and pictures from the D-Bus method
     `org.kde.KWin.ScreenShot2.CaptureWorkspace`, let through by
     `KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1`. grim has nothing to ask there.
+  - The tray wants `kded6` running, from `plasma-workspace`, for the watcher. `KStatusNotifierItem`
+    makes an item in a few lines.
   - Send a run's input from one process: each brings a pointer of its own, and a click in its first
     moment is lost. Give each run its own `XDG_CONFIG_HOME`, since KWin saves its desktop there.
 - Qt Test for pure logic: layout, palette derivation and files, export

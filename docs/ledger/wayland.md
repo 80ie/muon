@@ -22,7 +22,8 @@ over everything, no `if (wayland)` in a widget.
    with X's in `src/x11/`, and nothing outside `src/x11/` includes xcb.
 2. Done: the shelf docks through layer-shell (`src/wayland/layerdock.*`), in labwc and KWin.
 3. Done: KWin's model (`src/wayland/kwinwindowmodel.*`), Tasks and World View whole.
-4. Tray: StatusNotifierItem, drawn by muon, menus through dbusmenu-lxqt. stalonetray stays on X.
+4. Done: the tray on Wayland (`src/tray/`, `src/wayland/statustray.*`), a host for StatusNotifierItem
+   with menus through dbusmenu-lxqt. stalonetray stays on X.
 
 Waiting, for labwc and other wlroots compositors:
 
@@ -30,6 +31,7 @@ Waiting, for labwc and other wlroots compositors:
   that was active when it last had the focus; until then it shows on every page.
 - World View: the pages the compositor reports, in its order, and the active one; a click goes
   there. No windows, and no guess at desks from the names.
+- Tray: a StatusNotifierWatcher of muon's own where the desktop has none.
 
 Left out until asked for: thumbnails, the color dropper (it needs the portal), pop-outs where they
 were last (no protocol), sway's and COSMIC's own protocols, GNOME, which cannot dock a shelf.

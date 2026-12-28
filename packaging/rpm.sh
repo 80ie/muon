@@ -10,7 +10,8 @@ git archive "${1:-HEAD}" | docker run --rm -i registry.fedoraproject.org/fedora:
     mkdir /src
     tar x -C /src
     dnf -y install cmake ninja-build gcc-c++ rpm-build qt6-qtbase-devel kf6-kiconthemes-devel \
-        kwayland-devel layer-shell-qt-devel tomlplusplus-devel libxcb-devel dbus-daemon dejavu-sans-fonts
+        kf6-kwindowsystem-devel kwayland-devel layer-shell-qt-devel libdbusmenu-lxqt-devel \
+        tomlplusplus-devel libxcb-devel dbus-daemon dejavu-sans-fonts
     # A Qt built with this flag refuses to start a program built without it.
     cmake -S /src -B /build -G Ninja -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_CXX_FLAGS=-mno-direct-extern-access

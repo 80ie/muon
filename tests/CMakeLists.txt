@@ -41,6 +41,11 @@ add_test(NAME mpris COMMAND mpris_test)
 # the session's.
 set_tests_properties(mpris PROPERTIES ENVIRONMENT "DBUS_SESSION_BUS_ADDRESS=unix:path=/dev/null;DISPLAY=")
 
+add_executable(statusitems_test statusitems_test.cpp)
+target_link_libraries(statusitems_test PRIVATE traywidget Qt6::Test)
+add_test(NAME statusitems COMMAND statusitems_test)
+set_tests_properties(statusitems PROPERTIES ENVIRONMENT "DBUS_SESSION_BUS_ADDRESS=unix:path=/dev/null;QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=")
+
 # A plug-in for an interface this muon does not read, outside the plug-in directory so that the
 # program never meets it.
 qt_add_plugin(oldiid SHARED oldiid.cpp)

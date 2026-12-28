@@ -1,5 +1,6 @@
 #include "sdk/itemplugin.h"
 #include "sdk/services.h"
+#include "wayland/statustray.h"
 #include "x11/tray.h"
 
 #include <QObject>
@@ -15,15 +16,15 @@ class TrayPlugin : public QObject, public ItemPlugin {
 public:
     QString unavailable(const Services& services) const override
     {
-        if (services.live() && !services.xWindows())
-            return u"no X to embed stalonetray through"_s;
-        if (services.live() && QStandardPaths::findExecutable(u"stalonetray"_s).isEmpty())
+        if (services.xWindows() && QStandardPaths::findExecutable(u"stalonetray"_s).isEmpty())
             return u"stalonetray is not installed"_s;
         return { };
     }
 
     ShelfWidget* create(const ItemContext& context) const override
     {
+        if (context.services.live() && !context.services.xWindows())
+            return new StatusTray(context.palette, context.parent);
         return new Tray(context.palette, context.services.xWindows(), context.parent);
     }
 };

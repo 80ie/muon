@@ -7,8 +7,9 @@ with input from a virtual pointer. `testing.md` has both rigs.
 ## What works
 
 The shelf docks, resizes and closes by its ridge, and has its menus, windows and settings. In KWin
-every item but the tray runs, World View and Tasks whole. In labwc there is no window model yet, so
-those two say they cannot run. The tray needs X. The dropper cannot read the screen. A compositor
+every item runs whole. In labwc there is no window model yet, so World View and Tasks say they
+cannot run, and the tray needs a watcher that labwc does not bring. The dropper cannot read the
+screen. A compositor
 tells no window's place to itself, so a pop-out opens where the compositor likes and the config
 keeps 0, 0 for it.
 
@@ -50,6 +51,28 @@ the state and fetches the icons.
 - muon's own settings and pop-outs are in the list, and so in Tasks. On X they are left out, since
   the model cannot select events on Qt's windows. The shelves ask to be skipped by themselves.
 - Activating a window goes to its desktop.
+
+## The tray (run, with Plasma 6.8.4's watcher)
+
+Programs keep their icons as `org.kde.StatusNotifierItem` objects on the session bus and give them to
+`org.kde.StatusNotifierWatcher`, which in Plasma is a module of kded. `StatusItems` is a host: it
+takes a name that starts with `org.kde.StatusNotifierHost-`, which is how the watcher tells one,
+lists what is there and follows the signals. `StatusTray` draws it. muon runs no watcher of its own,
+so where the desktop has none the tray stays empty.
+
+- An item is listed as its bus name and path in one. The name may be a unique or a well-known one,
+  and signals come from the unique one. QtDBus gives no sender with a reply, so it is asked for.
+- Every signal says only that something is new. The item is read again as a whole.
+- `Passive` items are left out, as in Plasma's own row.
+- An icon is looked for in the item's `IconThemePath`, then in the theme, then in its pixels.
+- KWin raises a program's window only with an activation token of the click, so each click hands
+  over one first. With it both a click and an entry of the menu bring the window up, focused.
+- Ayatana's items have no `Activate` and answer `UnknownMethod`: the menu opens instead.
+- KDE's library names `/NO_DBUSMENU` as the menu where there is none, and is asked for its own.
+- The menu comes through libdbusmenu-lxqt, read when it is opened and gone when it closes. The
+  library waits for the program in a nested event loop, 3 s for `AboutToShow` and 4 s for the layout.
+- `DBusMenuImporter::createMenu` has to be called, not replaced: the library keeps events off a menu
+  while it refills it only if it made the menu itself.
 
 ## labwc 0.20.2 (source)
 
