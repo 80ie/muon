@@ -12,6 +12,16 @@ bool isShown(const Client& client, const QRect& screen, quint32 desktop)
         && client.geometry.intersects(screen);
 }
 
+bool isOnTop(quint32 window, const std::vector<Client>& shown, std::span<const quint32> stacking)
+{
+    const auto isListed = [&shown](quint32 w) {
+        return std::ranges::find(shown, w, &Client::window) != shown.end();
+    };
+    const auto topFirst = stacking | std::views::reverse;
+    const auto top = std::ranges::find_if(topFirst, isListed);
+    return top != topFirst.end() && *top == window;
+}
+
 std::vector<QImage> decodeIcons(std::span<const quint32> value)
 {
     std::vector<QImage> icons;

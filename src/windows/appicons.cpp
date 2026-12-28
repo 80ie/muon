@@ -95,6 +95,15 @@ QStringList iconNames(
     return names;
 }
 
+QString iconName(
+    const std::vector<DesktopEntry>& entries, const QString& instance, const QString& windowClass)
+{
+    for (const QString& name : iconNames(entries, instance, windowClass))
+        if (!appIcon(name).isNull())
+            return name;
+    return { };
+}
+
 QIcon appIcon(const QString& name)
 {
     return QDir::isAbsolutePath(name) ? QIcon(name) : QIcon::fromTheme(name);

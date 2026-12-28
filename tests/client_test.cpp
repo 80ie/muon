@@ -55,6 +55,18 @@ private slots:
         QCOMPARE(::isShown(client, screen, 0), shown);
     }
 
+    void isOnTopLooksAtTheShownAlone()
+    {
+        std::vector<Client> shown(2);
+        shown[0].window = 1;
+        shown[1].window = 2;
+        const std::vector<quint32> stacking { 1, 2, 9 };
+        QVERIFY(isOnTop(2, shown, stacking));
+        QVERIFY(!isOnTop(1, shown, stacking));
+        QVERIFY(!isOnTop(9, shown, stacking));
+        QVERIFY(!isOnTop(1, shown, { }));
+    }
+
     void decodeIconsKeepsEverySize()
     {
         std::vector<quint32> value;

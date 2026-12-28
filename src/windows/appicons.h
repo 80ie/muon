@@ -28,5 +28,9 @@ std::vector<DesktopEntry> readDesktopEntries(const QStringList& dirs);
 QStringList iconNames(
     const std::vector<DesktopEntry>& entries, const QString& instance, const QString& windowClass);
 
+// The best of iconNames() that the theme or a file has. Empty if there is none.
+QString iconName(
+    const std::vector<DesktopEntry>& entries, const QString& instance, const QString& windowClass);
+
 // The theme icon called `name`, or the image at that path. Null if there is none.
 QIcon appIcon(const QString& name);

@@ -6,7 +6,6 @@
 #include <QStandardPaths>
 
 #include <algorithm>
-#include <ranges>
 
 namespace {
 
@@ -50,14 +49,6 @@ QString title(const PropertyReply& netName, const PropertyReply& name)
     if (name && name->type == XCB_ATOM_STRING)
         return QString::fromLatin1(bytes(name));
     return QString::fromUtf8(bytes(name));
-}
-
-QString themeIconOf(const std::vector<DesktopEntry>& apps, const Client& client)
-{
-    for (const QString& name : iconNames(apps, client.instance, client.windowClass))
-        if (!appIcon(name).isNull())
-            return name;
-    return { };
 }
 
 void selectEvents(xcb_connection_t* c, quint32 window, quint32 events)
@@ -106,12 +97,7 @@ void XWindowModel::toggle(quint32 window)
     const auto client = std::ranges::find(m_shown, window, &Client::window);
     if (client == m_shown.end())
         return;
-    const auto shown = [this](quint32 w) {
-        return std::ranges::find(m_shown, w, &Client::window) != m_shown.end();
-    };
-    const auto stacked = m_stacking | std::views::reverse;
-    const auto top = std::ranges::find_if(stacked, shown);
-    if (client->focused && !client->minimized && top != stacked.end() && *top == window)
+    if (client->focused && !client->minimized && isOnTop(window, m_shown, m_stacking))
         minimize(window);
     else
         activate(window);
@@ -329,7 +315,7 @@ void XWindowModel::applyFields(const std::vector<FieldRequest>& requests)
             client->instance = QString::fromLatin1(names.value(0));
             client->windowClass = QString::fromLatin1(names.value(1));
             client->icons = decodeIcons(values(reply));
-            client->themeIcon = themeIconOf(m_apps, *client);
+            client->themeIcon = iconName(m_apps, client->instance, client->windowClass);
             break;
         }
         case Field::State: {
