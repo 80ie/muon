@@ -14,6 +14,7 @@ fact recorded here, change the page in the same commit. Distilled on
 - [x11.md](x11.md): the X connection, the window model, thumbnails
 - [foreign-windows.md](foreign-windows.md): embedding other programs' windows; the pager and the tray
 - [fvwm.md](fvwm.md): what fvwm does with muon
+- [wayland.md](wayland.md): what compositors offer a shelf, labwc first
 - [drawing.md](drawing.md): the visual rules
 - [palette.md](palette.md): ramp, generation and exports in numbers
 - [audio.md](audio.md): PulseAudio through `pactl`, the analyzer plan
