@@ -1,8 +1,8 @@
 #pragma once
 
 #include "panel/config.h"
-#include "panel/dock.h"
 #include "panel/lineup.h"
+#include "x11/dockhints.h"
 
 #include <QMargins>
 #include <QTimer>

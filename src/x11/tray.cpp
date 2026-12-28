@@ -1,8 +1,8 @@
-#include "widgets/tray.h"
+#include "x11/tray.h"
 #include "palette/palette.h"
-#include "widgets/foreignslot.h"
 #include "widgets/trayslot.h"
 #include "x11/connection.h"
+#include "x11/foreignslot.h"
 #include "x11/reply.h"
 #include "x11/xwindowmodel.h"
 

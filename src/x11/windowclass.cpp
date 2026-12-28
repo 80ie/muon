@@ -1,4 +1,4 @@
-#include "panel/windowclass.h"
+#include "x11/windowclass.h"
 
 #include <QGuiApplication>
 

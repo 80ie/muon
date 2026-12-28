@@ -1,7 +1,7 @@
 #include "panel/popout.h"
 #include "palette/palette.h"
-#include "panel/windowclass.h"
 #include "widgets/shelfwidget.h"
+#include "x11/windowclass.h"
 
 #include <QCloseEvent>
 #include <QContextMenuEvent>

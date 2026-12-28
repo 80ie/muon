@@ -1,7 +1,4 @@
-#include "panel/dock.h"
-#include "paint/bevel.h"
-#include "paint/side.h"
-#include "panel/layout.h"
+#include "x11/dockhints.h"
 
 #include <QGuiApplication>
 
@@ -10,19 +7,6 @@
 #include <cstdlib>
 #include <cstring>
 #include <iterator>
-
-QRect shelfRoom(
-    Qt::Edge edge, const QRect& screen, const QMargins& shelves, Qt::Orientation corners)
-{
-    if (orientation(edge) == corners)
-        return screen;
-    const auto underRidge = [](int thickness) {
-        return thickness > closedThickness ? thickness - paint::frameWidth : thickness;
-    };
-    if (isHorizontal(edge))
-        return screen.adjusted(underRidge(shelves.left()), 0, -underRidge(shelves.right()), 0);
-    return screen.adjusted(0, underRidge(shelves.top()), 0, -underRidge(shelves.bottom()));
-}
 
 std::array<quint32, 12> strutPartial(Qt::Edge side, const QRect& panel, const QRect& root)
 {

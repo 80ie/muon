@@ -2,7 +2,6 @@
 #include "paint/bevel.h"
 #include "palette/palette.h"
 #include "panel/shelves.h"
-#include "panel/windowclass.h"
 #include "sdk/section.h"
 #include "settings/asktosave.h"
 #include "settings/exportspage.h"
@@ -15,6 +14,7 @@
 #include "settings/shelfnodes.h"
 #include "settings/shelftree.h"
 #include "settings/workspacepage.h"
+#include "x11/windowclass.h"
 
 #include <QCloseEvent>
 #include <QGuiApplication>

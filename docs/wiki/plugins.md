@@ -181,9 +181,10 @@ include paths.
 The headers a plug-in can include are a file set of `muoncore` (`CMakeLists.txt`),
 installed under `include/muon/` with their relative paths (`#include "sdk/itemplugin.h"`
 works in the tree and out of it). The list is the closure of what the seven built-ins
-include that is not their own: `sdk/`, `widgets/{shelfwidget,itemstore,foreignslot}.h`,
+include that is not their own: `sdk/`, `widgets/{shelfwidget,itemstore}.h`,
 `palette/palette.h`, `paint/{bevel,font}.h`, `media/{pulse,mpris,player,coverart}.h`,
-`windows/*`, and `x11/*` that X's window model needs. A header a built-in starts to include must join the list.
+`windows/*`, and what X's window model needs of `x11/*`, with `x11/foreignslot.h`. A header a
+built-in starts to include must join the list.
 The interface id is `Q_DECLARE_INTERFACE(ItemPlugin, "muon.Item/6")` in
 `sdk/itemplugin.h`; a plug-in repeats the literal in its `Q_PLUGIN_METADATA`, since moc
 reads no constant, and one that does not match is refused when found.

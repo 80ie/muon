@@ -3,6 +3,7 @@
 #include "paint/bevel.h"
 #include "paint/side.h"
 
+#include <QMargins>
 #include <QRect>
 
 #include <span>
@@ -29,6 +30,12 @@ int standardThickness(int thickness, Qt::Edge edge);
 // The thickness of a shelf whose ridge is dragged to `thickness`: closed where that is nearer than
 // the least it can be open.
 int draggedThickness(int thickness, Qt::Edge edge, bool standardIncrements);
+
+// The part of `screen` that the shelf on `edge` lies along its edge of, where `shelves` is how
+// thick the shelf on each edge is. One that lies as `corners` has it all, and any other stands
+// between those, over the ridges of the open ones.
+QRect shelfRoom(
+    Qt::Edge edge, const QRect& screen, const QMargins& shelves, Qt::Orientation corners);
 
 // What the widget in a slot asks for along the shelf, at the shelf's thickness.
 struct SlotLengths {

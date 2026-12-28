@@ -1,7 +1,7 @@
 #pragma once
 
-#include "widgets/foreignslot.h"
 #include "widgets/worldview.h"
+#include "x11/foreignslot.h"
 #include "x11/fvwm.h"
 
 #include <QRect>

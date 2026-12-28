@@ -1,6 +1,6 @@
 #include "sdk/itemplugin.h"
 #include "sdk/services.h"
-#include "widgets/tray.h"
+#include "x11/tray.h"
 
 #include <QObject>
 #include <QStandardPaths>

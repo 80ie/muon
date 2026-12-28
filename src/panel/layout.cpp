@@ -47,6 +47,19 @@ int draggedThickness(int thickness, Qt::Edge edge, bool standardIncrements)
                               : std::clamp(thickness, least, most);
 }
 
+QRect shelfRoom(
+    Qt::Edge edge, const QRect& screen, const QMargins& shelves, Qt::Orientation corners)
+{
+    if (orientation(edge) == corners)
+        return screen;
+    const auto underRidge = [](int thickness) {
+        return thickness > closedThickness ? thickness - paint::frameWidth : thickness;
+    };
+    if (isHorizontal(edge))
+        return screen.adjusted(underRidge(shelves.left()), 0, -underRidge(shelves.right()), 0);
+    return screen.adjusted(0, underRidge(shelves.top()), 0, -underRidge(shelves.bottom()));
+}
+
 std::vector<QRect> layoutSlots(
     const QRect& area, std::span<const int> gaps, std::span<const SlotLengths> slotLengths)
 {

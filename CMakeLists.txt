@@ -38,7 +38,6 @@ add_library(muoncore SHARED
     src/panel/configini.cpp
     src/panel/configtoml.cpp
     src/panel/configtomlwrite.cpp
-    src/panel/dock.cpp
     src/panel/group.cpp
     src/panel/layout.cpp
     src/panel/lineup.cpp
@@ -48,7 +47,6 @@ add_library(muoncore SHARED
     src/panel/panel.cpp
     src/panel/popout.cpp
     src/panel/shelves.cpp
-    src/panel/windowclass.cpp
     src/sdk/fontgroup.cpp
     src/sdk/section.cpp
     src/sdk/services.cpp
@@ -84,7 +82,6 @@ add_library(muoncore SHARED
     src/palette/scheme.cpp
     src/palette/widgetpalette.cpp
     src/widgets/catalog.cpp
-    src/widgets/foreignslot.cpp
     src/widgets/itemstore.cpp
     src/widgets/shelfwidget.h
     src/windows/appicons.cpp
@@ -93,10 +90,13 @@ add_library(muoncore SHARED
     src/windows/trace.cpp
     src/x11/atoms.cpp
     src/x11/connection.cpp
+    src/x11/dockhints.cpp
+    src/x11/foreignslot.cpp
     src/x11/fvwm.cpp
     src/x11/reply.cpp
     src/x11/requests.cpp
     src/x11/thumbnails.cpp
+    src/x11/windowclass.cpp
     src/x11/xwindowmodel.cpp)
 # toml++'s library is built with exceptions and muon uses none: take its headers alone.
 target_include_directories(muoncore PRIVATE
@@ -116,7 +116,6 @@ target_sources(muoncore PUBLIC FILE_SET HEADERS BASE_DIRS src FILES
     src/sdk/itemplugin.h
     src/sdk/section.h
     src/sdk/services.h
-    src/widgets/foreignslot.h
     src/widgets/itemstore.h
     src/widgets/shelfwidget.h
     src/windows/appicons.h
@@ -126,6 +125,7 @@ target_sources(muoncore PUBLIC FILE_SET HEADERS BASE_DIRS src FILES
     src/windows/windowmodel.h
     src/x11/atoms.h
     src/x11/connection.h
+    src/x11/foreignslot.h
     src/x11/fvwm.h
     src/x11/reply.h
     src/x11/thumbnails.h
@@ -185,7 +185,7 @@ add_item(media src/widgets/media.cpp src/widgets/mediaformat.cpp src/widgets/med
     src/widgets/mediapage.cpp src/widgets/mediapaint.cpp src/widgets/trackstyle.cpp)
 add_item(sound src/widgets/sound.cpp src/widgets/soundlayout.cpp)
 target_link_libraries(soundwidget PRIVATE KF6::IconWidgets)
-add_item(tray src/widgets/tray.cpp)
+add_item(tray src/x11/tray.cpp)
 set(itemTypes clock worldview tasks separator media sound tray)
 # What a program that finds the built-ins needs built first.
 add_custom_target(builtins DEPENDS ${itemTypes})

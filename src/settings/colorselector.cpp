@@ -1,11 +1,11 @@
 #include "settings/colorselector.h"
 #include "paint/bevel.h"
 #include "palette/palette.h"
-#include "panel/windowclass.h"
 #include "sdk/section.h"
 #include "settings/colorgrid.h"
 #include "settings/colorpatch.h"
 #include "settings/dropper.h"
+#include "x11/windowclass.h"
 
 #include <QGuiApplication>
 #include <QMouseEvent>

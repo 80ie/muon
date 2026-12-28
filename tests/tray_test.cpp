@@ -1,4 +1,4 @@
-#include "widgets/tray.h"
+#include "x11/tray.h"
 
 #include <QTest>
 

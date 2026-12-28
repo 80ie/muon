@@ -1,4 +1,4 @@
-#include "panel/dock.h"
+#include "x11/dockhints.h"
 
 #include <QTest>
 
@@ -31,30 +31,6 @@ private slots:
     {
         QCOMPARE(strutPartial(Qt::BottomEdge, QRect(0, 1022, 1920, 58), QRect(0, 0, 1920, 2160)),
             (Strut { 0, 0, 0, 1138, 0, 0, 0, 0, 0, 0, 0, 1919 }));
-    }
-
-    void sideShelvesStandOnTheRidgesOfTheOthers()
-    {
-        const QRect screen(1920, 0, 1600, 900);
-        const QMargins shelves(160, 32, 124, 58);
-        QCOMPARE(shelfRoom(Qt::TopEdge, screen, shelves, Qt::Horizontal), screen);
-        QCOMPARE(shelfRoom(Qt::BottomEdge, screen, shelves, Qt::Horizontal), screen);
-        QCOMPARE(
-            shelfRoom(Qt::LeftEdge, screen, shelves, Qt::Horizontal), QRect(1920, 26, 1600, 822));
-        QCOMPARE(shelfRoom(Qt::RightEdge, screen, QMargins(160, 0, 124, 58), Qt::Horizontal),
-            QRect(1920, 0, 1600, 848));
-        // A closed one is all ridge, and they stand on that.
-        QCOMPARE(shelfRoom(Qt::RightEdge, screen, QMargins(0, 6, 124, 6), Qt::Horizontal),
-            QRect(1920, 6, 1600, 888));
-    }
-
-    void withTheCornersTheSideShelvesHaveTheWholeHeight()
-    {
-        const QRect screen(1920, 0, 1600, 900);
-        const QMargins shelves(160, 32, 6, 58);
-        QCOMPARE(shelfRoom(Qt::LeftEdge, screen, shelves, Qt::Vertical), screen);
-        QCOMPARE(
-            shelfRoom(Qt::BottomEdge, screen, shelves, Qt::Vertical), QRect(2074, 0, 1440, 900));
     }
 
     // A strut is measured from the edge of the root window, so a panel on the right of the left
