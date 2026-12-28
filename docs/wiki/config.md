@@ -81,7 +81,7 @@ style = "Roman"
   there already. `muon --only` and `--render` take the first shelf alone.
 - The older form, `edge` (`left`, or `right` by default), `width`, `spacing`, `scale` and `items`
   directly in `[shelf]`, still reads where there is no edge table, and is never written.
-- `[workspace]` is written in full: `scale` (1 to `largestScale`, default 1), `corners`, whose
+- `[workspace]` is written in full: `scale` (1 to `largestScale`, default 1; only X reads it), `corners`, whose
   the corners are where a side shelf meets one on the top or bottom (`horizontal`, the default, or
   `vertical` for the sides), and the workspace's font (`Config::font`, default PrimaSans BT, Roman, plain, 8) in the four keys and forms of an item's font with no prefix, read through
   the same `readFont` (so a bad one warns `workspace/<key>: bad value`). A missing or bad key

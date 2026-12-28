@@ -116,6 +116,9 @@ the surface.
   its margins alone. Windows keep clear of both.
 - Tooltips show only with `Qt::WA_AlwaysShowToolTips`, as on X: the shelf is never the active window.
 - At a scale of 1.25 Qt draws at 1.25 and nothing is resampled.
+- With `QT_SCALE_FACTOR` Qt's units are no longer the compositor's, in which layer-shell and KWin's
+  window list speak: at 2 the shelf lay in mid-screen, a quarter of its size. So `scale` in the
+  config counts on X alone. A `QT_SCALE_FACTOR` in the environment still does this.
 - A layer surface stays with the output it was made on. labwc keeps it there, unseen and without a
   word, when the output is turned off, and dismisses it when the output is unplugged, on which
   layer-shell-qt closes the window unless told not to. So the shelf is hidden and shown again, which

@@ -185,6 +185,14 @@ int runPanel(const QDir& dir, const Config& config, bool imported, Catalog& cata
     return QApplication::exec();
 }
 
+// Whether Qt is about to start on Wayland, where a scale of muon's own would set its units apart
+// from the ones it docks in.
+bool scaledByCompositor()
+{
+    return !qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY")
+        && !qEnvironmentVariable("QT_QPA_PLATFORM").startsWith(u"xcb");
+}
+
 } // namespace
 
 int main(int argc, char* argv[])
@@ -222,7 +230,8 @@ int main(int argc, char* argv[])
     const std::optional<Config> read = panel ? readConfig(dir) : Config();
     const bool imported = panel && read && onlyIni(dir);
     const Config config = read.value_or(Config());
-    const bool scaled = panel && !qEnvironmentVariableIsSet("QT_SCALE_FACTOR");
+    const bool scaled
+        = panel && !scaledByCompositor() && !qEnvironmentVariableIsSet("QT_SCALE_FACTOR");
     if (scaled)
         qputenv("QT_SCALE_FACTOR", QByteArray::number(config.scale));
     QApplication app(argc, argv);

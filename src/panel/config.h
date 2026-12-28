@@ -69,7 +69,8 @@ struct Config {
         { .items = { QStringLiteral("clock"), QStringLiteral("worldview"), QStringLiteral("tasks"),
               QStringLiteral("separator"), QStringLiteral("media"), QStringLiteral("sound"),
               QStringLiteral("tray") } } } };
-    // Screen pixels to each of the shelf's, as Qt's scale factor. Read at start.
+    // Screen pixels to each of the shelf's, as Qt's scale factor. Read at start, and
+    // only on X.
     int scale = 1;
     // Items out of the panel in windows of their own, in the shelves' order, each group's items
     // after it. Each keeps its place on its shelf, where it docks again.
