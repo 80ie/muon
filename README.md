@@ -40,3 +40,15 @@ AddToFunc StartFunction I Exec exec muon
 ```
 
 On KDE Plasma, add Muon under Autostart in System Settings.
+
+## Keybinds
+
+`muon --toggle left` opens or closes the shelf on that edge: `left`, `right`, `top` or `bottom`.
+
+In `~/.fvwm/config`, for Super+F1:
+
+```
+Key F1 A 4 Exec exec muon --toggle left
+```
+
+On KDE Plasma, add it as a command under Shortcuts in System Settings.

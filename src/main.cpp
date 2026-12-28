@@ -87,12 +87,16 @@ int runWidget(QStringView id, const Palette& palette, const Config& config, cons
     return QApplication::exec();
 }
 
-// A running panel takes a connection to its socket as a request to open its settings window.
-bool askRunningPanel(const QString& socket)
+// A running panel does what a client of its socket has written once it hangs up: "settings" opens
+// its settings window, and the name of an edge toggles the shelf there.
+bool askRunningPanel(const QString& socket, const QString& request)
 {
     QLocalSocket client;
     client.connectToServer(socket);
-    return client.waitForConnected(1000);
+    if (!client.waitForConnected(1000))
+        return false;
+    client.write(request.toUtf8());
+    return client.waitForBytesWritten(1000);
 }
 
 void listen(QLocalServer& server, const QString& socket)
@@ -147,10 +151,21 @@ int runPanel(const QDir& dir, const Config& config, bool imported, Catalog& cata
     });
     QLocalServer server;
     listen(server, socket);
+    const auto answer = [&](const QString& request) {
+        const std::optional<Qt::Edge> edge = edgeNamed(request.toStdString());
+        if (Panel* panel = edge ? shelves.panel(*edge) : nullptr)
+            panel->toggle();
+        else if (request == u"settings")
+            showSettings();
+        else
+            qWarning("no shelf to toggle: %s", qUtf8Printable(request));
+    };
     QObject::connect(&server, &QLocalServer::newConnection, &shelves, [&] {
         while (QLocalSocket* client = server.nextPendingConnection())
-            client->deleteLater();
-        showSettings();
+            QObject::connect(client, &QLocalSocket::disconnected, &shelves, [&answer, client] {
+                answer(QString::fromUtf8(client->readAll()));
+                client->deleteLater();
+            });
     });
 
     QFileSystemWatcher watcher({ dir.path() });
@@ -215,15 +230,29 @@ int main(int argc, char* argv[])
         u"Convert the wallust scheme <json> to the palette file named after it."_s, u"json"_s);
     const QCommandLineOption settingsOption(u"settings"_s,
         u"Open the settings window: the running panel's, or a new panel's if none runs."_s);
+    const QCommandLineOption toggleOption(u"toggle"_s,
+        u"Open or close the running panel's shelf on <edge>: left, right, top or bottom."_s,
+        u"edge"_s);
     parser.addOptions({ renderOption, sheetOption, paletteOption, onlyOption, traceOption,
-        importOption, settingsOption });
+        importOption, settingsOption, toggleOption });
 
     // Qt takes its scale as it starts, and its own options out of the arguments; the parse after
     // that is the one that counts. Programs the panel starts would inherit the scale.
     QStringList arguments;
     for (int i = 0; i < argc; ++i)
         arguments.append(QString::fromLocal8Bit(argv[i]));
-    parser.parse(arguments);
+    const QDir runtime(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation));
+    const QString socket = runtime.filePath(u"muon.socket"_s);
+    // Ahead of all that a panel needs, for a key that is to act at once.
+    if (parser.parse(arguments) && parser.positionalArguments().isEmpty()
+        && parser.optionNames() == QStringList { u"toggle"_s }
+        && edgeNamed(parser.value(toggleOption).toStdString())) {
+        const QCoreApplication client(argc, argv);
+        if (askRunningPanel(socket, parser.value(toggleOption)))
+            return 0;
+        qWarning("muon is not running");
+        return 1;
+    }
     const bool panel = !parser.isSet(renderOption) && !parser.isSet(sheetOption)
         && !parser.isSet(onlyOption) && !parser.isSet(importOption);
     const QDir dir(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation));
@@ -253,7 +282,8 @@ int main(int argc, char* argv[])
     const bool rendering = parser.isSet(renderOption) || parser.isSet(sheetOption);
     if (!parsed || !parser.positionalArguments().isEmpty() || parser.isSet(importOption)
         || parser.isSet(renderOption) + parser.isSet(sheetOption) + parser.isSet(onlyOption) > 1
-        || (parser.isSet(paletteOption) && !rendering) || (parser.isSet(traceOption) && rendering)
+        || parser.isSet(toggleOption) || (parser.isSet(paletteOption) && !rendering)
+        || (parser.isSet(traceOption) && rendering)
         || (parser.isSet(settingsOption) && (rendering || parser.isSet(onlyOption)))) {
         std::fputs(qPrintable(parser.helpText()), stderr);
         return 2;
@@ -270,9 +300,7 @@ int main(int argc, char* argv[])
         return saveImage(paint::sheet(*palette), parser.value(sheetOption));
     }
 
-    const QDir runtime(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation));
-    const QString socket = runtime.filePath(u"muon.socket"_s);
-    if (parser.isSet(settingsOption) && askRunningPanel(socket))
+    if (parser.isSet(settingsOption) && askRunningPanel(socket, u"settings"_s))
         return 0;
     if (parser.isSet(traceOption))
         QLoggingCategory::setFilterRules(u"muon.trace-x.info=true"_s);

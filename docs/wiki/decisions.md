@@ -14,8 +14,11 @@ Options tried or weighed, and why they lost. Newest first within a topic.
   the side is switched in the settings window only.
 - **Group headers and collapsing** were removed in the rewrite in favor of
   edit mode, and come back as titlebars (2026-11-24).
-- **Hiding** the shelf by key was dropped; closing a shelf and collapsed
-  mode replace it.
+- **A key of muon's own** to open and close a shelf (2026-12-28) lost to
+  `muon --toggle <edge>`, which the desktop binds: a grab on X and
+  KGlobalAccel on KDE would be two of everything, and could take a key that
+  fvwm has. The command asks the running panel over its socket before it
+  starts anything else, and took 35 ms in the dev build.
 - **Meters** and **launcher rows** were dropped in the rewrite.
 - **INI vs TOML** was open since the rewrite; TOML won once the config became
   a tree (2026-11-24).

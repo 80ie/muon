@@ -176,8 +176,6 @@ private:
     QString m_path;
 };
 
-constexpr Qt::Edge edges[] { Qt::LeftEdge, Qt::RightEdge, Qt::TopEdge, Qt::BottomEdge };
-
 // The dotted name of the table of the shelf on `edge`.
 QString shelfName(Qt::Edge edge) { return u"shelf."_s + qstring(edgeName(edge)); }
 
@@ -219,11 +217,11 @@ void readShelves(const Reader& read, const toml::table& table, Config& config)
 {
     std::map<Qt::Edge, ShelfConfig> shelves;
     for (const auto& [key, value] : table) {
-        const auto edge = std::ranges::find(edges, key.str(), edgeName);
+        const std::optional<Qt::Edge> edge = edgeNamed(key.str());
         const QString name = u"shelf."_s + qstring(key.str());
-        if (edge != std::end(edges) && value.is_table())
+        if (edge && value.is_table())
             readShelf(read, *value.as_table(), name, shelves[*edge]);
-        else if (edge != std::end(edges) || value.is_table())
+        else if (edge || value.is_table())
             read.bad(name);
     }
     if (shelves.empty())
@@ -329,6 +327,14 @@ std::string_view edgeName(Qt::Edge edge)
         return "bottom";
     }
     Q_UNREACHABLE_RETURN({ });
+}
+
+std::optional<Qt::Edge> edgeNamed(std::string_view name)
+{
+    for (const Qt::Edge edge : { Qt::LeftEdge, Qt::RightEdge, Qt::TopEdge, Qt::BottomEdge })
+        if (edgeName(edge) == name)
+            return edge;
+    return std::nullopt;
 }
 
 std::optional<Config> loadConfig(const QString& path)
