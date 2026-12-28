@@ -20,10 +20,6 @@ QStringList trayArguments(int columns, qreal ratio);
 // `trayArguments` does at any width and scale, which the arguments alone tell from another
 // program's stalonetray.
 bool isMuonTray(const QStringList& commandLine);
-// How many icons fit across a tray widget `width` wide, less its inset on each side.
-int trayColumns(int width);
-// The height of a tray widget `width` wide holding `icons`, at least one row.
-int trayHeight(int width, int icons);
 // How many of stalonetray's child windows, at `geometries`, are icons: it keeps two 1x1 windows of
 // its own there.
 int countIcons(std::span<const QRect> geometries);

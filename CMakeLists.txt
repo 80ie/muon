@@ -190,7 +190,7 @@ add_item(media src/widgets/media.cpp src/widgets/mediaformat.cpp src/widgets/med
     src/widgets/mediapage.cpp src/widgets/mediapaint.cpp src/widgets/trackstyle.cpp)
 add_item(sound src/widgets/sound.cpp src/widgets/soundlayout.cpp)
 target_link_libraries(soundwidget PRIVATE KF6::IconWidgets)
-add_item(tray src/x11/tray.cpp)
+add_item(tray src/widgets/trayslot.cpp src/x11/tray.cpp)
 set(itemTypes clock worldview tasks separator media sound tray)
 # What a program that finds the built-ins needs built first.
 add_custom_target(builtins DEPENDS ${itemTypes})

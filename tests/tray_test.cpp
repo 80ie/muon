@@ -1,3 +1,4 @@
+#include "widgets/trayslot.h"
 #include "x11/tray.h"
 
 #include <QTest>
