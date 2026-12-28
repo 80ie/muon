@@ -46,6 +46,11 @@ target_link_libraries(statusitems_test PRIVATE traywidget Qt6::Test)
 add_test(NAME statusitems COMMAND statusitems_test)
 set_tests_properties(statusitems PROPERTIES ENVIRONMENT "DBUS_SESSION_BUS_ADDRESS=unix:path=/dev/null;QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=")
 
+add_executable(layerdock_test layerdock_test.cpp)
+target_link_libraries(layerdock_test PRIVATE muoncore Qt6::Test)
+add_test(NAME layerdock COMMAND layerdock_test)
+set_tests_properties(layerdock PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "QT_QPA_PLATFORMTHEME=;DISPLAY=")
+
 # A plug-in for an interface this muon does not read, outside the plug-in directory so that the
 # program never meets it.
 qt_add_plugin(oldiid SHARED oldiid.cpp)

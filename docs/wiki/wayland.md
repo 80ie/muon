@@ -96,8 +96,11 @@ when it is activated.
 
 `LayerShellQt::Window::get()` makes one `QWindow` a layer surface and leaves the program's others
 ordinary, without `Shell::useLayerShell()`. It must come before the first show. Anchors, margins,
-zone and size can change while shown. With a `desiredSize` set, `QWindow::resize` no longer sizes
-the surface.
+zone and size can change while shown, but its setters only send the request: the compositor takes
+it with the surface's next commit, which comes with the next frame Qt draws. The surface that keeps
+a shelf's room draws nothing of its own, so a shelf that was closed or resized kept its old room
+until `LayerDock` asked for a frame (run in labwc 0.20.3, `tests/layerdock_test.cpp`). With a
+`desiredSize` set, `QWindow::resize` no longer sizes the surface.
 
 ## Docking (run)
 

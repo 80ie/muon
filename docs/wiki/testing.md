@@ -42,6 +42,7 @@ Build and test commands are in AGENTS.md.
   - `grim` takes the picture. Input comes from a client of `zwlr_virtual_pointer_manager_v1`, and
     outputs are scaled and turned off through `zwlr_output_manager_v1`; both are a page of C.
   - The action `VirtualOutputRemove` unplugs an output, which turning one off does not amount to.
+  - `layerdock_test` starts one for itself, and is skipped where labwc is not installed.
 - KWin runs without a screen in a container, for anything KDE: `kwin_wayland --virtual --width 1600
   --height 900 --no-lockscreen --socket <name>` under `dbus-run-session`, from Fedora's `kwin`.
   - It wants a render device: `--runtime nvidia --gpus device=1` with

@@ -70,6 +70,8 @@ void LayerDock::place(Qt::Edge side, const QRect& panel, QScreen* screen)
     Surface* room = Surface::get(m_room->windowHandle());
     room->setAnchors(anchor(side));
     room->setExclusiveZone(isHorizontal(side) ? panel.height() : panel.width());
+    // The compositor takes these with the surface's next frame, which nothing else would draw.
+    m_room->update();
     if (m_screen != screen)
         moveTo(screen);
 }
