@@ -112,16 +112,19 @@ the surface.
 - So dragging the ridge of a right or bottom shelf measures from a corner that moves with it.
   Taking the thickness of the moment, not the one at the press, follows the pointer; at 1000 events
   a second it ended within 2 px, without running away.
+- Beside Plasma's own panel the shelf keeps its place and lies over that panel's end, as it goes by
+  its margins alone. Windows keep clear of both.
 - Tooltips show only with `Qt::WA_AlwaysShowToolTips`, as on X: the shelf is never the active window.
 - At a scale of 1.25 Qt draws at 1.25 and nothing is resampled.
 - A layer surface stays with the output it was made on. labwc keeps it there, unseen and without a
   word, when the output is turned off, and dismisses it when the output is unplugged, on which
   layer-shell-qt closes the window unless told not to. So the shelf is hidden and shown again, which
   makes a new surface, whenever the primary screen is another.
+- Qt tells the screens that stay nothing of a screen that goes, though their `virtualGeometry()`
+  changes. The model follows `screenAdded` and `screenRemoved` for it.
 - With every output off, as with a laptop's lid shut, Qt has a placeholder screen of no size. A
   shelf laid on it asks for a negative size, a protocol error that ends the program.
 
 ## To check
 
 - That the page and focus events of one switch arrive within the model's 5 ms.
-- In KWin: outputs turned off and unplugged, ridge drags, and a shelf beside Plasma's own panel.

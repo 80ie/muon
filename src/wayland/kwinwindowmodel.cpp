@@ -96,6 +96,9 @@ KWinWindowModel::KWinWindowModel(std::unique_ptr<PlasmaWindowManagement> windows
     };
     connect(qGuiApp, &QGuiApplication::primaryScreenChanged, this, follow);
     follow(QGuiApplication::primaryScreen());
+    // The other screens' virtual geometry changes with these, and none of them says so.
+    connect(qGuiApp, &QGuiApplication::screenAdded, this, &KWinWindowModel::schedule);
+    connect(qGuiApp, &QGuiApplication::screenRemoved, this, &KWinWindowModel::schedule);
 }
 
 KWinWindowModel::~KWinWindowModel() = default;
