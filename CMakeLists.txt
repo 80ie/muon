@@ -226,8 +226,9 @@ set(CPACK_PACKAGING_INSTALL_PREFIX /usr)
 set(CPACK_STRIP_FILES ON)
 set(CPACK_RPM_FILE_NAME RPM-DEFAULT)
 set(CPACK_RPM_PACKAGE_LICENSE LicenseRef-None)
-# Its plug-in draws the SVG icons of a theme; nothing links it.
-set(CPACK_RPM_PACKAGE_REQUIRES qt6-qtsvg)
+# Qt SVG's plug-in draws the icons of a theme and nothing links it. KWayland's library has the same
+# name in every version.
+set(CPACK_RPM_PACKAGE_REQUIRES "qt6-qtsvg, kwayland >= 6.7")
 # Directories that belong to other packages.
 set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION /usr/lib/cmake /usr/share/applications)
 # CPack has no variable for these.

@@ -38,3 +38,5 @@ In `~/.fvwm/config`:
 Style muon !Title, !Handles, BorderWidth 0
 AddToFunc StartFunction I Exec exec muon
 ```
+
+On KDE Plasma, add Muon under Autostart in System Settings.
