@@ -1,7 +1,8 @@
 # Wayland
 
-Facts for the plan in `docs/ledger/wayland.md`. None of it is built. Nothing here was run
-against labwc or KWin yet: "source" means read in the project's code on 2026-12-27.
+Facts for the plan in `docs/ledger/wayland.md`. "Source" means read in the project's code on
+2026-12-27, and "run" tried in labwc 0.20.2 on the headless backend of wlroots 0.20.2 that day,
+with input from a virtual pointer and pictures by grim. Nothing was run in KWin.
 
 ## muon 0.3.0 on Wayland
 
@@ -54,15 +55,23 @@ ordinary, without `Shell::useLayerShell()`. It must come before the first show. 
 zone and size can change while shown. With a `desiredSize` set, `QWindow::resize` no longer sizes
 the surface.
 
+## Docking (run)
+
+- A shelf anchored to the top left with a zone of -1 lies exactly where its margins say, over what
+  others reserve. A transparent surface of 1x1 anchored to the edge, with the shelf's thickness
+  for its zone, keeps its room. Three shelves meeting at the corners lay right whatever order they
+  were made in, and a maximized window filled exactly the room between them.
+- A pointer event's global position is its local one: a surface does not know where it is. A menu
+  popped up there lands right, as its position is taken from the parent's corner.
+- So dragging the ridge of a right or bottom shelf measures from a corner that moves with it.
+  Taking the thickness of the moment, not the one at the press, follows the pointer; at 1000 events
+  a second it ended within 2 px, without running away.
+- Tooltips show only with `Qt::WA_AlwaysShowToolTips`: a layer surface without the keyboard is
+  never the active window.
+- At a scale of 1.25 Qt draws at 1.25 and nothing is resampled.
+
 ## To check
 
-In labwc, nested or headless:
-
-- Menus and tooltips from a layer surface.
-- Shelves that meet at a corner: a zone of -1 with margins for the shelf, and a separate empty
-  surface to reserve its room, would not depend on the order they were made in.
-- Dragging the ridge, where Qt's global positions mean little.
-- Sharpness at a scale of 1.25.
 - That the page and focus events of one switch arrive within the model's 5 ms.
-
-In KWin: whether an unprivileged program may bind the window list beside Plasma's own panel.
+- In KWin: all of Docking, and whether an unprivileged program may bind the window list beside
+  Plasma's own panel.

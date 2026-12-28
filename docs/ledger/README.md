@@ -6,4 +6,4 @@ and what it taught moves to the wiki. Intent lives in `docs/design/`, facts
 in `docs/wiki/`.
 
 - [order.md](order.md): the order of work
-- [wayland.md](wayland.md): Wayland, proposed
+- [wayland.md](wayland.md): Wayland, begun
