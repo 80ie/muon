@@ -118,6 +118,7 @@ void Shelves::setUp(Panel& panel, Qt::Edge edge)
     panel.setSide(edge);
     panel.setThickness(shelf.thickness(edge));
     panel.setOpen(shelf.open);
+    panel.setAutoShow(shelf.autoShow);
     panel.setSpacing(shelf.spacing);
     panel.setStandardIncrements(shelf.standardIncrements);
     panel.setWorkspaceFont(m_config.font);

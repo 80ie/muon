@@ -375,6 +375,7 @@ private slots:
         QTest::addColumn<QString>("text");
         QTest::addColumn<bool ShelfConfig::*>("option");
         QTest::newRow("open") << u"Shelf is Open"_s << &ShelfConfig::open;
+        QTest::newRow("auto-show") << u"Auto-Show"_s << &ShelfConfig::autoShow;
         QTest::newRow("increments")
             << u"Resize by Standard Increments"_s << &ShelfConfig::standardIncrements;
     }

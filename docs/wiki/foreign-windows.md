@@ -89,6 +89,9 @@ stalonetray --config /dev/null --parent-bg --geometry Nx1 --max-geometry Nx0 \
   past the screen's edge, where the panel's window clips them. Hidden instead,
   they left the tray of an earlier panel loose on the desktop, and a session
   begun with the shelf closed had none (2026-12-25, in the rig).
+- The pointer going onto it is a leave to Qt, and going from it off the shelf is nothing at all
+  (logged in the rig, 2026-12-28). So an auto-shown shelf asks where the pointer is every 250 ms
+  from a leave until it goes back.
 - It outlives muon: started detached in its own session, it comes out through
   the save set. muon marks the window with `_MUON_TRAY_ARGUMENTS` (the
   command line, newline-joined), and a new muon takes back a marked tray,

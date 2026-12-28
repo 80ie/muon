@@ -23,6 +23,9 @@ namespace {
 
 // An edited palette changes many times a second, and another program takes each color slowly.
 constexpr int settleMs = 300;
+// Photon's wait before an auto-shown shelf goes back.
+constexpr int leaveMs = 250;
+constexpr int slideMs = 120;
 
 } // namespace
 
@@ -43,6 +46,20 @@ Panel::Panel(const Palette& palette, const Catalog& catalog, Config& config, Lin
     m_settle.setSingleShot(true);
     m_settle.setInterval(settleMs);
     connect(&m_settle, &QTimer::timeout, &m_lineup, &Lineup::paletteSettled);
+    m_leave.setSingleShot(true);
+    m_leave.setInterval(leaveMs);
+    connect(&m_leave, &QTimer::timeout, this, [this] {
+        // Qt does not tell of a pointer that goes off the shelf from the tray's window.
+        if (held())
+            m_leave.start();
+        else
+            slide(State::Closed);
+    });
+    m_slide.setDuration(slideMs);
+    connect(&m_slide, &QVariantAnimation::valueChanged, this, [this](const QVariant& extent) {
+        m_extent = extent.toInt();
+        place();
+    });
     connect(&m_lineup, &Lineup::arranged, this, &Panel::arranged);
     connect(&m_lineup, &Lineup::widgetsChanged, this, &Panel::widgetsChanged);
     connect(&m_lineup, &Lineup::cutOffChanged, this, &Panel::cutOffChanged);
@@ -73,27 +90,49 @@ void Panel::setSide(Qt::Edge side)
 void Panel::setThickness(int thickness)
 {
     const auto [least, most] = thicknessLimits(m_side);
-    become(m_open, std::clamp(thickness, least, most));
+    become(m_state, std::clamp(thickness, least, most));
 }
 
-void Panel::setOpen(bool open) { become(open, m_thickness); }
+void Panel::setOpen(bool open) { become(open ? State::Open : State::Closed, m_thickness); }
 
 void Panel::toggle()
 {
-    setOpen(!m_open);
+    setOpen(!isOpen());
     emit adjusted();
 }
 
-int Panel::thickness() const { return m_open ? m_thickness : closedThickness; }
+int Panel::thickness() const { return isOpen() ? m_thickness : closedThickness; }
 
-void Panel::become(bool open, int thickness)
+void Panel::become(State state, int thickness)
 {
     const int before = this->thickness();
-    m_open = open;
+    m_state = state;
     m_thickness = thickness;
+    m_slide.stop();
+    m_extent = state == State::Closed ? closedThickness : thickness;
     place();
     if (this->thickness() != before)
         emit thicknessChanged();
+}
+
+void Panel::slide(State to)
+{
+    if (isOpen() || m_state == to)
+        return;
+    m_state = to;
+    m_slide.stop();
+    m_slide.setStartValue(m_extent);
+    m_slide.setEndValue(to == State::Out ? m_thickness : closedThickness);
+    m_slide.start();
+    if (to == State::Out)
+        raise();
+}
+
+bool Panel::held() const
+{
+    // A layer surface is not told where the pointer is once it has left.
+    return QApplication::activePopupWidget() || QGuiApplication::mouseButtons() != Qt::NoButton
+        || (!m_layer.active() && geometry().contains(QCursor::pos()));
 }
 
 void Panel::setShelves(const QMargins& shelves, Qt::Orientation corners)
@@ -167,11 +206,24 @@ void Panel::paintEvent(QPaintEvent*)
 
 void Panel::resizeEvent(QResizeEvent*) { placeChildren(); }
 
+void Panel::enterEvent(QEnterEvent*)
+{
+    m_leave.stop();
+    if (m_autoShow)
+        slide(State::Out);
+}
+
+void Panel::leaveEvent(QEvent*)
+{
+    if (m_state == State::Out)
+        m_leave.start();
+}
+
 // Presses on the frame land on m_grip, which passes them up unhandled.
 void Panel::mousePressEvent(QMouseEvent* event)
 {
     if (event->button() == Qt::LeftButton && frameRect().contains(event->position().toPoint()))
-        m_drag = Drag { event->globalPosition().toPoint(), thickness(), m_thickness };
+        m_drag = Drag { event->globalPosition().toPoint(), m_state, m_extent, m_thickness };
 }
 
 void Panel::mouseMoveEvent(QMouseEvent* event)
@@ -185,11 +237,13 @@ void Panel::mouseMoveEvent(QMouseEvent* event)
     const int along = isHorizontal(m_side) ? moved.y() : moved.x();
     const bool nearEdge = m_side == Qt::LeftEdge || m_side == Qt::TopEdge;
     // A layer surface tells no global positions but its own, from a corner that the far edges move.
-    const int before = m_layer.active() && !nearEdge ? thickness() : m_drag->thickness;
+    const int before = m_layer.active() && !nearEdge ? m_extent : m_drag->extent;
     const int free = before + (nearEdge ? along : -along);
     const int dragged = draggedThickness(free, m_side, m_standardIncrements);
-    const bool open = dragged != closedThickness;
-    become(open, open ? dragged : m_drag->openThickness);
+    if (dragged == closedThickness)
+        become(State::Closed, m_drag->thickness);
+    else
+        become(m_drag->state == State::Out ? State::Out : State::Open, dragged);
 }
 
 void Panel::mouseReleaseEvent(QMouseEvent* event)
@@ -247,14 +301,15 @@ void Panel::place()
     // Qt's stand-in while every output is off, as with a laptop's lid shut.
     if (screen->geometry().isEmpty())
         return;
-    const QRect docked
-        = strip(shelfRoom(m_side, screen->geometry(), m_shelves, m_corners), m_side, thickness());
-    setGeometry(docked);
+    const QRect edge = shelfRoom(m_side, screen->geometry(), m_shelves, m_corners);
+    const QRect shown = strip(edge, m_side, m_extent);
+    const QRect kept = strip(edge, m_side, thickness());
+    setGeometry(shown);
     // A hidden panel gets its resize event only once shown.
     placeChildren();
     const QTransform device = QTransform::fromScale(devicePixelRatio(), devicePixelRatio());
-    m_dock.setStrut(m_side, device.mapRect(docked), device.mapRect(screen->virtualGeometry()));
-    m_layer.place(m_side, docked, screen);
+    m_dock.setStrut(m_side, device.mapRect(kept), device.mapRect(screen->virtualGeometry()));
+    m_layer.place(m_side, shown, thickness(), screen);
 }
 
 void Panel::placeChildren()
@@ -268,7 +323,7 @@ void Panel::placeChildren()
     // With the corners, its neighbors stand over the ends of this ridge. Which window is above is
     // up to the window manager, so the ends are cut out.
     QRegion ends;
-    if (hasCorners() && m_open)
+    if (hasCorners() && isOpen())
         for (const auto& [end, thickness] : neighbors())
             ends += strip(ridge, end, thickness);
     if (ends.isEmpty())

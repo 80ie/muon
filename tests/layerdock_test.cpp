@@ -21,19 +21,23 @@ private slots:
         QWidget panel(nullptr, Qt::FramelessWindowHint);
         LayerDock dock(panel);
         QScreen* screen = QGuiApplication::primaryScreen();
-        const auto place = [&](int thickness) {
-            dock.place(Qt::RightEdge, strip(screen->geometry(), Qt::RightEdge, thickness), screen);
+        const auto place = [&](int thickness, int room) {
+            dock.place(
+                Qt::RightEdge, strip(screen->geometry(), Qt::RightEdge, thickness), room, screen);
         };
-        place(160);
+        place(160, 160);
         panel.show();
         QWidget window(nullptr, Qt::FramelessWindowHint);
         window.showMaximized();
         QTRY_COMPARE(window.width(), screen->geometry().width() - 160);
 
-        place(6);
+        place(6, 6);
         QTRY_COMPARE(window.width(), screen->geometry().width() - 6);
-        place(200);
+        place(200, 200);
         QTRY_COMPARE(window.width(), screen->geometry().width() - 200);
+        // Out over the windows, it takes no more than its ridge.
+        place(200, 6);
+        QTRY_COMPARE(window.width(), screen->geometry().width() - 6);
     }
 };
 

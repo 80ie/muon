@@ -117,6 +117,10 @@ until `LayerDock` asked for a frame (run in labwc 0.20.3, `tests/layerdock_test.
   a second it ended within 2 px, without running away.
 - Beside Plasma's own panel the shelf keeps its place and lies over that panel's end, as it goes by
   its margins alone. Windows keep clear of both.
+- An auto-shown shelf keeps the room of its ridge and grows over the windows in the overlay layer,
+  so that it lies over the other shelves too, whose order in the top layer no request changes. On X
+  it is raised.
+- Once the pointer has left the surface, `QCursor::pos()` stays where it left.
 - Tooltips show only with `Qt::WA_AlwaysShowToolTips`, as on X: the shelf is never the active window.
 - At a scale of 1.25 Qt draws at 1.25 and nothing is resampled.
 - With `QT_SCALE_FACTOR` Qt's units are no longer the compositor's, in which layer-shell and KWin's

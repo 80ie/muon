@@ -31,6 +31,8 @@ struct ShelfConfig {
     bool standardIncrements = true;
     // Closed, it is its ridge alone, and keeps the thickness it opens to.
     bool open = true;
+    // Closed, it slides out over the windows while the pointer is on it.
+    bool autoShow = false;
 
     int thickness(Qt::Edge edge) const { return isHorizontal(edge) ? height : width; }
     void setThickness(Qt::Edge edge, int thickness)

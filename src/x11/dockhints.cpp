@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <iterator>
+#include <utility>
 
 std::array<quint32, 12> strutPartial(Qt::Edge side, const QRect& panel, const QRect& root)
 {
@@ -72,11 +73,11 @@ DockHints::DockHints(WId window)
     xcb_flush(connection);
 }
 
-void DockHints::setStrut(Qt::Edge side, const QRect& panel, const QRect& root) const
+void DockHints::setStrut(Qt::Edge side, const QRect& panel, const QRect& root)
 {
-    if (!m_connection)
-        return;
     const std::array<quint32, 12> strut = strutPartial(side, panel, root);
+    if (!m_connection || std::exchange(m_last, strut) == strut)
+        return;
     xcb_change_property(m_connection, XCB_PROP_MODE_REPLACE, m_window, m_strutPartial,
         XCB_ATOM_CARDINAL, 32, strut.size(), strut.data());
     xcb_change_property(m_connection, XCB_PROP_MODE_REPLACE, m_window, m_strut, XCB_ATOM_CARDINAL,

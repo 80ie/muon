@@ -17,11 +17,13 @@ std::array<quint32, 12> strutPartial(Qt::Edge side, const QRect& panel, const QR
 class DockHints {
 public:
     explicit DockHints(WId window);
-    void setStrut(Qt::Edge side, const QRect& panel, const QRect& root) const;
+    // Writes the strut where it is another than the last, as the window manager acts on each.
+    void setStrut(Qt::Edge side, const QRect& panel, const QRect& root);
 
 private:
     xcb_connection_t* m_connection = nullptr;
     quint32 m_window = 0;
     quint32 m_strut = 0;
     quint32 m_strutPartial = 0;
+    std::array<quint32, 12> m_last { };
 };

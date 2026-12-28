@@ -7,6 +7,7 @@
 
 #include <QMargins>
 #include <QTimer>
+#include <QVariantAnimation>
 #include <QWidget>
 
 #include <array>
@@ -36,6 +37,8 @@ public:
     void setThickness(int thickness);
     // Closed, the shelf is its ridge alone and keeps its thickness for when it opens.
     void setOpen(bool open);
+    // Closed, it slides out over the windows while the pointer is on it, taking no more room.
+    void setAutoShow(bool on) { m_autoShow = on; }
     // Opens or closes it for the user.
     void toggle();
     // How thick the shelf on each edge of the screen is, 0 where there is none, and which of them
@@ -56,9 +59,9 @@ public:
     void paletteChanged();
 
     Qt::Edge side() const { return m_side; }
-    bool isOpen() const { return m_open; }
+    bool isOpen() const { return m_state == State::Open; }
     int openThickness() const { return m_thickness; }
-    // The room it takes: closedThickness while it is closed.
+    // The room it takes: closedThickness while it is closed, out over the windows or not.
     int thickness() const;
     // Makes the widgets that could not run before.
     void makeMissing();
@@ -116,17 +119,23 @@ signals:
 protected:
     void paintEvent(QPaintEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    void enterEvent(QEnterEvent* event) override;
+    void leaveEvent(QEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
     void contextMenuEvent(QContextMenuEvent* event) override;
 
 private:
+    // Out is a closed shelf that auto-show has brought out over the windows.
+    enum class State { Closed, Out, Open };
+
     // A press on the ridge, a click until it has moved. The rest is as the press found it.
     struct Drag {
         QPoint from;
+        State state = State::Closed;
+        int extent = 0;
         int thickness = 0;
-        int openThickness = 0;
         bool moved = false;
     };
 
@@ -139,7 +148,12 @@ private:
     std::array<Neighbor, 2> neighbors() const;
     bool hasCorners() const { return orientation(m_side) == m_corners; }
     QRect frameRect() const;
-    void become(bool open, int thickness);
+    void become(State state, int thickness);
+    // Takes a closed shelf out over the windows, or back.
+    void slide(State to);
+    // Whether the pointer has business with the shelf, though Qt says it has left: a menu or a
+    // drag, or another program's window on it.
+    bool held() const;
     void place();
     void placeChildren();
     // Pops up the menu for a right click at `at` in the widget `id`, or the shelf's if `id` is
@@ -150,7 +164,10 @@ private:
     const Catalog& m_catalog;
     Qt::Edge m_side = Qt::RightEdge;
     int m_thickness = 160;
-    bool m_open = true;
+    State m_state = State::Open;
+    // How thick it is on the screen, on its way between its ridge's and its own.
+    int m_extent = 160;
+    bool m_autoShow = false;
     bool m_standardIncrements = true;
     QMargins m_shelves;
     Qt::Orientation m_corners = Qt::Horizontal;
@@ -162,4 +179,6 @@ private:
     DockHints m_dock;
     LayerDock m_layer;
     QTimer m_settle;
+    QTimer m_leave;
+    QVariantAnimation m_slide;
 };

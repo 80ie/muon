@@ -60,16 +60,18 @@ LayerDock::LayerDock(QWidget& panel)
 
 LayerDock::~LayerDock() = default;
 
-void LayerDock::place(Qt::Edge side, const QRect& panel, QScreen* screen)
+void LayerDock::place(Qt::Edge side, const QRect& panel, int room, QScreen* screen)
 {
     if (!m_surface)
         return;
     const QPoint at = panel.topLeft() - screen->geometry().topLeft();
     m_surface->setMargins(QMargins(at.x(), at.y(), 0, 0));
     m_surface->setDesiredSize(panel.size());
-    Surface* room = Surface::get(m_room->windowHandle());
-    room->setAnchors(anchor(side));
-    room->setExclusiveZone(isHorizontal(side) ? panel.height() : panel.width());
+    const int thickness = isHorizontal(side) ? panel.height() : panel.width();
+    m_surface->setLayer(thickness > room ? Surface::LayerOverlay : Surface::LayerTop);
+    Surface* keeper = Surface::get(m_room->windowHandle());
+    keeper->setAnchors(anchor(side));
+    keeper->setExclusiveZone(room);
     // The compositor takes these with the surface's next frame, which nothing else would draw.
     m_room->update();
     if (m_screen != screen)

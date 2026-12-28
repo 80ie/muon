@@ -12,6 +12,7 @@
 #include "widgets/shelfwidget.h"
 
 #include <QContextMenuEvent>
+#include <QMenu>
 #include <QMouseEvent>
 #include <QPointer>
 #include <QSignalSpy>
@@ -56,6 +57,18 @@ ShelfWidget* tall(const QString&, QWidget* parent) { return new Tall(parent); }
 
 // Where `widget` starts down the panel.
 int top(const QWidget* widget, const Panel& panel) { return widget->mapTo(&panel, QPoint()).y(); }
+
+void enter(QWidget& widget)
+{
+    QEnterEvent event({ }, { }, { });
+    QCoreApplication::sendEvent(&widget, &event);
+}
+
+void leave(QWidget& widget)
+{
+    QEvent event(QEvent::Leave);
+    QCoreApplication::sendEvent(&widget, &event);
+}
 
 // The config of a group "group" holding a and b.
 Config grouped()
@@ -176,6 +189,87 @@ private slots:
         QTest::mouseClick(&panel, Qt::LeftButton, { }, QPoint(3, 50));
         QCOMPARE(panel.width(), 200);
         QCOMPARE(adjusted.count(), 2);
+    }
+
+    void aClosedShelfComesOutOverTheWindowsUnderThePointer()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        Config config;
+        Panel panel(palette, none, config, tall);
+        panel.setThickness(200);
+        panel.setOpen(false);
+        panel.show();
+        enter(panel);
+        QTest::qWait(200);
+        QCOMPARE(panel.width(), closedThickness);
+
+        panel.setAutoShow(true);
+        QSignalSpy room(&panel, &Panel::thicknessChanged);
+        enter(panel);
+        QTRY_COMPARE(panel.width(), 200);
+        QCOMPARE(panel.thickness(), closedThickness);
+        // Gone and back in time, it stays.
+        leave(panel);
+        QTest::qWait(100);
+        enter(panel);
+        QTest::qWait(500);
+        QCOMPARE(panel.width(), 200);
+        leave(panel);
+        QTRY_COMPARE(panel.width(), closedThickness);
+        QCOMPARE(room.count(), 0);
+    }
+
+    void aShelfOutOverTheWindowsStaysForItsMenu()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        Config config;
+        Panel panel(palette, none, config, tall);
+        panel.setThickness(200);
+        panel.setOpen(false);
+        panel.setAutoShow(true);
+        panel.show();
+        enter(panel);
+        QTRY_COMPARE(panel.width(), 200);
+        QMenu menu(&panel);
+        menu.addAction(u"a"_s);
+        menu.popup({ });
+        leave(panel);
+        QTest::qWait(700);
+        QCOMPARE(panel.width(), 200);
+        menu.close();
+        QTRY_COMPARE(panel.width(), closedThickness);
+    }
+
+    void theRidgeOfAShelfOutOverTheWindows()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        Config config;
+        Panel panel(palette, none, config, tall);
+        panel.setSide(Qt::LeftEdge);
+        panel.setStandardIncrements(false);
+        panel.setThickness(200);
+        panel.setOpen(false);
+        panel.setAutoShow(true);
+        panel.show();
+        enter(panel);
+        QTRY_COMPARE(panel.width(), 200);
+        // A drag gives it another thickness and leaves it closed.
+        QTest::mousePress(&panel, Qt::LeftButton, { }, QPoint(197, 50));
+        QTest::mouseMove(&panel, QPoint(247, 50));
+        QTest::mouseRelease(&panel, Qt::LeftButton, { }, QPoint(247, 50));
+        QCOMPARE(panel.width(), 250);
+        QCOMPARE(panel.openThickness(), 250);
+        QVERIFY(!panel.isOpen());
+        // A click keeps it.
+        QTest::mouseClick(&panel, Qt::LeftButton, { }, QPoint(247, 50));
+        QVERIFY(panel.isOpen());
+        QCOMPARE(panel.thickness(), 250);
+        leave(panel);
+        QTest::qWait(500);
+        QCOMPARE(panel.width(), 250);
     }
 
     void paletteSettlesOnce()

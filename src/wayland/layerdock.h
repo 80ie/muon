@@ -21,8 +21,9 @@ public:
     ~LayerDock();
 
     bool active() const { return m_surface; }
-    // Lays the panel at `panel` on `screen`, along its edge `side`.
-    void place(Qt::Edge side, const QRect& panel, QScreen* screen);
+    // Lays the panel at `panel` on `screen`, and keeps `room` along its edge `side`. A panel past
+    // its room lies over all else, the other shelves too.
+    void place(Qt::Edge side, const QRect& panel, int room, QScreen* screen);
 
 private:
     void moveTo(QScreen* screen);
