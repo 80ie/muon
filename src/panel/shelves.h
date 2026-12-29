@@ -80,7 +80,7 @@ private:
     std::unique_ptr<Panel> makePanel();
     // Deletes the panels of shelves the config does not have and makes those it lacks.
     void matchPanels();
-    // Gives `panel` what the config has of the shelf on `edge`.
+    // Gives `panel` what the config has of the shelf on `edge`, but for whether it hides.
     void setUp(Panel& panel, Qt::Edge edge);
     // Lays the panels along the edges of `screen`, now the primary one, and again as it changes.
     void follow(QScreen* screen);

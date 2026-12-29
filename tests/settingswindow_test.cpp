@@ -374,8 +374,7 @@ private slots:
     {
         QTest::addColumn<QString>("text");
         QTest::addColumn<bool ShelfConfig::*>("option");
-        QTest::newRow("open") << u"Shelf is Open"_s << &ShelfConfig::open;
-        QTest::newRow("auto-show") << u"Auto-Show"_s << &ShelfConfig::autoShow;
+        QTest::newRow("auto-hide") << u"Auto-Hide Shelf"_s << &ShelfConfig::autoHide;
         QTest::newRow("increments")
             << u"Resize by Standard Increments"_s << &ShelfConfig::standardIncrements;
     }
@@ -398,15 +397,17 @@ private slots:
         QCOMPARE(box()->isChecked(), before);
     }
 
-    void theShelfsPageFollowsAShelfClosedByHand()
+    void autoHideOnTheShelfsPageHidesItAtOnce()
     {
         Window w;
-        auto* open = w.page(u"Shelf"_s)->findChild<QCheckBox*>();
-        QVERIFY(open->isChecked());
-        w.shelves.panel(Qt::RightEdge)->toggle();
-        QVERIFY(!open->isChecked());
-        open->setChecked(true);
-        QVERIFY(w.shelves.panel(Qt::RightEdge)->isOpen());
+        auto* autoHide = w.page(u"Shelf"_s)->findChild<QCheckBox*>();
+        autoHide->setChecked(true);
+        QVERIFY(w.panel().autoHides());
+        // The menu's is the session's alone.
+        w.panel().setAutoHide(false);
+        QVERIFY(autoHide->isChecked());
+        autoHide->setChecked(false);
+        QVERIFY(w.panel().isOpen());
     }
 
     void oneOfTwoShelvesThatMeetOwnsTheCorners()

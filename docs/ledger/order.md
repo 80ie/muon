@@ -30,6 +30,6 @@ groups, titlebars and collapsing are done; `git log -- docs/ledger/order.md` has
     inside one. Cut-offs inside a group show on its items' nodes.
 22. Drawers and flyouts.
 23. Shelf sets with their monitor and palette.
-24. Done: closing a shelf, by its ridge, its page or `muon --toggle <edge>`, and
-    auto-show.
+24. Done: closing a shelf, by its ridge or `muon --toggle <edge>`, and auto-hide, on
+    its menu and its page.
 25. Collapsed mode.

@@ -27,8 +27,7 @@ LayoutPage::LayoutPage(Shelves& shelves, Panel& panel, PaletteEditor& palette, Q
     , m_panel(&panel)
     , m_palette(palette)
     , m_placement(new Placement(this))
-    , m_open(new QCheckBox(u"Shelf is Open"_s, this))
-    , m_autoShow(new QCheckBox(u"Auto-Show"_s, this))
+    , m_autoHide(new QCheckBox(u"Auto-Hide Shelf"_s, this))
     , m_increments(new QCheckBox(u"Resize by Standard Increments"_s, this))
     , m_corners(new QCheckBox(u"Owns Corners"_s, this))
     , m_spacing(new QSpinBox(this))
@@ -43,8 +42,7 @@ LayoutPage::LayoutPage(Shelves& shelves, Panel& panel, PaletteEditor& palette, Q
     m_spacing->setAlignment(Qt::AlignRight);
     fixSpinWidth(*m_spacing);
     m_spacing->setKeyboardTracking(false);
-    rows->add(m_open);
-    rows->add(m_autoShow);
+    rows->add(m_autoHide);
     rows->add(m_increments);
     rows->add(m_corners);
     rows->add(u"Spacing:"_s, m_spacing);
@@ -52,8 +50,7 @@ LayoutPage::LayoutPage(Shelves& shelves, Panel& panel, PaletteEditor& palette, Q
     add(options, 1);
 
     connect(m_placement, &Placement::chosen, this, &LayoutPage::setSide);
-    keep(m_open, &ShelfConfig::open, &Panel::setOpen);
-    keep(m_autoShow, &ShelfConfig::autoShow, &Panel::setAutoShow);
+    keep(m_autoHide, &ShelfConfig::autoHide, &Panel::setAutoHide);
     keep(m_increments, &ShelfConfig::standardIncrements, &Panel::setStandardIncrements);
     connect(m_corners, &QCheckBox::toggled, this, [this](bool on) {
         if (shelf()) {
@@ -92,8 +89,7 @@ ShelfConfig* LayoutPage::shelf() const { return m_shelves.configOf(m_panel); }
 
 void LayoutPage::refresh()
 {
-    const QSignalBlocker open(m_open);
-    const QSignalBlocker autoShow(m_autoShow);
+    const QSignalBlocker autoHide(m_autoHide);
     const QSignalBlocker increments(m_increments);
     const QSignalBlocker corners(m_corners);
     const QSignalBlocker spacing(m_spacing);
@@ -109,8 +105,7 @@ void LayoutPage::refresh()
         m_corners->setChecked(m_shelves.config().corners == orientation(side));
         m_corners->setEnabled(std::ranges::any_of(
             taken, [side](Qt::Edge edge) { return orientation(edge) != orientation(side); }));
-        m_open->setChecked(shelf->open);
-        m_autoShow->setChecked(shelf->autoShow);
+        m_autoHide->setChecked(shelf->autoHide);
         m_increments->setChecked(shelf->standardIncrements);
         m_spacing->setValue(shelf->spacing);
     }

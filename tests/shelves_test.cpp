@@ -183,19 +183,25 @@ private slots:
         QVERIFY(bottom->x() == 0 && f.right().mask().isEmpty());
     }
 
-    void aShelfClosedByHandKeepsItsThicknessInTheConfig()
+    void aShelfStartsAsItsAutoHideSaysAndIsThenTheUsers()
     {
         Config config = two();
-        config.shelves[Qt::LeftEdge].width = 200;
+        config.shelves[Qt::LeftEdge].autoHide = true;
         Fixture f(config);
-        f.left().toggle();
-        QVERIFY(!f.written().shelves.at(Qt::LeftEdge).open);
-        QCOMPARE(f.written().shelves.at(Qt::LeftEdge).width, 200);
-        f.shelves.load(f.written());
         QCOMPARE(f.left().width(), closedThickness);
-        f.left().toggle();
-        QVERIFY(f.written().shelves.at(Qt::LeftEdge).open);
-        QCOMPARE(f.left().width(), 200);
+        QVERIFY(f.left().autoHides() && f.right().isOpen());
+        f.left().setAutoHide(false);
+        f.right().toggle();
+        // Another change to the file leaves them as they are.
+        config.shelves[Qt::LeftEdge].spacing = 4;
+        f.shelves.load(config);
+        QVERIFY(f.left().isOpen() && !f.right().isOpen());
+        config.shelves[Qt::RightEdge].autoHide = true;
+        f.shelves.load(config);
+        QVERIFY(f.left().isOpen() && f.right().autoHides());
+        config.shelves[Qt::RightEdge].autoHide = false;
+        f.shelves.load(config);
+        QVERIFY(f.right().isOpen());
     }
 
     void moveTakesAShelfToAFreeEdge()

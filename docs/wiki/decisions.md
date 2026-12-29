@@ -19,6 +19,11 @@ Options tried or weighed, and why they lost. Newest first within a topic.
   KGlobalAccel on KDE would be two of everything, and could take a key that
   fvwm has. The command asks the running panel over its socket before it
   starts anything else, and took 35 ms in the dev build.
+- **`Shelf is Open` and `Auto-Show`**, two boxes on the shelf's page as in Photon, shipped in
+  0.5.0 and gave way to one, `Auto-Hide Shelf` (2026-12-28). It says how the shelf starts. What
+  the menu's `Auto Hide`, the ridge and `--toggle` do lasts until muon quits, so `config.toml`
+  no longer keeps whether a shelf is open, and `load()` hides or opens one only where its
+  `autohide` has changed.
 - **Meters** and **launcher rows** were dropped in the rewrite.
 - **INI vs TOML** was open since the rewrite; TOML won once the config became
   a tree (2026-11-24).

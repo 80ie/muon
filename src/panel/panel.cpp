@@ -23,7 +23,7 @@ namespace {
 
 // An edited palette changes many times a second, and another program takes each color slowly.
 constexpr int settleMs = 300;
-// Photon's wait before an auto-shown shelf goes back.
+// Photon's wait before a shelf that is out goes back.
 constexpr int leaveMs = 250;
 constexpr int slideMs = 120;
 
@@ -95,10 +95,19 @@ void Panel::setThickness(int thickness)
 
 void Panel::setOpen(bool open) { become(open ? State::Open : State::Closed, m_thickness); }
 
-void Panel::toggle()
+void Panel::setAutoHide(bool on)
 {
-    setOpen(!isOpen());
-    emit adjusted();
+    m_autoHide = on;
+    if (!on) {
+        setOpen(true);
+    } else if (!isVisible()) {
+        setOpen(false);
+    } else if (isOpen()) {
+        // The pointer may be on it, at its menu, so it goes as if the pointer had just left.
+        become(State::Out, m_thickness);
+        raise();
+        m_leave.start();
+    }
 }
 
 int Panel::thickness() const { return isOpen() ? m_thickness : closedThickness; }
@@ -209,7 +218,7 @@ void Panel::resizeEvent(QResizeEvent*) { placeChildren(); }
 void Panel::enterEvent(QEnterEvent*)
 {
     m_leave.stop();
-    if (m_autoShow)
+    if (m_autoHide)
         slide(State::Out);
 }
 
@@ -253,7 +262,7 @@ void Panel::mouseReleaseEvent(QMouseEvent* event)
     const bool moved = m_drag->moved;
     m_drag.reset();
     if (moved)
-        emit adjusted();
+        emit thicknessDragged(m_thickness);
     else
         toggle();
 }
@@ -280,6 +289,11 @@ void Panel::showMenu(const QString& id, QPoint at, QPoint global)
             menu->addSeparator();
     } else {
         menu->addSeparator();
+    }
+    if (!poppedOut().contains(id)) {
+        QAction* autoHide = menu->addAction(u"Auto Hide"_s, this, &Panel::setAutoHide);
+        autoHide->setCheckable(true);
+        autoHide->setChecked(autoHides());
     }
     menu->addAction(u"Quit"_s, this, &Panel::quitRequested);
     menu->popup(global);

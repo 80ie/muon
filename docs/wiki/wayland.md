@@ -117,7 +117,7 @@ until `LayerDock` asked for a frame (run in labwc 0.20.3, `tests/layerdock_test.
   a second it ended within 2 px, without running away.
 - Beside Plasma's own panel the shelf keeps its place and lies over that panel's end, as it goes by
   its margins alone. Windows keep clear of both.
-- An auto-shown shelf keeps the room of its ridge and grows over the windows in the overlay layer,
+- A shelf that hides keeps the room of its ridge and grows over the windows in the overlay layer,
   so that it lies over the other shelves too, whose order in the top layer no request changes. On X
   it is raised.
 - The RPMs of 0.4.0 and 0.5.0 in KWin 6.7.6, a maximized window beside a left shelf (2026-12-28):

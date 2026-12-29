@@ -19,6 +19,7 @@
 #include <QTest>
 #include <QToolTip>
 
+#include <algorithm>
 #include <optional>
 
 using namespace Qt::StringLiterals;
@@ -68,6 +69,18 @@ void leave(QWidget& widget)
 {
     QEvent event(QEvent::Leave);
     QCoreApplication::sendEvent(&widget, &event);
+}
+
+// The entry `text` of the menu that a right click on `at` opens, or null. That menu is closed.
+QAction* menuItem(QWidget& at, Panel& panel, const QString& text)
+{
+    QContextMenuEvent event(QContextMenuEvent::Mouse, { }, { });
+    QCoreApplication::sendEvent(&at, &event);
+    QMenu* menu = panel.findChildren<QMenu*>().last();
+    const QList<QAction*> actions = menu->actions();
+    menu->hide();
+    const auto found = std::ranges::find(actions, text, &QAction::text);
+    return found == actions.end() ? nullptr : *found;
 }
 
 // The config of a group "group" holding a and b.
@@ -127,7 +140,7 @@ private slots:
         panel.setThickness(32);
         panel.setStandardIncrements(false);
         panel.show();
-        QSignalSpy adjusted(&panel, &Panel::adjusted);
+        QSignalSpy dragged(&panel, &Panel::thicknessDragged);
         const auto mouse = [&panel](QEvent::Type type, QPoint global) {
             QMouseEvent event(type, QPointF(10, 2), QPointF(global), Qt::LeftButton, Qt::LeftButton,
                 Qt::NoModifier);
@@ -139,7 +152,7 @@ private slots:
         mouse(QEvent::MouseMove, { 40, 100 });
         QCOMPARE(panel.height(), 136);
         mouse(QEvent::MouseButtonRelease, { 40, 100 });
-        QCOMPARE(adjusted.count(), 1);
+        QCOMPARE(dragged.count(), 1);
         QCOMPARE(panel.openThickness(), 136);
 
         panel.setStandardIncrements(true);
@@ -168,7 +181,7 @@ private slots:
         mouse(QEvent::MouseButtonRelease, { 10, 530 });
         QVERIFY(panel.isOpen());
         QCOMPARE(panel.openThickness(), 32);
-        QCOMPARE(adjusted.count(), 4);
+        QCOMPARE(dragged.count(), 4);
     }
 
     void aClickOnTheRidgeClosesAndOpensTheShelf()
@@ -180,18 +193,16 @@ private slots:
         panel.setSide(Qt::LeftEdge);
         panel.setThickness(200);
         panel.show();
-        QSignalSpy adjusted(&panel, &Panel::adjusted);
         QTest::mouseClick(&panel, Qt::LeftButton, { }, QPoint(100, 50));
-        QCOMPARE(adjusted.count(), 0);
+        QVERIFY(panel.isOpen());
         QTest::mouseClick(&panel, Qt::LeftButton, { }, QPoint(197, 50));
         QCOMPARE(panel.width(), closedThickness);
         QCOMPARE(panel.thickness(), closedThickness);
         QTest::mouseClick(&panel, Qt::LeftButton, { }, QPoint(3, 50));
         QCOMPARE(panel.width(), 200);
-        QCOMPARE(adjusted.count(), 2);
     }
 
-    void aClosedShelfComesOutOverTheWindowsUnderThePointer()
+    void aHiddenShelfComesOutOverTheWindowsUnderThePointer()
     {
         const Palette palette;
         const Catalog none(QStringList { });
@@ -204,7 +215,8 @@ private slots:
         QTest::qWait(200);
         QCOMPARE(panel.width(), closedThickness);
 
-        panel.setAutoShow(true);
+        panel.setAutoHide(true);
+        QCOMPARE(panel.width(), closedThickness);
         QSignalSpy room(&panel, &Panel::thicknessChanged);
         enter(panel);
         QTRY_COMPARE(panel.width(), 200);
@@ -227,8 +239,8 @@ private slots:
         Config config;
         Panel panel(palette, none, config, tall);
         panel.setThickness(200);
-        panel.setOpen(false);
-        panel.setAutoShow(true);
+        panel.setAutoHide(true);
+        QCOMPARE(panel.width(), closedThickness);
         panel.show();
         enter(panel);
         QTRY_COMPARE(panel.width(), 200);
@@ -242,6 +254,41 @@ private slots:
         QTRY_COMPARE(panel.width(), closedThickness);
     }
 
+    void theMenuHidesAnOpenShelfOncePointerAndMenuAreGone()
+    {
+        const Palette palette;
+        const Catalog none(QStringList { });
+        Config config;
+        Panel panel(palette, none, config, tall);
+        panel.arrange({ u"a"_s, u"b"_s }, { u"b"_s });
+        panel.setThickness(200);
+        panel.show();
+        QCOMPARE(menuItem(*panel.widget(u"b"_s), panel, u"Auto Hide"_s), nullptr);
+        const auto autoHide = [&panel](QWidget& at) { return menuItem(at, panel, u"Auto Hide"_s); };
+        QAction* off = autoHide(*panel.widget(u"a"_s));
+        QVERIFY(off && !off->isChecked());
+        off->trigger();
+        // The windows have its room at once, and it goes after the pointer.
+        QCOMPARE(panel.thickness(), closedThickness);
+        QCOMPARE(panel.width(), 200);
+        enter(panel);
+        QTest::qWait(500);
+        QCOMPARE(panel.width(), 200);
+        leave(panel);
+        QTRY_COMPARE(panel.width(), closedThickness);
+
+        QAction* on = autoHide(panel);
+        QVERIFY(on && on->isChecked());
+        on->trigger();
+        QVERIFY(panel.isOpen());
+        // Closed by hand, it stays closed.
+        panel.toggle();
+        QVERIFY(!autoHide(panel)->isChecked());
+        enter(panel);
+        QTest::qWait(200);
+        QCOMPARE(panel.width(), closedThickness);
+    }
+
     void theRidgeOfAShelfOutOverTheWindows()
     {
         const Palette palette;
@@ -251,8 +298,8 @@ private slots:
         panel.setSide(Qt::LeftEdge);
         panel.setStandardIncrements(false);
         panel.setThickness(200);
-        panel.setOpen(false);
-        panel.setAutoShow(true);
+        panel.setAutoHide(true);
+        QCOMPARE(panel.width(), closedThickness);
         panel.show();
         enter(panel);
         QTRY_COMPARE(panel.width(), 200);
@@ -263,13 +310,17 @@ private slots:
         QCOMPARE(panel.width(), 250);
         QCOMPARE(panel.openThickness(), 250);
         QVERIFY(!panel.isOpen());
-        // A click keeps it.
+        // A click keeps it, and the next hides it again.
+        QVERIFY(panel.autoHides());
         QTest::mouseClick(&panel, Qt::LeftButton, { }, QPoint(247, 50));
-        QVERIFY(panel.isOpen());
+        QVERIFY(panel.isOpen() && !panel.autoHides());
         QCOMPARE(panel.thickness(), 250);
         leave(panel);
         QTest::qWait(500);
         QCOMPARE(panel.width(), 250);
+        QTest::mouseClick(&panel, Qt::LeftButton, { }, QPoint(247, 50));
+        QCOMPARE(panel.width(), closedThickness);
+        QVERIFY(panel.autoHides());
     }
 
     void paletteSettlesOnce()

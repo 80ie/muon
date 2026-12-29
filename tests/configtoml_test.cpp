@@ -63,8 +63,7 @@ private slots:
         Config changed;
         changed.shelves = { { Qt::LeftEdge,
             { 233, 58, 20, { "tasks", "clock", "music", "clock2", "a.b c" } } } };
-        changed.shelves[Qt::LeftEdge].open = false;
-        changed.shelves[Qt::LeftEdge].autoShow = true;
+        changed.shelves[Qt::LeftEdge].autoHide = true;
         changed.scale = 2;
         changed.corners = Qt::Vertical;
         changed.poppedOut = QStringList { "music", "media", "sound" };
@@ -557,8 +556,8 @@ private slots:
         const QString path = dir.filePath("config.toml");
         QVERIFY(saveConfig(*loaded, path));
         const QByteArray text = readText(path);
-        QVERIFY(text.contains("[shelf.left]\nautoshow = false\nheight = 32\nitems = [ \"clock\" ]\n"
-                              "open = true\nspacing = 0\nstandardincrements = true\n"
+        QVERIFY(text.contains("[shelf.left]\nautohide = false\nheight = 32\nitems = [ \"clock\" ]\n"
+                              "spacing = 0\nstandardincrements = true\n"
                               "width = 179"));
         QVERIFY(text.contains("[workspace]") && text.contains("scale = 2"));
         QVERIFY(!text.contains("edge") && !text.contains("[shelf]"));

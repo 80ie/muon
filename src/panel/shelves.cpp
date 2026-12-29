@@ -34,10 +34,17 @@ void Shelves::save()
 
 void Shelves::load(const Config& config)
 {
+    const Config before = m_config;
     m_config = config;
-    for (const auto& [edge, panel] : m_panels)
-        if (m_config.shelves.contains(edge))
-            setUp(*panel, edge);
+    for (const auto& [edge, panel] : m_panels) {
+        const auto shelf = m_config.shelves.find(edge);
+        if (shelf == m_config.shelves.end())
+            continue;
+        setUp(*panel, edge);
+        // Else it stays as the user has it for the session.
+        if (shelf->second.autoHide != before.shelves.at(edge).autoHide)
+            panel->setAutoHide(shelf->second.autoHide);
+    }
     matchPanels();
     emit loaded();
 }
@@ -103,6 +110,7 @@ void Shelves::matchPanels()
             continue;
         panel = makePanel();
         setUp(*panel, edge);
+        panel->setAutoHide(shelf.autoHide);
         if (m_shown)
             panel->show();
         made = true;
@@ -117,8 +125,6 @@ void Shelves::setUp(Panel& panel, Qt::Edge edge)
     const ShelfConfig& shelf = m_config.shelves.at(edge);
     panel.setSide(edge);
     panel.setThickness(shelf.thickness(edge));
-    panel.setOpen(shelf.open);
-    panel.setAutoShow(shelf.autoShow);
     panel.setSpacing(shelf.spacing);
     panel.setStandardIncrements(shelf.standardIncrements);
     panel.setWorkspaceFont(m_config.font);
@@ -131,10 +137,8 @@ std::unique_ptr<Panel> Shelves::makePanel()
         [this](const QString& id, QWidget* parent) { return makeItem(id, parent); });
     Panel* p = panel.get();
     connect(p, &Panel::thicknessChanged, this, &Shelves::joinShelves);
-    connect(p, &Panel::adjusted, this, [this, p] {
-        ShelfConfig& shelf = m_config.shelves[p->side()];
-        shelf.open = p->isOpen();
-        shelf.setThickness(p->side(), p->openThickness());
+    connect(p, &Panel::thicknessDragged, this, [this, p](int thickness) {
+        m_config.shelves[p->side()].setThickness(p->side(), thickness);
         save();
     });
     connect(p, &Panel::arranged, this, &Shelves::keepArrangement);

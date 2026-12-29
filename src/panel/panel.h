@@ -37,10 +37,11 @@ public:
     void setThickness(int thickness);
     // Closed, the shelf is its ridge alone and keeps its thickness for when it opens.
     void setOpen(bool open);
-    // Closed, it slides out over the windows while the pointer is on it, taking no more room.
-    void setAutoShow(bool on) { m_autoShow = on; }
-    // Opens or closes it for the user.
-    void toggle();
+    // Closes it, and has it slide out over the windows while the pointer is on it, taking no more
+    // room; or opens it for good.
+    void setAutoHide(bool on);
+    // Opens it, or closes it the way it was closed before.
+    void toggle() { setOpen(!isOpen()); }
     // How thick the shelf on each edge of the screen is, 0 where there is none, and which of them
     // have the corners. This panel's own thickness is not read. No shelves until this is called.
     void setShelves(const QMargins& shelves, Qt::Orientation corners);
@@ -60,6 +61,8 @@ public:
 
     Qt::Edge side() const { return m_side; }
     bool isOpen() const { return m_state == State::Open; }
+    // Whether it comes out for the pointer. One that the user has since opened does not.
+    bool autoHides() const { return m_autoHide && !isOpen(); }
     int openThickness() const { return m_thickness; }
     // The room it takes: closedThickness while it is closed, out over the windows or not.
     int thickness() const;
@@ -96,8 +99,8 @@ public:
     void retitle(const QString& id);
 
 signals:
-    // The user has opened, closed or resized the shelf, not through the setters.
-    void adjusted();
+    // The user let go of the ridge with the shelf at `thickness`, or closed, to open to it.
+    void thicknessDragged(int thickness);
     // thickness() is another, by a drag as it goes or by a setter.
     void thicknessChanged();
     // A widget was put or removed, popped out or came back, or a window holding one settled
@@ -127,7 +130,7 @@ protected:
     void contextMenuEvent(QContextMenuEvent* event) override;
 
 private:
-    // Out is a closed shelf that auto-show has brought out over the windows.
+    // Out is a closed shelf that the pointer has brought out over the windows.
     enum class State { Closed, Out, Open };
 
     // A press on the ridge, a click until it has moved. The rest is as the press found it.
@@ -167,7 +170,7 @@ private:
     State m_state = State::Open;
     // How thick it is on the screen, on its way between its ridge's and its own.
     int m_extent = 160;
-    bool m_autoShow = false;
+    bool m_autoHide = false;
     bool m_standardIncrements = true;
     QMargins m_shelves;
     Qt::Orientation m_corners = Qt::Horizontal;

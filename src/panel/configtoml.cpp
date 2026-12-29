@@ -190,8 +190,7 @@ void readShelf(
     shelf.standardIncrements
         = read.flag(table, "standardincrements", name + u".standardincrements"_s)
               .value_or(shelf.standardIncrements);
-    shelf.open = read.flag(table, "open", name + u".open"_s).value_or(shelf.open);
-    shelf.autoShow = read.flag(table, "autoshow", name + u".autoshow"_s).value_or(shelf.autoShow);
+    shelf.autoHide = read.flag(table, "autohide", name + u".autohide"_s).value_or(shelf.autoHide);
     shelf.items = read.keys(table, "items", name + u".items"_s).value_or(shelf.items);
     shelf.name = read.text(table, "name", name + u".name"_s).value_or(shelf.name);
 }
