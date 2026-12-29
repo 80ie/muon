@@ -111,7 +111,8 @@ until `LayerDock` asked for a frame (run in labwc 0.20.3, `tests/layerdock_test.
   for its zone, keeps its room. Three shelves meeting at the corners lay right whatever order they
   were made in, and a maximized window filled exactly the room between them.
 - A pointer event's global position is its local one: a surface does not know where it is. A menu
-  popped up there lands right, as its position is taken from the parent's corner.
+  popped up there lands right, as its position is taken from the parent's corner. KWin moves it out
+  of the room that shelves keep: beside an open shelf, and over one that is out (KWin 6.7.6).
 - So dragging the ridge of a right or bottom shelf measures from a corner that moves with it.
   Taking the thickness of the moment, not the one at the press, follows the pointer; at 1000 events
   a second it ended within 2 px, without running away.
@@ -122,7 +123,9 @@ until `LayerDock` asked for a frame (run in labwc 0.20.3, `tests/layerdock_test.
   it is raised.
 - The RPMs of 0.4.0 and 0.5.0 in KWin 6.7.6, a maximized window beside a left shelf (2026-12-28):
   closed by a drag, 0.4.0 left the window 160 px in, and 0.5.0 lets it have all but the ridge. The
-  window kept its size while the shelf was out. Not tried beside Plasma's own panel.
+  window kept its size while the shelf was out. In 0.5.1's, a pick of `Auto Hide` gives up the room
+  at once, and the shelf goes unless the pointer is back on it in 250 ms. Not tried beside Plasma's
+  own panel.
 - Once the pointer has left the surface, `QCursor::pos()` stays where it left.
 - Tooltips show only with `Qt::WA_AlwaysShowToolTips`, as on X: the shelf is never the active window.
 - At a scale of 1.25 Qt draws at 1.25 and nothing is resampled.
